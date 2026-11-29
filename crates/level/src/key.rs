@@ -27,6 +27,8 @@ pub enum KeyVariant {
     Biome3d = 0x2b,
     ChunkVersion = 0x2c,
     HeightMap = 0x2d,
+    /// `Data2DLegacy`: the old heightmap and 2D biome layout, with a colour per column.
+    LegacyHeightMap = 0x2e,
     SubChunk {
         index: i8,
     } = 0x2f,
@@ -83,6 +85,7 @@ impl KeyVariant {
             KeyVariant::Biome3d => true,
             KeyVariant::ChunkVersion => true,
             KeyVariant::HeightMap => true,
+            KeyVariant::LegacyHeightMap => true,
             KeyVariant::SubChunk { .. } => true,
             KeyVariant::LegacyTerrain => true,
             KeyVariant::BlockEntity => true,
@@ -122,6 +125,7 @@ impl KeyVariant {
             KeyVariant::Biome3d => 0x2b,
             KeyVariant::ChunkVersion => 0x2c,
             KeyVariant::HeightMap => 0x2d,
+            KeyVariant::LegacyHeightMap => 0x2e,
             KeyVariant::SubChunk { .. } => 0x2f,
             KeyVariant::LegacyTerrain => 0x30,
             KeyVariant::BlockEntity => 0x31,
@@ -245,7 +249,8 @@ pub const SUBCHUNK_KEY_INDEX_OFFSET_WINDOW_FLOOR: i8 = -SUBCHUNK_KEY_INDEX_OFFSE
 /// The checked counterpart to [`subchunk_index_to_key`]: `None` when `chunk_version`/
 /// `dimension` puts the key in the 25-28 offset window *and* `absolute_index` is below
 /// [`SUBCHUNK_KEY_INDEX_OFFSET_WINDOW_FLOOR`], i.e. has no valid representation as a
-/// non-negative key byte inside that window. [`subchunk_index_to_key`] itself stays
+/// non-negative key byte inside that window, or so high that adding the offset overflows
+/// `i8`. [`subchunk_index_to_key`] itself stays
 /// infallible (saturating) because every real record this crate has ever decoded through
 /// that function already came from a key that was written successfully -- it is only a
 /// *retarget* (moving an index that was never bound for this window into it) that can ask
@@ -261,7 +266,7 @@ pub fn subchunk_index_to_key_checked(
         if absolute_index < SUBCHUNK_KEY_INDEX_OFFSET_WINDOW_FLOOR {
             None
         } else {
-            Some(absolute_index.saturating_add(SUBCHUNK_KEY_INDEX_OFFSET))
+            absolute_index.checked_add(SUBCHUNK_KEY_INDEX_OFFSET)
         }
     } else {
         Some(absolute_index)
@@ -387,6 +392,7 @@ impl Key {
             0x2b => KeyVariant::Biome3d,
             0x2c => KeyVariant::ChunkVersion,
             0x2d => KeyVariant::HeightMap,
+            0x2e => KeyVariant::LegacyHeightMap,
             0x30 => KeyVariant::LegacyTerrain,
             0x31 => KeyVariant::BlockEntity,
             0x32 => KeyVariant::Entity,
@@ -920,6 +926,20 @@ mod tests {
     }
 
     #[test]
+    fn subchunk_index_to_key_checked_rejects_an_index_the_offset_pushes_past_i8() {
+        // 123 + 4 is the largest key byte; 124 + 4 does not fit and used to saturate to 127,
+        // which reads back as 123.
+        assert_eq!(
+            subchunk_index_to_key_checked(123, 25, Dimension::Overworld),
+            Some(127)
+        );
+        assert_eq!(
+            subchunk_index_to_key_checked(124, 25, Dimension::Overworld),
+            None
+        );
+    }
+
+    #[test]
     fn subchunk_index_to_key_checked_rejects_below_the_window_floor() {
         // -4 is the deepest index the window can represent (byte 0); -5 has no valid byte.
         assert_eq!(
@@ -1044,6 +1064,29 @@ mod tests {
     }
 
     #[test]
+    fn legacy_heightmap_tag_parses_as_a_chunk_key() {
+        for dimension in [None, Some(1i32), Some(2)] {
+            let mut bytes = Vec::new();
+            bytes.extend_from_slice(&(-3i32).to_le_bytes());
+            bytes.extend_from_slice(&7i32.to_le_bytes());
+            if let Some(id) = dimension {
+                bytes.extend_from_slice(&id.to_le_bytes());
+            }
+            bytes.push(0x2e);
+
+            let key = Key::deserialize(&mut Cursor::new(bytes.as_slice()))
+                .unwrap_or_else(|e| panic!("0x2e in {dimension:?}: {e}"));
+            assert_eq!(key.data.discriminant(), 0x2e);
+            assert!(key.data.is_chunk_scoped());
+
+            let mut written = Vec::new();
+            key.serialize(&mut written).unwrap();
+            assert_eq!(written, bytes);
+            assert_eq!(key.size_hint(), bytes.len());
+        }
+    }
+
+    #[test]
     fn is_chunk_scoped_is_false_only_for_local_player() {
         assert!(!KeyVariant::LocalPlayer.is_chunk_scoped());
 
@@ -1051,6 +1094,7 @@ mod tests {
             KeyVariant::Biome3d,
             KeyVariant::ChunkVersion,
             KeyVariant::HeightMap,
+            KeyVariant::LegacyHeightMap,
             KeyVariant::SubChunk { index: 3 },
             KeyVariant::LegacyTerrain,
             KeyVariant::BlockEntity,
