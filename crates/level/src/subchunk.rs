@@ -673,6 +673,48 @@ impl Layer {
         self.palette_index(block).is_some()
     }
 
+    /// Builds a layer from its palette and one palette index per block, indexed by
+    /// [`to_offset`] (`x << 8 | z << 4 | y`). Every modern entry is written as `name,
+    /// states, version`, the order most worlds use; a layer taken apart with
+    /// [`into_parts`](Self::into_parts) and built again keeps its blocks, not necessarily
+    /// its bytes.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::Invalid`] if the palette is empty, holds more than 4096 entries or a
+    /// [`PaletteEntry::Numeric`] entry (which only a non-paletted subchunk stores), or an
+    /// index points past its end.
+    pub fn from_parts(palette: Vec<PaletteEntry>, indices: Box<[u16; 4096]>) -> Result<Self> {
+        if palette.is_empty() || palette.len() > 4096 {
+            return Err(Error::Invalid("layer palette size"));
+        }
+        if palette
+            .iter()
+            .any(|entry| matches!(entry, PaletteEntry::Numeric { .. }))
+        {
+            return Err(Error::Invalid("numeric entry in a paletted layer"));
+        }
+        if indices.iter().any(|&i| usize::from(i) >= palette.len()) {
+            return Err(Error::Invalid("layer index past the end of its palette"));
+        }
+        let mut hashes =
+            HashMap::with_capacity_and_hasher(palette.len(), BuildNoHashHasher::default());
+        for (entry, index) in palette.iter().zip(0u16..) {
+            hashes.entry(Self::hash_entry(entry)).or_insert(index);
+        }
+        Ok(Self {
+            array: BitArray::Greedy(GreedyArray::from(indices)),
+            entry_order: vec![FieldOrder::default(); palette.len()],
+            hashes,
+            palette,
+        })
+    }
+
+    /// Takes this layer apart into its palette and indices.
+    pub fn into_parts(self) -> (Vec<PaletteEntry>, BitArray) {
+        (self.palette, self.array)
+    }
+
     /// Returns the palette used for this chunk
     #[inline]
     pub fn palette(&self) -> &[PaletteEntry] {
@@ -790,8 +832,9 @@ impl Layer {
                 (vec![entry], vec![order])
             } else {
                 let len = reader.read_u32::<LittleEndian>()? as usize;
-                let mut palette = Vec::with_capacity(len);
-                let mut entry_order = Vec::with_capacity(len);
+                // The length comes from the input; reserve no more than a layer can use.
+                let mut palette = Vec::with_capacity(len.min(MAX_PALETTE_RESERVE));
+                let mut entry_order = Vec::with_capacity(len.min(MAX_PALETTE_RESERVE));
 
                 for _ in 0..len {
                     let (entry, order) = read_palette_entry(reader)?;
@@ -901,6 +944,19 @@ where
 mod palette_tests {
     use super::*;
     use crate::Greedy;
+
+    /// A palette length of `u32::MAX` with no entries after it is an error at the end of the
+    /// input. The reader used to reserve room for every claimed entry first, hundreds of GB,
+    /// and the process aborted instead.
+    #[test]
+    fn palette_length_beyond_the_input_is_an_error_not_an_allocation() {
+        let mut bytes = vec![SubChunkVersion::Legacy.raw(), 1 << 1];
+        bytes.extend(std::iter::repeat_n(0u8, 128 * 4));
+        bytes.extend(u32::MAX.to_le_bytes());
+
+        let result = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice()));
+        assert!(result.is_err(), "read as {result:?}");
+    }
 
     /// Builds a one-layer legacy subchunk whose 4096 indices are all zero and
     /// whose palette is the single entry `palette_entry`.
@@ -1388,6 +1444,11 @@ mod palette_tests {
     }
 }
 
+/// The most palette entries a layer or biome reader reserves room for up front: a 16x16x16
+/// storage cannot use more distinct values. A longer palette still reads, it just grows as it
+/// goes.
+pub(crate) const MAX_PALETTE_RESERVE: usize = 16 * 16 * 16;
+
 /// Converts coordinates to offsets into the block palette indices.
 ///
 /// These coordinates should be in the range [0, 16) for each component.
@@ -1722,6 +1783,52 @@ pub struct SubChunk {
 }
 
 impl SubChunk {
+    /// Builds a subchunk from its layers. `index` is stored only by
+    /// [`Limitless`](SubChunkVersion::Limitless) subchunks.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::Invalid`] for a [`NonPaletted`](SubChunkVersion::NonPaletted)
+    /// version, whose column is not built from layers, for a
+    /// [`Legacy`](SubChunkVersion::Legacy) one without exactly one layer, and for more
+    /// layers than the one-byte layer count holds.
+    pub fn new(version: SubChunkVersion, index: i8, layers: Vec<Layer>) -> Result<Self> {
+        match version {
+            SubChunkVersion::NonPaletted(_) => {
+                return Err(Error::Invalid("non-paletted subchunk built from layers"));
+            }
+            SubChunkVersion::Legacy if layers.len() != 1 => {
+                return Err(Error::Invalid("legacy subchunk layer count"));
+            }
+            _ if layers.len() > usize::from(u8::MAX) => {
+                return Err(Error::Invalid("subchunk layer count"));
+            }
+            _ => {}
+        }
+        let index = if version == SubChunkVersion::Limitless {
+            index
+        } else {
+            0
+        };
+        Ok(Self {
+            version,
+            index,
+            layers,
+        })
+    }
+
+    /// The layers of this subchunk: blocks first, then (usually) the waterlogging layer.
+    #[inline]
+    pub fn layers(&self) -> &[Layer] {
+        &self.layers
+    }
+
+    /// Takes the layers out of this subchunk.
+    #[inline]
+    pub fn into_layers(self) -> Vec<Layer> {
+        self.layers
+    }
+
     /// Version of this subchunk.
     /// See [`SubChunkVersion`] for more information.
     #[inline]
