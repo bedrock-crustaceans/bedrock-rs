@@ -451,6 +451,7 @@ impl GreedyArray {
     /// # Panics
     ///
     /// Panics if `words` is shorter than `4096 / (32 / BITS)`, rounded up.
+    #[cfg(target_arch = "x86_64")]
     fn unpack_scalar<const BITS: u32>(words: &[u32], indices: &mut [u16; 4096]) {
         let per_word = (u32::BITS / BITS) as usize;
         let mask = !(!0u32 << BITS);
