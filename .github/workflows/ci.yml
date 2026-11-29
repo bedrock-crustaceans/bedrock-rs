@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -22,7 +23,7 @@ env:
 
 jobs:
   fmt:
-    name: Format
+    name: Formatting
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -113,3 +114,22 @@ jobs:
       - name: Doctests
         shell: bash
         run: just doctest ${{ matrix.group.packages }}
+
+  # The ruleset on `main` requires checks named `Formatting`, `Clippy` and `Test`. The matrix jobs
+  # report one name per entry, so these two sum them up: add to the matrices freely, but keep the
+  # three names. `always()` matters, since a skipped required check counts as passed.
+  clippy-result:
+    name: Clippy
+    if: always()
+    needs: clippy
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.clippy.result }}" = success
+
+  test-result:
+    name: Test
+    if: always()
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.test.result }}" = success
