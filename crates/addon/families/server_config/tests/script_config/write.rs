@@ -2,14 +2,15 @@
 //! input for a file that loaded without a rewrite finding (but for the named differences), and
 //! is never text the reader takes for something else.
 
+use bedrock_addon_json::Object;
 use std::collections::BTreeMap;
 
 use bedrock_addon_core::diagnostic::{Kind, Severity};
-use bedrock_addon_core::json::{self, EncodeError, Value};
 use bedrock_addon_family_server_config::{
     CommandPermissionLevel, CommandsConfig, ConfigFolder, NetModuleConfig, PackPermissions,
     PackScriptConfig, ScriptConfig, ScriptConfigFiles, SecretString, ServerNet,
 };
+use bedrock_addon_json::{EncodeError, Value};
 use bytes::Bytes;
 
 use crate::common::{MODULE, VARS, config, seen};
@@ -64,12 +65,18 @@ fn canon(value: &Value) -> String {
         format!("{:?}", array.iter().map(canon).collect::<Vec<_>>())
     } else if let Some(number) = value.as_number() {
         if number.is_float() {
-            format!("f{:?}", number.to_f64_lossy())
+            format!("f{:?}", number.as_f64())
         } else {
-            format!("i{:?}", number.to_i128())
+            format!(
+                "i{:?}",
+                number
+                    .as_i64()
+                    .map(i128::from)
+                    .or_else(|| number.as_u64().map(i128::from))
+            )
         }
-    } else if let Some(text) = value.as_string() {
-        format!("{:?}", text.as_str())
+    } else if let Some(text) = value.as_str() {
+        format!("{text:?}")
     } else if let Some(flag) = value.as_bool() {
         format!("{flag}")
     } else {
@@ -78,7 +85,7 @@ fn canon(value: &Value) -> String {
 }
 
 fn read(text: &str) -> Value {
-    json::from_str_jsonc(text).unwrap()
+    bedrock_addon_json::from_str_jsonc(text).unwrap()
 }
 
 // ---- by hand ----
@@ -596,7 +603,7 @@ fn generated_permissions_files_round_trip() {
             continue;
         }
         // Against the input, member for member.
-        let deduplicated = json::last_wins(&input);
+        let deduplicated = bedrock_addon_json::last_wins(&input);
         if deduplicated != input {
             *classes.entry("a member written twice").or_default() += 1;
         }
@@ -607,7 +614,7 @@ fn generated_permissions_files_round_trip() {
         if root
             .get("allowed_modules")
             .and_then(Value::as_array)
-            .is_some_and(facet_value::VArray::is_empty)
+            .is_some_and(Vec::is_empty)
         {
             *classes
                 .entry("as the input, with an empty allowed_modules")
@@ -616,7 +623,7 @@ fn generated_permissions_files_round_trip() {
         if root
             .get("module_permissions")
             .and_then(Value::as_object)
-            .is_some_and(facet_value::VObject::is_empty)
+            .is_some_and(Object::is_empty)
         {
             root.remove("module_permissions");
             *classes
@@ -707,7 +714,7 @@ fn generated_variables_and_secrets_files_round_trip() {
                 *classes.entry("loaded with a rewrite finding").or_default() += 1;
                 continue;
             }
-            let deduplicated = json::last_wins(&input);
+            let deduplicated = bedrock_addon_json::last_wins(&input);
             let class = if deduplicated == input {
                 "as the input"
             } else {
@@ -805,7 +812,7 @@ fn generated_commands_files_round_trip() {
         if root
             .get("permission_levels")
             .and_then(Value::as_object)
-            .is_some_and(facet_value::VObject::is_empty)
+            .is_some_and(Object::is_empty)
         {
             root.remove("permission_levels");
             *classes

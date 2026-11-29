@@ -10,7 +10,8 @@
 use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::Origin;
 
 use super::user::{Family, User, lowered_keys};

@@ -4,9 +4,10 @@ use super::legacy::{BlockPayload, string};
 use crate::codes;
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath, Phase};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::{Diagnostic, Phase};
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 /// A block document of `[1.19.30, 1.19.40)`.
 pub type Block = Legacy<BlockPayload, 1, 19, 30>;

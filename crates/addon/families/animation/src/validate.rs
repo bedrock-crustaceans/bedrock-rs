@@ -3,8 +3,9 @@
 use super::{AnimationFile, OneOrMany};
 use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_shared_animation::validate::{command_version_unset, events, push};
 
 /// The crate's own findings on a loaded animation file: bones that collide after lower-casing

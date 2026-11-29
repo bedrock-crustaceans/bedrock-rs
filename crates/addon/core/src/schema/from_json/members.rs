@@ -1,13 +1,13 @@
 //! [`FromMembers`]: a field fed by several members of its struct's object
-//! (`#[facet(schema::members = ["a", "b"])]`), where the game reads one value from more than
+//! (`#[json(members = ["a", "b"])]`), where the game reads one value from more than
 //! one key: a literal or the name of where to find it (`block_pos` or `block_pos_id`), one list
 //! under three spellings (`states`, `+states`, `-states`), a struct built from members spread
 //! over its owner.
 
-use crate::json::kit::{Node, Read};
+use crate::read::{Node, Read};
 
 /// A value read from `N` members of the object of the struct that holds it, named by the field's
-/// `schema::members = [..]` in that order.
+/// `members = [..]` in that order.
 ///
 /// The derived read calls it once, at the field's place, with the struct's object: in a read in declaration order where
 /// the field is declared, in file order where the file has the first of its members (after the
@@ -18,18 +18,19 @@ use crate::json::kit::{Node, Read};
 /// which key) and how two members written together merge; `None` fails the struct (told).
 ///
 /// A field whose value has no such impl, or whose struct says it its own way, reads with
-/// `schema::read_with = path`, `fn(&Node<'_>, &[Option<Node<'_>>; N], T, &mut Read<'_>) ->
+/// `read_with = path`, `fn(&Node<'_>, &[Option<Node<'_>>; N], T, &mut Read<'_>) ->
 /// Option<T>`.
 ///
 /// ```
-/// use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-/// use bedrock_addon_core::json::kit::{Node, Read};
-/// use bedrock_addon_core::json::{Value, from_str_jsonc};
-/// use bedrock_addon_core::schema::{self, FromJson, FromMembers, Schema};
+/// use bedrock_addon_core::diagnostic::Diagnostics;
+/// use bedrock_addon_json::JsonPath;
+/// use bedrock_addon_core::read::{Node, Read};
+/// use bedrock_addon_json::{Value, from_str_jsonc};
+/// use bedrock_addon_core::schema::{self, FromJson, FromMembers, Json, Schema};
 /// use bedrock_addon_core::versioning::Reading;
 ///
 /// /// A count, or the name of the entry that holds it.
-/// #[derive(Debug, Default, PartialEq, facet::Facet)]
+/// #[derive(Debug, Default, PartialEq, Json)]
 /// struct Count {
 ///     count: u32,
 ///     entry: String,
@@ -54,9 +55,9 @@ use crate::json::kit::{Node, Read};
 ///     }
 /// }
 ///
-/// #[derive(Debug, PartialEq, facet::Facet, Schema)]
+/// #[derive(Debug, PartialEq, Schema)]
 /// struct Repeat {
-///     #[facet(schema::members = ["times", "times_id"], default = Count { count: 1, entry: "times".into() })]
+///     #[json(members = ["times", "times_id"], default = Count { count: 1, entry: "times".into() })]
 ///     times: Count,
 /// }
 ///
@@ -70,7 +71,7 @@ use crate::json::kit::{Node, Read};
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not read from {N} members (`FromMembers<{N}>`)",
     label = "fed by {N} members here",
-    note = "implement `FromMembers<{N}>` beside the type, or read the field with `schema::read_with`"
+    note = "implement `FromMembers<{N}>` beside the type, or read the field with `read_with`"
 )]
 pub trait FromMembers<const N: usize>: Sized {
     /// Reads the value from `members` of `object` (in the order the field names them, `None`

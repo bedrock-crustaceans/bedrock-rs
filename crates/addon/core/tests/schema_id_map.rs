@@ -1,20 +1,20 @@
 //! A map keyed by an identifier is walked like a map keyed by text: its values' bounds are
 //! checked at the identifier's text.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
+use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::id::BlockId;
-use bedrock_addon_core::schema::{self, Schema, SchemaCx};
+use bedrock_addon_core::schema::{Schema, SchemaCx};
 use bedrock_addon_core::versioning::Reading;
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
 use indexmap::IndexMap;
 
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 struct Light {
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     level: i32,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 struct Lights {
     lights: IndexMap<BlockId, Light>,
 }

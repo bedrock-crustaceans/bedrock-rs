@@ -16,11 +16,12 @@ pub type Description = bedrock_addon_shared_visual::history::v1_8_0::Description
 
 #[cfg(test)]
 mod tests {
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
+    use bedrock_addon_core::diagnostic::Diagnostics;
     use bedrock_addon_core::load::LoadContext;
     use bedrock_addon_core::vanilla::ActorType;
     use bedrock_addon_core::version::FormatVersion;
     use bedrock_addon_core::versioning::{Upgrade, UpgradeCx};
+    use bedrock_addon_json::JsonPath;
 
     use super::*;
 
@@ -33,7 +34,7 @@ mod tests {
     /// the step recorded.
     fn stepped(members: &str) -> Diagnostics {
         let text = format!(r#"{{"identifier": "demo:ghost", {members}}}"#);
-        let json = bedrock_addon_core::json::from_str_jsonc(&text).expect("JSON");
+        let json = bedrock_addon_json::from_str_jsonc(&text).expect("JSON");
         let description =
             bedrock_addon_core::schema::read_value::<Description>(&json).expect("a description");
         let entity = ClientEntity {

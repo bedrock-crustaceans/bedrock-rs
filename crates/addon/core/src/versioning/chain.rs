@@ -21,8 +21,8 @@
 ///
 /// ```
 /// # use bedrock_addon_core::diagnostic::Diagnostics;
-/// # use bedrock_addon_core::document::Extra;
-/// # use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+/// # use bedrock_addon_json::Extra;
+/// # use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 /// # use bedrock_addon_core::load::LoadContext;
 /// # use bedrock_addon_core::version::FormatVersion;
 /// use bedrock_addon_core::versioning::{
@@ -30,7 +30,6 @@
 ///     Versioned, load, read_payload, write_payload,
 /// };
 /// use bedrock_addon_core::schema::Schema;
-/// use facet::Facet;
 ///
 /// /// The family.
 /// pub struct Glow;
@@ -39,10 +38,10 @@
 ///     use super::*;
 ///
 ///     /// 1.0.0: `{ "level": n }`.
-///     #[derive(Facet, Schema)]
+///     #[derive(Schema)]
 ///     pub struct V1 {
 ///         pub level: u8,
-///         #[facet(skip)]
+///         #[json(skip)]
 ///         pub extra: Extra,
 ///     }
 ///
@@ -57,10 +56,10 @@
 /// }
 ///
 /// /// 1.1.0, the newest: `{ "brightness": n }`.
-/// #[derive(Facet, Schema)]
+/// #[derive(Schema)]
 /// pub struct GlowDoc {
 ///     pub brightness: u8,
-///     #[facet(skip)]
+///     #[json(skip)]
 ///     pub extra: Extra,
 /// }
 ///
@@ -141,7 +140,7 @@ macro_rules! version_chain {
             const HAS_BETA: bool = $crate::version_chain!(@has_beta $($beta)?);
 
             fn parse_struct(
-                payload: $crate::json::JsonSlice<'_>,
+                payload: ::bedrock_addon_json::JsonSlice<'_>,
                 index: $crate::versioning::StructIndex,
                 cx: &$crate::versioning::ParseCx<'_>,
                 d: &mut $crate::diagnostic::Diagnostics,
@@ -166,7 +165,7 @@ macro_rules! version_chain {
             }
 
             fn parse(
-                payload: $crate::json::JsonSlice<'_>,
+                payload: ::bedrock_addon_json::JsonSlice<'_>,
                 v: $crate::version::FormatVersion,
                 cx: &$crate::load::LoadContext,
                 d: &mut $crate::diagnostic::Diagnostics,
@@ -211,7 +210,7 @@ macro_rules! version_chain {
 
             /// The document in the struct's own version (round trip without upgrade).
             #[allow(dead_code)]
-            $vis fn to_json(&self) -> ::core::result::Result<::std::string::String, $crate::json::EncodeError> {
+            $vis fn to_json(&self) -> ::core::result::Result<::std::string::String, ::bedrock_addon_json::EncodeError> {
                 let payload = match self {
                     $( Self::$variant(value) => $crate::versioning::VersionStruct::write(value)?, )*
                     $( Self::$beta(value) => $crate::versioning::VersionStruct::write(value)?, )?
@@ -223,10 +222,10 @@ macro_rules! version_chain {
         impl $crate::document::WriteWith for $any {
             fn write_with(
                 &self,
-                unknown: &$crate::document::Unknown,
+                unknown: &::bedrock_addon_json::Unknown,
                 out: &mut ::std::vec::Vec<u8>,
-                style: $crate::json::WriteStyle,
-            ) -> ::core::result::Result<::std::vec::Vec<$crate::diagnostic::Diagnostic>, $crate::json::EncodeError> {
+                style: ::bedrock_addon_json::WriteStyle,
+            ) -> ::core::result::Result<::std::vec::Vec<$crate::diagnostic::Diagnostic>, ::bedrock_addon_json::EncodeError> {
                 let payload = match self {
                     $( Self::$variant(value) => $crate::versioning::VersionStruct::write_with_unknown(value, unknown)?, )*
                     $( Self::$beta(value) => $crate::versioning::VersionStruct::write_with_unknown(value, unknown)?, )?

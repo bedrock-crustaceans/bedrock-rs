@@ -8,7 +8,6 @@ use std::marker::PhantomData;
 
 use crate::{blocks, carver, codes, history, placement, scatter, structure, tree};
 use bedrock_addon_core::id::FeatureId;
-use bedrock_addon_core::json::{EncodeError, Value};
 use bedrock_addon_core::load::DocumentSource;
 use bedrock_addon_core::schema::{Schema, SchemaCx, TreeWording};
 use bedrock_addon_core::version::FormatVersion;
@@ -16,6 +15,7 @@ use bedrock_addon_core::versioning::{
     Choices, Envelope, Family, InputKind, Loaded, MissingVersion, NoComponents, Reading,
     StructIndex, ValidateCx, VersionChain, VersionStruct,
 };
+use bedrock_addon_json::{EncodeError, Value};
 
 /// Format 1.13.0, the initial release (`[1.13.0, 1.21.10)`) and the floor of every feature
 /// type but `multi_block_feature` and `multipart_block_column_feature`, which are registered
@@ -51,7 +51,7 @@ macro_rules! strict_struct {
 
         impl ::bedrock_addon_core::versioning::VersionStruct for $ty {
             fn parse(
-                payload: ::bedrock_addon_core::json::JsonSlice<'_>,
+                payload: ::bedrock_addon_json::JsonSlice<'_>,
                 cx: &::bedrock_addon_core::versioning::ParseCx<'_>,
                 d: &mut ::bedrock_addon_core::diagnostic::Diagnostics,
             ) -> Option<Self> {
@@ -60,8 +60,7 @@ macro_rules! strict_struct {
 
             fn write(
                 &self,
-            ) -> Result<::bedrock_addon_core::json::Value, ::bedrock_addon_core::json::EncodeError>
-            {
+            ) -> Result<::bedrock_addon_json::Value, ::bedrock_addon_json::EncodeError> {
                 ::bedrock_addon_core::versioning::write_payload(self)
             }
         }

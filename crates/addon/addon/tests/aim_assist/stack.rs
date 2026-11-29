@@ -296,7 +296,7 @@ fn a_camera_presets_aim_assist_preset_resolves_against_the_aim_assist_presets() 
 /// list itself (`told_as_the_file_has_it`). The findings of the file stay in it.
 #[test]
 fn an_upgraded_preset_places_each_member_where_the_document_holds_it() {
-    use bedrock_addon::diagnostic::JsonPath;
+    use bedrock_addon::json::JsonPath;
     let stack = stack(&[&[(
         "aim_assist/presets/p.json",
         preset_json(

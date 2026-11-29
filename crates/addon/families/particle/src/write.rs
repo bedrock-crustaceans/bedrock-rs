@@ -3,7 +3,7 @@
 //! the generic writer ([`schema::write_value_with`]) under the era's [`Writing`]; this module
 //! assembles the payload around the component map and holds the rules the Shape cannot say.
 
-use facet_value::VObject;
+use bedrock_addon_json::Object;
 use indexmap::IndexMap;
 
 use super::component::{EmitterLifetimeEvents, ParticleMotionCollision, write_component};
@@ -11,11 +11,14 @@ use super::curve::Curve;
 use super::event::EventNode;
 use super::read::{MAX_TEXTURE, known};
 use super::{Description, ParticleEffect};
-use bedrock_addon_core::diagnostic::JsonPath;
 use bedrock_addon_core::document::Component as _;
-use bedrock_addon_core::document::{ComponentRef, UnknownMembers};
-use bedrock_addon_core::json::{EncodeError, MAX_JSON_DEPTH, Unrepresentable, Value};
-use bedrock_addon_core::schema::{self, Unknowns, Writing};
+use bedrock_addon_core::document::ComponentRef;
+use bedrock_addon_core::schema;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::ToJson;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{EncodeError, MAX_JSON_DEPTH, Value};
+use bedrock_addon_json::{Unknowns, Writing};
 
 /// The key of the payload.
 pub(crate) const PAYLOAD_KEY: &str = "particle_effect";
@@ -35,26 +38,12 @@ fn writing(legacy: bool) -> Writing {
 
 /// The JSON of a part of the document at `at`, by the generic writer under the era's rules; a
 /// refusal is at its path in the document.
-pub(crate) fn json<'f, T: facet::Facet<'f>>(
+pub(crate) fn json<T: ToJson>(
     value: &T,
     legacy: bool,
     at: &JsonPath,
 ) -> Result<Value, EncodeError> {
-    schema::write_value_with(value, writing(legacy)).map_err(|error| match error {
-        EncodeError::NotRepresentable { at: below, what } => EncodeError::NotRepresentable {
-            at: at.join(&below),
-            what,
-        },
-        other => other,
-    })
-}
-
-/// The refusal of the value at `at`.
-fn refuse(at: JsonPath) -> EncodeError {
-    EncodeError::NotRepresentable {
-        at,
-        what: Unrepresentable::Unsupported,
-    }
+    schema::write_value_with(value, writing(legacy)).map_err(|error| error.below(at))
 }
 
 /// The payload object from its parts: `description`, `components`, `curves`, `events`, then
@@ -62,14 +51,14 @@ fn refuse(at: JsonPath) -> EncodeError {
 /// named like a member of the payload.
 pub(crate) fn payload_of(
     description: &Description,
-    components: VObject,
+    components: Object,
     curves: Option<&IndexMap<String, Curve>>,
     events: Option<&IndexMap<String, EventNode>>,
     extra: &UnknownMembers,
     legacy: bool,
 ) -> Result<Value, EncodeError> {
     let at = JsonPath::new().child(PAYLOAD_KEY);
-    let mut out = VObject::new();
+    let mut out = Object::new();
     let description = json(description, legacy, &at.child("description"))?;
     out.insert("description", description);
     out.insert("components", components);
@@ -79,13 +68,13 @@ pub(crate) fn payload_of(
     if let Some(events) = events {
         let at = at.child("events");
         if let Some(deep) = too_deep(events, &at) {
-            return Err(refuse(deep));
+            return Err(EncodeError::unsupported(deep));
         }
         out.insert("events", json(events, legacy, &at)?);
     }
     for (key, value) in extra.iter() {
         if !legacy || known(key) {
-            return Err(refuse(at.child(key)));
+            return Err(EncodeError::unsupported(at.child(key)));
         }
         out.insert(key, value.clone());
     }
@@ -99,19 +88,19 @@ fn write_curves(
     legacy: bool,
     at: &JsonPath,
 ) -> Result<Value, EncodeError> {
-    let mut out = VObject::new();
+    let mut out = Object::new();
     for (name, curve) in curves {
         let at = at.child(name);
         let written = match curve {
             Curve::Simple(curve) => json(curve, legacy, &at)?,
             Curve::BezierChain(curve) => {
                 if curve.extra.get("type").is_some() {
-                    return Err(refuse(at.child("type")));
+                    return Err(EncodeError::unsupported(at.child("type")));
                 }
-                let mut chain = VObject::new();
+                let mut chain = Object::new();
                 chain.insert("type", Value::from("bezier_chain"));
                 let members = json(curve, legacy, &at)?;
-                for (key, value) in members.as_object().into_iter().flat_map(VObject::iter) {
+                for (key, value) in members.as_object().into_iter().flat_map(Object::iter) {
                     chain.insert(key.as_str(), value.clone());
                 }
                 chain.into()
@@ -152,7 +141,7 @@ fn constraints(effect: &ParticleEffect, at: &JsonPath) -> Result<(), EncodeError
     let texture = &effect.description.basic_render_parameters.texture;
     if texture.chars().count() > MAX_TEXTURE {
         let at = at.child("description").child("basic_render_parameters");
-        return Err(refuse(at.child("texture")));
+        return Err(EncodeError::unsupported(at.child("texture")));
     }
     let components = at.child("components");
     if let Some(collision) = effect.components.get::<ParticleMotionCollision>()
@@ -160,7 +149,7 @@ fn constraints(effect: &ParticleEffect, at: &JsonPath) -> Result<(), EncodeError
         && !collision.collision_radius.is_nan()
     {
         let at = components.child(ParticleMotionCollision::NAME);
-        return Err(refuse(at.child("collision_radius")));
+        return Err(EncodeError::unsupported(at.child("collision_radius")));
     }
     if let Some(events) = effect.components.get::<EmitterLifetimeEvents>() {
         let entries = events.looping_travel_distance_events.iter().flatten();
@@ -168,7 +157,7 @@ fn constraints(effect: &ParticleEffect, at: &JsonPath) -> Result<(), EncodeError
             if entry.distance < 0.0 {
                 let at = components.child(EmitterLifetimeEvents::NAME);
                 let at = at.child("looping_travel_distance_events").index(i);
-                return Err(refuse(at.child("distance")));
+                return Err(EncodeError::unsupported(at.child("distance")));
             }
         }
     }
@@ -180,7 +169,7 @@ fn constraints(effect: &ParticleEffect, at: &JsonPath) -> Result<(), EncodeError
 /// checks), so it writes its envelope itself; the newest struct's goes through core's
 /// `write_envelope`.
 pub(crate) fn document(version: &str, payload: Value) -> Value {
-    let mut root = VObject::new();
+    let mut root = Object::new();
     root.insert("format_version", Value::from(version));
     root.insert(PAYLOAD_KEY, payload);
     root.into()
@@ -206,7 +195,7 @@ pub(crate) fn document_payload(effect: &ParticleEffect) -> Result<Value, EncodeE
     let at = JsonPath::new().child(PAYLOAD_KEY);
     constraints(effect, &at)?;
     let at = at.child("components");
-    let mut components = VObject::new();
+    let mut components = Object::new();
     for entry in effect.components.iter() {
         match entry {
             ComponentRef::Typed { name, value, .. } => {
@@ -215,9 +204,11 @@ pub(crate) fn document_payload(effect: &ParticleEffect) -> Result<Value, EncodeE
             }
             // An unknown component refuses a 1.20.80 document, so it has no place in the
             // text. Only a value built by hand holds one.
-            ComponentRef::Custom(custom) => return Err(refuse(at.child(custom.name.as_str()))),
+            ComponentRef::Custom(custom) => {
+                return Err(EncodeError::unsupported(at.child(custom.name.as_str())));
+            }
             ComponentRef::Dynamic { name, .. } | ComponentRef::Unknown { name, .. } => {
-                return Err(refuse(at.child(name)));
+                return Err(EncodeError::unsupported(at.child(name)));
             }
             _ => {}
         }

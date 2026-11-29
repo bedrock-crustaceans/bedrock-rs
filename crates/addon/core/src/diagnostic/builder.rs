@@ -1,9 +1,8 @@
 //! Building a finding in one expression: a code, then where and how it is told.
 //!
 //! ```
-//! use bedrock_addon_core::diagnostic::{
-//!     Class, CodeDef, Diagnostic, JsonPath, Kind, Phase, Severity, codes,
-//! };
+//! use bedrock_addon_core::diagnostic::{Class, CodeDef, Diagnostic, Kind, Phase, Severity, codes};
+//! use bedrock_addon_json::JsonPath;
 //!
 //! static DENSITY_OUT_OF_UNIT: CodeDef<1> = CodeDef::new(
 //!     "fog/density_out_of_unit",
@@ -23,8 +22,9 @@
 //! assert_eq!(told.severity, Severity::Warning);
 //! ```
 
-use super::{Class, Code, Diagnostic, DiagnosticDetail, JsonPath, Location, Phase, Severity, Span};
+use super::{Class, Code, Diagnostic, DiagnosticDetail, Location, Phase, Severity};
 use crate::document::Origin;
+use bedrock_addon_json::{JsonPath, Span};
 
 /// The phase a built finding is told in until [`Diagnostic::phase`] says another: the phase
 /// most findings are raised in. A site outside parsing that leaves it is wrong where a phase is

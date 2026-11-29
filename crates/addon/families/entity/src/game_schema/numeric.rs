@@ -10,8 +10,8 @@
 //! error. A value of the node's type only reaches a setter: the validation before it took out or
 //! refused every other (`validate`).
 
-use bedrock_addon_core::diagnostic::JsonPath;
-use bedrock_addon_core::json::{Coerce, Coercing, IsIntRule, Value, WideInt};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{Coerce, Coercing, IsIntRule, Value, WideInt};
 
 use super::Problem;
 use super::numeric_table::CHECKS;
@@ -67,7 +67,7 @@ fn as_float(value: &Value) -> Option<f32> {
     if let Some(flag) = value.as_bool() {
         return Some(f32::from(u8::from(flag)));
     }
-    Some(value.as_number()?.to_f64_lossy() as f32)
+    Some(value.as_number()?.as_f64() as f32)
 }
 
 /// A row's default as the JSON number written back.

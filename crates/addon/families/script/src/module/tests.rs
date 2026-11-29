@@ -572,8 +572,8 @@ fn the_conflict_search_agrees_with_the_pairwise_rule() {
 
 // ---- cost: linear in the requests, the dependencies and the catalog's chains ----
 
-use bedrock_addon_core::diagnostic::JsonPath;
 use bedrock_addon_core::pack_identity::PackPath;
+use bedrock_addon_json::JsonPath;
 use uuid::Uuid;
 
 use super::{

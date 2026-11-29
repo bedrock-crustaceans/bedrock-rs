@@ -1,28 +1,30 @@
-//! `FromJson` for core's leaf types, each telling what facet-json's typed read told for the
-//! same input: identifiers, format versions, the Molang values, ranges, filters and event
-//! triggers, and the kept-member types. A leaf read through its facet proxy is refused there as
+//! `FromJson` for core's leaf types, each telling its findings for an
+//! input: identifiers, format versions, the Molang values, ranges, filters and event
+//! triggers, and the kept-member types. A leaf read through its proxy is refused there as
 //! a wrong type at its member, whatever the proxy's reason; these say the same.
 
+use bedrock_addon_json::Number;
 use std::sync::Arc;
 
 use super::FromJson;
 use crate::diagnostic::Code;
 use crate::diagnostic::codes as core_codes;
-use crate::document::{Extra, UnknownMembers};
-use crate::json::Value;
-use crate::json::kit::{Expected, Node, Read, Written};
 use crate::molang::{Molang, MolangList, MolangSource};
+use crate::read::{Expected, Node, Read, Written};
 use crate::version::FormatVersion;
 use crate::versioning::RangeMembers;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::{Extra, UnknownMembers};
 
-/// The read of a member that the struct's own rule reads (`schema::after_read`): the member is
+/// The read of a member that the struct's own rule reads (`after_read`): the member is
 /// one of the struct's, so it is no unknown one, and the derived read takes the default of its
 /// field and tells nothing.
 ///
 /// ```
-/// use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-/// use bedrock_addon_core::json::kit::{Node, Read};
-/// use bedrock_addon_core::json::{Value, from_str_jsonc};
+/// use bedrock_addon_core::diagnostic::Diagnostics;
+/// use bedrock_addon_json::JsonPath;
+/// use bedrock_addon_core::read::{Node, Read};
+/// use bedrock_addon_json::{Value, from_str_jsonc};
 /// use bedrock_addon_core::schema::read_later;
 /// use bedrock_addon_core::versioning::Reading;
 ///
@@ -38,14 +40,15 @@ pub fn read_later<T: Default>(_: &Node<'_>, _: &mut Read<'_>) -> Option<T> {
 }
 
 /// The value `node` holds converted by `convert`, or the wrong type its member is told when the
-/// conversion refuses it: the read of a leaf behind `#[facet(proxy = json::Value)]` and a
-/// `TryFrom<json::Value>`, as facet-json read it. The value is cloned for the conversion; a
+/// conversion refuses it: the read of a leaf behind `#[json(via = json::Value)]` and a
+/// `TryFrom<json::Value>`. The value is cloned for the conversion; a
 /// leaf that converts from a reference reads by [`from_value_ref`].
 ///
 /// ```
-/// use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-/// use bedrock_addon_core::json::kit::{Node, Read};
-/// use bedrock_addon_core::json::{Value, from_str_jsonc};
+/// use bedrock_addon_core::diagnostic::Diagnostics;
+/// use bedrock_addon_json::JsonPath;
+/// use bedrock_addon_core::read::{Node, Read};
+/// use bedrock_addon_json::{Value, from_str_jsonc};
 /// use bedrock_addon_core::schema::from_value;
 /// use bedrock_addon_core::versioning::Reading;
 ///
@@ -53,7 +56,7 @@ pub fn read_later<T: Default>(_: &Node<'_>, _: &mut Read<'_>) -> Option<T> {
 /// let mut found = Diagnostics::default();
 /// let mut read = Read::new(Reading::DOCUMENT, &mut found);
 /// let node = Node::new(&json, JsonPath::of_keys(["facing"]));
-/// let even = |value: Value| value.as_number().and_then(|n| n.to_u64()).filter(|n| n % 2 == 0).ok_or(());
+/// let even = |value: Value| value.as_number().and_then(|n| n.as_u64()).filter(|n| n % 2 == 0).ok_or(());
 /// assert_eq!(from_value(&node, &mut read, even), None);
 /// assert_eq!(found.iter().next().unwrap().code.to_string(), "wrong JSON type");
 /// ```
@@ -118,7 +121,7 @@ impl<T: crate::shared::RangeEnd> FromJson for crate::shared::Range<T> {
 
 /// `true` or `false` and nothing else, whatever the reading's scalars say: a number, a string
 /// is a wrong type.
-impl FromJson for crate::json::StrictBool {
+impl FromJson for crate::read::StrictBool {
     const EXPECTED: Option<Expected> = Some(Expected::Bool);
 
     fn from_json(node: &Node<'_>, read: &mut Read<'_>) -> Option<Self> {
@@ -134,16 +137,16 @@ impl<K: crate::id::Kind> FromJson for crate::id::Id<K> {
         if read.stopped() {
             return None;
         }
-        let Some(text) = node.value().as_string() else {
+        let Some(text) = node.value().as_str() else {
             read.wrong_type(node);
             return None;
         };
-        Some(Self::parse(Arc::<str>::from(text.as_str())))
+        Some(Self::parse(Arc::<str>::from(text)))
     }
 }
 
 /// A version string (`"1.21.60"`, missing numbers 0, a pre-release tag dropped), as
-/// `TryFrom<String>` reads it; a number is read by its text as facet's string proxy reads it
+/// `TryFrom<String>` reads it; a number is read by its text as a string proxy reads it
 /// (`1` is 1.0.0, `0.5` is 0.5.0), anything else, and a text that names no version, a wrong
 /// type.
 impl FromJson for FormatVersion {
@@ -154,18 +157,18 @@ impl FromJson for FormatVersion {
             return None;
         }
         let value = node.value();
-        let text = if let Some(text) = value.as_string() {
-            Some(text.as_str().to_owned())
+        let text = if let Some(text) = value.as_str() {
+            Some(text.to_owned())
         } else {
             value.as_number().map(|number| {
                 if number.is_float() {
-                    format!("{}", number.to_f64_lossy())
-                } else if let Some(u) = number.to_u64() {
+                    format!("{}", number.as_f64())
+                } else if let Some(u) = number.as_u64() {
                     u.to_string()
-                } else if let Some(i) = number.to_i64() {
+                } else if let Some(i) = number.as_i64() {
                     i.to_string()
                 } else {
-                    format!("{}", number.to_f64_lossy())
+                    format!("{}", number.as_f64())
                 }
             })
         };
@@ -203,12 +206,12 @@ impl FromJson for Molang {
         if let Some(leaf) = read.reads_molang_by() {
             return (leaf.one)(node, read);
         }
-        if read.telling().objects == crate::json::kit::Objects::Tree {
+        if read.telling().objects == crate::read::Objects::Tree {
             return expression_node(node, read);
         }
         let value = node.value();
         if let Some(number) = value.as_number() {
-            let x = number.to_f64_lossy() as f32;
+            let x = number.as_f64() as f32;
             if x.is_finite() {
                 return Some(Molang::Const(x));
             }
@@ -247,11 +250,11 @@ fn expression_node(node: &Node<'_>, read: &mut Read<'_>) -> Option<Molang> {
     use crate::molang::{JsonScalar, RawVersion, ReadField, ReaderKind};
     let value = node.value();
     let scalar = if let Some(number) = value.as_number() {
-        JsonScalar::Number(number.to_f64_lossy())
+        JsonScalar::Number(number.as_f64())
     } else if let Some(b) = value.as_bool() {
         JsonScalar::Bool(b)
-    } else if let Some(text) = value.as_string() {
-        JsonScalar::String(Arc::from(text.as_str()))
+    } else if let Some(text) = value.as_str() {
+        JsonScalar::String(Arc::from(text))
     } else {
         read.wrong_accepting(node, "ExpressionNode");
         return None;
@@ -280,8 +283,8 @@ impl FromJson for MolangSource {
             return None;
         }
         let value = node.value();
-        if let Some(text) = value.as_string() {
-            return Some(MolangSource::string_without_context(text.as_str()));
+        if let Some(text) = value.as_str() {
+            return Some(MolangSource::string_without_context(text));
         }
         let Some(object) = value.as_object() else {
             read.wrong_type(node);
@@ -295,10 +298,10 @@ impl FromJson for MolangSource {
         let version = version
             .as_number()
             .filter(|number| !number.is_float())
-            .and_then(facet_value::VNumber::to_i64)
+            .and_then(Number::as_i64)
             .and_then(|version| i16::try_from(version).ok());
-        if let (Some(expression), Some(version)) = (expression.as_string(), version) {
-            return Some(MolangSource::object(expression.as_str(), version));
+        if let (Some(expression), Some(version)) = (expression.as_str(), version) {
+            return Some(MolangSource::object(expression, version));
         }
         read.wrong_type(node);
         None
@@ -307,7 +310,7 @@ impl FromJson for MolangSource {
 
 /// One value (a number as its finite `f32`, a bool, a string) or an array of them, at any
 /// depth; an object, a `null` element and a number not finite as an `f32` are a wrong type at
-/// the member, as the old list proxy refused the whole.
+/// the member: the whole list is refused.
 impl FromJson for MolangList {
     fn from_json(node: &Node<'_>, read: &mut Read<'_>) -> Option<Self> {
         from_value_ref(node, read, list)
@@ -318,7 +321,7 @@ impl FromJson for MolangList {
 #[allow(clippy::cast_possible_truncation)] // the nearest f32 is the reading
 fn list(value: &Value) -> Result<MolangList, ()> {
     if let Some(number) = value.as_number() {
-        let x = number.to_f64_lossy() as f32;
+        let x = number.as_f64() as f32;
         return x
             .is_finite()
             .then_some(MolangList::One(Molang::Const(x)))
@@ -327,9 +330,9 @@ fn list(value: &Value) -> Result<MolangList, ()> {
     if let Some(b) = value.as_bool() {
         return Ok(MolangList::One(Molang::Bool(b)));
     }
-    if let Some(text) = value.as_string() {
+    if let Some(text) = value.as_str() {
         return Ok(MolangList::One(Molang::Expr(
-            MolangSource::string_without_context(text.as_str()),
+            MolangSource::string_without_context(text),
         )));
     }
     match value.as_array() {

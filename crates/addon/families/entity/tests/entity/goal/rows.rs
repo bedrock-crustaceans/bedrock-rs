@@ -70,7 +70,7 @@ fn deprecated_inherited_names_are_reported_and_dropped() {
     );
     assert!(
         d.unknown()
-            .members_at(&bedrock_addon_core::diagnostic::JsonPath::new())
+            .members_at(&bedrock_addon_json::JsonPath::new())
             .next()
             .is_none(),
         "the deprecated member is dropped"
@@ -82,7 +82,7 @@ fn deprecated_inherited_names_are_reported_and_dropped() {
     let _ = stomp;
     assert!(
         d.unknown()
-            .members_at(&bedrock_addon_core::diagnostic::JsonPath::new())
+            .members_at(&bedrock_addon_json::JsonPath::new())
             .next()
             .is_none()
     );
@@ -93,7 +93,7 @@ fn deprecated_inherited_names_are_reported_and_dropped() {
     let _ = hurt;
     assert!(
         d.unknown()
-            .members_at(&bedrock_addon_core::diagnostic::JsonPath::new())
+            .members_at(&bedrock_addon_json::JsonPath::new())
             .next()
             .is_none()
     );

@@ -1,8 +1,3 @@
-#![allow(
-    clippy::disallowed_methods,
-    clippy::disallowed_types,
-    reason = "outside the add-on toolkit: facet-json is called directly"
-)]
 use crate::error::EncryptionError;
 use aes::Aes256;
 use ctr::cipher::{StreamCipher, StreamCipherSeek};
@@ -28,15 +23,55 @@ impl fmt::Debug for Encryption {
     }
 }
 
-/// Serializable [`Encryption`] state, from which the ciphers are rebuilt using the key
-/// and each direction's keystream position.
-#[derive(Clone, Debug, facet::Facet)]
+/// [`Encryption`] state, from which the ciphers are rebuilt using the key and each direction's
+/// keystream position. [`to_bytes`](Self::to_bytes) stores it.
+#[derive(Clone, Debug)]
 pub struct EncryptionSnapshot {
     key: [u8; 32],
     encrypt_counter: u64,
     encrypt_pos: u64,
     decrypt_counter: u64,
     decrypt_pos: u64,
+}
+
+impl EncryptionSnapshot {
+    /// The length of [`to_bytes`](Self::to_bytes).
+    pub const BYTES: usize = 64;
+
+    /// The key, then the encrypt counter and position and the decrypt counter and position,
+    /// each little endian. The bytes hold the session key: store them as a secret.
+    pub fn to_bytes(&self) -> [u8; Self::BYTES] {
+        let mut bytes = [0; Self::BYTES];
+        bytes[..32].copy_from_slice(&self.key);
+        let words = [
+            self.encrypt_counter,
+            self.encrypt_pos,
+            self.decrypt_counter,
+            self.decrypt_pos,
+        ];
+        for (slot, word) in bytes[32..].as_chunks_mut::<8>().0.iter_mut().zip(words) {
+            *slot = word.to_le_bytes();
+        }
+        bytes
+    }
+
+    /// The snapshot [`to_bytes`](Self::to_bytes) stored.
+    pub fn from_bytes(bytes: &[u8; Self::BYTES]) -> Self {
+        let mut key = [0; 32];
+        key.copy_from_slice(&bytes[..32]);
+        let word = |at: usize| {
+            let mut word = [0; 8];
+            word.copy_from_slice(&bytes[at..at + 8]);
+            u64::from_le_bytes(word)
+        };
+        Self {
+            key,
+            encrypt_counter: word(32),
+            encrypt_pos: word(40),
+            decrypt_counter: word(48),
+            decrypt_pos: word(56),
+        }
+    }
 }
 
 fn iv_from_key(key: &[u8; 32]) -> [u8; 16] {
@@ -187,8 +222,8 @@ mod tests {
             assert_eq!(b.decrypt(ct).unwrap(), msg);
         }
 
-        let json = facet_json::to_string(&a.snapshot()).unwrap();
-        let mut a_resumed = Encryption::restore(&facet_json::from_str(&json).unwrap());
+        let stored = a.snapshot().to_bytes();
+        let mut a_resumed = Encryption::restore(&EncryptionSnapshot::from_bytes(&stored));
 
         let msg = b"after restore".to_vec();
         let ct = a_resumed.encrypt(&msg).unwrap();

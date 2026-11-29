@@ -1,8 +1,9 @@
 //! The namespace checks of the aim-assist documents, which vanilla runs after the cereal parse.
 
 use super::{AimAssistCategories, AimAssistPreset, codes};
-use bedrock_addon_core::diagnostic::{CodeDef, Diagnostic, JsonPath, Phase, Severity};
+use bedrock_addon_core::diagnostic::{CodeDef, Diagnostic, Phase, Severity};
 use bedrock_addon_core::versioning::ValidateCx;
+use bedrock_addon_json::JsonPath;
 
 /// The namespace of an identifier: the text before the last `:`, empty when there is no `:` or it
 /// is the first character.

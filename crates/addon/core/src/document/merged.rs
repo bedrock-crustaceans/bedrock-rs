@@ -9,7 +9,6 @@ use indexmap::IndexMap;
 use super::combine::rank;
 use super::{Document, Merge, Origin, Rejected};
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::json;
 
 /// A value merged from every pack of the stack, plus what each pack contributed.
 ///
@@ -216,14 +215,14 @@ pub struct RawLayer {
     /// Where the copy came from.
     pub origin: Origin,
     /// The copy's JSON, as read.
-    pub json: json::Value,
+    pub json: bedrock_addon_json::Value,
 }
 
 impl RawLayer {
     /// A layer from its parts: where the copy came from and its JSON as read.
     ///
     /// The struct is `#[non_exhaustive]`, so this is the plain constructor outside the crate.
-    pub fn new(origin: Origin, json: json::Value) -> Self {
+    pub fn new(origin: Origin, json: bedrock_addon_json::Value) -> Self {
         Self { origin, json }
     }
 }

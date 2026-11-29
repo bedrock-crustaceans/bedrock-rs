@@ -5,17 +5,17 @@
 //! What is the family's own, once the entity is read: the rules of the game's validators (a
 //! namespace in the identifier, no condition on a render controller, no float below 0). A float
 //! with a minimum of 0 reads a number beyond `f32` as the largest finite float, told
-//! (`schema::finite`); the offsets of `companion_block_avoidance` are elements, not such
+//! (`finite`); the offsets of `companion_block_avoidance` are elements, not such
 //! members: a number beyond `f32` there is a type error.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics};
-use bedrock_addon_core::json::kit::Profile;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_core::read::Profile;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{
     BETA_VERSION, ParseCx, VersionStruct, Versioned, read_payload_with, write_payload,
 };
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_shared_visual::ControllerUse;
 
 use super::{AtomicClientEntity, codes};

@@ -2,25 +2,25 @@
 //! so a failing one is dropped and the rest survive; and the generic per-component checks on
 //! the newest struct (release gates, deprecation, area, superseded versions).
 
-use facet::Facet;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::descriptor::{Described, Descriptor, Kind, Repr, Special};
 
 use super::payload::{join, span_of};
 use super::{
     ComponentTable, ContextArea, ConvertMode, ExperimentalField, Family, FieldGate, FieldMeta,
 };
 use crate::diagnostic::codes as core_codes;
-use crate::diagnostic::{
-    Class, Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity,
-};
+use crate::diagnostic::{Class, Code, Diagnostic, Diagnostics, Location, Phase, Severity};
 use crate::document::{ComponentMap, ComponentRef, ComponentSet, CustomComponent};
-use crate::json::{JsonSlice, Value};
 use crate::load::{Experiment, LoadContext, LoadRequirement};
 use crate::version::FormatVersion;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{JsonSlice, Value};
 
 /// Reads one typed component from its slice on the new reader ([`FromJson`](crate::schema::FromJson),
 /// member by member): a row's `parse` takes `read_component::<T, C>`. `T` read under the
 /// slice's reading by the first-failure profile
-/// ([`Profile::FIRST_FAILURE`](crate::json::kit::Profile::FIRST_FAILURE)), on a stack its depth
+/// ([`Profile::FIRST_FAILURE`](crate::read::Profile::FIRST_FAILURE)), on a stack its depth
 /// can take, every finding relative to the component (the component-map parser places them)
 /// and spanning its value; the unknown members it keeps in `d`'s table, relative to it.
 ///
@@ -29,9 +29,8 @@ use crate::version::FormatVersion;
 /// rules, its findings at the component, spanning the text as written.
 ///
 /// A component whose JSON is of the wrong kind for its type's root (an array or a scalar for a
-/// struct, an array for a scalar or a one-member shorthand) is told as facet-json told it,
-/// `core/syntax` ("unexpected token: got X, expected Y") at the component: the oracle
-/// `a_component_of_the_wrong_json_kind_is_the_door_s_syntax_error` pins the words.
+/// struct, an array for a scalar or a one-member shorthand) is told
+/// `core/syntax` ("unexpected token: got X, expected Y") at the component.
 pub fn read_component<T, C>(
     slice: JsonSlice<'_>,
     mode: ConvertMode,
@@ -39,7 +38,7 @@ pub fn read_component<T, C>(
     d: &mut Diagnostics,
 ) -> Option<C>
 where
-    T: crate::schema::FromJson + for<'a> Facet<'a> + Into<C>,
+    T: crate::schema::FromJson + Described + Into<C>,
     C: crate::schema::ShorthandRows,
 {
     read_component_with::<T, C>(slice, mode, cx, d, |read| read)
@@ -48,36 +47,36 @@ where
 /// [`read_component`] with the read set by `configure` before it reads, as
 /// [`read_payload_with`](super::read_payload_with) does for a payload: a family whose typed
 /// reads keep their unknown members, whatever its slices' reading says, gives
-/// [`Read::keeps_unknown`](crate::json::kit::Read::keeps_unknown).
+/// [`Read::keeps_unknown`](crate::read::Read::keeps_unknown).
 pub fn read_component_with<T, C>(
     slice: JsonSlice<'_>,
     mode: ConvertMode,
     cx: &LoadContext,
     d: &mut Diagnostics,
-    configure: impl for<'r> FnOnce(crate::json::kit::Read<'r>) -> crate::json::kit::Read<'r>,
+    configure: impl for<'r> FnOnce(crate::read::Read<'r>) -> crate::read::Read<'r>,
 ) -> Option<C>
 where
-    T: crate::schema::FromJson + for<'a> Facet<'a> + Into<C>,
+    T: crate::schema::FromJson + Described + Into<C>,
     C: crate::schema::ShorthandRows,
 {
-    use crate::json::kit::Node;
+    use crate::read::Node;
     let _ = mode;
     let parsed = parsed_or_told(slice, d)?;
     let shorthand = shorthand_member::<T, C>(parsed.value.as_object().is_some());
-    let member = shorthand.map(|key| member_kind(<T as Facet<'static>>::SHAPE, key));
-    if let Some(finding) = door_syntax::<T>(&parsed.value, member, cx, span_of(slice)) {
+    let member = shorthand.map(|key| member_kind(T::DESCRIPTOR, key));
+    if let Some(finding) = kind_syntax::<T>(&parsed.value, member, cx, span_of(slice)) {
         d.push(finding);
         return None;
     }
     if let Some(key) = shorthand {
         // The bare scalar is the member `key` of the object form; what is told of it is told
         // at the component, spanning the text.
-        let mut object = facet_value::VObject::new();
+        let mut object = Object::new();
         object.insert(key, parsed.value.clone());
         let wrapped = Value::from(object);
         let mut found = Diagnostics::default();
         let value = {
-            let mut read = configure(door_read(cx, &mut found));
+            let mut read = configure(component_read(cx, &mut found));
             crate::schema::read_document::<T>(&Node::new(&wrapped, JsonPath::new()), &mut read)
         };
         let kept = found.take_unknown();
@@ -90,14 +89,14 @@ where
         return value.map(Into::into);
     }
     let node = Node::parsed(&parsed, JsonPath::new());
-    let mut read = configure(door_read(cx, d));
+    let mut read = configure(component_read(cx, d));
     crate::schema::read_document::<T>(&node, &mut read).map(Into::into)
 }
 
 /// Reads one value `T` from `slice` on the new reader, as [`read_component`] reads a component
 /// that has no shorthand (a value of the wrong JSON kind for `T`'s root is
 /// `core/syntax` there as well): under the context's reading by the first-failure profile
-/// ([`Profile::FIRST_FAILURE`](crate::json::kit::Profile::FIRST_FAILURE)), every finding
+/// ([`Profile::FIRST_FAILURE`](crate::read::Profile::FIRST_FAILURE)), every finding
 /// relative to the value and spanning it, the unknown members it keeps in `d`'s table, relative
 /// to it. For a family's row that reads a form of its own beside the typed one (a bare key
 /// where the object form is typed): the bare scalar is a `T` read here.
@@ -114,16 +113,16 @@ pub fn read_slice_with<T: crate::schema::FromJson>(
     slice: JsonSlice<'_>,
     cx: &LoadContext,
     d: &mut Diagnostics,
-    configure: impl for<'r> FnOnce(crate::json::kit::Read<'r>) -> crate::json::kit::Read<'r>,
+    configure: impl for<'r> FnOnce(crate::read::Read<'r>) -> crate::read::Read<'r>,
 ) -> Option<T> {
-    use crate::json::kit::Node;
+    use crate::read::Node;
     let parsed = parsed_or_told(slice, d)?;
-    if let Some(finding) = door_syntax::<T>(&parsed.value, None, cx, span_of(slice)) {
+    if let Some(finding) = kind_syntax::<T>(&parsed.value, None, cx, span_of(slice)) {
         d.push(finding);
         return None;
     }
     let node = Node::parsed(&parsed, JsonPath::new());
-    let mut read = configure(door_read(cx, d));
+    let mut read = configure(component_read(cx, d));
     crate::schema::read_document::<T>(&node, &mut read)
 }
 
@@ -132,8 +131,11 @@ pub fn read_slice_with<T: crate::schema::FromJson>(
 fn parsed_or_told<'t>(
     slice: JsonSlice<'t>,
     d: &mut Diagnostics,
-) -> Option<crate::json::parse::Parsed<'t>> {
-    let parsed = crate::json::parse::parse_slice(slice, crate::json::parse::Options::default());
+) -> Option<bedrock_addon_json::parse::Parsed<'t>> {
+    let parsed = bedrock_addon_json::parse::parse_slice(
+        slice,
+        bedrock_addon_json::parse::Options::default(),
+    );
     if let Err(fault) = &parsed {
         d.push(super::payload::fault_finding(
             fault,
@@ -147,8 +149,8 @@ fn parsed_or_told<'t>(
 
 /// The read of a component or a bare value of the context: its reading, the
 /// first-failure profile, the unknown severity of the slice and the document's format.
-fn door_read<'d>(cx: &'d LoadContext, d: &'d mut Diagnostics) -> crate::json::kit::Read<'d> {
-    use crate::json::kit::{Profile, Read};
+fn component_read<'d>(cx: &'d LoadContext, d: &'d mut Diagnostics) -> crate::read::Read<'d> {
+    use crate::read::{Profile, Read};
     Read::new(cx.reading, d)
         .unknown_severity(cx.grade(Class::Unknown))
         .profile(Profile::FIRST_FAILURE)
@@ -157,8 +159,8 @@ fn door_read<'d>(cx: &'d LoadContext, d: &'d mut Diagnostics) -> crate::json::ki
 }
 
 /// The finding of a component whose JSON is of another kind than its type's root, told as
-/// facet-json told it: `core/syntax`, "unexpected token: got X, expected Y", the malformed input
-/// of facet's own read, where the reader's wrong type names no member. It is told when:
+/// `core/syntax`, "unexpected token: got X, expected Y", the
+/// malformed input of its own read, where the reader's wrong type names no member. It is told when:
 ///
 /// - `T` is a struct (`T::EXPECTED` an object) and the value is no object, `null` included;
 /// - `T` reads a list (`T::EXPECTED` an array) and the value is no array;
@@ -170,13 +172,13 @@ fn door_read<'d>(cx: &'d LoadContext, d: &'d mut Diagnostics) -> crate::json::ki
 /// An array given to a scalar is a refused scalar under `DefaultAndTell` (the component is kept
 /// with the member's default and the refusal told), and a wrong type at its first element under
 /// strict scalars, not this.
-fn door_syntax<T: crate::schema::FromJson>(
+fn kind_syntax<T: crate::schema::FromJson>(
     value: &Value,
     member: Option<MemberKind>,
     cx: &LoadContext,
-    span: crate::diagnostic::Span,
+    span: bedrock_addon_json::Span,
 ) -> Option<Diagnostic> {
-    use crate::json::kit::Expected;
+    use crate::read::Expected;
     // A scalar judged by the slice's rule (any but the plain typed reader's) reads an array
     // through its elements (a wrong type at the first), and a refused scalar under
     // `DefaultAndTell` is the scalar rule's.
@@ -203,7 +205,8 @@ fn door_syntax<T: crate::schema::FromJson>(
         if value.is_array() {
             return None;
         }
-        // Facet's words: a scalar is told by the parser, an object by the list's own reader.
+        // The words: a scalar is told by the parser, an object by the list's own
+        // reader.
         if value.is_object() {
             ("object", "array")
         } else {
@@ -212,14 +215,10 @@ fn door_syntax<T: crate::schema::FromJson>(
     } else if scalar && value.is_array() && !refused {
         ("sequence start", "scalar value")
     } else if member == Some(MemberKind::UnitEnum) && value.is_array() {
-        // Facet's enum read: a name or an object, whatever the slice's scalar rule says.
+        // The enum read: a name or an object, whatever the slice's scalar rule
+        // says.
         ("sequence start", "string or struct for enum")
-    } else if scalar
-        && member.is_none()
-        && value
-            .as_object()
-            .is_some_and(facet_value::VObject::is_empty)
-    {
+    } else if scalar && member.is_none() && value.as_object().is_some_and(Object::is_empty) {
         (
             "node without argument",
             "scalar value or node with argument",
@@ -235,9 +234,9 @@ fn door_syntax<T: crate::schema::FromJson>(
     Some(finding)
 }
 
-/// What facet reads a one-member shorthand's member as ([`member_kind`]).
+/// What the reader reads a one-member shorthand's member as ([`member_kind`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum MemberKind {
+pub(crate) enum MemberKind {
     /// One token: a scalar, an `Option` or a transparent wrapper of one.
     Scalar,
     /// An enum of names only (every variant a unit): a name, or an object of one member.
@@ -246,29 +245,34 @@ enum MemberKind {
     Other,
 }
 
-/// What the member `key` of the struct `shape` is read as ([`MemberKind`]).
-fn member_kind(shape: &'static facet::Shape, key: &str) -> MemberKind {
-    let facet::Type::User(facet::UserType::Struct(st)) = shape.ty else {
+/// What the member `key` of the struct the descriptor describes is read as ([`MemberKind`]).
+pub(crate) fn member_kind(descriptor: &'static Descriptor, key: &str) -> MemberKind {
+    let Kind::Struct(item) = descriptor.kind else {
         return MemberKind::Other;
     };
-    let Some(field) = st.fields.iter().find(|f| f.effective_name() == key) else {
+    let Some(field) = item.fields.iter().find(|f| f.name == key) else {
         return MemberKind::Other;
     };
-    let mut shape = field.shape();
+    let mut descriptor = field.descriptor();
     loop {
-        shape = match shape.def {
-            facet::Def::Option(option) => option.t(),
-            _ => match shape.inner {
-                Some(inner) if shape.is_transparent() => inner,
+        descriptor = match descriptor.kind {
+            Kind::Option(inner) if !descriptor.via => inner(),
+            Kind::Struct(item) if item.transparent && !descriptor.via => match item.fields {
+                [only] => only.descriptor(),
                 _ => break,
             },
+            _ => break,
         };
     }
-    if shape.effective_proxy(None).is_some() || matches!(shape.def, facet::Def::Scalar) {
+    let molang = matches!(
+        descriptor.special,
+        Some(Special::Molang | Special::MolangSource | Special::MolangList)
+    );
+    if descriptor.via || molang || matches!(descriptor.kind, Kind::Scalar(_)) {
         MemberKind::Scalar
-    } else if let facet::Type::User(facet::UserType::Enum(kind)) = shape.ty
-        && !shape.is_untagged()
-        && kind.variants.iter().all(|v| v.data.fields.is_empty())
+    } else if let Kind::Enum(item) = descriptor.kind
+        && item.repr != Repr::Untagged
+        && item.variants.iter().all(|v| v.fields.is_empty())
     {
         MemberKind::UnitEnum
     } else {
@@ -281,10 +285,10 @@ fn member_kind(shape: &'static facet::Shape, key: &str) -> MemberKind {
 /// it is one).
 fn shorthand_member<T, C>(object: bool) -> Option<&'static str>
 where
-    T: for<'a> Facet<'a>,
+    T: Described,
     C: crate::schema::ShorthandRows,
 {
-    let shape = <T as Facet<'static>>::SHAPE;
+    let shape = T::DESCRIPTOR;
     C::shorthand_key(shape)?;
     let crate::schema::ShorthandShape::OneField { key } = crate::schema::shorthand_shape(shape)?
     else {
@@ -298,8 +302,8 @@ fn below_member(path: &JsonPath) -> JsonPath {
     let mut out = JsonPath::new();
     for segment in path.segments().skip(1) {
         match segment {
-            crate::diagnostic::JsonPathSegment::Key(key) => out.push(key),
-            crate::diagnostic::JsonPathSegment::Index(index) => out.push_index(index),
+            bedrock_addon_json::JsonPathSegment::Key(key) => out.push(key),
+            bedrock_addon_json::JsonPathSegment::Index(index) => out.push_index(index),
         }
     }
     out
@@ -321,25 +325,24 @@ pub enum KeyGate {
     Drop(Diagnostic),
 }
 
-/// Reads a `components` object at `node` into family `F`'s component map, in file order, on
-/// the new reader: what the old `parse_component_map` did with the raw slices,
+/// Reads a `components` object at `node` into family `F`'s component map, in file order,
 /// from the node's members (each read by its row's `parse`, which is
 /// [`read_component`] for a converted component, from the member's text), its findings told
 /// to `read` below the node's path, the unknown members the rows keep in its table. A
 /// component that fails is dropped alone; a key `is_custom` takes is a custom component; any
 /// other is an unrecognized component, kept for write-back. The rows read in the read's load
-/// ([`Read::load`](crate::json::kit::Read::load)), or in a detached one under the read's
+/// ([`Read::load`](crate::read::Read::load)), or in a detached one under the read's
 /// reading where it has none. `None` (a wrong type told) when the node is no object.
 ///
 /// The family judges each key first with `gate` ([`KeyGate`]): the refused ones are told before
 /// any row reads, the ones with no row in the slice after the last row, the dropped ones where
 /// the file has them; `|_| KeyGate::Read` reads every key by its row. A family whose document
 /// holds its components as a map reads that field with a function of its own that names its
-/// family: `schema::read_with = components`, where `components` is
+/// family: `read_with = components`, where `components` is
 /// `read_component_map_by::<EntityFamily>(node, read, ConvertMode::Strict, is_custom, gate)`.
 pub fn read_component_map_by<F: Family>(
-    node: &crate::json::kit::Node<'_>,
-    read: &mut crate::json::kit::Read<'_>,
+    node: &crate::read::Node<'_>,
+    read: &mut crate::read::Read<'_>,
     mode: ConvertMode,
     is_custom: fn(&str) -> bool,
     gate: impl Fn(&str) -> KeyGate,
@@ -357,7 +360,7 @@ pub fn read_component_map_by<F: Family>(
         detached = cx;
         &detached
     };
-    // A member `schema::since_format` a later version than the document's is no member of its
+    // A member `since_format` a later version than the document's is no member of its
     // component: the rows read knowing the document's format.
     let format = read.known_format();
     let versioned;
@@ -397,7 +400,7 @@ pub fn read_component_map_by<F: Family>(
         let slice = if let Some(slice) = member.text() {
             slice
         } else {
-            written = crate::json::to_json(member.value()).unwrap_or_default();
+            written = bedrock_addon_json::to_text(member.value()).unwrap_or_default();
             JsonSlice::new(&written)
         };
         let key = key.to_owned();
@@ -412,7 +415,7 @@ pub fn read_component_map_by<F: Family>(
     }
     let kept = found.take_unknown();
     for finding in found {
-        read.defer(crate::json::kit::Pass::Misread, finding);
+        read.defer(crate::read::Pass::Misread, finding);
     }
     for (key, member, finding) in unread {
         read.push(finding);
@@ -828,5 +831,83 @@ fn unknown_severity<F: Family>(
             super::reading::slice_reading::<F>(super::StructIndex::Stable(i), source).unknown
         }
         _ => Severity::Warning,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bedrock_addon_json::descriptor::Described;
+
+    use super::{MemberKind, member_kind};
+    use crate::id::ItemId;
+    use crate::molang::Molang;
+    use crate::schema::Json;
+
+    #[derive(Debug, Json)]
+    #[repr(u8)]
+    #[allow(dead_code, reason = "only the descriptor is asked for")]
+    enum Side {
+        Left,
+        Right,
+    }
+
+    #[derive(Debug, Json)]
+    #[json(untagged)]
+    #[repr(u8)]
+    #[allow(dead_code, reason = "only the descriptor is asked for")]
+    enum Either {
+        Number(f32),
+        Name(String),
+    }
+
+    #[derive(Debug, Json)]
+    #[json(transparent)]
+    struct Meters(f32);
+
+    #[derive(Debug, Json)]
+    struct Inner {
+        size: f32,
+    }
+
+    #[derive(Debug, Json)]
+    struct Members {
+        count: u8,
+        maybe: Option<bool>,
+        meters: Meters,
+        maybe_meters: Option<Meters>,
+        text: String,
+        id: ItemId,
+        molang: Molang,
+        side: Side,
+        maybe_side: Option<Side>,
+        either: Either,
+        inner: Inner,
+        list: Vec<u8>,
+    }
+
+    /// What the shorthand's member is read as, by the type the member holds: the scalars, an
+    /// `Option` or a transparent newtype of one, and a proxied type are one token; an enum of
+    /// names is a name or an object of one member; anything else is neither.
+    #[test]
+    fn a_shorthand_member_is_a_scalar_a_unit_enum_or_another_thing() {
+        let kind = |key| member_kind(Members::DESCRIPTOR, key);
+        for key in [
+            "count",
+            "maybe",
+            "meters",
+            "maybe_meters",
+            "text",
+            "id",
+            "molang",
+        ] {
+            assert_eq!(kind(key), MemberKind::Scalar, "{key}");
+        }
+        for key in ["side", "maybe_side"] {
+            assert_eq!(kind(key), MemberKind::UnitEnum, "{key}");
+        }
+        for key in ["either", "inner", "list", "absent"] {
+            assert_eq!(kind(key), MemberKind::Other, "{key}");
+        }
+        assert_eq!(member_kind(Side::DESCRIPTOR, "count"), MemberKind::Other);
     }
 }

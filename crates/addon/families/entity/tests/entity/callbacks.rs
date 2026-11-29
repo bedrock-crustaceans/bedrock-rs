@@ -1,8 +1,6 @@
 //! The steps whose output depends on the document: each test runs one step of the chain on an
 //! input of its own (the step's base with the given `components`) and compares the output's
 //! `components` with what gives.
-
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::versioning::testing::{Checks, FailureKind, Run, StepOutput, step_output};
 use bedrock_addon_core::versioning::{Upgrade, VersionStruct};
@@ -11,6 +9,8 @@ use bedrock_addon_family_entity::history::{
     v1_21_70, v1_21_89, v1_21_90, v1_21_100, v1_21_120, v1_21_130, v1_26_0, v1_26_20, v1_26_30,
     v1_26_40,
 };
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 use super::common::{json, latest_components};
 
@@ -37,8 +37,8 @@ impl Case {
             .and_then(|b| b.get("description"))
             .and_then(Value::as_object)
             .and_then(|d| d.get("identifier"))
-            .and_then(Value::as_string)
-            .map_or_default(|s| s.as_str().to_owned());
+            .and_then(Value::as_str)
+            .map_or_default(std::borrow::ToOwned::to_owned);
         Self {
             base,
             step: |input, run, checks| step_output::<S>(input, run, checks),
@@ -69,7 +69,7 @@ fn input(base: &Value, components: &str, group: Option<&str>) -> Value {
     let object = input.as_object_mut().expect("an object base");
     object.insert("components", json(components));
     if let Some(group) = group {
-        let mut groups = facet_value::VObject::new();
+        let mut groups = Object::new();
         groups.insert("g", json(group));
         object.insert("component_groups", groups);
     }
@@ -93,7 +93,7 @@ fn expect(
     if payload.get("components") != Some(&json(expected_components)) {
         eprintln!(
             "components: {}",
-            bedrock_addon_core::json::to_json(&out.payload).unwrap_or_default()
+            bedrock_addon_json::to_text(&out.payload).unwrap_or_default()
         );
         return Err("components differ");
     }
@@ -105,7 +105,7 @@ fn expect(
         if group != Some(&json(expected)) {
             eprintln!(
                 "group: {}",
-                bedrock_addon_core::json::to_json(&out.payload).unwrap_or_default()
+                bedrock_addon_json::to_text(&out.payload).unwrap_or_default()
             );
             return Err("the group differs");
         }
@@ -540,7 +540,7 @@ fn c12650_attack_range_anchor(probe: &Case) -> Result<(), &'static str> {
     if payload.get("components") != Some(&expected) {
         eprintln!(
             "components: {}",
-            bedrock_addon_core::json::to_json(&out.payload).unwrap_or_default()
+            bedrock_addon_json::to_text(&out.payload).unwrap_or_default()
         );
         return Err("components differ");
     }
@@ -601,7 +601,7 @@ fn c12650_after_ops(probe: &Case) -> Result<(), &'static str> {
     for (identifier, components, groups, section, key) in cases {
         let mut given = probe.base.clone();
         let object = given.as_object_mut().ok_or("no base")?;
-        let mut description = facet_value::VObject::new();
+        let mut description = Object::new();
         description.insert("identifier", Value::from(identifier));
         object.insert("description", description);
         object.insert("components", json(components));
@@ -625,7 +625,7 @@ fn c12650_after_ops(probe: &Case) -> Result<(), &'static str> {
         {
             eprintln!(
                 "{identifier}: {}",
-                bedrock_addon_core::json::to_json(&out.payload).unwrap_or_default()
+                bedrock_addon_json::to_text(&out.payload).unwrap_or_default()
             );
             return Err("a component the step inserts is missing");
         }

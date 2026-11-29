@@ -17,12 +17,11 @@ rustdoc-args = ["--cfg", "docsrs"]
 molang = ["bedrock_addon_shared_spawn/molang"]
 
 [dependencies]
+bedrock_addon_json = { path = "../../json" }
 bedrock_addon_core = { path = "../../core" }
 bedrock_addon_shared_spawn = { path = "../../shared/spawn" }
-facet = { workspace = true }
 
 [dev-dependencies]
 bedrock_addon_shared_shapes = { path = "../../shared/shapes" }
 bedrock_addon_test_support = { path = "../../test_support" }
-facet-value = { workspace = true }
 uuid = { workspace = true }

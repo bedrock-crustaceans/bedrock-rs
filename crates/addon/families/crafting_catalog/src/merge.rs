@@ -8,9 +8,10 @@ use super::codes;
 use super::{
     CatalogItem, CatalogKey, Category, CategoryName, CraftingCatalog, Group, GroupIdentifier,
 };
-use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, Phase};
 use bedrock_addon_core::document::{Document, MergeCx};
 use bedrock_addon_core::id::ItemId;
+use bedrock_addon_json::JsonPath;
 
 /// The payload key: where every path of a merge finding starts.
 const PAYLOAD_KEY: &str = "minecraft:crafting_items_catalog";

@@ -37,15 +37,19 @@ pub const MAX_GLOBAL_ENTRIES: usize = 128;
 use std::collections::HashSet;
 use std::convert::Infallible;
 
-use crate::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Phase, Severity, Span};
 use crate::document::{Document, Origin, Rejected};
-use crate::json::{
-    EnvelopeVersion, JsonSlice, MAX_JSON_DEPTH, RootProbe, check_depth, probe_envelope, strip_bom,
-};
 use crate::version::{FormatVersion, FormatVersionInput};
 use crate::versioning::{
     BelowFloor, Envelope, EnvelopeCheck, Family, Identity, Loaded, MissingVersion, NoComponents,
     RangeModel, Selection, ValidateCx, Versioned, finish, parse_as_written, select,
+};
+use crate::{
+    diagnostic::{Code, Diagnostic, Diagnostics, Phase, Severity},
+    json::{JsonPath, Span},
+};
+use crate::{
+    json::{JsonSlice, MAX_JSON_DEPTH, check_depth, strip_bom},
+    read::{EnvelopeVersion, RootProbe, probe_envelope},
 };
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::load::LoadContext;
@@ -505,9 +509,9 @@ mod reading_table {
 mod identity {
     //! What the family's documents say about themselves before they are parsed.
 
-    use bedrock_addon_core::json::JsonSlice;
     use bedrock_addon_core::load::LoadContext;
     use bedrock_addon_core::versioning::{Family, Identity, parse_as_written};
+    use bedrock_addon_json::JsonSlice;
 
     /// The family reads no identity from its payload, not even a `description.identifier`
     /// written in it (the default would).

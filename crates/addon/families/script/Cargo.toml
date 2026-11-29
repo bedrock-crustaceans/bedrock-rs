@@ -19,8 +19,7 @@ script-syntax = ["dep:oxc_parser"]
 bedrock_addon_core = { path = "../../core" }
 bedrock_addon_manifest = { path = "../../manifest" }
 bytes = { workspace = true }
-facet = { workspace = true }
-facet-value = { workspace = true }
+bedrock_addon_json = { path = "../../json" }
 indexmap = { workspace = true }
 oxc_parser = { workspace = true, optional = true }
 thiserror = { workspace = true }

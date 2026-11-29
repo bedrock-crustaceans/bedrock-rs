@@ -1,44 +1,53 @@
-#![allow(
-    clippy::disallowed_methods,
-    clippy::disallowed_types,
-    reason = "outside the add-on toolkit: facet-json is called directly"
-)]
+use crate::error::FormError;
 use crate::forms::custom::CustomForm;
 use crate::forms::modal::ModalForm;
 use crate::forms::simple::SimpleForm;
-use facet::Facet;
+use crate::read::{self, FromValue, try_from_value};
+use bedrock_addon_json::{Json, JsonPath, Value, WriteStyle, Writing, from_str, to_text_with};
 
 pub mod custom;
 pub mod modal;
 pub mod simple;
 
 /// An enum of all possible Forms, including [`Custom`](CustomForm), [`Modal`](ModalForm) and [`Simple`](SimpleForm).
-#[derive(Debug, Clone, PartialEq, Facet)]
+#[derive(Debug, Clone, PartialEq, Json)]
 #[repr(C)]
-#[facet(tag = "type")]
-#[facet(deny_unknown_fields)]
+#[json(tag = "type")]
 pub enum Form {
     /// [`CustomForm`] represents a form that can be sent to a player,
     /// containing fields that the player may fill out.
     /// All possible fields are in the [`Element`] enum.
-    #[facet(rename = "custom_form")]
+    #[json(rename = "custom_form")]
     Custom(CustomForm),
     /// [`ModalForm`] represents a modal form.
     /// These forms consist of a body containing text and two [`Buttons`](Button) at the bottom,
     /// usually labeled "Yes" (`gui.yes` for automatic translation) and "No" (`gui.no` for automatic translation)
     /// While the button text can be customized,
     /// unlike a [`SimpleForm`](crate::forms::SimpleForm), they cannot include images next to them.
-    #[facet(rename = "modal")]
+    #[json(rename = "modal")]
     Modal(ModalForm),
     /// [`SimpleForm`] represents a form consisting of a title,
     /// body, and a set of buttons beneath the body.
     /// These [`Buttons`](Button) can optionally include images alongside them.
-    #[facet(rename = "form")]
+    #[json(rename = "form")]
     Simple(SimpleForm),
 }
 
+impl FromValue for Form {
+    fn from_value(value: &Value, at: &JsonPath) -> Result<Self, FormError> {
+        let object = read::as_object(value, at)?;
+        match read::tag(object, at, &["custom_form", "modal", "form"])? {
+            "custom_form" => read::variant(object, at).map(Self::Custom),
+            "modal" => read::variant(object, at).map(Self::Modal),
+            _ => read::variant(object, at).map(Self::Simple),
+        }
+    }
+}
+
+try_from_value!(Form);
+
 impl TryFrom<String> for Form {
-    type Error = facet_json::DeserializeError;
+    type Error = FormError;
 
     fn try_from(value: String) -> Result<Self, Self::Error> {
         Self::try_from(value.as_str())
@@ -46,18 +55,18 @@ impl TryFrom<String> for Form {
 }
 
 impl TryFrom<&str> for Form {
-    type Error = facet_json::DeserializeError;
+    type Error = FormError;
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
-        facet_json::from_str(value)
+        Self::try_from(&from_str(value)?)
     }
 }
 
 impl TryFrom<Form> for String {
-    type Error = facet_format::SerializeError<facet_json::JsonSerializeError>;
+    type Error = FormError;
 
     fn try_from(value: Form) -> Result<Self, Self::Error> {
-        facet_json::to_string(&value)
+        Ok(to_text_with(&value, WriteStyle::COMPACT, Writing::REAL)?)
     }
 }
 
@@ -66,11 +75,14 @@ mod test {
     use crate::elems::Element;
     use crate::elems::button::{Button, ButtonImage};
     use crate::elems::dropdown::Dropdown;
+    use crate::elems::slider::Slider;
     use crate::elems::toggle::Toggle;
+    use crate::error::FormError;
     use crate::forms::Form;
     use crate::forms::custom::CustomForm;
     use crate::forms::modal::ModalForm;
     use crate::forms::simple::SimpleForm;
+    use bedrock_addon_json::JsonType;
 
     #[test]
     fn custom_form() {
@@ -115,7 +127,7 @@ mod test {
             ],
         });
 
-        assert_eq!(facet_json::from_str::<Form>(json).unwrap(), form);
+        assert_eq!(Form::try_from(json).unwrap(), form);
     }
 
     #[test]
@@ -153,7 +165,7 @@ mod test {
             },
         });
 
-        assert_eq!(facet_json::from_str::<Form>(json).unwrap(), form);
+        assert_eq!(Form::try_from(json).unwrap(), form);
     }
 
     #[test]
@@ -206,6 +218,71 @@ mod test {
             ],
         });
 
-        assert_eq!(facet_json::from_str::<Form>(json).unwrap(), form);
+        assert_eq!(Form::try_from(json).unwrap(), form);
+    }
+
+    #[test]
+    fn documents_read_back_unchanged_from_what_they_write() {
+        for text in [
+            include_str!("../../tests/documents/custom.json"),
+            include_str!("../../tests/documents/modal.json"),
+            include_str!("../../tests/documents/simple.json"),
+        ] {
+            let form = Form::try_from(text).unwrap();
+            let written = String::try_from(form.clone()).unwrap();
+            assert_eq!(Form::try_from(written.as_str()).unwrap(), form);
+        }
+    }
+
+    #[test]
+    fn a_wrong_type_names_the_member() {
+        let error = Form::try_from(
+            r#"{"type":"form","title":"t","content":"b","buttons":[{"text":"a"},{"text":7}]}"#,
+        )
+        .unwrap_err();
+        let FormError::WrongType { at, found, .. } = error else {
+            panic!("expected a wrong type, got {error:?}");
+        };
+        assert_eq!(at.to_string(), "buttons/1/text");
+        assert_eq!(found, JsonType::Number);
+    }
+
+    #[test]
+    fn errors_name_their_variant() {
+        let read = |text: &str| Form::try_from(text).unwrap_err();
+        assert!(matches!(read("{"), FormError::Syntax(_)));
+        assert!(matches!(
+            read(r#"{"type":"modal","title":"t"}"#),
+            FormError::MissingMember { key: "content", .. }
+        ));
+        assert!(matches!(
+            read(r#"{"type":"menu"}"#),
+            FormError::UnknownVariant { .. }
+        ));
+        assert!(matches!(
+            read(r#"{"type":"form","title":"t","content":"b","buttons":[],"x":1}"#),
+            FormError::UnknownMember { .. }
+        ));
+        assert!(matches!(
+            read(
+                r#"{"type":"custom_form","title":"t","content":[{"type":"dropdown","text":"d","options":[],"default":0.5}]}"#
+            ),
+            FormError::NotAnI32 { .. }
+        ));
+    }
+
+    #[test]
+    fn a_form_that_is_not_finite_is_not_written() {
+        let form = Form::Custom(CustomForm {
+            title: String::new(),
+            elements: vec![Element::Slider(Slider {
+                text: String::new(),
+                min: f64::NAN,
+                max: 1.0,
+                step_size: 1.0,
+                default: 0.0,
+            })],
+        });
+        assert!(matches!(String::try_from(form), Err(FormError::Write(_))));
     }
 }

@@ -91,7 +91,7 @@ pub fn registry_items() -> Vec<(String, Option<String>)> {
                 .as_object()
                 .unwrap()
                 .get("menu_category")
-                .map(|menu| bedrock_addon::json::to_facet_json(menu).unwrap());
+                .map(|menu| bedrock_addon::json::compact_text(menu).unwrap());
             (name.as_str().to_owned(), menu)
         })
         .collect()

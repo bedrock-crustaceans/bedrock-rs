@@ -4,10 +4,11 @@
 
 use std::fmt;
 
+use bedrock_addon_json::descriptor::Kind;
+use bedrock_addon_json::{Described, Descriptor};
 use indexmap::IndexMap;
 use indexmap::map::Entry as MapEntry;
 
-use crate::json;
 use crate::molang::{MolangFields, MolangVisitor};
 
 /// The closed set of typed components of one family (its component enum).
@@ -47,11 +48,21 @@ pub struct CustomComponent {
     /// The JSON key, `"demo:glow"`.
     pub name: String,
     /// The parameters as written.
-    pub parameters: json::Value,
+    pub parameters: bedrock_addon_json::Value,
     /// Made by an upgrade from an entry of the 1.21.60 `minecraft:custom_components` list,
     /// not written keyed by the author. The component is written keyed like any other; a
     /// family that keeps the list itself (the item side-car) need not write the list again.
     pub from_v1_list: bool,
+}
+
+/// As a wire shape: any JSON value, its parameters, under its name as the key.
+impl Described for CustomComponent {
+    const DESCRIPTOR: &'static Descriptor = &Descriptor {
+        name: "bedrock_addon_core::document::CustomComponent",
+        type_id: std::any::TypeId::of::<Self>,
+        kind: Kind::Value,
+        ..Descriptor::EMPTY
+    };
 }
 
 /// One entry of a component map.
@@ -59,8 +70,8 @@ pub struct CustomComponent {
 enum Entry<C> {
     Typed { value: C, synthesized: bool },
     Custom(CustomComponent),
-    Dynamic(json::Value),
-    Unknown(json::Value),
+    Dynamic(bedrock_addon_json::Value),
+    Unknown(bedrock_addon_json::Value),
 }
 
 /// The components of one definition (or permutation, or component group), in file order.
@@ -181,12 +192,12 @@ impl<C: ComponentSet> ComponentMap<C> {
     }
 
     /// Inserts or replaces a key the family parses at run time, kept as JSON.
-    pub fn insert_dynamic(&mut self, name: &str, json: json::Value) {
+    pub fn insert_dynamic(&mut self, name: &str, json: bedrock_addon_json::Value) {
         self.insert_entry(name, Entry::Dynamic(json));
     }
 
     /// Inserts or replaces a key no table knows, kept as JSON for write-back.
-    pub fn insert_unknown(&mut self, name: &str, json: json::Value) {
+    pub fn insert_unknown(&mut self, name: &str, json: bedrock_addon_json::Value) {
         self.insert_entry(name, Entry::Unknown(json));
     }
 
@@ -289,14 +300,14 @@ pub enum ComponentRef<'a, C> {
         /// The JSON key.
         name: &'a str,
         /// The value as read.
-        json: &'a json::Value,
+        json: &'a bedrock_addon_json::Value,
     },
     /// A key no table knows; kept for write-back, reported as `UnrecognizedComponent`.
     Unknown {
         /// The JSON key.
         name: &'a str,
         /// The value as read.
-        json: &'a json::Value,
+        json: &'a bedrock_addon_json::Value,
     },
 }
 

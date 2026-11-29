@@ -6,10 +6,9 @@ use super::read::{BetaPayload, Payload, V1_26_30, read_as};
 use super::{Beta, Biome, Description};
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::ComponentMap;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
-use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{BETA_VERSION, ParseCx, VersionStruct, Versioned};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_shared_biome_env::{beta_object, payload_object};
 
 use super::component::BiomeComponent;
@@ -41,12 +40,6 @@ impl VersionStruct for Biome {
     }
 }
 
-impl MolangFields for Biome {
-    fn visit_molang(&mut self, visitor: &mut MolangVisitor<'_>) {
-        visitor.nested("components", &mut self.components);
-    }
-}
-
 impl Versioned for Beta {
     const VERSION: FormatVersion = BETA_VERSION;
 }
@@ -67,11 +60,5 @@ impl VersionStruct for Beta {
             write_components(&self.components)?,
             self.environment_attributes.as_ref(),
         )
-    }
-}
-
-impl MolangFields for Beta {
-    fn visit_molang(&mut self, visitor: &mut MolangVisitor<'_>) {
-        visitor.nested("components", &mut self.components);
     }
 }

@@ -1,22 +1,19 @@
 //! Colour and weather components: `minecraft:foliage_appearance`,
 //! `minecraft:grass_appearance`, `minecraft:dry_foliage_color`, `minecraft:sky_color`,
 //! `minecraft:water_appearance` and `minecraft:precipitation`.
-
-use facet::Facet;
-use facet_value::VObject;
-
 use crate::codes;
 use crate::color::{Color255Rgb, colour};
 use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Node, Read};
 use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::UnknownRule;
-use bedrock_addon_core::schema::{self, FromJson, Schema, SchemaCx, SchemaFields};
+use bedrock_addon_core::schema::{FromJson, Json, Schema, SchemaCx, SchemaFields};
 use bedrock_addon_core::shared::ShapeErrorKind;
 use bedrock_addon_core::version::FormatVersion;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 
 /// The member that names a colour map.
 const COLOR_MAP: &str = "color_map";
@@ -28,8 +25,8 @@ const DRY_FOLIAGE_MAP: FormatVersion = FormatVersion::new(1, 21, 70);
 ///
 /// JSON: a colour, `"#RRGGBB"` or `[r, g, b]`, or `{"color_map": "<name>"}` (other members are
 /// kept as unknown ones).
-#[derive(Clone, Debug, PartialEq, Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 pub enum ColorOrMap<M: ColorMap> {
     /// A fixed colour: `"#RRGGBB"` or `[r, g, b]`.
@@ -50,7 +47,7 @@ pub type FoliageColor = ColorOrMap<FoliageColorMap>;
 pub type GrassColor = ColorOrMap<GrassColorMap>;
 
 /// A colour map the game names: [`FoliageColorMap`] or [`GrassColorMap`].
-pub trait ColorMap: for<'a> Facet<'a> + FromJson + Sized {
+pub trait ColorMap: FromJson + Sized {
     /// The JSON name.
     fn name(&self) -> &'static str;
 
@@ -104,14 +101,14 @@ impl<M: ColorMap> FromJson for ColorOrMap<M> {
     }
 }
 
-/// The facet proxy's read, which the writer's round trip uses: the kit's read of the value.
+/// The proxy's read, which the writer's round trip uses: the kit's read of the value.
 impl<M: ColorMap> TryFrom<Value> for ColorOrMap<M> {
     type Error = ShapeErrorKind;
 
     fn try_from(value: Value) -> Result<Self, ShapeErrorKind> {
         let mut told = bedrock_addon_core::diagnostic::Diagnostics::default();
         let mut read = Read::new(crate::reading(), &mut told);
-        let node = Node::new(&value, bedrock_addon_core::diagnostic::JsonPath::new());
+        let node = Node::new(&value, bedrock_addon_json::JsonPath::new());
         Self::from_json(&node, &mut read).ok_or(ShapeErrorKind::UnknownName)
     }
 }
@@ -123,7 +120,7 @@ impl<M: ColorMap> TryFrom<&ColorOrMap<M>> for Value {
         match color {
             ColorOrMap::Rgb(rgb) => Value::try_from(rgb),
             ColorOrMap::Map { color_map, extra } => {
-                let mut object = VObject::new();
+                let mut object = Object::new();
                 object.insert(COLOR_MAP, Value::from(color_map.name()));
                 for (key, member) in extra.iter() {
                     object.insert(key, member.clone());
@@ -147,8 +144,8 @@ impl<M: ColorMap> SchemaFields for ColorOrMap<M> {
 
 /// A foliage colour map (JSON `color_map` of `minecraft:foliage_appearance`); the game knows
 /// six, numbered 0 to 5 in the order listed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case", schema::string_only)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case", string_only)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum FoliageColorMap {
@@ -168,8 +165,8 @@ pub enum FoliageColorMap {
 
 /// A grass colour map (JSON `color_map` of `minecraft:grass_appearance`); the game knows two,
 /// numbered 0 and 1 in the order listed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case", schema::string_only)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case", string_only)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum GrassColorMap {
@@ -180,49 +177,49 @@ pub enum GrassColorMap {
 }
 
 /// `minecraft:foliage_appearance`: the colour of the biome's leaves.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FoliageAppearance {
     /// JSON `color`; absent leaves the game's colour.
-    #[facet(schema::wrong_type = codes::COLOR)]
+    #[json(wrong_type = codes::COLOR)]
     pub color: Option<FoliageColor>,
 }
 
 /// `minecraft:grass_appearance`: the colour of the biome's grass.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct GrassAppearance {
     /// JSON `color`; absent leaves the game's colour.
-    #[facet(schema::wrong_type = codes::COLOR)]
+    #[json(wrong_type = codes::COLOR)]
     pub color: Option<GrassColor>,
     /// JSON `grass_is_shaded` (format 1.21.100); read it through
     /// [`grass_is_shaded`](Self::grass_is_shaded).
     /// Absent, grass is not darkened as under a dense canopy (the game fills an absent member
     /// with zero).
-    #[facet(schema::fallback = false)]
+    #[json(fallback = false)]
     pub grass_is_shaded: Option<bool>,
 }
 
 /// `minecraft:dry_foliage_color`: the colour of leaf litter and other dry foliage.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DryFoliageColor {
     /// JSON `color`.
-    #[facet(schema::read_with = colour, schema::wrong_type = codes::COLOR)]
+    #[json(read_with = colour, wrong_type = codes::COLOR)]
     pub color: Color255Rgb,
 }
 
 /// `minecraft:sky_color`: the colour of the sky.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SkyColor {
     /// JSON `sky_color`.
-    #[facet(schema::read_with = colour, schema::wrong_type = codes::COLOR)]
+    #[json(read_with = colour, wrong_type = codes::COLOR)]
     pub sky_color: Color255Rgb,
 }
 
 /// `minecraft:water_appearance`: the colour and opacity of the water's surface. At least one
 /// member is needed.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct WaterAppearance {
     /// JSON `surface_color`.
-    #[facet(schema::read_with = colour, schema::wrong_type = codes::COLOR)]
+    #[json(read_with = colour, wrong_type = codes::COLOR)]
     pub surface_color: Option<Color255Rgb>,
     /// JSON `surface_opacity`, from 0 to 1.
     pub surface_opacity: Option<f32>,
@@ -230,7 +227,7 @@ pub struct WaterAppearance {
 
 /// `minecraft:precipitation`: the particles that fall in the biome and how dense they are. At
 /// most one member may be present.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Precipitation {
     /// JSON `ash`.
     pub ash: Option<f32>,

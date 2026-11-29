@@ -3,10 +3,12 @@
 
 use super::{FLOOR, FOG_FIELD_GATES, LATEST, codes, rules};
 use crate::history::FogFamily;
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
 use bedrock_addon_core::versioning::{
     EnvelopeCheck, Family, MissingVersion, RangeModel, VersionChain,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_test_support::assert_located;
 
 #[test]
 fn the_chain_is_1_16_100_to_1_26_20_closed_at_its_newest_struct() {
@@ -145,7 +147,7 @@ fn settings_that_break_a_rule_of_the_schema_are_not_written() {
         Keyframed,
     };
     use bedrock_addon_core::document::Content;
-    use bedrock_addon_core::json::EncodeError;
+    use bedrock_addon_json::EncodeError;
     let backwards = || FogDistanceSetting {
         fog_start: Some(7.0),
         fog_end: Some(1.0),
@@ -193,24 +195,6 @@ fn settings_that_break_a_rule_of_the_schema_are_not_written() {
     );
 }
 
-/// Every finding of `found` is in the app-data pack's file `path`.
-fn assert_located(found: &Diagnostics, path: &'static str) {
-    use bedrock_addon_core::pack_identity::{PackPath, PackRef};
-    assert!(!found.is_empty(), "no finding to place");
-    for finding in found {
-        assert_eq!(
-            finding.location.pack,
-            Some(PackRef::app_data()),
-            "{finding:?}"
-        );
-        assert_eq!(
-            finding.location.path,
-            Some(PackPath::from_static(path)),
-            "{finding:?}"
-        );
-    }
-}
-
 #[test]
 fn findings_carry_the_file_and_pack() {
     use bedrock_addon_core::document::Content;
@@ -245,7 +229,7 @@ fn a_text_too_deep_and_not_utf8_is_told_as_too_deep() {
     use bedrock_addon_core::document::Content;
     use bedrock_addon_core::load::LoadContext;
     use bedrock_addon_core::pack_identity::PackPath;
-    let mut bytes = vec![b'['; bedrock_addon_core::json::MAX_JSON_DEPTH + 1];
+    let mut bytes = vec![b'['; bedrock_addon_json::MAX_JSON_DEPTH + 1];
     bytes.push(0xff);
     let rejected = super::FogSettings::parse(
         &PackPath::from_static("fogs/x.json"),
@@ -274,7 +258,7 @@ fn a_text_too_deep_and_not_utf8_behind_a_bom_is_told_as_too_deep() {
     use bedrock_addon_core::load::LoadContext;
     use bedrock_addon_core::pack_identity::PackPath;
     let mut bytes = b"\xEF\xBB\xBF".to_vec();
-    bytes.extend(vec![b'['; bedrock_addon_core::json::MAX_JSON_DEPTH + 1]);
+    bytes.extend(vec![b'['; bedrock_addon_json::MAX_JSON_DEPTH + 1]);
     bytes.push(0xff);
     let rejected = super::FogSettings::parse(
         &PackPath::from_static("fogs/x.json"),
@@ -296,7 +280,7 @@ fn a_text_too_deep_and_not_utf8_behind_a_bom_is_told_as_too_deep() {
 }
 
 /// Two members, the second required.
-#[derive(Debug, PartialEq, facet::Facet, bedrock_addon_core::schema::Schema)]
+#[derive(Debug, PartialEq, bedrock_addon_core::schema::Schema)]
 struct Two {
     a: Option<bool>,
     b: bool,
@@ -306,10 +290,11 @@ struct Two {
 /// is then not made (as geometry, the object is judged by the errors raised below it).
 #[test]
 fn a_failed_member_fails_the_object_and_the_required_check_is_not_made() {
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::json::kit::{Node, Read, Texts};
-    use bedrock_addon_core::json::parse::{Options, parse};
+    use bedrock_addon_core::diagnostic::Diagnostics;
+    use bedrock_addon_core::read::{Node, Read, Texts};
     use bedrock_addon_core::versioning::Reading;
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::parse::{Options, parse};
     let parsed = parse(r#"{"a": 1}"#, Options::default()).unwrap();
     let mut found = Diagnostics::default();
     let mut read = Read::new(Reading::OWN, &mut found)

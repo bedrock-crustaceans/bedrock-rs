@@ -2,15 +2,16 @@
 //! by member, with the leaves below. A member the client refuses is `None` with a finding, and
 //! the rest of the entry stays; every finding is told in [`Phase::Validate`], and the codes of
 //! vanilla's texts are fed the block's name (the read's subject).
-
 use super::codes;
 use super::{ClientBlock, FaceBools3, FaceBools6, FaceTextures, Isotropic, block_shape_value};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Phase, Severity};
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Phase, Severity};
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{FromJson, read_document};
 use bedrock_addon_core::versioning::{MemberFailure, NullHandling, Reading};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 /// The six members the client reads; every other member of an entry is ignored.
 const READ: [&str; 6] = [
@@ -69,7 +70,7 @@ pub(super) fn read(object: &Value, key: &str, block_name: &str, d: &mut Diagnost
 /// finding is a lint of this crate's own, hence an information. Raised once per entry, whether
 /// or not the entry applies to a block, so not by the entry's read (which keeps them silently in
 /// [`ClientBlock::extra`]).
-pub(super) fn unread_members(object: &facet_value::VObject, key: &str, d: &mut Diagnostics) {
+pub(super) fn unread_members(object: &Object, key: &str, d: &mut Diagnostics) {
     for (name, _) in object {
         let name = name.as_str();
         if READ.contains(&name) {
@@ -96,7 +97,7 @@ fn note(read: &mut Read<'_>, node: &Node<'_>, code: Code) {
     read.push(at(Diagnostic::of(code).severity(Severity::Info), node));
 }
 
-/// Tells the member's own refusal (`schema::invalid`, vanilla's warning fed the block's name) at
+/// Tells the member's own refusal (`invalid`, vanilla's warning fed the block's name) at
 /// its code's severity, as the client logs it.
 fn refuse(read: &mut Read<'_>, node: &Node<'_>) {
     match read.invalid_code(node) {
@@ -111,14 +112,14 @@ fn refuse(read: &mut Read<'_>, node: &Node<'_>) {
 impl FromJson for FaceTextures {
     fn from_json(node: &Node<'_>, read: &mut Read<'_>) -> Option<Self> {
         let value = node.value();
-        if let Some(all) = value.as_string() {
-            return Some(Self::All(all.as_str().to_owned()));
+        if let Some(all) = value.as_str() {
+            return Some(Self::All(all.to_owned()));
         }
-        let face = |object: &facet_value::VObject, name: &str| {
+        let face = |object: &Object, name: &str| {
             object
                 .get(name)
-                .and_then(Value::as_string)
-                .map(|s| s.as_str().to_owned())
+                .and_then(Value::as_str)
+                .map(std::borrow::ToOwned::to_owned)
         };
         let faces = value.as_object().and_then(|object| match object.len() {
             3 => Some(Self::UpDownSide {
@@ -193,7 +194,7 @@ impl FromJson for Isotropic {
 bedrock_addon_core::impl_schema_leaf!(FaceTextures, Isotropic);
 bedrock_addon_core::impl_no_molang!(FaceTextures, Isotropic);
 
-/// `blockshape` (`schema::reads_null`: the member's presence is the test): on a vanilla block
+/// `blockshape` (`reads_null`: the member's presence is the test): on a vanilla block
 /// one of the 90 names, whose conversion the stack then applies or refuses by the block's
 /// current shape; `null` changes nothing, and a non-string or an unknown name is the member's
 /// code (vanilla's invalid-blockshape warning). On a custom block any value, `null` too, is the
@@ -211,8 +212,8 @@ pub(super) fn blockshape(node: &Node<'_>, read: &mut Read<'_>) -> Option<String>
         return None;
     }
     let named = value
-        .as_string()
-        .map(|name| name.as_str().to_owned())
+        .as_str()
+        .map(str::to_owned)
         .filter(|name| block_shape_value(name).is_some());
     if named.is_none() {
         refuse(read, node);
@@ -241,7 +242,7 @@ pub(super) fn exponent(node: &Node<'_>, read: &mut Read<'_>) -> Option<f32> {
         read.wrong_type(node);
         return None;
     };
-    let wide = number.to_f64_lossy();
+    let wide = number.as_f64();
     #[allow(clippy::cast_possible_truncation)] // the nearest f32 is the reading
     let narrow = wide as f32;
     if narrow.is_finite() {
@@ -259,12 +260,12 @@ pub(super) fn exponent(node: &Node<'_>, read: &mut Read<'_>) -> Option<f32> {
 /// `"false"` for a boolean and `""` for a number, array or object.
 #[allow(
     clippy::unnecessary_wraps,
-    reason = "a `schema::read_with` fn: the read's signature; this one reads every value"
+    reason = "a `read_with` fn: the read's signature; this one reads every value"
 )]
 pub(super) fn sound(node: &Node<'_>, read: &mut Read<'_>) -> Option<String> {
     let value = node.value();
-    if let Some(name) = value.as_string() {
-        return Some(name.as_str().to_owned());
+    if let Some(name) = value.as_str() {
+        return Some(name.to_owned());
     }
     note(read, node, (&core_codes::INVALID_TYPE).into());
     Some(match value.as_bool() {

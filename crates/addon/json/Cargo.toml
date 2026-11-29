@@ -1,0 +1,44 @@
+[package]
+name = "bedrock_addon_json"
+description = "The JSON layer of the bedrock_addon crate family: the parser with spans, the JSON path, the unknown-member table, the writer of typed values (`ToJson`, one `Writer` over a text and a value backend), the wire-shape descriptors and the stack of a recursive walk; no add-on concept"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0"
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+# Shows which feature each item needs.
+rustdoc-args = ["--cfg", "docsrs"]
+
+[features]
+# `ToJson` and `Described` for the molang crate's JSON types (`MolangValueRepr`,
+# `MolangSource`, `RawVersion`): the orphan rule puts them here, beside the traits.
+molang = ["dep:molang"]
+# The `Json` derive macro, re-exported as `bedrock_addon_json::Json` (serde's pattern): a crate
+# that derives only `Json` needs this crate and nothing else.
+derive = ["dep:bedrock_addon_derive"]
+
+[dependencies]
+thiserror = { workspace = true }
+indexmap = { workspace = true }
+bytes = { workspace = true }
+uuid = { workspace = true }
+molang = { workspace = true, optional = true }
+bedrock_addon_derive = { path = "../derive", optional = true }
+
+# No thread of WebAssembly has a stack to grow from within: there the stack is the embedder's
+# to size (`MAX_JSON_DEPTH`).
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+stacker = { workspace = true } # the recursive walks (a typed read, a write) get the stack the depth can take, on the thread that walks (no `Send` bound, no thread)
+
+[[test]]
+name = "derive"
+required-features = ["derive"]
+
+[[test]]
+name = "json_schema"
+required-features = ["derive"]

@@ -3,11 +3,11 @@
 
 use super::{SoundMetadataFile, V1_26_60};
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{
     ParseCx, VersionStruct, Versioned, read_payload, write_payload,
 };
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 impl Versioned for SoundMetadataFile {
     const VERSION: FormatVersion = V1_26_60;

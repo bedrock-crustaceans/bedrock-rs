@@ -2,10 +2,11 @@
 //! the numbers no double holds in a value kept as written, and the span of a value by its
 //! path.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity, Span};
-use bedrock_addon_core::json::{
-    Clamped, JsonSlice, Value, clamp_non_finite, clamp_non_finite_warned, from_str_jsonc, to_json,
-};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
+use bedrock_addon_core::read::{Clamped, clamp_non_finite, clamp_non_finite_warned};
+use bedrock_addon_json::Object;
+use bedrock_addon_json::{JsonPath, Span};
+use bedrock_addon_json::{JsonSlice, Value, from_str_jsonc, to_text};
 
 fn path(steps: &[&str]) -> JsonPath {
     let mut path = JsonPath::new();
@@ -48,7 +49,7 @@ fn an_infinity_is_replaced_by_the_largest_finite_double_of_its_sign() {
     );
     assert_eq!(value, expected);
     // What is written reads back equal, with nothing left to replace.
-    let written = to_json(&value).unwrap();
+    let written = to_text(&value).unwrap();
     let mut again = read(&written);
     assert_eq!(again, value);
     assert!(clamp_non_finite(&mut again, None).is_empty());
@@ -149,11 +150,12 @@ fn a_number_the_text_does_not_have_has_no_span() {
 /// A hand-built value is walked on a list, not on the stack; a NaN is left.
 #[test]
 fn a_hand_built_value_is_walked_whatever_it_holds() {
-    let mut array = facet_value::VArray::new();
-    array.push(Value::from(f64::INFINITY));
-    array.push(Value::from(f64::NAN));
-    array.push(Value::from(f64::NEG_INFINITY));
-    let mut object = facet_value::VObject::new();
+    let array = vec![
+        Value::from(f64::INFINITY),
+        Value::from(f64::NAN),
+        Value::from(f64::NEG_INFINITY),
+    ];
+    let mut object = Object::new();
     object.insert("list", Value::from(array));
     let mut value = Value::from(object);
     let clamped = clamp_non_finite(&mut value, None);
@@ -164,7 +166,7 @@ fn a_hand_built_value_is_walked_whatever_it_holds() {
         .as_array()
         .unwrap()
         .iter()
-        .map(|n| n.as_number().unwrap().to_f64_lossy())
+        .map(|n| n.as_number().unwrap().as_f64())
         .collect();
     assert_eq!(numbers[0].to_bits(), f64::MAX.to_bits());
     assert!(numbers[1].is_nan());
@@ -182,12 +184,10 @@ fn a_number_below_and_after_a_deep_chain_has_its_own_path() {
     let mut inner = Value::from(f64::NEG_INFINITY);
     for level in (0..DEPTH).rev() {
         if level % 2 == 0 {
-            let mut array = facet_value::VArray::new();
-            array.push(Value::from(1.5));
-            array.push(inner);
+            let array = vec![Value::from(1.5), inner];
             inner = Value::from(array);
         } else {
-            let mut object = facet_value::VObject::new();
+            let mut object = Object::new();
             object.insert("k", inner);
             object.insert("after", Value::from(2.5));
             inner = Value::from(object);
@@ -200,7 +200,7 @@ fn a_number_below_and_after_a_deep_chain_has_its_own_path() {
             expected.push("k");
         }
     }
-    let mut root = facet_value::VObject::new();
+    let mut root = Object::new();
     root.insert("chain", inner);
     root.insert("after", Value::from(f64::INFINITY));
     let mut value = Value::from(root);
@@ -215,13 +215,10 @@ fn a_number_below_and_after_a_deep_chain_has_its_own_path() {
 #[test]
 fn span_at_is_the_span_of_the_value_a_path_names() {
     let span_at = |slice: JsonSlice<'_>, path: &JsonPath| {
-        bedrock_addon_core::json::parse::parse_slice(
-            slice,
-            bedrock_addon_core::json::parse::Options::default(),
-        )
-        .ok()?
-        .spans
-        .at(path)
+        bedrock_addon_json::parse::parse_slice(slice, bedrock_addon_json::parse::Options::default())
+            .ok()?
+            .spans
+            .at(path)
     };
     let text = "{\"a\": [1, {\"b\\n\": \"x y\" /* c */ }, [ ] ], \"a2\": 1e999, \"\": null}";
     let file = format!("\u{feff}{text}");
@@ -253,10 +250,10 @@ fn span_at_is_the_span_of_the_value_a_path_names() {
 // ---- clamp_text: numbers beyond their member, clamped in the text ----
 
 mod clamp_text {
-    use bedrock_addon_core::diagnostic::{
-        Diagnostics, JsonPath, JsonPathSegment, Phase, Severity, Span,
-    };
-    use bedrock_addon_core::json::{self, JsonSlice, Value, Width, clamp_text};
+    use bedrock_addon_core::diagnostic::{Diagnostics, Phase, Severity};
+    use bedrock_addon_core::read::{Width, clamp_text};
+    use bedrock_addon_json::{JsonPath, JsonPathSegment, Span};
+    use bedrock_addon_json::{JsonSlice, Value};
 
     fn width(path: &[JsonPathSegment<'_>]) -> Option<Width> {
         match path.first() {
@@ -270,7 +267,7 @@ mod clamp_text {
     fn a_number_beyond_its_width_is_replaced_in_the_text_with_one_information_at_its_token() {
         let text =
             r#"{"float": 1e39, "other": 1e39, "kept": [1e39, -1e999], "list": [{"a": -1E400}, 2]}"#;
-        let json: Value = json::from_str(text).unwrap();
+        let json: Value = bedrock_addon_json::from_str(text).unwrap();
         let mut at = JsonPath::new();
         at.push("root");
         let mut d = Diagnostics::default();
@@ -337,7 +334,7 @@ mod clamp_text {
             r#"{"float": 3.4028235e38, "kept": [1e39, 1e308], "other": 1e999}"#,
             r#"{"float": "1e39", "list": [true, null, -3.4028235e38]}"#,
         ] {
-            let json: Value = json::from_str(text).unwrap();
+            let json: Value = bedrock_addon_json::from_str(text).unwrap();
             let mut d = Diagnostics::default();
             let clamped = clamp_text(
                 JsonSlice::new(text),
@@ -356,9 +353,11 @@ mod clamp_text {
 
 mod clamp_at_doubles {
     use bedrock_addon_core::diagnostic::{
-        Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity, Span, codes,
+        Code, Diagnostic, Diagnostics, Location, Phase, Severity, codes,
     };
-    use bedrock_addon_core::json::{ClampPlan, ClampedText, JsonSlice, clamp_tokens};
+    use bedrock_addon_core::read::{ClampPlan, ClampedText, clamp_tokens};
+    use bedrock_addon_json::JsonSlice;
+    use bedrock_addon_json::{JsonPath, Span};
 
     /// The clamp of a document read at the width of a double.
     fn clamp_at_doubles(

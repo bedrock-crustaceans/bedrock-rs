@@ -11,9 +11,10 @@ use super::component::{
 };
 use super::legacy::ItemFormat;
 use super::{Item, codes};
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Phase, Severity};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Phase, Severity};
 use bedrock_addon_core::id::syntax::has_namespace;
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_json::JsonPath;
 
 /// A validator finding at `at/<path…>`.
 fn push(d: &mut Diagnostics, at: &JsonPath, path: &[&str], code: Code, severity: Severity) {
@@ -233,7 +234,7 @@ fn triggers(item: &Item, at: &JsonPath, d: &mut Diagnostics) {
     let events = item
         .events
         .as_ref()
-        .and_then(bedrock_addon_core::json::Value::as_object);
+        .and_then(bedrock_addon_json::Value::as_object);
     let mut check = |path: &[&str], index: Option<usize>, rest: &[&str], trigger: &EventTrigger| {
         let Some(event) = trigger.event.as_deref().filter(|event| !event.is_empty()) else {
             return;

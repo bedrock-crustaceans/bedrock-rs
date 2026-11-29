@@ -1,17 +1,17 @@
-error: `write` and `write_with` both emit the write dispatch: keep one
-  --> tests/ui/write_keys.rs:10:47
+error: unsupported enum attribute `write`; expected one of `family`, `custom`, `unknown`, `dynamic`, `from_only`, `write_with`, `versioned`, `typed_table`, `triggers`
+  --> tests/ui/write_keys.rs:10:27
    |
-10 | #[component(family = Toy, write, write_with = written)]
-   |                                               ^^^^^^^
+10 | #[component(family = Toy, write)]
+   |                           ^^^^^
 
-error: a `from_only` enum has no rows: `write`, `write_with`, `versioned`, `typed_table` and `triggers` belong to the family's newest enum
-  --> tests/ui/write_keys.rs:17:24
+error: a `from_only` enum has no rows: `write_with`, `versioned`, `typed_table` and `triggers` belong to the family's newest enum
+  --> tests/ui/write_keys.rs:17:37
    |
-17 | #[component(from_only, write, triggers)]
-   |                        ^^^^^
+17 | #[component(from_only, write_with = written, triggers)]
+   |                                     ^^^^^^^
 
-error: a `from_only` enum has no rows: `write`, `write_with`, `versioned`, `typed_table` and `triggers` belong to the family's newest enum
-  --> tests/ui/write_keys.rs:17:31
+error: a `from_only` enum has no rows: `write_with`, `versioned`, `typed_table` and `triggers` belong to the family's newest enum
+  --> tests/ui/write_keys.rs:17:46
    |
-17 | #[component(from_only, write, triggers)]
-   |                               ^^^^^^^^
+17 | #[component(from_only, write_with = written, triggers)]
+   |                                              ^^^^^^^^

@@ -13,8 +13,9 @@ use super::component::{
 };
 use super::read::PAYLOAD_KEY;
 use crate::codes;
-use bedrock_addon_core::diagnostic::{CodeDef, Diagnostic, Diagnostics, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{CodeDef, Diagnostic, Diagnostics, Phase};
 use bedrock_addon_core::document::{Component, ComponentMap};
+use bedrock_addon_json::JsonPath;
 
 /// An error of a component check: vanilla's text at the component (or its member).
 fn fail<T: Component>(code: &'static CodeDef<0>, member: Option<&str>, d: &mut Diagnostics) {

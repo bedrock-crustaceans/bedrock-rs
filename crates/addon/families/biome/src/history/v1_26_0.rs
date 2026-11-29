@@ -7,16 +7,17 @@ use crate::write::object;
 use crate::{Biome as Latest, Description};
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::ComponentMap;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
-use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
+use bedrock_addon_core::molang::MolangFields;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
 use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// A biome of format `[1.26.0, 1.26.30)`: the payload of `minecraft:biome`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, MolangFields)]
 pub struct Biome {
     /// The biome's name (JSON `description`).
+    #[json(skip)]
     pub description: Description,
     /// The components (JSON `components`).
     pub components: ComponentMap<BiomeComponent>,
@@ -37,12 +38,6 @@ impl VersionStruct for Biome {
 
     fn write(&self) -> Result<Value, EncodeError> {
         object(&self.description, &self.components)
-    }
-}
-
-impl MolangFields for Biome {
-    fn visit_molang(&mut self, visitor: &mut MolangVisitor<'_>) {
-        visitor.nested("components", &mut self.components);
     }
 }
 

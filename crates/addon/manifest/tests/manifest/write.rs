@@ -3,11 +3,12 @@
 
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::Content;
-use bedrock_addon_core::json::{EncodeError, WriteStyle};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::pack_identity::{PackScope, PackType};
 use bedrock_addon_core::version::{MinEngineVersion, SemVersion};
+use bedrock_addon_json::Value;
+use bedrock_addon_json::{EncodeError, WriteStyle};
 use bedrock_addon_manifest::{
     Dependency, Manifest, ManifestFormat, MemoryTier, ModuleType, NativeModuleVersion, Setting,
 };
@@ -259,12 +260,7 @@ fn legacy_unknown_members_are_kept_after_the_known_ones() {
     let text = format_2(",\n    \"author\": \"me\"", ",\n  \"comment\": [1, 2]");
     let manifest = round_trip(&text);
     assert_eq!(
-        manifest
-            .header
-            .extra
-            .get("author")
-            .and_then(|v| v.as_string())
-            .map(facet_value::VString::as_str),
+        manifest.header.extra.get("author").and_then(Value::as_str),
         Some("me")
     );
     let written = manifest.to_json().unwrap();

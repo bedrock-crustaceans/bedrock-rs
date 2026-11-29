@@ -1,12 +1,12 @@
 //! JSON operations the legacy steps share.
-
 use crate::codes;
+use bedrock_addon_json::Object;
 use indexmap::IndexMap;
 
 use super::legacy::{component_path, number, string};
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Value;
 
 /// A JSON integer.
 pub(crate) fn int(n: i64) -> Value {
@@ -29,7 +29,7 @@ pub(crate) fn real(n: f64) -> Value {
 
 /// A one-member JSON object.
 pub(crate) fn single(key: &str, value: Value) -> Value {
-    let mut object = facet_value::VObject::new();
+    let mut object = Object::new();
     object.insert(key, value);
     object.into()
 }
@@ -69,7 +69,7 @@ pub(crate) fn missing_field(section: Option<usize>, name: &str, field: &str, d: 
 /// A member a step drops where the game's fixer drops it with no log (`DroppedField`, an
 /// information: the crate's own, since the game says nothing). A drop the game logs is told where it is, as the
 /// kept error it is.
-pub(crate) fn dropped_field(path: &bedrock_addon_core::diagnostic::JsonPath, d: &mut Diagnostics) {
+pub(crate) fn dropped_field(path: &bedrock_addon_json::JsonPath, d: &mut Diagnostics) {
     d.push(
         Diagnostic::of(&core_codes::DROPPED_FIELD)
             .at(path.clone())
@@ -133,10 +133,10 @@ pub(crate) fn number_member(value: &Value, field: &str) -> Option<f64> {
 #[cfg(test)]
 mod unwrap_tests {
     use super::unwrap;
-    use bedrock_addon_core::json::Value;
+    use bedrock_addon_json::Value;
 
     fn json(text: &str) -> Value {
-        bedrock_addon_core::json::from_str_jsonc(text).expect("test JSON")
+        bedrock_addon_json::from_str_jsonc(text).expect("test JSON")
     }
 
     #[test]

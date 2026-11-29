@@ -62,17 +62,7 @@ fn load(dir: &Path, kind: Kind) -> StackSet {
 
 /// The animation MCB documents on disk below the pack `dir`.
 fn animation_mcb(dir: &Path) -> usize {
-    [
-        dir.join("animations"),
-        dir.join("animation_controllers"),
-        dir.join("__brarchive").join("animations.brarchive"),
-        dir.join("__brarchive")
-            .join("animation_controllers.brarchive"),
-    ]
-    .iter()
-    .filter(|path| path.exists())
-    .map(|path| game_files::mcb_on_disk(path).total())
-    .sum()
+    game_files::mcb_in([dir], &["animations", "animation_controllers"], false).total()
 }
 
 /// What the packs of one source reported.
@@ -266,23 +256,19 @@ fn every_animation_molang_occurrence_loads_with_its_text_and_version() {
     /// Every Molang member of `document`.
     fn members<T: MolangFields>(document: &mut T) -> Members {
         let mut found = BTreeMap::new();
-        visit_fields(
-            document,
-            &bedrock_addon::diagnostic::JsonPath::new(),
-            |field| {
-                let source = match field.value {
-                    MolangFieldMut::Value(value) => value.source().cloned(),
-                    MolangFieldMut::Source(source) => Some(source.clone()),
-                    MolangFieldMut::List(_) => None,
-                };
-                if let Some(source) = source {
-                    found.insert(
-                        format!("/{}", field.path),
-                        (source.as_str().to_owned(), source.raw_version()),
-                    );
-                }
-            },
-        );
+        visit_fields(document, &bedrock_addon::json::JsonPath::new(), |field| {
+            let source = match field.value {
+                MolangFieldMut::Value(value) => value.source().cloned(),
+                MolangFieldMut::Source(source) => Some(source.clone()),
+                MolangFieldMut::List(_) => None,
+            };
+            if let Some(source) = source {
+                found.insert(
+                    format!("/{}", field.path),
+                    (source.as_str().to_owned(), source.raw_version()),
+                );
+            }
+        });
         found
     }
 
@@ -302,10 +288,10 @@ fn every_animation_molang_occurrence_loads_with_its_text_and_version() {
         .unwrap()
     {
         let pair = pair.as_object().unwrap();
-        let expr = pair.get("expr").unwrap().as_string().unwrap().as_str();
+        let expr = pair.get("expr").unwrap().as_str().unwrap();
         for occurrence in pair.get("occurrences").unwrap().as_array().unwrap() {
             let o = occurrence.as_object().unwrap();
-            let field = |key: &str| o.get(key).unwrap().as_string().unwrap().as_str().to_owned();
+            let field = |key: &str| o.get(key).unwrap().as_str().unwrap().to_owned();
             let family = field("family");
             if family != "animations" && family != "animation_controllers" {
                 continue;
@@ -357,7 +343,7 @@ fn every_animation_molang_occurrence_loads_with_its_text_and_version() {
                 .unwrap()
                 .as_number()
                 .unwrap()
-                .to_i64()
+                .as_i64()
                 .unwrap();
             let expected = (
                 expr.to_owned(),

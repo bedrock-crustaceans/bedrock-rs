@@ -1,15 +1,16 @@
 //! Writing a saved-settings document: `format_version` as a string, then
 //! `minecraft:pack_settings`.
 
-use facet::Facet;
+use bedrock_addon_json::Object;
 use indexmap::IndexMap;
 
-use crate::json::{EncodeError, Value, WriteStyle, write_json};
+use crate::json::{EncodeError, Value, WriteStyle, Writing, write_text};
 use crate::version::FormatVersion;
 use crate::versioning::{Family, Versioned, write_payload};
 
 use super::history::PackSettingsFamily;
 use super::{SavedSettings, SettingValue, Settings};
+use bedrock_addon_core::schema::Json;
 
 impl SavedSettings {
     /// The `format_version` the writer gives the document: 1.21.100, the only version clients
@@ -39,13 +40,13 @@ impl SavedSettings {
     ///
     /// [`EncodeError`] when a value has no JSON spelling (a non-finite number).
     pub fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        let mut root = facet_value::VObject::new();
+        let mut root = Object::new();
         root.insert(
             "format_version",
             Value::from(self.format_version().to_string()),
         );
         root.insert(PackSettingsFamily::PAYLOAD_KEY, payload(&self.settings)?);
-        write_json(&Value::from(root), out, style)
+        write_text(&Value::from(root), out, style, Writing::REAL)
     }
 
     /// The document as JSON text in the default style.
@@ -62,13 +63,13 @@ impl SavedSettings {
 }
 
 /// `Document` as written.
-#[derive(Facet)]
+#[derive(Json)]
 struct DocumentOut {
     settings: Vec<SettingsOut>,
 }
 
 /// `Settings` as written: the UUID in its 36-character form.
-#[derive(Facet)]
+#[derive(Json)]
 struct SettingsOut {
     pack_id: String,
     last_used: Option<u64>,
@@ -76,9 +77,8 @@ struct SettingsOut {
 }
 
 /// A value as written: a number, a boolean, a string or an array of strings.
-#[derive(Facet)]
-#[facet(untagged)]
-#[allow(dead_code, reason = "read by the writer through facet's reflection")]
+#[derive(Json)]
+#[json(untagged)]
 #[repr(u8)]
 enum ValueOut {
     Float(f32),

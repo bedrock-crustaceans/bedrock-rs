@@ -1,11 +1,11 @@
 error: a variant of a tagged enum holds one value or named members: a tuple of several has no JSON form the derive reads
- --> tests/ui/schema/not_a_schema_shape.rs:8:9
+ --> tests/ui/schema/not_a_schema_shape.rs:7:9
   |
-8 |     Data(i32, i32),
+7 |     Data(i32, i32),
   |         ^^^^^^^^^^
 
 error: `#[derive(Schema)]` takes type parameters only: a lifetime or a const parameter has no JSON form
-  --> tests/ui/schema/not_a_schema_shape.rs:12:14
+  --> tests/ui/schema/not_a_schema_shape.rs:11:14
    |
-12 | struct Fixed<const N: usize> {
+11 | struct Fixed<const N: usize> {
    |              ^^^^^^^^^^^^^^

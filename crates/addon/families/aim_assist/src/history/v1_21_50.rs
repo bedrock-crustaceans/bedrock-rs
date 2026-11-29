@@ -11,7 +11,7 @@ use bedrock_addon_core::versioning::{Upgrade, UpgradeCx, Versioned};
 /// An aim-assist preset as written below format 1.21.120:
 /// [`super::super::AimAssistPreset`] with one flat `exclusion_list` in place of
 /// `exclusion_settings`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AimAssistPreset {
     /// JSON `identifier`.
     pub identifier: AimAssistPresetId,
@@ -27,7 +27,7 @@ pub struct AimAssistPreset {
     pub hand_settings: Option<AimAssistCategoryId>,
     /// The `format_version` the document was read at, 1.21.50 or later; the struct is
     /// written back at it (not a JSON member of the payload).
-    #[facet(skip)]
+    #[json(skip)]
     pub source_format_version: FormatVersion,
 }
 

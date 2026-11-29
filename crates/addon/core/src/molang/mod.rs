@@ -68,8 +68,7 @@ pub type Molang = molang::json::MolangValueRepr;
 ///
 /// An object is never a value here, not even the `{"expression", "version"}` form: the load
 /// rejects it with `InvalidType`.
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(proxy = list::ListProxy)]
+#[derive(Clone, Debug, PartialEq)]
 #[repr(u8)]
 pub enum MolangList {
     /// A number, bool or string.
@@ -78,6 +77,8 @@ pub enum MolangList {
     Many(Vec<MolangList>),
 }
 
+// The derive of the trait of the same name, in the macro namespace.
+pub use bedrock_addon_derive::MolangFields;
 // Internal to the crate family: the readers, the field specs and the two passes.
 #[cfg(feature = "molang")]
 // hidden: Molang pass machinery of the crate family, outside SemVer
@@ -103,7 +104,4 @@ pub use spec::{
 // hidden: Molang pass machinery of the crate family, outside SemVer
 #[doc(hidden)]
 pub use version::{MolangContext, MolangVersionSource, format_molang_version, pack_molang_version};
-// hidden: Molang pass machinery of the crate family, outside SemVer
-#[doc(hidden)]
-pub(crate) use write::ConstToken;
 pub use write::{write, write_list};

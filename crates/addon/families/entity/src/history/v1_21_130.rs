@@ -1,19 +1,18 @@
 //! Format 1.21.130: the struct and the step to 1.26.0.
-
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
 use bedrock_addon_core::versioning::ops::empty_object;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx, Versioned};
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 use std::collections::HashMap;
-
-use facet_value::VObject;
 
 use super::Payload;
 use super::fragments;
 use super::ops::{Members, Removed, Told, half, overwrite, removed, section_b, sections};
-use bedrock_addon_core::diagnostic::{Code, JsonPath};
+use bedrock_addon_core::diagnostic::Code;
+use bedrock_addon_json::JsonPath;
 
 /// An entity document as written in format 1.21.130 (up to the next struct's version): its
 /// payload as written.
@@ -85,7 +84,7 @@ fn section_b_1260(members: &mut dyn Members, at: &JsonPath, told: &mut Told) -> 
         .object("minecraft:interact")
         .and_then(|i| i.get_mut("interactions"))
     {
-        let swing = |object: &mut VObject| {
+        let swing = |object: &mut Object| {
             object.insert_absent("swing", false.into());
         };
         if let Some(list) = interactions.as_array_mut() {
@@ -135,7 +134,7 @@ fn section_b_1260(members: &mut dyn Members, at: &JsonPath, told: &mut Told) -> 
 
 /// `look_at_*`: `target_distance` removed; `min_look_time` / `max_look_time` → `look_time
 /// {min, max}` (2 and 4 when only one is present). Whether `target_distance` was removed.
-fn look_time(goal: &mut VObject, at: &JsonPath, told: &mut Told) -> bool {
+fn look_time(goal: &mut Object, at: &JsonPath, told: &mut Told) -> bool {
     let dropped = goal.remove("target_distance").is_some();
     let min = half(goal, "min_look_time", at, told);
     let max = half(goal, "max_look_time", at, told);
@@ -146,7 +145,7 @@ fn look_time(goal: &mut VObject, at: &JsonPath, told: &mut Told) -> bool {
         ("min_look_time", "min", min.is_some()),
         ("max_look_time", "max", max.is_some()),
     ];
-    let mut range = VObject::new();
+    let mut range = Object::new();
     range.insert("min", min.unwrap_or_else(|| 2.into()));
     range.insert("max", max.unwrap_or_else(|| 4.into()));
     // A `look_time` the file has beside the old pair is written over, and noted.
@@ -196,7 +195,7 @@ fn breedable_split(members: &mut dyn Members, at: &JsonPath, told: &mut Told) {
     let breedable_at = at.child("minecraft:breedable");
     let offspring_at = at.child("minecraft:offspring");
     let mut moves = Vec::new();
-    let mut offspring = VObject::new();
+    let mut offspring = Object::new();
     for key in MOVED {
         if let Some(value) = breedable.remove(key) {
             offspring.insert(key, value);
@@ -210,11 +209,11 @@ fn breedable_split(members: &mut dyn Members, at: &JsonPath, told: &mut Told) {
         let with_at = at.with(&["minecraft:breedable", "breeds_with"]);
         let listed = with.is_array();
         let entries: Vec<Value> = match with.as_array() {
-            Some(list) => list.iter().cloned().collect(),
+            Some(list) => list.clone(),
             None => vec![with.clone()],
         };
-        let mut events = VObject::new();
-        let mut pairs = VObject::new();
+        let mut events = Object::new();
+        let mut pairs = Object::new();
         // The entry that gave a mate its event and its baby: a later entry of the same mate
         // takes its place, and what the earlier one held is noted there.
         let mut gave_event: HashMap<String, JsonPath> = HashMap::new();
@@ -229,7 +228,7 @@ fn breedable_split(members: &mut dyn Members, at: &JsonPath, told: &mut Told) {
                 told.wrong_type(entry_at);
                 continue;
             };
-            let Some(mate) = entry.get("mate_type").and_then(Value::as_string) else {
+            let Some(mate) = entry.get("mate_type").and_then(Value::as_str) else {
                 match entry.get("mate_type") {
                     Some(mate) if !mate.is_null() => {
                         told.wrong_type(entry_at.child("mate_type"));
@@ -244,7 +243,7 @@ fn breedable_split(members: &mut dyn Members, at: &JsonPath, told: &mut Told) {
                 }
                 continue;
             };
-            for key in entry.keys().map(facet_value::VString::as_str) {
+            for key in entry.keys().map(String::as_str) {
                 if !READ.contains(&key) {
                     told.unknown(entry_at.child(key));
                 }
@@ -254,33 +253,30 @@ fn breedable_split(members: &mut dyn Members, at: &JsonPath, told: &mut Told) {
                 .cloned()
                 .unwrap_or_else(empty_object);
             let event_at = entry_at.child("breed_event");
-            if events.get(mate.as_str()).is_some_and(|had| *had != event)
-                && let Some(earlier) = gave_event.get(mate.as_str())
+            if events.get(mate).is_some_and(|had| *had != event)
+                && let Some(earlier) = gave_event.get(mate)
             {
                 told.dropped(earlier.clone());
             }
             if entry.contains_key("breed_event") {
-                gave_event.insert(mate.as_str().to_owned(), event_at.clone());
-                moves.push((event_at, with_at.child(mate.as_str())));
+                gave_event.insert(mate.to_owned(), event_at.clone());
+                moves.push((event_at, with_at.child(mate)));
             } else {
-                gave_event.remove(mate.as_str());
+                gave_event.remove(mate);
                 // The mate's key is the entry's `mate_type`.
-                moves.push((entry_at.child("mate_type"), with_at.child(mate.as_str())));
+                moves.push((entry_at.child("mate_type"), with_at.child(mate)));
             }
-            events.insert(mate.as_str(), event);
+            events.insert(mate, event);
             if let Some(baby) = entry.get("baby_type") {
                 let baby_at = entry_at.child("baby_type");
-                if pairs.get(mate.as_str()).is_some_and(|had| had != baby)
-                    && let Some(earlier) = gave_baby.get(mate.as_str())
+                if pairs.get(mate).is_some_and(|had| had != baby)
+                    && let Some(earlier) = gave_baby.get(mate)
                 {
                     told.dropped(earlier.clone());
                 }
-                gave_baby.insert(mate.as_str().to_owned(), baby_at.clone());
-                moves.push((
-                    baby_at,
-                    offspring_at.with(&["offspring_pairs", mate.as_str()]),
-                ));
-                pairs.insert(mate.as_str(), baby.clone());
+                gave_baby.insert(mate.to_owned(), baby_at.clone());
+                moves.push((baby_at, offspring_at.with(&["offspring_pairs", mate])));
+                pairs.insert(mate, baby.clone());
             }
         }
         *with = events.into();
@@ -309,7 +305,7 @@ fn breedable_split(members: &mut dyn Members, at: &JsonPath, told: &mut Told) {
 
 /// `experience_reward` (typed → typed): an empty scalar whose `*_array` has exactly one
 /// element takes that element; anything else is carried unchanged.
-fn fold_reward(reward: &mut VObject, scalar: &str) {
+fn fold_reward(reward: &mut Object, scalar: &str) {
     let array_key = format!("{scalar}_array");
     // A `null` member is an absent one.
     if reward.get(scalar).is_some_and(Value::is_null) {
@@ -317,12 +313,12 @@ fn fold_reward(reward: &mut VObject, scalar: &str) {
     }
     let empty = reward
         .get(scalar)
-        .is_none_or(|v| v.as_string().is_some_and(|s| s.as_str().is_empty()));
+        .is_none_or(|v| v.as_str().is_some_and(str::is_empty));
     let single = reward
         .get(&array_key)
         .and_then(Value::as_array)
         .filter(|a| a.len() == 1)
-        .and_then(|a| a.get(0).cloned());
+        .and_then(|a| a.first().cloned());
     if empty && let Some(element) = single {
         reward.insert(scalar, element);
         reward.remove(&array_key);

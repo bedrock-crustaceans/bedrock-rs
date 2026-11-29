@@ -1,9 +1,9 @@
 //! The member tables, the member patterns and what an entity's references name.
 
-use bedrock_addon_core::diagnostic::JsonPath;
-use bedrock_addon_core::json::{JsonSlice, Value};
 use bedrock_addon_core::load::{Experiment, LoadContext};
 use bedrock_addon_core::versioning::{Loaded, load};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{JsonSlice, Value};
 
 use super::table::{self, Row};
 use super::*;
@@ -71,7 +71,7 @@ fn a_list_of_block_names_is_no_row_of_the_descriptor_table() {
 }
 
 fn json(text: &str) -> Value {
-    bedrock_addon_core::json::from_str_jsonc(text).expect("json")
+    bedrock_addon_json::from_str_jsonc(text).expect("json")
 }
 
 /// What `pattern` names below `text`: each path and value.
@@ -83,7 +83,7 @@ fn named(text: &str, pattern: &str) -> Vec<(String, String)> {
         pattern,
         &JsonPath::new().child("c"),
         &mut |at: JsonPath, value| {
-            let text = bedrock_addon_core::json::to_json(value).expect("writes");
+            let text = bedrock_addon_json::to_text(value).expect("writes");
             // Written without the layout of the writer.
             let text: String = text.split_whitespace().collect();
             found.push((at.to_string(), text));

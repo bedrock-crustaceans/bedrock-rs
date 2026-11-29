@@ -5,20 +5,22 @@ use crate::component::{CollisionBoundingBox, CollisionBox};
 use crate::read::{CEREAL, parse_document};
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::ComponentMap;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
-use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
+use bedrock_addon_core::molang::MolangFields;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// A block document of `[1.26.20, 1.26.60)`, and the conversion of a legacy document: the
 /// newest block's members, each collision box held as 1.26.20 reads it (`origin`/`size`).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, MolangFields)]
 pub struct Block {
     /// The document. Its `minecraft:collision_box` values hold the boxes as written; one box
     /// written as an object is a list of one.
+    #[json(flatten)]
     pub block: crate::Block,
     /// The sections (`None` the base, `Some(i)` permutation `i`) whose collision box is one
     /// box written as an object, the 1.26.20 alternative the 1.26.60 component lacks.
+    #[json(skip)]
     pub one_box: Vec<Option<usize>>,
 }
 
@@ -59,12 +61,6 @@ impl VersionStruct for Block {
             }
         }
         Ok(payload)
-    }
-}
-
-impl MolangFields for Block {
-    fn visit_molang(&mut self, visitor: &mut MolangVisitor<'_>) {
-        self.block.visit_molang(visitor);
     }
 }
 

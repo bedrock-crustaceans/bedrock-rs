@@ -8,25 +8,21 @@
 //! [`read_component`]. The writers put the members in the game's order; the document's writer
 //! appends its unknown members after them.
 //!
-//! The shells are not here, generic over the description, because facet cannot derive them:
-//! on a container with a type parameter its derive dispatches each extension attribute in
-//! generic-safe (`@const`) form, and the attribute grammar has no such form for a
-//! string-valued key, so `schema::unknown = "keep"` (which keeps the payload's unknown members)
-//! falls through to facet's own dispatcher and is refused as unknown (facet 0.50.0-rc.7,
-//! `define_attr_grammar!`'s `newtype_str` arms; no upstream issue yet).
+//! The shells are not here, generic over the description: each family declares its own, with
+//! `unknown = "keep"` (which keeps the payload's unknown members).
 
-use facet::Facet;
-use facet_value::VObject;
+use bedrock_addon_json::Object;
 
 use crate::EnvironmentAttributes;
-use bedrock_addon_core::diagnostic::{Class, Diagnostic, Diagnostics, JsonPath, builders};
+use bedrock_addon_core::diagnostic::{Class, Diagnostic, Diagnostics, builders};
 use bedrock_addon_core::document::{ComponentMap, ComponentRef, ComponentSet};
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::parse::{Options, parse_slice};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{FromJson, read_document};
 use bedrock_addon_core::versioning::{ConvertMode, Reading, write_payload};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Options, parse_slice};
+use bedrock_addon_json::{EncodeError, JsonSlice, ToJson, Value};
 
 /// A component row of either biome family: `T` read from `slice` under the slice's reading, its
 /// first failure told and then every unknown member (a component that fails still names what
@@ -118,13 +114,13 @@ pub fn malformed<T: FromJson>(node: &Node<'_>) -> Option<Diagnostic> {
 
 /// Whether `T` reads an empty object: it has no required member.
 fn reads_empty<T: FromJson>() -> bool {
-    let empty = Value::from(VObject::new());
+    let empty = Value::Object(Object::new());
     let mut told = Diagnostics::default();
     let mut read = Read::new(Reading::OWN, &mut told);
     read_document::<T>(&Node::new(&empty, JsonPath::new()), &mut read).is_some()
 }
 
-/// A payload read where the document holds it inside the root (`schema::read_with` of the
+/// A payload read where the document holds it inside the root (`read_with` of the
 /// root's `minecraft:biome` or `minecraft:client_biome`): [`malformed`] when it is no object.
 pub fn read_struct<T: FromJson>(node: &Node<'_>, read: &mut Read<'_>) -> Option<T> {
     if let Some(finding) = malformed::<T>(node) {
@@ -177,7 +173,7 @@ pub fn write_components<C: ComponentSet>(
     map: &ComponentMap<C>,
     write: impl Fn(&C) -> Result<Value, EncodeError>,
 ) -> Result<Value, EncodeError> {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     for entry in map.iter() {
         let (name, json) = match entry {
             ComponentRef::Typed { name, value, .. } => (name.to_owned(), write(value)?),
@@ -198,11 +194,11 @@ pub fn write_components<C: ComponentSet>(
 /// # Errors
 ///
 /// When the description has no JSON form.
-pub fn payload_object<'f, D: Facet<'f>>(
+pub fn payload_object<D: ToJson>(
     description: &D,
     components: Value,
-) -> Result<VObject, EncodeError> {
-    let mut object = VObject::new();
+) -> Result<Object, EncodeError> {
+    let mut object = Object::new();
     object.insert("description", write_payload(description)?);
     object.insert("components", components);
     Ok(object)
@@ -214,7 +210,7 @@ pub fn payload_object<'f, D: Facet<'f>>(
 /// # Errors
 ///
 /// When the description or the attributes have no JSON form.
-pub fn beta_object<'f, D: Facet<'f>>(
+pub fn beta_object<D: ToJson>(
     description: &D,
     components: Value,
     attributes: Option<&EnvironmentAttributes>,
@@ -232,10 +228,11 @@ mod tests {
     use crate::{BoolAttribute, BoolOperation};
     use bedrock_addon_core::diagnostic::codes as core_codes;
     use bedrock_addon_core::diagnostic::{Diagnostic, Severity};
-    use bedrock_addon_core::json::to_json;
+    use bedrock_addon_core::schema::Json;
+    use bedrock_addon_json::to_text;
 
     /// A description of one member, as each family's is.
-    #[derive(Facet)]
+    #[derive(Json)]
     struct Named {
         identifier: String,
     }
@@ -269,7 +266,7 @@ mod tests {
         let components = write_components(&map, write).unwrap();
         let written = beta_object(&description, components.clone(), Some(&attributes)).unwrap();
         assert_eq!(
-            to_json(&written)
+            to_text(&written)
                 .unwrap()
                 .split_whitespace()
                 .collect::<String>(),

@@ -1,16 +1,16 @@
-//! A field fed by several members of its struct's object (`schema::members`): read once at its
+//! A field fed by several members of its struct's object (`members`): read once at its
 //! place, whether or not any member is written, none of them an unknown member, the read
 //! handed each member as written and the field's default.
 
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, codes};
-use bedrock_addon_core::json::kit::{MemberOrder, Node, Profile, Read, UnknownAt};
-use bedrock_addon_core::json::{Value, from_str_jsonc};
-use bedrock_addon_core::schema::{self, FromJson, FromMembers, Schema};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, codes};
+use bedrock_addon_core::read::{MemberOrder, Node, Profile, Read, UnknownAt};
+use bedrock_addon_core::schema::{FromJson, FromMembers, Json, Schema};
 use bedrock_addon_core::versioning::Reading;
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{Value, from_str_jsonc};
 
 /// A count, or the name of the entry that holds it, and the member it was read from.
-#[derive(Clone, Debug, Default, PartialEq, Facet)]
+#[derive(Clone, Debug, Default, PartialEq, Json)]
 struct Count {
     value: u32,
     entry: String,
@@ -60,7 +60,7 @@ impl FromMembers<2> for Count {
 #[allow(
     clippy::unnecessary_wraps,
     clippy::option_option,
-    reason = "a `schema::members` read of an `Option` field"
+    reason = "a `members` read of an `Option` field"
 )]
 fn which(
     object: &Node<'_>,
@@ -83,12 +83,12 @@ fn which(
     Some(Some(written.to_owned()))
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Repeat {
     first: Option<String>,
-    #[facet(schema::members = ["times", "times_id"], default = Count::entry("times"))]
+    #[json(members = ["times", "times_id"], default = Count::entry("times"))]
     count: Count,
-    #[facet(schema::members = ["one", "other"], schema::read_with = which)]
+    #[json(members = ["one", "other"], read_with = which)]
     pick: Option<String>,
     last: Option<String>,
 }

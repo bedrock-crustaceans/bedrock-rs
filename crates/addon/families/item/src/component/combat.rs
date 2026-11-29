@@ -4,22 +4,21 @@
 use bedrock_addon_core::id::{EntityId, SoundEventName};
 use bedrock_addon_core::shared::FloatRange;
 use bedrock_addon_shared_shapes::ItemDescriptor;
-use facet::Facet;
 
 use super::value::value_component;
 use super::visit_item_descriptor;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 
 /// `minecraft:cooldown`: the item cannot be used again for `duration` seconds; items sharing a
 /// `category` share the cooldown.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Cooldown {
     /// The cooldown group (JSON `category`, required).
     pub category: String,
     /// The cooldown in seconds (JSON `duration`, required).
     pub duration: f32,
     /// Whether using or attacking starts it (JSON `type`; default `use`; engine 1.21.130).
-    #[facet(default, rename = "type")]
+    #[json(default, rename = "type")]
     pub kind: CooldownType,
 }
 
@@ -35,33 +34,33 @@ impl Cooldown {
 }
 
 /// What starts a [`Cooldown`] (JSON `use` or `attack`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet, Schema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum CooldownType {
     /// Using the item (JSON `use`).
     #[default]
-    #[facet(rename = "use")]
+    #[json(rename = "use")]
     Use,
     /// Attacking with the item (JSON `attack`).
-    #[facet(rename = "attack")]
+    #[json(rename = "attack")]
     Attack,
 }
 
 value_component! {
     /// `minecraft:damage`: the extra attack damage, 0–32767 (JSON `{"value": n}` or `n`).
-    Damage(i32) [schema::min = 0, schema::max = 32767];
+    Damage(i32) [min = 0, max = 32767];
 }
 
 value_component! {
     /// `minecraft:swing_duration`: the swing animation's length in seconds, at least 0 (engine
     /// 1.21.120).
-    SwingDuration(f32) [schema::min = 0.0];
+    SwingDuration(f32) [min = 0.0];
 }
 
 /// `minecraft:kinetic_weapon`: a charged attack that deals damage, knockback or dismounts by
 /// the attacker's speed (engine 1.21.130). No member is required.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct KineticWeapon {
     /// Ticks before the effects apply (JSON `delay`).
     pub delay: Option<i32>,
@@ -84,22 +83,22 @@ pub struct KineticWeapon {
 }
 
 /// One effect condition of a [`KineticWeapon`].
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct KineticCondition {
     /// How long the effect lasts, in ticks (JSON `max_duration`); 0 is an error.
     pub max_duration: Option<i32>,
     /// The attacker's minimum speed, at least 0 (JSON `min_speed`).
-    #[facet(schema::min = 0.0)]
+    #[json(min = 0.0)]
     pub min_speed: Option<f32>,
     /// The minimum speed relative to the target, at least 0 (JSON `min_relative_speed`);
     /// exclusive with `min_speed`.
-    #[facet(schema::min = 0.0)]
+    #[json(min = 0.0)]
     pub min_relative_speed: Option<f32>,
 }
 
 /// `minecraft:piercing_weapon`: an attack that hits every entity along its reach (engine
 /// 1.21.130).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PiercingWeapon {
     /// The reach in blocks (JSON `reach`).
     pub reach: Option<FloatRange>,
@@ -110,7 +109,7 @@ pub struct PiercingWeapon {
 }
 
 /// `minecraft:projectile`: the item can be shot as `projectile_entity`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Projectile {
     /// The power above which the shot is critical (JSON `minimum_critical_power`).
     pub minimum_critical_power: Option<f32>,
@@ -119,10 +118,10 @@ pub struct Projectile {
 }
 
 /// `minecraft:shooter`: the item shoots one of its `ammunition` items.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Shooter {
     /// The ammunition, in order of preference (JSON `ammunition`).
-    #[facet(default, skip_serializing_if = Vec::is_empty)]
+    #[json(default, omit_empty)]
     pub ammunition: Vec<ShooterAmmunition>,
     /// The longest draw in seconds (JSON `max_draw_duration`).
     pub max_draw_duration: Option<f32>,
@@ -133,10 +132,10 @@ pub struct Shooter {
 }
 
 /// One ammunition entry of a [`Shooter`].
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ShooterAmmunition {
     /// The ammunition item (JSON `item`, required).
-    #[facet(schema::molang_with = visit_item_descriptor)]
+    #[json(molang_with = visit_item_descriptor)]
     pub item: ItemDescriptor,
     /// Taken from the off hand (JSON `use_offhand`).
     pub use_offhand: Option<bool>,
@@ -148,7 +147,7 @@ pub struct ShooterAmmunition {
 
 /// `minecraft:swing_sounds`: the sounds of a swing (engine 1.21.130). At least one member must
 /// be set.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SwingSounds {
     /// A swing that hits nothing (JSON `attack_miss`).
     pub attack_miss: Option<SoundEventName>,
@@ -159,7 +158,7 @@ pub struct SwingSounds {
 }
 
 /// `minecraft:throwable`: the item can be thrown.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Throwable {
     /// The swing animation plays (JSON `do_swing_animation`).
     pub do_swing_animation: Option<bool>,

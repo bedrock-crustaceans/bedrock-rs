@@ -5,7 +5,7 @@ use bedrock_addon_core::document::ComponentRef;
 use super::Item;
 use super::component::ItemComponent;
 use super::legacy::ItemFormat;
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Value;
 
 impl Item {
     /// The item's client properties as network NBT: `{components: {<name>: …,
@@ -29,7 +29,7 @@ impl Item {
             let ComponentRef::Typed { name, value, .. } = entry else {
                 continue;
             };
-            let Ok(json) = value.write_component() else {
+            let Ok(json) = bedrock_addon_core::schema::write_value(value) else {
                 continue;
             };
             if name == "minecraft:icon" {
@@ -66,15 +66,17 @@ fn to_nbt(value: &Value) -> nbtx::Value {
     }
     if let Some(number) = value.as_number() {
         if number.is_integer() {
-            return match number.to_i32() {
+            return match number.as_i32() {
                 Some(n) => nbtx::Value::Int(n),
-                None => nbtx::Value::Long(number.to_i64().unwrap_or_default()),
+                None => nbtx::Value::Long(number.as_i64().unwrap_or_default()),
             };
         }
-        return nbtx::Value::Float(number.to_f32().unwrap_or_default());
+        #[allow(clippy::cast_possible_truncation, reason = "the nearest f32 is asked")]
+        let real = number.as_f64() as f32;
+        return nbtx::Value::Float(real);
     }
-    if let Some(text) = value.as_string() {
-        return nbtx::Value::String(text.as_str().into());
+    if let Some(text) = value.as_str() {
+        return nbtx::Value::String(text.into());
     }
     if let Some(array) = value.as_array() {
         let items: Vec<nbtx::Value> = array.iter().map(to_nbt).collect();

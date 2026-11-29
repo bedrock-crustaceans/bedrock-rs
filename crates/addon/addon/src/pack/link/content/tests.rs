@@ -242,7 +242,7 @@ fn every_tag_of_the_vanilla_recipes_is_a_tag_of_the_game() {
     use std::collections::BTreeSet;
     use std::path::{Path, PathBuf};
 
-    use bedrock_addon_core::json::Value;
+    use bedrock_addon_json::Value;
     use bedrock_addon_test_support::corpus;
 
     let Some(files_root) = std::env::var_os("BEDROCK_ADDON_CORPUS") else {
@@ -254,8 +254,8 @@ fn every_tag_of_the_vanilla_recipes_is_a_tag_of_the_game() {
     };
     fn tags(value: &Value, out: &mut BTreeSet<String>) {
         if let Some(object) = value.as_object() {
-            if let Some(tag) = object.get("tag").and_then(Value::as_string) {
-                out.insert(tag.as_str().to_owned());
+            if let Some(tag) = object.get("tag").and_then(Value::as_str) {
+                out.insert(tag.to_owned());
             }
             for (_, member) in object {
                 tags(member, out);

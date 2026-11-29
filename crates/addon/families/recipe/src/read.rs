@@ -7,11 +7,10 @@
 //! at load, and the members vanilla reads when absent or tells of in its own words. Unknown
 //! members go to the document's table at their object's path with an information.
 
+use bedrock_addon_json::Object;
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
-
-use facet::Facet;
 
 use super::codes;
 use super::ingredient::{constant_data, potion_in, split_item};
@@ -22,25 +21,26 @@ use super::{
 };
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, JsonPathSegment, Severity,
+    Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, Severity,
 };
 use bedrock_addon_core::document::VersionInfo;
 use bedrock_addon_core::id::RecipeId;
-use bedrock_addon_core::json::Prepared;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{self, Node, Profile, Read, UnknownAt};
-use bedrock_addon_core::json::parse::Options;
-use bedrock_addon_core::json::{Coerce, Coercing, IsIntRule, WideInt};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::molang::{
     JsonType, MolangList, MolangSource, ReadField, ReaderKind, ReprError, beyond_f32_warning,
     json_scalar, read_finite,
 };
 use bedrock_addon_core::pack_identity::PackPath;
+use bedrock_addon_core::read::{self, Node, Profile, Read, UnknownAt};
 use bedrock_addon_core::schema::derive_support::{Fields, ignored_member, present_member};
 use bedrock_addon_core::schema::{self, Schema, UnknownRule, read_document};
 use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, SemVersion};
 use bedrock_addon_core::versioning::{MemberFailure, Reading};
+use bedrock_addon_json::Prepared;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::parse::Options;
+use bedrock_addon_json::{Coerce, Coercing, IsIntRule, WideInt};
+use bedrock_addon_json::{JsonPath, JsonPathSegment};
 
 /// jsoncpp's `isInt` as the recipe reader asks it: an integer token that fits an `i32`; a real
 /// token never is one.
@@ -70,18 +70,18 @@ pub(super) struct Parsed {
 }
 
 /// A recipe file: `format_version` and the payload, a member of the root keyed by its type.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct RecipeFile {
     /// Read whether written or not: without a readable one the game logs `Missing version tag`.
-    #[facet(schema::reads_absent, schema::reads_null, schema::or_kept = "told")]
-    #[facet(schema::read_with = format_version)]
+    #[json(reads_absent, reads_null, or_kept = "told")]
+    #[json(read_with = format_version)]
     format_version: Option<FormatVersion>,
-    #[facet(flatten)]
+    #[json(flatten)]
     recipe: Recipe,
 }
 
 /// `unlock` as an object whose `context` names a context.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct UnlockObject {
     #[allow(
         dead_code,
@@ -137,9 +137,9 @@ fn read_file(
         return (parsed, None, None);
     };
     // Of a member written twice the last stands.
-    let cleaned = bedrock_addon_core::json::last_wins(prepared.as_str());
+    let cleaned = bedrock_addon_json::last_wins(prepared.as_str());
     // The game's jsoncpp reader accepts comments.
-    let document = match bedrock_addon_core::json::parse::parse(&cleaned, Options::default()) {
+    let document = match bedrock_addon_json::parse::parse(&cleaned, Options::default()) {
         Ok(document) => document,
         Err(error) => {
             let message = error.kind.to_string();
@@ -248,8 +248,7 @@ fn identifier_of(payload: &Value) -> Option<&str> {
         .get("description")?
         .as_object()?
         .get("identifier")?
-        .as_string()?
-        .as_str();
+        .as_str()?;
     (!identifier.is_empty()).then_some(identifier)
 }
 
@@ -416,8 +415,8 @@ fn smithing_tag(tags: &[String], at: &JsonPath, def: &'static CodeDef<2>, read: 
 pub(crate) fn tags<K: TagRule>(node: &Node<'_>, read: &mut Read<'_>) -> Option<Tags> {
     let tags = if node.is_absent() {
         None
-    } else if let Some(tag) = node.value().as_string() {
-        Some(Tags::One(tag.as_str().to_owned()))
+    } else if let Some(tag) = node.value().as_str() {
+        Some(Tags::One(tag.to_owned()))
     } else if node.value().is_array() {
         let entries = read.array(node)?;
         let mut tags = Vec::new();
@@ -470,7 +469,7 @@ impl Flags {
 /// The members of one JSON object as the walker reads them: the ones read into a typed field,
 /// the ones kept as written with a finding already raised, and the rest, unknown.
 struct Members<'v> {
-    object: kit::Members<'v>,
+    object: read::Members<'v>,
     read: HashSet<String>,
     quiet: HashSet<String>,
 }
@@ -526,8 +525,7 @@ fn ingredient(node: &Node<'_>, read: &mut Read<'_>, flags: Flags) -> Option<Ingr
         empty_item(read, at, flags, true);
         return None;
     }
-    if let Some(text) = value.as_string() {
-        let text = text.as_str();
+    if let Some(text) = value.as_str() {
         item_text(read, text, at);
         return Some(Ingredient::Name(text.to_owned()));
     }
@@ -656,13 +654,13 @@ fn item_or_tag(
     flags: Flags,
 ) -> Option<()> {
     let item = members.take("item");
-    if let Some(text) = item.as_ref().and_then(|item| item.value().as_string()) {
-        item_text(read, text.as_str(), &at.child("item"));
-        ingredient.item = Some(text.as_str().to_owned());
+    if let Some(text) = item.as_ref().and_then(|item| item.value().as_str()) {
+        item_text(read, text, &at.child("item"));
+        ingredient.item = Some(text.to_owned());
         // `tag` beside a string `item` is not read; kept as written.
         if let Some(tag) = members.take("tag") {
-            match tag.value().as_string() {
-                Some(tag) => ingredient.tag = Some(tag.as_str().to_owned()),
+            match tag.value().as_str() {
+                Some(tag) => ingredient.tag = Some(tag.to_owned()),
                 None => members.keep("tag"),
             }
         }
@@ -676,9 +674,9 @@ fn item_or_tag(
         return None;
     }
     if let Some(tag) = members.take("tag")
-        && let Some(tag) = tag.value().as_string()
+        && let Some(tag) = tag.value().as_str()
     {
-        ingredient.tag = Some(tag.as_str().to_owned());
+        ingredient.tag = Some(tag.to_owned());
         return Some(());
     }
     // Neither an item nor a tag: the game's error line for this case.
@@ -896,7 +894,7 @@ fn crafting_result(node: &Node<'_>, read: &mut Read<'_>) -> Output {
 /// A shaped recipe's `result`.
 #[allow(
     clippy::unnecessary_wraps,
-    reason = "a `schema::read_with` function's signature"
+    reason = "a `read_with` function's signature"
 )]
 pub(crate) fn result(node: &Node<'_>, read: &mut Read<'_>) -> Option<Output> {
     Some(crafting_result(node, read))
@@ -905,7 +903,7 @@ pub(crate) fn result(node: &Node<'_>, read: &mut Read<'_>) -> Option<Output> {
 /// A shapeless recipe's `result`: one item is made.
 #[allow(
     clippy::unnecessary_wraps,
-    reason = "a `schema::read_with` function's signature"
+    reason = "a `read_with` function's signature"
 )]
 pub(crate) fn shapeless_result(node: &Node<'_>, read: &mut Read<'_>) -> Option<Output> {
     let result = crafting_result(node, read);
@@ -955,7 +953,7 @@ pub(crate) fn unlock(node: &Node<'_>, read: &mut Read<'_>) -> Option<Unlock> {
     }
     let context = value
         .as_object()
-        .and_then(|object| object.get("context")?.as_string());
+        .and_then(|object| object.get("context")?.as_str());
     let Some(name) = context else {
         // The game logs an error and then returns normally, so the recipe still loads
         // (the `unlock` gate decides whether a missing requirement is fatal): a kept error.
@@ -966,7 +964,7 @@ pub(crate) fn unlock(node: &Node<'_>, read: &mut Read<'_>) -> Option<Unlock> {
         );
         return None;
     };
-    let Some(context) = UnlockContext::from_name(name.as_str()) else {
+    let Some(context) = UnlockContext::from_name(name) else {
         // The game logs an error and goes on loading: a kept error.
         report_kept(
             read,
@@ -1247,7 +1245,7 @@ sites! {
 /// the ingredient's own, and stands as an empty name in the (rejected) value.
 #[allow(
     clippy::unnecessary_wraps,
-    reason = "a `schema::read_with` function's signature"
+    reason = "a `read_with` function's signature"
 )]
 pub(crate) fn part<S: Site>(node: &Node<'_>, read: &mut Read<'_>) -> Option<Ingredient> {
     let count = match S::COUNT {
@@ -1354,8 +1352,6 @@ const DATA_SPEC: bedrock_addon_core::molang::MolangFieldSpec =
 /// jsoncpp's `empty()`: `null`, an empty array or an empty object.
 fn is_empty(value: &Value) -> bool {
     value.is_null()
-        || value.as_array().is_some_and(facet_value::VArray::is_empty)
-        || value
-            .as_object()
-            .is_some_and(facet_value::VObject::is_empty)
+        || value.as_array().is_some_and(Vec::is_empty)
+        || value.as_object().is_some_and(Object::is_empty)
 }

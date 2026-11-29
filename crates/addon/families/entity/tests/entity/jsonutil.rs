@@ -4,7 +4,7 @@
 
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity};
 use bedrock_addon_core::document::Content;
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Value;
 
 use super::common::{cx, doc, json, outcome, stable};
 

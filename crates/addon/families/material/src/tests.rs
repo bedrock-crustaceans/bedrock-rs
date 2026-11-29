@@ -19,8 +19,8 @@ use super::read::{check_duplicates, read_file};
 use super::set::NameSet;
 use super::{combine_parsed, parse_bytes};
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::pack_identity::PackPath;
+use bedrock_addon_json::Value;
 
 /// The sizes of a cost test: `SINGLE` entries against four times as many.
 const SINGLE: usize = 25_000;
@@ -33,7 +33,7 @@ fn assert_linear<I, T>(what: &str, input: impl Fn(usize) -> I, step: impl Fn(&I)
 }
 
 fn value(text: &str) -> Value {
-    bedrock_addon_core::json::from_str_jsonc(text).unwrap()
+    bedrock_addon_json::from_str_jsonc(text).unwrap()
 }
 
 /// An object of `n` members `<prefix><i><suffix>: body`.
@@ -142,7 +142,7 @@ fn file_of(n: usize, key: impl Fn(usize) -> String) -> MaterialFile {
         materials: (0..n)
             .map(|i| (MaterialKey::parse(&key(i)), adding(&format!("v{i:06}"))))
             .collect(),
-        extra: bedrock_addon_core::document::UnknownMembers::default(),
+        extra: bedrock_addon_json::UnknownMembers::default(),
     }
 }
 
@@ -299,7 +299,7 @@ fn the_defines_of_a_list_entry_with_a_hundred_thousand_names_are_linear() {
             defines: Some((0..n).map(|i| format!("D{i}")).collect()),
             add_defines: Some((0..n).map(|i| format!("A{i}")).collect()),
             sub_defines: Some((0..n).map(|i| format!("D{}", n - 1 - i)).collect()),
-            extra: bedrock_addon_core::document::UnknownMembers::default(),
+            extra: bedrock_addon_json::UnknownMembers::default(),
         },
         |entry| {
             let defines = entry.base_defines();
@@ -526,7 +526,6 @@ fn every_material_of_two_loads_of_a_chain_compares_in_linear_time() {
 }
 
 #[test]
-#[allow(clippy::disallowed_methods, reason = "a cost test reads the clock")]
 fn two_loads_of_a_chain_of_twenty_thousand_compare_in_under_a_second() {
     let (file, refused) = (chain(20_000), vec![false; 20_000]);
     let one = loaded(&[(&file, &refused)]).0;
@@ -623,13 +622,13 @@ fn the_spans_of_a_hundred_thousand_findings_are_found_in_linear_time() {
             );
             let mut paths = Vec::with_capacity(2 * n);
             for i in 0..n {
-                let mut at = bedrock_addon_core::diagnostic::JsonPath::new();
+                let mut at = bedrock_addon_json::JsonPath::new();
                 at.push(&format!("m{i:06}"));
                 at.push("blendSrc");
                 paths.push(at);
             }
             for i in 0..n {
-                let mut at = bedrock_addon_core::diagnostic::JsonPath::new();
+                let mut at = bedrock_addon_json::JsonPath::new();
                 at.push("long");
                 at.push("defines");
                 at.push_index(i);
@@ -638,7 +637,7 @@ fn the_spans_of_a_hundred_thousand_findings_are_found_in_linear_time() {
             (text, paths)
         },
         |(text, paths)| {
-            let wanted: Vec<&bedrock_addon_core::diagnostic::JsonPath> = paths.iter().collect();
+            let wanted: Vec<&bedrock_addon_json::JsonPath> = paths.iter().collect();
             let spans = super::span::spans_of(text.as_bytes(), &wanted);
             assert_eq!(spans.len(), paths.len());
             assert!(spans.iter().all(Option::is_some));

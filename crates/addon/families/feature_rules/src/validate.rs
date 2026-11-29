@@ -3,9 +3,10 @@
 
 use super::codes;
 use super::{CoordinateDistribution, CoordinateRange, FeatureRule, ScatterChance, ScatterParams};
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Phase};
 use bedrock_addon_core::molang::{Molang, MolangSource};
 use bedrock_addon_core::versioning::ValidateCx;
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_shared_scatter::percent_in_range;
 
 /// The rules on a loaded rule.

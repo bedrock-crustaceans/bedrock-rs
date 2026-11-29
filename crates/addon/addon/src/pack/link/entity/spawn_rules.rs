@@ -1,6 +1,7 @@
 //! The conditions of the stack's spawn rules (1.8.0 shape) and raid spawn groups, with the
 //! place of each: what the spawn rules walk.
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
+use bedrock_addon_core::diagnostic::Diagnostics;
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_core::document::Origin;
 
 use crate::families::spawn_rules::{Condition, SpawnRules};

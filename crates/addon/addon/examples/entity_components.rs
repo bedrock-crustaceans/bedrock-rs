@@ -26,7 +26,7 @@ fn dynamic<'a>(components: &'a ComponentMap<EntityComponent>, name: &str) -> Opt
 
 /// The number at `member` of a JSON object.
 fn number(json: &Value, member: &str) -> Option<f64> {
-    json.as_object()?.get(member)?.as_number()?.to_f64()
+    json.as_object()?.get(member)?.as_f64()
 }
 
 fn describe(stacks: &StackSet) -> Option<Summary> {
@@ -56,12 +56,7 @@ fn describe(stacks: &StackSet) -> Option<Summary> {
 
     let families: Vec<&str> = dynamic(&walker.components, "minecraft:type_family")
         .and_then(|json| json.as_object()?.get("family")?.as_array())
-        .map_or_default(|family| {
-            family
-                .iter()
-                .filter_map(|name| Some(name.as_string()?.as_str()))
-                .collect()
-        });
+        .map_or_default(|family| family.iter().filter_map(Value::as_str).collect());
     println!(
         "defined in {} ({}), families {families:?}",
         walker.origin().pack.name(),

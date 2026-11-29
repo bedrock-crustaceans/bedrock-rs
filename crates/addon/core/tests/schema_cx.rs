@@ -3,9 +3,10 @@
 
 use bedrock_addon_core::diagnostic::cereal::NumericRange;
 use bedrock_addon_core::diagnostic::codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostics, JsonPath, Severity};
+use bedrock_addon_core::diagnostic::{Code, Diagnostics, Severity};
 use bedrock_addon_core::schema::{SchemaCx, Verdict};
 use bedrock_addon_core::versioning::{MemberFailure, Reading};
+use bedrock_addon_json::JsonPath;
 
 fn at(keys: &[&str]) -> JsonPath {
     let mut path = JsonPath::new();

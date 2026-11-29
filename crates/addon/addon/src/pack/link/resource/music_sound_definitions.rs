@@ -5,7 +5,8 @@
 //! information at the definition's `event_name`, with the name as written. A stack without a
 //! `sound_definitions.json` has nothing to compare with.
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::Severity;
 
 use crate::id::SoundEventName;
 use crate::pack::link::prelude::*;

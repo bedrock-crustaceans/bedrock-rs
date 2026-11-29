@@ -2,7 +2,6 @@
 //! may leave out the `minecraft:` namespace.
 
 use bedrock_addon_derive::Components;
-use facet::Facet;
 
 use super::{ClientBiomePayload, has, insert, note_component, v1_21_70};
 use crate::color::Color255Rgb;
@@ -13,12 +12,13 @@ use crate::component::{
 use crate::read::{ComponentEra, Components};
 use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::document::{ComponentMap, ComponentSet, UnknownMembers};
+use bedrock_addon_core::document::{ComponentMap, ComponentSet};
 use bedrock_addon_core::id::SoundEventName;
-use bedrock_addon_core::json::{EncodeError, Value};
 use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx, write_payload};
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{EncodeError, Value};
 
 /// A client biome of format `[1.21.40, 1.21.70)`, read with its envelope: vanilla reads
 /// `format_version` and `minecraft:client_biome` as members of one strict struct.
@@ -61,19 +61,19 @@ impl ComponentEra for Component {
     fn write(&self) -> Result<Value, EncodeError> {
         match self {
             Self::AmbientSounds(sounds) => write_payload(sounds),
-            Self::Newest(component) => component.write_component(),
+            Self::Newest(component) => bedrock_addon_core::schema::write_value(component),
         }
     }
 }
 
 /// `minecraft:ambient_sounds` of formats `[1.21.40, 1.21.120)`: three sounds by name, every
 /// member optional.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AmbientSounds {
     /// JSON `addition`: a sound played now and then.
     pub addition: Option<SoundEventName>,
     /// JSON `loop`: the sound that plays all the time.
-    #[facet(rename = "loop")]
+    #[json(rename = "loop")]
     pub loop_sound: Option<SoundEventName>,
     /// JSON `mood`: the sound played in dark, enclosed places.
     pub mood: Option<SoundEventName>,

@@ -62,18 +62,18 @@ fn expected(row: &str) -> Value {
 fn setting_value(value: &Value) -> SettingValue {
     if let Some(number) = value.as_number() {
         #[allow(clippy::cast_possible_truncation, reason = "the game reads a float")]
-        return SettingValue::Float(number.to_f64().unwrap() as f32);
+        return SettingValue::Float(number.as_f64() as f32);
     }
     if let Some(flag) = value.as_bool() {
         return SettingValue::Bool(flag);
     }
-    if let Some(text) = value.as_string() {
-        return SettingValue::String(text.as_str().to_owned());
+    if let Some(text) = value.as_str() {
+        return SettingValue::String(text.to_owned());
     }
     let list = value.as_array().expect("a list");
     SettingValue::StringList(
         list.iter()
-            .map(|v| v.as_string().unwrap().as_str().to_owned())
+            .map(|v| v.as_str().unwrap().to_owned())
             .collect(),
     )
 }
@@ -401,7 +401,7 @@ fn expected_ids(row: &str) -> Vec<String> {
         .as_array()
         .unwrap()
         .iter()
-        .map(|v| v.as_string().unwrap().as_str().to_owned())
+        .map(|v| v.as_str().unwrap().to_owned())
         .collect()
 }
 

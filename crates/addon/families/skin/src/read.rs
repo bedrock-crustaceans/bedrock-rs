@@ -4,13 +4,14 @@
 
 use super::{Skin, SkinPack, codes};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::kit::fixed_path::{iterated, raw_member, strict_reader};
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity};
+use bedrock_addon_core::read::fixed_path::{iterated, raw_member, strict_reader};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, UnknownRule, read_document};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{
     MAX_JSON_DEPTH, PrepareError, Prepared, Value, blank_bom, check_depth, last_wins,
 };
-use bedrock_addon_core::schema::{FromJson, UnknownRule, read_document};
 
 /// The longest path the game's fixed buffers hold.
 pub(super) const MAX_PATH: usize = 1023;
@@ -33,8 +34,8 @@ fn skin_rules(element: &Node<'_>, read: &mut Read<'_>) {
     // A path the game's buffer cannot hold reads as empty; the game's only word is a debug
     // assert, no content-log line, so the crate reports an information.
     for name in ["texture", "cape"] {
-        let path = raw_member(element.value(), name).and_then(Value::as_string);
-        if path.is_some_and(|path| path.as_str().len() > MAX_PATH) {
+        let path = raw_member(element.value(), name).and_then(Value::as_str);
+        if path.is_some_and(|path| path.len() > MAX_PATH) {
             read.push(note(at.child(name)));
         }
     }
@@ -42,14 +43,14 @@ fn skin_rules(element: &Node<'_>, read: &mut Read<'_>) {
     // `paid`, so the crate reports an information.
     if let Some(kind) = raw_member(element.value(), "type")
         && !kind
-            .as_string()
-            .is_some_and(|kind| matches!(kind.as_str(), "free" | "paid"))
+            .as_str()
+            .is_some_and(|kind| matches!(kind, "free" | "paid"))
     {
         read.push(note(at.child("type")));
     }
 }
 
-/// The `skins` of a pack (`schema::read_with`). The game sizes the pack by an array and then
+/// The `skins` of a pack (`read_with`). The game sizes the pack by an array and then
 /// iterates whatever is there: an object gives its member values in key order, a scalar
 /// nothing, and the crate reports an information. An entry that is no object is the game's
 /// content-log line and a kept error.
@@ -140,7 +141,7 @@ pub(super) fn read_json(bytes: &[u8]) -> Result<Value, ReadJsonError> {
         // `new` never refuses an empty text.
         PrepareError::Empty => ReadJsonError::NotJson(PrepareError::Empty.to_string()),
     })?;
-    bedrock_addon_core::json::from_str_jsonc(&last_wins(prepared.as_str()))
+    bedrock_addon_json::from_str_jsonc(&last_wins(prepared.as_str()))
         .map_err(|error| ReadJsonError::NotJson(error.kind.to_string()))
 }
 

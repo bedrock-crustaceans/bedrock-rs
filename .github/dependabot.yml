@@ -34,8 +34,6 @@ updates:
       include: scope
     # The first group a crate matches wins.
     groups:
-      facet:
-        patterns: ["facet", "facet-*"]
       rustcrypto:
         patterns: ["aes", "cfb8", "ctr", "p384", "sha2"]
       proc-macro:

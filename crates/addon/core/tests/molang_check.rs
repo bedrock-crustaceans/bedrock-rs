@@ -6,17 +6,18 @@
 use std::sync::Arc;
 
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Location, Severity, codes,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Location, Severity, codes,
 };
-use bedrock_addon_core::json::from_str_jsonc;
 use bedrock_addon_core::molang::{
     self, Admission, BLOCK_STATE_QUERIES, CompileCache, DiagCode, EmptyRule, ExperimentMask,
     LanguageMessage, Molang, MolangCheck, MolangContext, MolangFailure, MolangFieldSpec,
     MolangOutcome, MolangSource, MolangVersion, MolangVersionSource, MolangVisitor, OpsRule,
     PROPERTY_DEFAULT_QUERIES, RawVersion, ReaderKind, Side,
 };
-use bedrock_addon_core::schema::{self, Schema, read_value};
+use bedrock_addon_core::schema::{Schema, read_value};
 use bedrock_addon_core::version::{FormatVersionInput, MinEngineVersion};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::from_str_jsonc;
 
 /// A pack at `major.minor.patch`, its documents at 1.21.0.
 fn pack(major: u16, minor: u16, patch: u16) -> MolangContext {
@@ -718,8 +719,8 @@ fn constants_need_no_compile() {
 
 // ---- the document walk ----
 
-#[derive(Debug, facet::Facet, Schema)]
-#[facet(schema::molang_with = toy_document_molang)]
+#[derive(Debug, Schema)]
+#[json(molang_with = toy_document_molang)]
 struct ToyDocument {
     condition: Molang,
     scripts: Vec<MolangSource>,

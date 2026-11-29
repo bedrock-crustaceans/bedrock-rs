@@ -4,7 +4,8 @@
 //! collision at the attachable.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, JsonPath, Severity};
+use bedrock_addon_core::diagnostic::{Code, Severity};
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_core::id::EntityId;
 
 use crate::pack::link::prelude::*;

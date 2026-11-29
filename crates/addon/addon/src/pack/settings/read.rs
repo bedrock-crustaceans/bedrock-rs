@@ -3,18 +3,22 @@
 //!
 //! The loader is strict (mask 0xfffc): an unknown member, a missing member and a value of the
 //! wrong JSON type each fail the whole file. The payload is walked on the reader kit with its
-//! text, so every member's JSON type is checked here (facet would coerce scalars) and every
+//! text, so every member's JSON type is checked here (a scalar of another type is not coerced) and every
 //! finding keeps its file offset.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
+use bedrock_addon_json::Number;
 use indexmap::IndexMap;
 use uuid::Uuid;
 
-use crate::diagnostic::{Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity};
-use crate::json::kit::{Node, Read};
 use crate::json::{EncodeError, JsonSlice, Value};
+use crate::read::{Node, Read};
 use crate::version::FormatVersion;
 use crate::versioning::{ParseCx, Reading, VersionStruct, Versioned};
+use crate::{
+    diagnostic::{Diagnostic, Diagnostics, Location, Phase, Severity},
+    json::JsonPath,
+};
 use bedrock_addon_core::schema::UnknownRule;
 
 use super::{SavedSettings, SettingValue, Settings, write};
@@ -163,7 +167,7 @@ impl Reader<'_> {
             .value()
             .as_number()
             .filter(|n| n.is_integer())
-            .and_then(facet_value::VNumber::to_u64);
+            .and_then(Number::as_u64);
         if value.is_none() {
             self.read.wrong_type(node);
         }
@@ -175,13 +179,13 @@ impl Reader<'_> {
     fn value(&mut self, node: &Node<'_>) -> Option<SettingValue> {
         let json = node.value();
         let value = if let Some(number) = json.as_number() {
-            Some(self.float(number.to_f64_lossy(), node))
+            Some(self.float(number.as_f64(), node))
         } else if let Some(flag) = json.as_bool() {
             Some(SettingValue::Bool(flag))
-        } else if let Some(text) = json.as_string() {
+        } else if let Some(text) = json.as_str() {
             // A string value is a string token: an integer beyond 64 bits is a number to the
             // reader, not its digits.
-            Some(SettingValue::String(text.as_str().to_owned()))
+            Some(SettingValue::String(text.to_owned()))
         } else if json.as_array().is_some() && self.grammar == Grammar::WithLists {
             self.read.array(node).and_then(|items| {
                 items
@@ -227,7 +231,7 @@ impl Reader<'_> {
 /// The string `node` holds when its text is a string token (the untyped reader also gives a
 /// string for an integer too large for its number type).
 fn string_token<'v>(node: &Node<'v>) -> Option<&'v str> {
-    let text = node.value().as_string()?.as_str();
+    let text = node.value().as_str()?;
     node.text()
         .is_none_or(|slice| is_string_token(slice))
         .then_some(text)
@@ -241,7 +245,7 @@ fn slice_error(
     at: &JsonPath,
 ) {
     let blank = slice.text.trim().is_empty();
-    let code = fault.code(blank);
+    let code = bedrock_addon_core::diagnostic::builders::fault_code(fault, blank);
     d.push(Diagnostic::new(
         code,
         Severity::Error,

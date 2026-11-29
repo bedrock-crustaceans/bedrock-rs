@@ -5,12 +5,10 @@ use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, Severity};
 use bedrock_addon_core::document::Registry;
 use bedrock_addon_core::id::{AttachableId, ItemId};
-use bedrock_addon_core::json::kit::{Node, Pass, Read};
-use bedrock_addon_core::molang::{
-    Molang, MolangFields, MolangSlot, MolangSource, MolangVisitor, RawVersion,
-};
+use bedrock_addon_core::molang::{Molang, MolangFields, MolangSource, RawVersion};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef};
-use bedrock_addon_core::schema::{self, FromJson, Schema};
+use bedrock_addon_core::read::{Node, Pass, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema};
 use bedrock_addon_shared_shapes::named::{first_member, ignored_members};
 use bedrock_addon_shared_visual::read::{is_condition_key, not_valid_here, required};
 use bedrock_addon_shared_visual::rules::NAMED_SCRIPT;
@@ -23,11 +21,11 @@ const ITEM_KEY: &str = "[a-zA-Z0-9_.:-]+";
 
 /// What an attachable's `description` has beside the shared members: `item`, from format
 /// version 1.10.0.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ItemMember {
     /// `item`: the item the attachable is drawn for, always or under a condition. Absent, the
     /// attachable is drawn for the item whose identifier is its own.
-    #[facet(schema::molang = NAMED_SCRIPT)]
+    #[json(molang = NAMED_SCRIPT)]
     pub item: Option<ItemBinding>,
 }
 
@@ -39,8 +37,8 @@ pub struct ItemMember {
 /// member of the object: the one whose key sorts first byte by byte, not the first written
 /// ([`ItemBinding::bound`]). The item is compared with an item's full identifier byte for
 /// byte: it is not lower-cased and gets no `minecraft:` prefix.
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(proxy = ItemBindingProxy)]
+#[derive(Clone, Debug, PartialEq, Json, MolangFields)]
+#[json(via = ItemBindingProxy)]
 #[repr(u8)]
 pub enum ItemBinding {
     /// The string form: drawn for the item, always.
@@ -225,8 +223,8 @@ impl FromJson for ItemBinding {
         }
         let at = node.path();
         let after = |read: &mut Read<'_>, finding: Diagnostic| read.defer(Pass::Unknown, finding);
-        if let Some(text) = node.value().as_string() {
-            let item = text.as_str();
+        if let Some(text) = node.value().as_str() {
+            let item = text;
             if !is_condition_key(item) {
                 let told = Diagnostic::of(&core_codes::INVALID_VALUE)
                     .severity(Severity::Info)
@@ -273,20 +271,9 @@ impl FromJson for ItemBinding {
 
 bedrock_addon_core::impl_schema_leaf!(ItemBinding);
 
-/// The conditions of an object form, each a Molang field at its key, under the walk's default
-/// spec.
-impl MolangFields for ItemBinding {
-    fn visit_molang(&mut self, visitor: &mut MolangVisitor<'_>) {
-        if let Self::Conditional(members) = self {
-            let spec = *visitor.default_spec();
-            members.visit_slot(&spec, visitor);
-        }
-    }
-}
-
 /// What the writer turns an item binding into: its text, or its object.
-#[derive(Debug, facet::Facet)]
-#[facet(untagged)]
+#[derive(Debug, Json)]
+#[json(untagged)]
 #[repr(u8)]
 pub(crate) enum ItemBindingProxy {
     /// A string: the item.

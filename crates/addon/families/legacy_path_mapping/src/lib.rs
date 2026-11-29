@@ -7,18 +7,19 @@
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
-use facet::Facet;
 use indexmap::IndexMap;
 
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Severity, builders};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity, builders};
 use bedrock_addon_core::document::{Content, Document, JsonContent, Placed, Rejected, unversioned};
-use bedrock_addon_core::json::jsoncpp::lenient::read_lenient;
-use bedrock_addon_core::json::kit::{Node, Profile, Read, UnknownAt};
-use bedrock_addon_core::json::{EncodeError, Value, WriteStyle, write_json};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
-use bedrock_addon_core::schema::{self, FromJson, Schema};
+use bedrock_addon_core::read::{Node, Profile, Read, UnknownAt};
+use bedrock_addon_core::schema::{self, FromJson, Json, Schema};
 use bedrock_addon_core::versioning::{MemberFailure, NullHandling, Reading, Scalars};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::jsoncpp::lenient::read_lenient;
+use bedrock_addon_json::{EncodeError, Value, WriteStyle, write_text};
 
 /// The file's path at the root of the app package.
 const PATH: &str = "texture_backwards_compatibility_mapping.json";
@@ -28,17 +29,17 @@ const PATH: &str = "texture_backwards_compatibility_mapping.json";
 ///
 /// A resource pack that ships the file is not read for it.
 #[doc(alias = "texture_backwards_compatibility_mapping.json")]
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(transparent)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(transparent)]
 pub struct LegacyPathMapping(
     /// The entries, keyed by the texture's path, in the file's order.
-    #[facet(schema::unknown = "keep")]
+    #[json(unknown = "keep")]
     pub IndexMap<String, Entry>,
 );
 
 /// One entry of [`LegacyPathMapping`].
-#[derive(Clone, Debug, PartialEq, Facet)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum Entry {
     /// An object: the texture's place in the older one.
@@ -52,16 +53,16 @@ pub enum Entry {
 /// Read as the texture files are read: each member coerced as jsoncpp's `asInt` and
 /// `asString` coerce it, which the crate tells as an information; a member of another shape is
 /// kept as written, and told; the members it does not read are kept, told as an information.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MovedTexture {
     /// `uv_size`: the size of the area in the older texture, in pixels.
-    #[facet(schema::or_kept = "told")]
+    #[json(or_kept = "told")]
     pub uv_size: Option<[i32; 2]>,
     /// `uv`: the area's top left corner in the older texture, in pixels.
-    #[facet(schema::or_kept = "told")]
+    #[json(or_kept = "told")]
     pub uv: Option<[i32; 2]>,
     /// `base_size`: the size of the older texture the corner and size are measured in.
-    #[facet(schema::or_kept = "told")]
+    #[json(or_kept = "told")]
     pub base_size: Option<[i32; 2]>,
     /// `back_compat_texture`: the older texture's path, pack-relative and without extension.
     pub back_compat_texture: Option<String>,
@@ -123,7 +124,7 @@ impl Content for LegacyPathMapping {
     }
 
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        write_json(self, out, style)
+        write_text(self, out, style, Writing::REAL)
     }
 }
 

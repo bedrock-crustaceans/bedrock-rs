@@ -8,12 +8,12 @@ use super::fields::Written;
 use super::{Emoticon, EmoticonList};
 use bedrock_addon_core::diagnostic::builders::{invalid, syntax};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath};
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::build::array;
-use bedrock_addon_core::json::kit::fixed_path::{Authored, strict_reader};
-use bedrock_addon_core::json::kit::{Node, Read};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics};
+use bedrock_addon_core::read::fixed_path::{Authored, strict_reader};
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::{ElementFailure, FromJson, read_document, read_list};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 /// A base-16 `strtol` narrowed to a 32-bit integer, as the game reads an emoticon code: white
 /// space, a sign and `0x` are skipped, the hex digits that follow are the number and the rest is
@@ -124,13 +124,13 @@ impl Authored for EmoticonList {
         let elements = read_document::<Elements>(&Node::new(root, at), &mut read);
         Self {
             emoticons: elements.map_or_default(|elements| elements.0),
-            written: bedrock_addon_core::json::kit::Written::default(),
+            written: bedrock_addon_core::read::Written::default(),
         }
     }
 
     /// The emoticons as the JSON array they are written as.
     fn fields_value(&self) -> Value {
-        array(self.emoticons.iter().map(|emoticon| {
+        Value::from_iter(self.emoticons.iter().map(|emoticon| {
             let mut object = Written::default();
             object.put("name", Some(Value::from(emoticon.name.as_str())));
             object.put("code", Some(Value::from(emoticon.code.as_str())));
@@ -164,8 +164,8 @@ impl EmoticonList {
 mod tests {
     use super::*;
     use bedrock_addon_core::diagnostic::Diagnostics;
-    use bedrock_addon_core::json::jsoncpp::read;
     use bedrock_addon_core::test_cost::assert_linear_at;
+    use bedrock_addon_json::jsoncpp::read;
 
     /// The emoticon list is read in time linear in its entries, every name its own.
     #[test]
@@ -179,10 +179,7 @@ mod tests {
         assert_linear_at("EmoticonList::from_value", 10_000, build, |root| {
             let mut diagnostics = Diagnostics::default();
             let list = EmoticonList::from_value(root, &mut diagnostics);
-            assert_eq!(
-                Some(list.emoticons.len()),
-                root.as_array().map(|a| a.iter().count())
-            );
+            assert_eq!(Some(list.emoticons.len()), root.as_array().map(Vec::len));
             assert!(diagnostics.is_empty());
         });
     }
@@ -191,21 +188,18 @@ mod tests {
 #[cfg(test)]
 mod kept_root_tests {
     use super::*;
-    use bedrock_addon_core::json::kit::fixed_path::testing::{
-        assert_kept_root_written_linearly, list,
-    };
+    use bedrock_addon_core::read::fixed_path::testing::{assert_kept_root_written_linearly, list};
 
     /// The root kept beside the fields is left out of equality: a loaded value that kept one
     /// equals the value built by hand with the same fields, and is still written as authored.
     #[test]
     fn a_kept_root_is_left_out_of_equality() {
-        let root =
-            bedrock_addon_core::json::jsoncpp::read(br#"[{"name": "a", "code": "0xE000"}, 3]"#)
-                .expect("JSON");
+        let root = bedrock_addon_json::jsoncpp::read(br#"[{"name": "a", "code": "0xE000"}, 3]"#)
+            .expect("JSON");
         let loaded = EmoticonList::from_value(&root, &mut Diagnostics::default());
         assert_eq!(*loaded.written, Some(root.clone()));
         let built = EmoticonList {
-            written: bedrock_addon_core::json::kit::Written::default(),
+            written: bedrock_addon_core::read::Written::default(),
             ..loaded.clone()
         };
         assert_eq!(loaded, built);

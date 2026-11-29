@@ -4,11 +4,11 @@
 
 use bedrock_addon_core::document::Content;
 use bedrock_addon_core::id::RecipeId;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_family_recipe::{
     Description, Ingredient, IngredientObject, Output, Recipe, Shaped, Tags, Unlock,
 };
+use bedrock_addon_json::Value;
 
 use super::common::*;
 
@@ -46,8 +46,8 @@ fn every_loading_fixture_round_trips_value_for_value() {
 fn a_vanilla_file_is_written_back_with_its_members() {
     // a copy of retail 1.26.45 `vanilla_1.26.30/recipes/sulfur.json`
     let written = round_trip("sulfur.json", &fixture("shaped_1_26_30_sulfur.json"));
-    let value: Value = bedrock_addon_core::json::from_str_jsonc(&written).unwrap();
-    let original: Value = bedrock_addon_core::json::from_str_jsonc(
+    let value: Value = bedrock_addon_json::from_str_jsonc(&written).unwrap();
+    let original: Value = bedrock_addon_json::from_str_jsonc(
         &String::from_utf8(fixture("shaped_1_26_30_sulfur.json")).unwrap(),
     )
     .unwrap();

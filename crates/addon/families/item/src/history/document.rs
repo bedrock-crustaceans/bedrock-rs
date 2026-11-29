@@ -1,20 +1,19 @@
 //! The component-format structs 1.16.100 … 1.26.0: one generic struct, [`ItemDocument`], whose
 //! version parameter selects what the format binds; and the parse and write both they and the
 //! newest struct use.
-
-use bedrock_addon_core::document::Unknown as Table;
 use bedrock_addon_core::id::SoundEventName;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, NullRule, Value};
 use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
+use bedrock_addon_core::read::NullRule;
 use bedrock_addon_core::schema::{FromJson, Schema, SchemaCx};
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{
     BETA_VERSION, ConvertMode, ParseCx, Reading, VersionStruct, Versioned, read_component_with,
     read_payload_with, read_slice_with, write_payload,
 };
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Unknown as Table;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_shared_shapes::{CreativeCategory, MenuCategory};
-use facet::Facet;
-use facet_value::VObject;
 use indexmap::IndexMap;
 
 use super::component::{
@@ -38,9 +37,10 @@ use crate::legacy::{LegacyItemData, is_legacy_read, read_legacy};
 use crate::read::Raw;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Class, Code, Diagnostic, Diagnostics, Disposition, JsonPath, Kind, Severity,
+    Class, Code, Diagnostic, Diagnostics, Disposition, Kind, Severity,
 };
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_json::JsonPath;
 
 /// A packed `major.minor.patch` (`major × 1 000 000 + minor × 1 000 + patch`), the version
 /// parameter of [`ItemDocument`].
@@ -79,7 +79,7 @@ pub struct ItemDocument<const V: u32> {
 
 /// The `description` of an older item format: `identifier`, the 1.16.100–1.20.0 `category`
 /// and the 1.20.20 and later `menu_category`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Description {
     /// JSON `identifier` (required).
     pub identifier: String,
@@ -125,7 +125,7 @@ type Parser = fn(JsonSlice<'_>, &LoadContext, &mut Diagnostics) -> Option<Compon
 /// document.
 fn typed<T>(slice: JsonSlice<'_>, cx: &LoadContext, d: &mut Diagnostics) -> Option<Component>
 where
-    T: FromJson + for<'a> Facet<'a> + Into<Component>,
+    T: FromJson + bedrock_addon_json::Described + Into<Component>,
 {
     read_component_with::<T, Component>(slice, ConvertMode::Strict, cx, d, crate::typed_read)
 }
@@ -144,7 +144,7 @@ where
 fn value<T>(slice: JsonSlice<'_>, cx: &LoadContext, d: &mut Diagnostics) -> Option<Component>
 where
     T: FromJson
-        + for<'a> Facet<'a>
+        + bedrock_addon_json::Described
         + Into<ItemComponent>
         + Into<Component>
         + bedrock_addon_core::document::Component<Set = ItemComponent>,
@@ -180,7 +180,7 @@ fn beta_allow_off_hand(
     d: &mut Diagnostics,
 ) -> Option<Component> {
     let mut component = value::<AllowOffHand>(slice, cx, d)?;
-    let written = bedrock_addon_core::json::from_str_jsonc(slice.text)
+    let written = bedrock_addon_json::from_str_jsonc(slice.text)
         .ok()
         .and_then(|json| json.as_object().map(|object| object.contains_key("value")));
     if let (Component::AllowOffHand(c), Some(false)) = (&mut component, written) {
@@ -328,11 +328,11 @@ pub(crate) fn binding(version: FormatVersion, key: &str) -> Option<Parser> {
 }
 
 /// What the parse shell reads of an item object.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Shell {
     description: Description,
     components: Option<IndexMap<String, Raw>>,
-    #[facet(rename = "__deprecated_components")]
+    #[json(rename = "__deprecated_components")]
     deprecated: Option<Value>,
     deprecated_component_data: Option<Value>,
     legacy_data: Option<Value>,
@@ -1066,7 +1066,7 @@ fn check_component(
 }
 
 /// The path below the component of the first member of `value` outside the bounds its type
-/// states (`schema::min`, `schema::max`); `None` when every member is inside them. The rule
+/// states (`min`, `max`); `None` when every member is inside them. The rule
 /// that calls it says how severe the finding is.
 fn out_of_bounds<T: Schema + Clone>(value: &T) -> Option<JsonPath> {
     let mut found = Diagnostics::default();
@@ -1258,7 +1258,7 @@ fn drop_minecraft_names<T>(list: &mut Vec<T>, name: fn(&T) -> &str, d: &mut Diag
 }
 
 /// One component as JSON. A component of the newest format's shape is written by
-/// [`ItemComponent::write_component`], the dispatch the derive emits; the match lists every
+/// [`ItemComponent`]'s own `ToJson`, the dispatch the derive emits; the match lists every
 /// variant, so a new one has to say how it is written. The old shapes, which the newest enum
 /// does not hold, are written here, three of them by hand: `render_offsets` as the
 /// JSON kept, the 1.21.90 list as its names and the keyed 1.21.90 form as its object.
@@ -1278,7 +1278,7 @@ pub(crate) fn write_component(component: &Component) -> Result<Value, EncodeErro
         Component::LegacyIcon(c) => write_payload(c)?,
         Component::LegacyStorageItem(c) => write_payload(c)?,
         Component::CustomComponentList(c) => {
-            let mut array = facet_value::VArray::new();
+            let mut array = Vec::new();
             for name in &c.names {
                 array.push(Value::from(name.as_str()));
             }
@@ -1288,51 +1288,56 @@ pub(crate) fn write_component(component: &Component) -> Result<Value, EncodeErro
         Component::Custom(c) => c.parameters.clone(),
         Component::Unknown(v) => v.clone(),
         // The newest shapes, written by the dispatch the derive emits.
-        Component::AllowOffHand(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::BlockPlacer(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::BundleInteraction(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::CanDestroyInCreative(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Compostable(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Cooldown(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Damage(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::DamageAbsorption(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Digger(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::DisplayName(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Durability(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::DurabilitySensor(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Dyeable(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Enchantable(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::EntityPlacer(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::FireResistant(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Food(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Fuel(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Glint(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::HandEquipped(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::HoverTextColor(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Icon(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::InteractButton(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::KineticWeapon(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::LiquidClipped(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::MaxStackSize(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::PiercingWeapon(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Projectile(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Rarity(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Record(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Repairable(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Shooter(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::ShouldDespawn(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::StackedByData(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::StorageItem(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::StorageWeightLimit(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::StorageWeightModifier(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::SwingDuration(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::SwingSounds(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Tags(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Throwable(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::UseAnimation(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::UseModifiers(c) => ItemComponent::from(c.clone()).write_component()?,
-        Component::Wearable(c) => ItemComponent::from(c.clone()).write_component()?,
+        Component::AllowOffHand(c) => newest(c)?,
+        Component::BlockPlacer(c) => newest(c)?,
+        Component::BundleInteraction(c) => newest(c)?,
+        Component::CanDestroyInCreative(c) => newest(c)?,
+        Component::Compostable(c) => newest(c)?,
+        Component::Cooldown(c) => newest(c)?,
+        Component::Damage(c) => newest(c)?,
+        Component::DamageAbsorption(c) => newest(c)?,
+        Component::Digger(c) => newest(c)?,
+        Component::DisplayName(c) => newest(c)?,
+        Component::Durability(c) => newest(c)?,
+        Component::DurabilitySensor(c) => newest(c)?,
+        Component::Dyeable(c) => newest(c)?,
+        Component::Enchantable(c) => newest(c)?,
+        Component::EntityPlacer(c) => newest(c)?,
+        Component::FireResistant(c) => newest(c)?,
+        Component::Food(c) => newest(c)?,
+        Component::Fuel(c) => newest(c)?,
+        Component::Glint(c) => newest(c)?,
+        Component::HandEquipped(c) => newest(c)?,
+        Component::HoverTextColor(c) => newest(c)?,
+        Component::Icon(c) => newest(c)?,
+        Component::InteractButton(c) => newest(c)?,
+        Component::KineticWeapon(c) => newest(c)?,
+        Component::LiquidClipped(c) => newest(c)?,
+        Component::MaxStackSize(c) => newest(c)?,
+        Component::PiercingWeapon(c) => newest(c)?,
+        Component::Projectile(c) => newest(c)?,
+        Component::Rarity(c) => newest(c)?,
+        Component::Record(c) => newest(c)?,
+        Component::Repairable(c) => newest(c)?,
+        Component::Shooter(c) => newest(c)?,
+        Component::ShouldDespawn(c) => newest(c)?,
+        Component::StackedByData(c) => newest(c)?,
+        Component::StorageItem(c) => newest(c)?,
+        Component::StorageWeightLimit(c) => newest(c)?,
+        Component::StorageWeightModifier(c) => newest(c)?,
+        Component::SwingDuration(c) => newest(c)?,
+        Component::SwingSounds(c) => newest(c)?,
+        Component::Tags(c) => newest(c)?,
+        Component::Throwable(c) => newest(c)?,
+        Component::UseAnimation(c) => newest(c)?,
+        Component::UseModifiers(c) => newest(c)?,
+        Component::Wearable(c) => newest(c)?,
     })
+}
+
+/// A component of the newest format's shape, written by [`ItemComponent`]'s `ToJson`.
+fn newest<T: Clone + Into<ItemComponent>>(component: &T) -> Result<Value, EncodeError> {
+    bedrock_addon_core::schema::write_value(&component.clone().into())
 }
 
 /// A component as the struct of the packed version `version` writes it: without a member
@@ -1377,9 +1382,9 @@ pub(crate) fn write_parts(
     unknown: &Table,
 ) -> Result<Value, EncodeError> {
     let (deprecated, place) = deprecated;
-    let mut object = VObject::new();
+    let mut object = Object::new();
     object.insert("description", description?);
-    let mut map = VObject::new();
+    let mut map = Object::new();
     for (key, value) in components {
         map.insert(key, value?);
     }
@@ -1395,10 +1400,7 @@ pub(crate) fn write_parts(
     let item = JsonPath::new().with(&["minecraft:item"]);
     if side_car.is_some() && unknown.contains(&item, "__deprecated_components") {
         let at = item.with(&["__deprecated_components"]);
-        return Err(EncodeError::NotRepresentable {
-            at,
-            what: bedrock_addon_core::json::Unrepresentable::Unsupported,
-        });
+        return Err(EncodeError::unsupported(at));
     }
     let mut side_car = side_car.map(|value| ("__deprecated_components", value));
     if place == SideCarPlace::BeforeEvents
@@ -1472,7 +1474,7 @@ impl<const V: u32> VersionStruct for ItemDocument<V> {
                         .tags
                         .iter()
                         .filter(|_| Self::VERSION < V1_20_50)
-                        .map(|tag| (format!("tag:{tag}"), Ok(Value::from(VObject::new())))),
+                        .map(|tag| (format!("tag:{tag}"), Ok(Value::from(Object::new())))),
                 )
                 .chain(
                     self.legacy
@@ -1587,7 +1589,10 @@ pub(crate) fn written_components(
     for entry in map.iter() {
         match entry {
             ComponentRef::Typed { name, value, .. } => {
-                out.push((name.to_owned(), value.write_component()));
+                out.push((
+                    name.to_owned(),
+                    bedrock_addon_core::schema::write_value(value),
+                ));
             }
             ComponentRef::Custom(c) => out.push((c.name.clone(), Ok(c.parameters.clone()))),
             ComponentRef::Dynamic { name, json } | ComponentRef::Unknown { name, json } => {
@@ -1603,35 +1608,29 @@ pub(crate) fn written_components(
 const ROUTING_THRESHOLD: FormatVersion = V1_17_0;
 
 #[cfg(test)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "the test reads on a thread of a stack it chooses"
-)]
 mod tests {
     use crate::component::RepairItem;
-    use bedrock_addon_core::json::{MAX_JSON_DEPTH, Value};
     use bedrock_addon_core::schema::read_value;
+    use bedrock_addon_json::Object;
+    use bedrock_addon_json::{MAX_JSON_DEPTH, Value};
 
     /// A repair entry with an unknown member of `levels - 1` arrays: `levels` deep in all.
     fn entry(levels: usize) -> Value {
         let mut deep = Value::from(0_i64);
         for _ in 1..levels {
-            deep = Value::from(facet_value::VArray::from_iter([deep]));
+            deep = Value::from(Vec::from_iter([deep]));
         }
-        let mut entry = facet_value::VObject::new();
+        let mut entry = Object::new();
         entry.insert(
             "items",
-            Value::from(facet_value::VArray::from_iter([Value::from(
-                "minecraft:stick",
-            )])),
+            Value::from(Vec::from_iter([Value::from("minecraft:stick")])),
         );
         entry.insert("zz", deep);
         entry.into()
     }
 
     /// An upgrade step types a `Value` it built: the value is read to the limit and refused
-    /// past it, on a megabyte of stack (the old text round trip took the megabyte at some 80
-    /// levels).
+    /// past it, on a megabyte of stack.
     #[test]
     fn a_value_nested_to_the_limit_is_retyped_on_a_megabyte_of_stack() {
         let retyped = std::thread::Builder::new()

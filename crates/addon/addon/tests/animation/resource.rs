@@ -135,7 +135,7 @@ fn v07_beta_literal() {
 fn s00_invalid_json_and_the_trailing_comma_deviation() {
     let d = rejected(animation(r#"{"format_version" "1.8.0"}"#, &rp(1, 21, 0)));
     expect_prefix(&d, "core/parse_error", Severity::Error, "parse error:\n");
-    // Ours: facet-json accepts a trailing comma that jsoncpp rejects.
+    // Ours: the reader accepts a trailing comma that jsoncpp rejects.
     loaded(animation(
         &file("1.8.0", r#"{"loop": true,}"#),
         &rp(1, 21, 0),

@@ -4,13 +4,12 @@
 use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::id::FeatureId;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{StrictError, Value};
 use bedrock_addon_core::molang::Molang;
-use bedrock_addon_core::schema::{self, FromJson, Schema, SchemaCx, from_value};
+use bedrock_addon_core::read::StrictError;
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema, SchemaCx, from_value};
 use bedrock_addon_core::version::known;
-use facet::Facet;
-use facet_value::VArray;
+use bedrock_addon_json::Value;
 
 use super::Description;
 use super::codes;
@@ -19,20 +18,20 @@ use super::values::{JsonInt, pair, weight_of, weight_value};
 
 /// `minecraft:aggregate_feature`: places every listed feature at the same position, until the
 /// early-out rule stops it.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AggregateFeature {
     /// JSON `description`.
     pub description: Description,
     /// The features to place, in order; at least one (JSON `features`).
-    #[facet(schema::min_len = 1)]
+    #[json(min_len = 1)]
     pub features: Vec<FeatureId>,
     /// When to stop (JSON `early_out`); absent is `none`.
     pub early_out: Option<EarlyOut>,
 }
 
 /// `aggregate_feature.early_out`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum EarlyOut {
@@ -47,30 +46,30 @@ pub enum EarlyOut {
 
 /// `minecraft:sequence_feature`: places the listed features in order, each at the position the
 /// previous one ended at, stopping at the first failure.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SequenceFeature {
     /// JSON `description`.
     pub description: Description,
     /// The features to place, in order; at least one (JSON `features`).
-    #[facet(schema::min_len = 1)]
+    #[json(min_len = 1)]
     pub features: Vec<FeatureId>,
 }
 
 /// `minecraft:weighted_random_feature`: places one of the listed features, picked by weight.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct WeightedRandomFeature {
     /// JSON `description`.
     pub description: Description,
     /// The features and their weights; at least one (JSON `features`).
-    #[facet(schema::min_len = 1)]
+    #[json(min_len = 1)]
     pub features: Vec<WeightedFeature>,
 }
 
 /// A feature with a weight: `[feature, weight]`.
 ///
 /// JSON: a two-element array, a feature identifier and a number.
-#[derive(Clone, Debug, PartialEq, Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 pub struct WeightedFeature {
     /// Position 0: the feature.
     pub feature: FeatureId,
@@ -83,12 +82,12 @@ impl TryFrom<Value> for WeightedFeature {
 
     fn try_from(value: Value) -> Result<Self, StrictError> {
         let (first, second) = pair(&value, "a [feature, weight] array")?;
-        let feature = first.as_string().ok_or(StrictError::WrongType {
+        let feature = first.as_str().ok_or(StrictError::WrongType {
             expected: "a feature identifier",
-            found: bedrock_addon_core::json::JsonType::Null,
+            found: bedrock_addon_core::read::TokenType::Null,
         })?;
         Ok(WeightedFeature {
-            feature: FeatureId::parse(feature.as_str()),
+            feature: FeatureId::parse(feature),
             weight: weight_of(second)?,
         })
     }
@@ -96,16 +95,17 @@ impl TryFrom<Value> for WeightedFeature {
 
 impl From<&WeightedFeature> for Value {
     fn from(entry: &WeightedFeature) -> Self {
-        let mut array = VArray::new();
-        array.push(Value::from(entry.feature.as_str()));
-        array.push(weight_value(entry.weight));
+        let array = vec![
+            Value::from(entry.feature.as_str()),
+            weight_value(entry.weight),
+        ];
         Value::from(array)
     }
 }
 
 /// `minecraft:conditional_list`: places the features of the list whose condition holds, until
 /// its `early_out_scheme` ends the list.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ConditionalListFeature {
     /// JSON `description`.
     pub description: Description,
@@ -113,24 +113,24 @@ pub struct ConditionalListFeature {
     pub conditional_features: Vec<ConditionalFeature>,
     /// What counts as the end of the list (JSON `early_out_scheme`); absent (or `null`) is
     /// `none`, the constructor's value (`EarlyOutScheme::default()`).
-    #[facet(schema::check_with = early_out_scheme)]
+    #[json(check_with = early_out_scheme)]
     pub early_out_scheme: Option<EarlyOutScheme>,
 }
 
 /// One entry of `conditional_list.conditional_features`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ConditionalFeature {
     /// The feature to place (JSON `places_feature`).
     pub places_feature: FeatureId,
     /// A Molang expression over the `world_gen` queries (JSON `condition`); absent always
     /// places (the schema's help text says "If omitted, always places.").
-    #[facet(schema::molang = WORLD_GEN)]
+    #[json(molang = WORLD_GEN)]
     pub condition: Option<Molang>,
 }
 
 /// `conditional_list.early_out_scheme`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum EarlyOutScheme {
@@ -145,15 +145,15 @@ pub enum EarlyOutScheme {
 }
 
 /// `minecraft:rect_layout` (base-game packs only): lays features out in rectangles.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RectLayoutFeature {
     /// JSON `description`.
     pub description: Description,
     /// The share of the area left empty, below 1 (JSON `ratio_of_empty_space`).
-    #[facet(
-        schema::below = 1.0,
-        schema::high_code = Code::from(&codes::EMPTY_SPACE),
-        schema::kept
+    #[json(
+        below = 1.0,
+        high_code = Code::from(&codes::EMPTY_SPACE),
+        kept
     )]
     pub ratio_of_empty_space: Option<f32>,
     /// The features and their areas (JSON `feature_areas`).
@@ -161,17 +161,17 @@ pub struct RectLayoutFeature {
 }
 
 /// One entry of `rect_layout.feature_areas`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FeatureArea {
     /// The feature (JSON `feature`).
     pub feature: FeatureId,
     /// Its area, `[x, z]` (JSON `area_dimensions`).
-    #[facet(schema::min_len = 2, schema::max_len = 2)]
+    #[json(min_len = 2, max_len = 2)]
     pub area_dimensions: Vec<JsonInt>,
 }
 
 /// `minecraft:scan_surface` (base-game packs only): places a feature on every surface column.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ScanSurfaceFeature {
     /// JSON `description`.
     pub description: Description,
@@ -180,7 +180,7 @@ pub struct ScanSurfaceFeature {
 }
 
 /// `minecraft:search_feature`: sweeps a volume for positions where a feature places.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SearchFeature {
     /// JSON `description`.
     pub description: Description,
@@ -192,48 +192,48 @@ pub struct SearchFeature {
     pub search_axis: SearchAxis,
     /// How many placements must succeed, at least one (JSON `required_successes`); absent
     /// is 1.
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub required_successes: Option<JsonInt>,
 }
 
 /// `search_feature.search_volume`: two corners, `[x, y, z]` each.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SearchVolume {
     /// JSON `min`.
-    #[facet(schema::min_len = 3, schema::max_len = 3)]
+    #[json(min_len = 3, max_len = 3)]
     pub min: Vec<JsonInt>,
     /// JSON `max`.
-    #[facet(schema::min_len = 3, schema::max_len = 3)]
+    #[json(min_len = 3, max_len = 3)]
     pub max: Vec<JsonInt>,
 }
 
 /// `search_feature.search_axis`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum SearchAxis {
     /// `-x`.
-    #[facet(rename = "-x")]
+    #[json(rename = "-x")]
     NegativeX,
     /// `+x`.
-    #[facet(rename = "+x")]
+    #[json(rename = "+x")]
     PositiveX,
     /// `-y`.
-    #[facet(rename = "-y")]
+    #[json(rename = "-y")]
     NegativeY,
     /// `+y`.
-    #[facet(rename = "+y")]
+    #[json(rename = "+y")]
     PositiveY,
     /// `-z`.
-    #[facet(rename = "-z")]
+    #[json(rename = "-z")]
     NegativeZ,
     /// `+z`.
-    #[facet(rename = "+z")]
+    #[json(rename = "+z")]
     PositiveZ,
 }
 
 /// `minecraft:surface_relative_threshold_feature`: places a feature only below the surface.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SurfaceRelativeThresholdFeature {
     /// JSON `description`.
     pub description: Description,
@@ -246,27 +246,27 @@ pub struct SurfaceRelativeThresholdFeature {
 
 /// `minecraft:height_difference_filter_feature` (engine 1.26.30): places a feature where the
 /// terrain around it rises or falls within bounds.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::rule = no_height_difference)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(rule = no_height_difference)]
 pub struct HeightDifferenceFilterFeature {
     /// JSON `description`.
     pub description: Description,
     /// The feature to place (JSON `places_feature`).
     pub places_feature: FeatureId,
     /// JSON `min_required_upward_height_diff` (≥ 0).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub min_required_upward_height_diff: Option<JsonInt>,
     /// JSON `min_required_downward_height_diff` (≥ 0).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub min_required_downward_height_diff: Option<JsonInt>,
     /// JSON `max_allowed_upward_height_diff` (≥ 0).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub max_allowed_upward_height_diff: Option<JsonInt>,
     /// JSON `max_allowed_downward_height_diff` (≥ 0).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub max_allowed_downward_height_diff: Option<JsonInt>,
     /// The radius searched (JSON `search_radius`, ≥ 0).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub search_radius: JsonInt,
 }
 

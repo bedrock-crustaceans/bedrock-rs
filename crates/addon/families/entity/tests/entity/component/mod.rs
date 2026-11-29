@@ -4,10 +4,10 @@
 
 use bedrock_addon_core::diagnostic::{Code, Diagnostics, Severity};
 use bedrock_addon_core::document::Component;
-use bedrock_addon_core::json::{JsonSlice, Value, to_json};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_family_entity::component::EntityComponent;
+use bedrock_addon_json::{JsonSlice, Value, to_text};
 
 #[allow(unused_imports, reason = "each test file uses part of the helpers")]
 pub use bedrock_addon_test_support::json::strict as json;
@@ -101,38 +101,38 @@ where
 }
 
 /// The value as JSON, written the way documents are.
-pub fn write<T: for<'a> facet::Facet<'a>>(value: &T) -> Value {
-    let text = to_json(value).expect("writes");
-    bedrock_addon_core::json::from_str_jsonc(&text).expect("the writer's JSON reads back")
+pub fn write<T: bedrock_addon_json::ToJson>(value: &T) -> Value {
+    let text = to_text(value).expect("writes");
+    bedrock_addon_json::from_str_jsonc(&text).expect("the writer's JSON reads back")
 }
 
 /// [`write`] with the unknown members a read kept (paths below the value).
-pub fn write_with<T: for<'a> facet::Facet<'a>>(
+pub fn write_with<T: bedrock_addon_json::ToJson>(
     value: &T,
-    unknown: &bedrock_addon_core::document::Unknown,
+    unknown: &bedrock_addon_json::Unknown,
 ) -> Value {
-    let mut out = Vec::new();
-    bedrock_addon_core::json::write_json_with(
-        value,
-        unknown,
-        &mut out,
-        bedrock_addon_core::json::WriteStyle::default(),
-    )
-    .expect("writes");
-    bedrock_addon_core::json::parse::parse_bytes(
-        &out,
-        bedrock_addon_core::json::parse::Options::default(),
-    )
-    .expect("the writer's JSON reads back")
+    let out = {
+        let mut out = Vec::new();
+        bedrock_addon_core::document::write_json_with(
+            value,
+            unknown,
+            &mut out,
+            bedrock_addon_json::WriteStyle::default(),
+        )
+        .expect("writes");
+        out
+    };
+    bedrock_addon_json::parse::parse_bytes(&out, bedrock_addon_json::parse::Options::default())
+        .expect("the writer's JSON reads back")
 }
 
 /// Strict read, write, strict read again: the two values are equal; returns the first.
 pub fn round_trip<T>(json: &str) -> T
 where
-    T: Component<Set = EntityComponent> + for<'a> facet::Facet<'a> + PartialEq + std::fmt::Debug,
+    T: Component<Set = EntityComponent> + bedrock_addon_json::ToJson + PartialEq + std::fmt::Debug,
 {
     let (first, _) = strict::<T>(json);
-    let text = to_json(&first).expect("writes");
+    let text = to_text(&first).expect("writes");
     let (second, _) = strict::<T>(&text);
     assert_eq!(first, second, "{} round trip through {text}", T::NAME);
     first

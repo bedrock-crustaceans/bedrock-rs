@@ -12,7 +12,7 @@ use indexmap::IndexMap;
 
 use super::chain::{Inherited, Link, Ring};
 use super::{Control, DefKey, DefRef, GlobalVariables, UiFile};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Value;
 
 /// What resolving has to say about one definition.
 #[derive(Clone, Debug, PartialEq)]
@@ -92,8 +92,8 @@ fn substitute(text: &str, body: &Value, globals: &GlobalVariables) -> Option<Str
                 .get(name)
                 .or_else(|| object.get(&format!("{name}|default")))
         });
-        let value = own.or_else(|| globals.get(name))?.as_string()?;
-        out.push_str(value.as_str());
+        let value = own.or_else(|| globals.get(name))?.as_str()?;
+        out.push_str(value);
         rest = &rest[at + length..];
     }
     out.push_str(rest);

@@ -2,9 +2,10 @@
 //! the value where it happened (`ShapeError.path`), and each descriptor's `check` reports every
 //! member kept in an `extra` as an `UnrecognizedField` finding at its full path.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
 use bedrock_addon_core::shared::ShapeError;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::{BlockDescriptor, BlockSpecifier, ItemDescriptor};
 
 /// A JSON path from its segments: a number is an index, anything else a key.
@@ -21,7 +22,7 @@ fn path(segments: &[&str]) -> JsonPath {
 
 /// The JSON text as a `Value`.
 fn value(json: &str) -> Value {
-    bedrock_addon_core::json::from_str_jsonc(json).unwrap()
+    bedrock_addon_json::from_str_jsonc(json).unwrap()
 }
 
 /// The read error of `T` for `json`.

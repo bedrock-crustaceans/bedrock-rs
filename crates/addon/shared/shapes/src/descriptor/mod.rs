@@ -22,7 +22,7 @@ impl MolangFields for ItemDescriptor {
 
 /// A block descriptor's `tags` (the tags and mixed forms) is a Molang field, under the walk's
 /// default spec: a family whose descriptor tags read otherwise (`DESCRIPTOR_TAGS` in feature,
-/// block and entity) walks them with its own function, named by `schema::molang_with`.
+/// block and entity) walks them with its own function, named by `molang_with`.
 impl MolangFields for BlockDescriptor {
     fn visit_molang(&mut self, visitor: &mut MolangVisitor<'_>) {
         if let Self::Tags { tags, .. } | Self::Mixed { tags, .. } = self {
@@ -75,8 +75,8 @@ impl SchemaFields for BlockDescriptor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bedrock_addon_core::diagnostic::JsonPath;
     use bedrock_addon_core::molang::{MolangFieldSpec, visit_fields_under};
+    use bedrock_addon_json::JsonPath;
 
     /// The path and spec of every field the walk of `descriptor` visits, under `default_spec`.
     fn fields_of(
@@ -96,7 +96,7 @@ mod tests {
     #[test]
     fn a_block_descriptor_visits_its_tags_under_the_walks_default_spec() {
         let spec = MolangFieldSpec::KEPT.tags();
-        let json = |text: &str| bedrock_addon_core::json::from_str_jsonc(text).expect("JSON");
+        let json = |text: &str| bedrock_addon_json::from_str_jsonc(text).expect("JSON");
         let mut tags = BlockDescriptor::from(json(r#"{"tags": "query.any_tag('stone')"}"#));
         assert_eq!(
             fields_of(&mut tags, &spec),

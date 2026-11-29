@@ -1,15 +1,14 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
-#[facet(untagged)]
+#[derive(Schema)]
+#[json(untagged)]
 #[repr(u8)]
 enum Arms {
-    #[facet(schema::unknown = "keep")]
+    #[json(unknown = "keep")]
     Count(i32),
-    #[facet(schema::unknown = "report")]
+    #[json(unknown = "report")]
     Off,
-    #[facet(schema::unknown = "keep")]
+    #[json(unknown = "keep")]
     Params { a: i32 },
 }
 

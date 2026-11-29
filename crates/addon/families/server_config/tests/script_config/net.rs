@@ -1,10 +1,11 @@
 //! The `@minecraft/server-net` entry of `module_permissions` (fixtures sc37–sc45, sc47;
 //! validation N1–N7, N9).
 
-use bedrock_addon_core::diagnostic::{Severity, Span};
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_family_server_config::{
     ConfigFolder, NetModuleConfig, ScriptConfig, ScriptConfigFiles, ServerNet,
 };
+use bedrock_addon_json::Span;
 use bytes::Bytes;
 
 use crate::common::{check_config, seen};

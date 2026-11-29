@@ -5,11 +5,11 @@
 use bedrock_addon_core::diagnostic::Kind;
 use bedrock_addon_core::document::{Content, Rejected};
 use bedrock_addon_core::id::CullingRulesId;
-use bedrock_addon_core::json::{EncodeError, Value};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_family_block_culling::{
     Condition, CullingRules, Description, Facing, GeometryPart, Rule,
 };
+use bedrock_addon_json::{EncodeError, Value};
 
 use super::common::{base_game, fixture, load_in, user_pack};
 
@@ -455,7 +455,7 @@ fn at_latest(document: &Value) -> Value {
         .and_then(Value::as_object)
         .unwrap()
         .clone();
-    let mut rules = facet_value::VArray::new();
+    let mut rules = Vec::new();
     for rule in payload.get("rules").and_then(Value::as_array).unwrap() {
         let mut rule = rule.as_object().unwrap().clone();
         rule.insert("cull_against_full_and_opaque", true);
@@ -519,7 +519,7 @@ fn four_thousand_generated_documents_round_trip_or_are_refused() {
                 loaded += 1;
                 assert!(document.diagnostics().is_empty(), "{json}");
                 let written = round_trips(document.value());
-                let value = |text: &str| bedrock_addon_core::json::from_str_jsonc(text).unwrap();
+                let value = |text: &str| bedrock_addon_json::from_str_jsonc(text).unwrap();
                 let latest = document.source_format_version == CullingRules::FORMAT_VERSION;
                 // The recorded rewrites, none with a finding: an array version is
                 // written as a string, a whole cube index written as a float is written as
@@ -539,7 +539,7 @@ fn four_thousand_generated_documents_round_trip_or_are_refused() {
                         .and_then(Value::as_array)
                         .unwrap()
                         .iter()
-                        .map(|n| n.as_number().unwrap().to_f64_lossy().to_string())
+                        .map(|n| n.as_number().unwrap().as_f64().to_string())
                         .collect();
                     same.insert("format_version", numbers.join(".").as_str());
                 }

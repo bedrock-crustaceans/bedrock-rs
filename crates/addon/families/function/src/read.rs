@@ -8,19 +8,18 @@ use super::lint::has_wrong_arity;
 use super::{Function, FunctionLine, TickFunction, TickList, codes};
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Phase, Severity, Span,
-    builders,
+    Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, Phase, Severity, builders,
 };
-use bedrock_addon_core::document::UnknownMembers;
 use bedrock_addon_core::id::FunctionPath;
-use bedrock_addon_core::json::kit::{Node, Read, Texts, WrongAt};
-use bedrock_addon_core::json::{MAX_JSON_DEPTH, TooDeep, Value, check_depth, strip_bom};
 use bedrock_addon_core::load::BuiltIns;
-use bedrock_addon_core::schema::{self, Schema, read_document, read_each};
+use bedrock_addon_core::read::{Node, Read, Texts, WrongAt};
+use bedrock_addon_core::schema::{Schema, read_document, read_each};
 #[cfg(test)]
 use bedrock_addon_core::vanilla::Command;
 use bedrock_addon_core::versioning::{NullHandling, Reading};
-use facet::Facet;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{JsonPath, Span};
+use bedrock_addon_json::{MAX_JSON_DEPTH, TooDeep, Value, check_depth, strip_bom};
 
 /// What vanilla removes from both ends of a line: ASCII whitespace.
 fn is_trimmed(c: char) -> bool {
@@ -313,13 +312,13 @@ pub(super) fn parse_tick(bytes: &[u8], command_version: u8) -> ParsedTick {
 
 /// `tick.json` as written: `values`, the one member vanilla reads, and the members it does not
 /// read, kept for write-back and told nothing.
-#[derive(Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Schema)]
+#[json(unknown = "silent")]
 struct TickFile {
     /// JSON `values`: each entry's name, `None` for an entry that is no string. A missing
     /// member, `null` (read as absent) and a value that is no array fail the check with the
     /// same text (Error).
-    #[facet(schema::read_with = entries)]
+    #[json(read_with = entries)]
     values: Vec<Option<String>>,
     /// The other members.
     extra: UnknownMembers,
@@ -329,8 +328,8 @@ struct TickFile {
 /// function has, so it is looked up and not found; it cannot be kept as a name.
 fn entries(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<Option<String>>> {
     read_each(node, read, |entry, read| {
-        if let Some(name) = entry.value().as_string() {
-            return Some(Some(name.as_str().to_owned()));
+        if let Some(name) = entry.value().as_str() {
+            return Some(Some(name.to_owned()));
         }
         read.push(not_found("", entry.path().index_after(VALUES)));
         Some(None)
@@ -385,7 +384,7 @@ fn read_json(bytes: &[u8]) -> Result<Value, ReadJsonError> {
     check_depth(bytes, MAX_JSON_DEPTH)?;
     let text = std::str::from_utf8(bytes)?;
     // Of a member written twice the last stands.
-    bedrock_addon_core::json::from_str_jsonc(&bedrock_addon_core::json::last_wins(text))
+    bedrock_addon_json::from_str_jsonc(&bedrock_addon_json::last_wins(text))
         .map_err(|error| ReadJsonError::NotJson(error.kind.to_string()))
 }
 

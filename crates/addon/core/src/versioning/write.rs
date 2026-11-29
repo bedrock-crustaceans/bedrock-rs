@@ -1,12 +1,12 @@
 //! The envelope of a written document ([`write_envelope`]): the one place a family's writer
 //! spells `"format_version"`.
 
-use facet_value::VObject;
+use bedrock_addon_json::Object;
 
 use super::{BETA_VERSION, EnvelopeCheck, Family};
-use crate::document::UnknownMembers;
-use crate::json::Value;
 use crate::version::FormatVersion;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 
 /// The whole document of family `F` at `version`: `{ "format_version": version,
 /// F::PAYLOAD_KEY: payload, ..extras }`, the members in that order, the version written
@@ -46,7 +46,7 @@ pub fn write_envelope<F: Family>(
     } else {
         version.to_string().into()
     };
-    let mut root = VObject::new();
+    let mut root = Object::new();
     root.insert("format_version", written);
     root.insert(F::PAYLOAD_KEY, payload);
     for (key, value) in extras.iter() {

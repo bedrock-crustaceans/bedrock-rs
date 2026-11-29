@@ -4,8 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::versioning::ConvertMode;
+use bedrock_addon_json::Value;
 
 use super::types::goals;
 use bedrock_addon_test_support::corpus;
@@ -78,7 +78,7 @@ fn every_vanilla_goal_reads_cleanly_and_round_trips() {
     for file in &files {
         let text = std::fs::read_to_string(file).expect("the file reads");
         let text = text.trim_start_matches('\u{feff}');
-        let Ok(document) = bedrock_addon_core::json::from_str_jsonc(text) else {
+        let Ok(document) = bedrock_addon_json::from_str_jsonc(text) else {
             continue;
         };
         let Some(document) = document.as_object() else {
@@ -86,8 +86,8 @@ fn every_vanilla_goal_reads_cleanly_and_round_trips() {
         };
         let doc_version = document
             .get("format_version")
-            .and_then(Value::as_string)
-            .map_or((1, 8, 0), |v| version(v.as_str()));
+            .and_then(Value::as_str)
+            .map_or((1, 8, 0), version);
         let Some(payload) = document.get("minecraft:entity") else {
             continue;
         };
@@ -100,7 +100,7 @@ fn every_vanilla_goal_reads_cleanly_and_round_trips() {
             } else {
                 ConvertMode::Lenient
             };
-            let json = bedrock_addon_core::json::to_facet_json(&value).expect("the value writes");
+            let json = bedrock_addon_json::compact_text(&value).expect("the value writes");
             read += 1;
             let name = file
                 .file_name()

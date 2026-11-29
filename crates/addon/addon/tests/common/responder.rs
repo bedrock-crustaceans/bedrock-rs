@@ -302,6 +302,18 @@ impl Responder {
         }
     }
 
+    /// The paths the load read, in request order.
+    pub fn read_paths(&self) -> Vec<String> {
+        self.log
+            .requests
+            .iter()
+            .filter_map(|request| match request {
+                Request::ReadFile { location, .. } => Some(location.path.as_str().to_owned()),
+                Request::ListDir { .. } => None,
+            })
+            .collect()
+    }
+
     /// The answer to one request.
     pub fn respond(&self, request: &Request) -> Input {
         let location = match request {

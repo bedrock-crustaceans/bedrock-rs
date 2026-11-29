@@ -15,24 +15,16 @@ mod common;
 mod pairs;
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use bedrock_addon::diagnostic::{Severity, codes};
 use bedrock_addon::load::{LoadOptions, StackOptions};
 use bedrock_addon::pack::{PackOrigin, StackSet};
 use bedrock_addon_std::{DirSource, Driver, Options, Strategy};
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
 use common::world::base_game_world;
-
-/// The pack folders directly below `dir`.
-fn pack_roots(dir: &Path) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect());
-    roots.retain(|path| path.is_dir());
-    roots.sort();
-    roots
-}
 
 /// The geometry files on disk in the packs below `dir`: JSON files of `models/mobs.json`,
 /// `models/entity/**` and `models/blocks/**`, and the MCB documents among them and in the

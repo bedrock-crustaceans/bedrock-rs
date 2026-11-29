@@ -7,9 +7,9 @@ use std::collections::hash_map::Entry;
 use indexmap::IndexMap;
 
 use crate::{HeldItemScale, Scripts, VisualSlots, scripts::script_source};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::molang::Molang;
 use bedrock_addon_core::version::{FormatVersion, SemVersion};
+use bedrock_addon_json::Value;
 
 /// What the shared identifier map does with a document offered for an identifier.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

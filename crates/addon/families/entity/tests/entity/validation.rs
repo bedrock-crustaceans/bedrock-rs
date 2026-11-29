@@ -241,7 +241,7 @@ fn entity_version_below_1_26_20_is_an_unknown_member() {
         ["core/unrecognized_field", "core/unrecognized_field"]
     );
     assert!(entity.description.entity_version.is_none());
-    let payload = bedrock_addon_core::diagnostic::JsonPath::of_keys(["minecraft:entity"]);
+    let payload = bedrock_addon_json::JsonPath::of_keys(["minecraft:entity"]);
     assert!(
         found
             .unknown()
@@ -429,7 +429,7 @@ fn brain_below_1_21_130_is_an_unknown_member() {
         codes(&found, Severity::Warning),
         ["core/unrecognized_field"]
     );
-    let payload = bedrock_addon_core::diagnostic::JsonPath::of_keys(["minecraft:entity"]);
+    let payload = bedrock_addon_json::JsonPath::of_keys(["minecraft:entity"]);
     assert!(found.unknown().get(&payload, "brain").is_none());
 }
 
@@ -1113,7 +1113,7 @@ fn an_unknown_goal_member_is_told_whatever_characters_its_key_holds() {
         let unknown = with_code(&found, "core/unrecognized_field")[0];
         assert_eq!(
             unknown.location.json_path.segments().last(),
-            Some(bedrock_addon_core::diagnostic::JsonPathSegment::Key(key))
+            Some(bedrock_addon_json::JsonPathSegment::Key(key))
         );
     }
 }
@@ -1162,8 +1162,8 @@ fn told_at_the_root(text: &str, cx: &LoadContext) -> (Vec<String>, bool) {
 #[test]
 fn a_root_member_beside_the_version_and_the_payload_is_passed_over() {
     use bedrock_addon_core::document::Content;
-    use bedrock_addon_core::json::JsonSlice;
     use bedrock_addon_core::versioning::parse_as_written;
+    use bedrock_addon_json::JsonSlice;
     let base_game = {
         let mut cx = cx();
         cx.is_base_game_pack = true;
@@ -1315,7 +1315,7 @@ fn an_element_left_out_for_what_it_is_is_told_at_the_element_the_file_has() {
     );
 }
 
-/// The other door, `parse_as_written` and then `upgrade`, tells what the load tells of a
+/// The other entry, `parse_as_written` and then `upgrade`, tells what the load tells of a
 /// document whose lenient conversion left elements out, at the same places.
 #[test]
 fn the_upgrade_of_a_document_as_written_tells_what_the_load_tells_behind_an_element_left_out() {

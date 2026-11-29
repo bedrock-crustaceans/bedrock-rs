@@ -4,16 +4,18 @@
 use super::codes;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Phase, Severity, builders,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Phase, Severity, builders,
 };
 use bedrock_addon_core::document::{Document, Origin, Rejected, VersionInfo};
-use bedrock_addon_core::json::{EnvelopeVersion, JsonSlice, Prepared};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
+use bedrock_addon_core::read::EnvelopeVersion;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::{
     DocumentRead, Family, Loaded, Parsed, Selection, VersionChain, finish, parse_as_written, select,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{JsonSlice, Prepared};
 
 /// The format version from which a payload's member itself is required (water and
 /// atmosphere, 1.26.20); `None` when it is optional in every struct.
@@ -57,9 +59,8 @@ fn root_keys(text: &str) -> Option<Vec<String>> {
             return Some(keys);
         }
         let key = scan.string()?;
-        let key: bedrock_addon_core::json::Value =
-            bedrock_addon_core::json::from_str_jsonc(key).ok()?;
-        keys.push(key.as_string()?.as_str().to_owned());
+        let key: bedrock_addon_json::Value = bedrock_addon_json::from_str_jsonc(key).ok()?;
+        keys.push(key.as_str()?.to_owned());
         scan.skip();
         scan.expect(b':')?;
         scan.value()?;
@@ -169,8 +170,8 @@ fn envelope<F: Family>(text: &str, required: PayloadRequired) -> Result<Envelope
         shown: None,
         beta_literal: false,
     };
-    let cleaned = bedrock_addon_core::json::last_wins(text);
-    let Ok(probe) = bedrock_addon_core::json::probe_envelope(JsonSlice::new(&cleaned)) else {
+    let cleaned = bedrock_addon_json::last_wins(text);
+    let Ok(probe) = bedrock_addon_core::read::probe_envelope(JsonSlice::new(&cleaned)) else {
         return Ok(passed);
     };
     let Some(keys) = root_keys(text) else {

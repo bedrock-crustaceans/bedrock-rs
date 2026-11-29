@@ -1,9 +1,8 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Typo {
-    #[facet(schema::fallbak = 1)]
+    #[json(fallbak = 1)]
     a: Option<i32>,
 }
 

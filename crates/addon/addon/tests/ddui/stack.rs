@@ -9,7 +9,7 @@ use bedrock_addon::diagnostic::{Diagnostic, Kind, Severity};
 use bedrock_addon::families::ddui::{Component, Control, DataDrivenUi};
 use bedrock_addon::id::{UiCompositionId, UiRootId};
 use bedrock_addon::load::{
-    Collection, CollectionSet, LoadOptions, RepositoryLoader, Request, Residency, RootId, Source,
+    Collection, CollectionSet, LoadOptions, RepositoryLoader, Residency, RootId, Source,
     StackLoader, StackOptions,
 };
 use bedrock_addon::pack::{OpenOptions, PackOrigin, PackStack, Resource, WorldPacks};
@@ -126,13 +126,7 @@ fn labels(ui: &DataDrivenUi, name: &str) -> Vec<String> {
     ui.extension_point_contents(name)
         .map(|control| {
             let attribs = control.attribs.as_ref().unwrap().as_object().unwrap();
-            attribs
-                .get("label")
-                .unwrap()
-                .as_string()
-                .unwrap()
-                .as_str()
-                .to_owned()
+            attribs.get("label").unwrap().as_str().unwrap().to_owned()
         })
         .collect()
 }
@@ -230,19 +224,6 @@ fn d02_a_sub_folder_is_read_in_an_add_on_pack_and_not_in_a_shipped_one() {
     );
 }
 
-/// The paths a load read, in request order.
-fn read_paths(responder: &Responder) -> Vec<String> {
-    responder
-        .log
-        .requests
-        .iter()
-        .filter_map(|request| match request {
-            Request::ReadFile { location, .. } => Some(location.path.as_str().to_owned()),
-            Request::ListDir { .. } => None,
-        })
-        .collect()
-}
-
 /// A load asks for the bytes of the files it parses and of no other: not the files with
 /// another extension, not the nested files of a shipped pack.
 #[test]
@@ -290,7 +271,7 @@ fn a_load_requests_the_bytes_of_the_files_it_parses_only() {
             responder.log.requests.len() > before,
             "the documents were read"
         );
-        let mut read = read_paths(&responder);
+        let mut read = responder.read_paths();
         read.retain(|path| path.contains("ddui/"));
         read.sort();
         read.dedup();

@@ -1,38 +1,38 @@
-error: a struct's `schema::arity` is a tuple struct's, an array read by position: put it on the field it is about
- --> tests/ui/schema/tuple_struct.rs:6:9
+error: a struct's `arity` is a tuple struct's, an array read by position: put it on the field it is about
+ --> tests/ui/schema/tuple_struct.rs:5:8
   |
-6 | #[facet(schema::arity = codes::DROPPED_FIELD)]
-  |         ^^^^^^
+5 | #[json(arity = codes::DROPPED_FIELD)]
+  |        ^^^^^
 
-error: under `schema::arity` an element the array lacks is absent: the field is an `Option` or has a `default`
-  --> tests/ui/schema/tuple_struct.rs:13:16
+error: under `arity` an element the array lacks is absent: the field is an `Option` or has a `default`
+  --> tests/ui/schema/tuple_struct.rs:12:16
    |
-13 | struct Lacking(i32, Option<i32>);
+12 | struct Lacking(i32, Option<i32>);
    |                ^^^
 
 error: a tuple struct reads each field from the element at its place: a `skip` field would move the places of the ones after it
-  --> tests/ui/schema/tuple_struct.rs:16:14
+  --> tests/ui/schema/tuple_struct.rs:15:14
    |
-16 | struct Moved(#[facet(skip)] i32, i32);
-   |              ^^^^^^^^^^^^^^^^^^
+15 | struct Moved(#[json(skip)] i32, i32);
+   |              ^^^^^^^^^^^^^^^^^
 
 error: a tuple struct's field is the element at its place: it has no member name to rename, alias or flatten, and no unknown members
-  --> tests/ui/schema/tuple_struct.rs:19:38
+  --> tests/ui/schema/tuple_struct.rs:18:37
    |
-19 | struct Member(#[facet(rename = "a")] i32, #[facet(schema::required)] Option<i32>);
-   |                                      ^^^
+18 | struct Member(#[json(rename = "a")] i32, #[json(required)] Option<i32>);
+   |                                     ^^^
 
 error: a tuple struct's element is there by its array's length: `or_kept`, `reads_null`, `required`, `missing`, `since_format` and `era` are about a member
-  --> tests/ui/schema/tuple_struct.rs:19:51
+  --> tests/ui/schema/tuple_struct.rs:18:49
    |
-19 | struct Member(#[facet(rename = "a")] i32, #[facet(schema::required)] Option<i32>);
-   |                                                   ^^^^^^
+18 | struct Member(#[json(rename = "a")] i32, #[json(required)] Option<i32>);
+   |                                                 ^^^^^^^^
 
-error: `schema::arity` is a struct's key: put it on the struct it is about
-  --> tests/ui/schema/tuple_struct.rs:22:25
+error: `arity` is a struct's key: put it on the struct it is about
+  --> tests/ui/schema/tuple_struct.rs:21:24
    |
-22 | struct OnAField(#[facet(schema::arity = codes::DROPPED_FIELD)] i32);
-   |                         ^^^^^^
+21 | struct OnAField(#[json(arity = codes::DROPPED_FIELD)] i32);
+   |                        ^^^^^
 
 warning: unused import: `bedrock_addon_core::diagnostic::codes`
  --> tests/ui/schema/tuple_struct.rs:1:5

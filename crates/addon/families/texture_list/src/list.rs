@@ -9,16 +9,18 @@ use indexmap::{IndexMap, IndexSet};
 use super::codes;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, JsonPathSegment, Location, Phase, Severity, builders,
+    Code, Diagnostic, Diagnostics, Location, Phase, Severity, builders,
 };
 use bedrock_addon_core::document::unversioned;
 use bedrock_addon_core::document::{Content, Document, JsonContent, Placed, Rejected};
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::parse::{Options, parse_partial};
-use bedrock_addon_core::json::{EncodeError, Winner, WriteStyle, strip_bom, write_json};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
-use bedrock_addon_core::schema::{FromJson, read_value};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, read_value};
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::parse::{Options, parse_partial};
+use bedrock_addon_json::{EncodeError, Winner, WriteStyle, strip_bom, write_text};
+use bedrock_addon_json::{JsonPath, JsonPathSegment};
 use bedrock_addon_shared_shapes::texture::files::{PackFiles, TEXTURE_SET, VERBATIM_OR_IMAGE};
 use bedrock_addon_shared_shapes::texture::image::ImageFormat;
 
@@ -78,7 +80,7 @@ pub enum TextureListMode {
 
 /// One element of a list as the client keeps it: its text when it is a string; it skips any
 /// other value.
-#[derive(Clone, Debug, PartialEq, Eq, facet::Facet)]
+#[derive(Clone, Debug, PartialEq, Eq, Json)]
 #[repr(u8)]
 pub(crate) enum Element {
     /// A string.
@@ -92,8 +94,8 @@ impl FromJson for Element {
         if read.stopped() {
             return None;
         }
-        let text = node.value().as_string();
-        Some(text.map_or(Self::Other, |text| Self::Text(text.as_str().to_owned())))
+        let text = node.value().as_str();
+        Some(text.map_or(Self::Other, |text| Self::Text(text.to_owned())))
     }
 }
 
@@ -504,7 +506,7 @@ impl Content for TextureList {
 
     /// Writes the entries as a JSON array of strings.
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        write_json(&self.entries, out, style)
+        write_text(&self.entries, out, style, Writing::REAL)
     }
 }
 

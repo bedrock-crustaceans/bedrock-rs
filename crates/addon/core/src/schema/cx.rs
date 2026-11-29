@@ -5,12 +5,11 @@ use super::grading::{Grading, grade};
 use super::sides::{Found, Sides};
 use super::walk::{End, Number};
 use crate::diagnostic::cereal::NumericRange;
-use crate::diagnostic::{
-    Class, Code, CodeDef, Diagnostic, Diagnostics, JsonPath, Phase, Severity, codes,
-};
+use crate::diagnostic::{Class, Code, CodeDef, Diagnostic, Diagnostics, Phase, Severity, codes};
 use crate::load::LoadContext;
 use crate::version::FormatVersion;
 use crate::versioning::{FieldMeta, Reading, ValidateCx, check_fields_since_engine};
+use bedrock_addon_json::JsonPath;
 
 /// What a derived check does with the member after [`SchemaCx`] recorded its failure.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -19,8 +18,8 @@ pub enum Verdict {
     /// The value stays; the owner has failed ([`SchemaCx::failed`]) and the slice's rule drops
     /// what it drops.
     Keep,
-    /// The member takes its default (`MemberFailure::DefaultAndTell`): a plain field its facet
-    /// `default`, an `Option` `None` (a `schema::fallback` is what absence stands for, never
+    /// The member takes its default (`MemberFailure::DefaultAndTell`): a plain field its original
+    /// `default`, an `Option` `None` (a `fallback` is what absence stands for, never
     /// written into the data), and the side of a cross-field bound the other member.
     Reset,
 }
@@ -64,8 +63,8 @@ pub struct TreeWording {
     pub range_max: &'static CodeDef<3>,
 }
 
-/// What a field says of its broken bounds (`schema::low_code`, `schema::high_code`,
-/// `schema::kept`): the code a value below the low bound or past the high one is told under, in
+/// What a field says of its broken bounds (`low_code`, `high_code`,
+/// `kept`): the code a value below the low bound or past the high one is told under, in
 /// place of the context's own wording, and whether the game logs the line and keeps the value.
 // hidden: emitted by the schema derive
 #[doc(hidden)]
@@ -121,7 +120,7 @@ impl<'d> SchemaCx<'d> {
     /// A context for the value at `at` that runs after the read, for the pack of `load` and a
     /// file that wrote `original_version`: its findings are told in [`Phase::Validate`], and
     /// it knows the engine ([`engine_version`](Self::engine_version)), which what a
-    /// `schema::since_engine` member is checked against.
+    /// `since_engine` member is checked against.
     pub fn validating(
         reading: Reading,
         at: JsonPath,
@@ -330,7 +329,7 @@ impl<'d> SchemaCx<'d> {
     }
 
     /// A number a rule holds is outside `[min, max]` (a side left `None` is no limit): the
-    /// hand-written form of `schema::min` and `schema::max` for a rule that bounds a number only
+    /// hand-written form of `min` and `max` for a rule that bounds a number only
     /// under a condition (an engine), told at the member `key` (`""`: the one the walk is at)
     /// as a derived bound is worded and graded, failing the owner. Whether it was outside.
     pub fn within<T: Number>(
@@ -360,7 +359,7 @@ impl<'d> SchemaCx<'d> {
     }
 
     /// The member at the current path has `len` elements, fewer than `min` or more than `max`
-    /// (`schema::min_len`, `schema::max_len`): one finding, graded as a broken bound is, worded as
+    /// (`min_len`, `max_len`): one finding, graded as a broken bound is, worded as
     /// the older schema tree words an array of the wrong size where
     /// [`with_tree_wording`](Self::with_tree_wording) is on, and without text otherwise.
     pub fn length(
@@ -392,7 +391,7 @@ impl<'d> SchemaCx<'d> {
     }
 
     /// The member at the current path, `value`, is no multiple of its field's `step`
-    /// (`schema::multiple_of`): one finding, graded as a broken bound is
+    /// (`multiple_of`): one finding, graded as a broken bound is
     /// ([`range`](Self::range)), and worded with the game's text (`40 is not multiple of 16`)
     /// where the range text is on.
     pub fn multiple(&mut self, value: f64, step: f64, resettable: bool) -> Verdict {
@@ -436,7 +435,7 @@ impl<'d> SchemaCx<'d> {
     }
 
     /// The member at the current path is present, and the engine of the pack is older than
-    /// `since` (`schema::since_engine`): the game's schema of that engine has no such member,
+    /// `since` (`since_engine`): the game's schema of that engine has no such member,
     /// so the document fails with "member '%s' is not valid here". On an engine from `since`
     /// on, a pack whose `min_engine_version` is older than `since` gets the information
     /// `FieldSinceEngine`. Nothing outside the validate stage ([`for_validate`](Self::for_validate)),
@@ -460,7 +459,7 @@ impl<'d> SchemaCx<'d> {
     }
 
     /// The member at the current path is present, and the engine of the pack is `until`
-    /// (`schema::until_engine`) or newer: that engine's schema no longer has the member, so the
+    /// (`until_engine`) or newer: that engine's schema no longer has the member, so the
     /// document fails with "member '%s' is not valid here", as below a `since_engine`. Nothing
     /// outside the validate stage.
     pub fn until_engine(&mut self, until: FormatVersion, present: bool) {
@@ -475,8 +474,8 @@ impl<'d> SchemaCx<'d> {
     /// "member '%s' is not valid here" at the current path, an error that fails the owner.
     fn not_valid_here(&mut self) {
         let key = match self.path.segments().last() {
-            Some(crate::diagnostic::JsonPathSegment::Key(key)) => key.to_owned(),
-            Some(crate::diagnostic::JsonPathSegment::Index(index)) => index.to_string(),
+            Some(bedrock_addon_json::JsonPathSegment::Key(key)) => key.to_owned(),
+            Some(bedrock_addon_json::JsonPathSegment::Index(index)) => index.to_string(),
             None => String::new(),
         };
         self.failed = true;

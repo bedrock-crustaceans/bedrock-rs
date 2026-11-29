@@ -6,13 +6,12 @@
 //! `#AARRGGBB` for most others) and in what they write back, so a family keeps its own colour
 //! type where those differ and shares only the hex reader.
 
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{Value, ValueExt};
 use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
-use bedrock_addon_core::schema::{FromJson, SchemaCx, SchemaFields, from_value_ref};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, SchemaCx, SchemaFields, from_value_ref};
 use bedrock_addon_core::shared::read;
 use bedrock_addon_core::shared::{ShapeError, ShapeErrorKind};
-use facet_value::VArray;
+use bedrock_addon_json::Value;
 
 /// Whether `text` is `#` and then exactly `digits` hex digits, in either case
 /// (`^#[0-9a-fA-F]{digits}$`, the game's colour pattern).
@@ -52,8 +51,8 @@ pub fn hex_bytes<const N: usize>(text: &str) -> Option<[u8; N]> {
 /// report it), or an array of exactly as many channels as `C` holds. `C` says what a channel
 /// is ([`Channels`]): `[i32; 3]` for `[r, g, b]` with integer channels the game clamps on use,
 /// `[f32; 3]` for unit channels, and so on.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, facet::Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 pub enum HexOr<C: Channels> {
     /// The text, as written (`"#RRGGBB"`).
@@ -91,7 +90,7 @@ fn elements<'v, const N: usize>(
 ) -> Result<[&'v Value; N], ShapeErrorKind> {
     let array = value.as_array().ok_or(ShapeErrorKind::WrongType {
         expected,
-        found: value.json_type(),
+        found: value.json_type().into(),
     })?;
     let len = array.len();
     let wrong_length = ShapeErrorKind::ArrayLength {
@@ -108,10 +107,10 @@ fn elements<'v, const N: usize>(
 /// An integer channel (an integer token; a real one is the wrong type, even when integral).
 fn integer(value: &Value, expected: &'static str) -> Result<i64, ShapeErrorKind> {
     match value.as_number() {
-        Some(number) if !number.is_float() => number.to_i64().ok_or(ShapeErrorKind::OutOfRange),
+        Some(number) if !number.is_float() => number.as_i64().ok_or(ShapeErrorKind::OutOfRange),
         _ => Err(ShapeErrorKind::WrongType {
             expected,
-            found: value.json_type(),
+            found: value.json_type().into(),
         }),
     }
 }
@@ -141,7 +140,7 @@ macro_rules! channels {
                     Ok(Value::from(
                         self.iter()
                             .map(|channel| Value::from(i64::from(*channel)))
-                            .collect::<VArray>(),
+                            .collect::<Vec<Value>>(),
                     ))
                 }
             }
@@ -161,7 +160,7 @@ macro_rules! channels {
                     Ok(Value::from(
                         self.iter()
                             .map(|channel| Value::from(i64::from(*channel)))
-                            .collect::<VArray>(),
+                            .collect::<Vec<Value>>(),
                     ))
                 }
             }
@@ -180,7 +179,7 @@ macro_rules! channels {
                 }
 
                 fn write(&self) -> Result<Value, ShapeErrorKind> {
-                    let mut array = VArray::new();
+                    let mut array = Vec::new();
                     for channel in self {
                         array.push(
                             read::f32_value(*channel)
@@ -200,8 +199,8 @@ impl<C: Channels> TryFrom<&Value> for HexOr<C> {
     type Error = ShapeErrorKind;
 
     fn try_from(value: &Value) -> Result<Self, ShapeErrorKind> {
-        match value.as_string() {
-            Some(text) => Ok(Self::Hex(text.as_str().to_owned())),
+        match value.as_str() {
+            Some(text) => Ok(Self::Hex(text.to_owned())),
             None => C::read(value).map(Self::Array),
         }
     }

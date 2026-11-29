@@ -13,9 +13,7 @@ use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::document::{Merged, RawLayer};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 
-use crate::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Phase, Severity,
-};
+use crate::{diagnostic::{Code, Diagnostic, DiagnosticDetail, Diagnostics, Phase, Severity}, json::JsonPath};
 use crate::document::Origin;
 use crate::families::flipbooks::codes;
 use crate::families::flipbooks::{Flipbook, FlipbookKey, Flipbooks};

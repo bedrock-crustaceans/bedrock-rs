@@ -8,6 +8,8 @@
 mod common;
 #[path = "common/responder.rs"]
 mod responder;
+#[path = "common/min_engine_stacks.rs"]
+mod stacks;
 
 #[path = "../../families/client_entity/tests/client_entity/generate.rs"]
 mod generate;

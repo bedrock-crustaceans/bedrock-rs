@@ -5,8 +5,9 @@ use std::cmp::Ordering;
 use std::fmt;
 use std::hash::{Hash, Hasher};
 
-use crate::json::Value;
 use crate::molang::{EngineVersion, MolangVersion};
+use crate::schema::Json;
+use bedrock_addon_json::Value;
 
 pub mod known;
 
@@ -123,8 +124,8 @@ impl SemVersion {
     /// exactly three numbers, each non-negative, reals truncated,
     /// and none above 65 535 (0xFFFF). Anything else is `None`.
     pub fn from_json(value: &Value) -> Option<Self> {
-        if let Some(text) = value.as_string() {
-            return Self::parse(text.as_str());
+        if let Some(text) = value.as_str() {
+            return Self::parse(text);
         }
         let [major, minor, patch] = value.as_array()?.as_slice() else {
             return None;
@@ -132,9 +133,9 @@ impl SemVersion {
         let number = |value: &Value| -> Option<u16> {
             let number = value.as_number()?;
             if number.is_integer() {
-                u16::try_from(number.to_u64()?).ok()
+                u16::try_from(number.as_u64()?).ok()
             } else {
-                let real = number.to_f64_lossy();
+                let real = number.as_f64();
                 // jsoncpp rejects a negative real before truncating it (`-0.5` is not 0).
                 if real < 0.0 {
                     return None;
@@ -171,9 +172,9 @@ impl SemVersion {
             }
             let number = value.as_number()?;
             if number.is_integer() {
-                return u16::try_from(number.to_u64()?).ok();
+                return u16::try_from(number.as_u64()?).ok();
             }
-            let real = number.to_f64_lossy();
+            let real = number.as_f64();
             if !(0.0..f64::from(u16::MAX) + 1.0).contains(&real) {
                 return None;
             }
@@ -344,15 +345,15 @@ impl fmt::Display for SemVersion {
 /// A document version: `format_version` as three numbers. Copy, const-constructible; documents
 /// only.
 ///
-/// Facet reads and writes it as a string (`"1.21.60"`), read by [`FormatVersionInput::parse`]'s
-/// rules: a partial version completes with zeros (`"1.21"` is 1.21.0, `"1"` is 1.0.0) and a
-/// pre-release tag is dropped (`"1.21.60-beta.3"` is 1.21.60). The beta literal, the array
-/// form ([`FormatVersionInput::from_json`] takes it, this member does not) and anything else
-/// that names no version are refused. The default is 0.0.0, the least version: below every document version,
-/// so `max` with a slice's version gives the slice's (what a struct built by hand, which was
-/// read at no version, is written at).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, facet::Facet)]
-#[facet(proxy = String)]
+/// It is read and written as a string (`"1.21.60"`), read by
+/// [`FormatVersionInput::parse`]'s rules: a partial version completes with zeros (`"1.21"` is
+/// 1.21.0, `"1"` is 1.0.0) and a pre-release tag is dropped (`"1.21.60-beta.3"` is 1.21.60). The
+/// beta literal, the array form ([`FormatVersionInput::from_json`] takes it, this member does not)
+/// and anything else that names no version are refused. The default is 0.0.0, the least version:
+/// below every document version, so `max` with a slice's version gives the slice's (what a struct
+/// built by hand, which was read at no version, is written at).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Json)]
+#[json(via = String)]
 pub struct FormatVersion {
     /// Major.
     pub major: u16,
@@ -380,7 +381,7 @@ impl fmt::Display for FormatVersion {
     }
 }
 
-/// A string that names no format version (facet's read of a [`FormatVersion`]).
+/// A string that names no format version (the read of a [`FormatVersion`]).
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[error(
     "`{text}` is not a format version: expected a version string such as \"1.21.60\" (missing numbers are 0, a pre-release tag is dropped)"
@@ -452,14 +453,14 @@ impl FormatVersionInput {
     /// modulo 65 536. Anything else (a number, a bool, null,
     /// an object, an array with a real element) is `None`, "Malformed format version".
     pub fn from_json(value: &Value) -> Option<Self> {
-        if let Some(text) = value.as_string() {
-            return Self::parse(text.as_str());
+        if let Some(text) = value.as_str() {
+            return Self::parse(text);
         }
         let [major, minor, patch] = value.as_array()?.as_slice() else {
             return None;
         };
         let number = |value: &Value| -> Option<u64> {
-            value.as_number().filter(|n| n.is_integer())?.to_u64()
+            value.as_number().filter(|n| n.is_integer())?.as_u64()
         };
         Self::from_array([number(major)?, number(minor)?, number(patch)?])
     }
@@ -525,10 +526,10 @@ impl FormatVersionInput {
     /// numbers).
     fn from_fragment(fragment: &str) -> Option<(Self, String)> {
         if fragment.starts_with('"') || fragment.starts_with('[') {
-            let json = crate::json::from_str_jsonc(fragment).ok()?;
+            let json = bedrock_addon_json::from_str_jsonc(fragment).ok()?;
             let input = Self::from_json(&json)?;
-            let written = match (json.as_string(), input.version) {
-                (Some(text), _) => text.as_str().to_owned(),
+            let written = match (json.as_str(), input.version) {
+                (Some(text), _) => text.to_owned(),
                 (None, Some(version)) => version.to_string(),
                 (None, None) => String::new(),
             };

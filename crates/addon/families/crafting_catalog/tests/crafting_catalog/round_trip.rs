@@ -1,10 +1,10 @@
 //! Writing a catalogue back: `parse(write(parse(x))) ==
 //! parse(x)`, unknown members kept at their level, nothing written the author did not write.
 
-use bedrock_addon_core::diagnostic::JsonPath;
 use bedrock_addon_core::document::Content;
-use bedrock_addon_core::json::{Indent, Value, WriteStyle};
 use bedrock_addon_family_crafting_catalog::CraftingCatalog;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{Indent, Value, WriteStyle};
 
 use super::common::*;
 use bedrock_addon_test_support::json::strict as json;
@@ -62,9 +62,7 @@ fn the_written_format_version_is_the_newest_struct_s_whatever_the_file_said() {
     let root = root.as_object().unwrap();
     assert_eq!(root.len(), 2);
     assert_eq!(
-        root.get("format_version")
-            .and_then(Value::as_string)
-            .map(std::ops::Deref::deref),
+        root.get("format_version").and_then(Value::as_str),
         Some("1.26.50")
     );
     assert!(root.get("minecraft:crafting_items_catalog").is_some());

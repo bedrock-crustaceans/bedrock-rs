@@ -1671,7 +1671,7 @@ fn a_keyed_file_of_1_12_0_is_read_by_the_keyed_reader_with_its_version() {
         1,
         "{d:?}"
     );
-    // A modern file has no keyed model: its `minecraft:geometry` is no model of this door.
+    // A modern file has no keyed model: its `minecraft:geometry` is no model of this entry.
     let modern = r#"{ "format_version": "1.12.0", "minecraft:geometry": [ { "description": { "identifier": "geometry.x" } } ] }"#;
     assert!(load_keyed_file(&path, modern.as_bytes(), &rp()).is_err());
 }

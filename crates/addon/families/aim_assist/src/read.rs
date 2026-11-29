@@ -7,37 +7,37 @@ use super::history::v1_21_50;
 use super::{AimAssistCategories, AimAssistPreset};
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::diagnostic::cereal;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::versioning::chain_file::{check, document, read};
 use bedrock_addon_core::versioning::{ParseCx, VersionStruct, Versioned, write_payload};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 pub(crate) use super::checks::{category_namespaces, preset_namespaces};
 
 /// The preset file at 1.21.50: the version and the payload.
-#[derive(facet::Facet, Schema)]
+#[derive(Schema)]
 struct PresetFileV1_21_50 {
     #[allow(dead_code, reason = "the envelope's version, read by the pipeline")]
     format_version: String,
-    #[facet(rename = "minecraft:aim_assist_preset")]
+    #[json(rename = "minecraft:aim_assist_preset")]
     payload: v1_21_50::AimAssistPreset,
 }
 
 /// The preset file at 1.21.120.
-#[derive(facet::Facet, Schema)]
+#[derive(Schema)]
 struct PresetFile {
     #[allow(dead_code, reason = "the envelope's version, read by the pipeline")]
     format_version: String,
-    #[facet(rename = "minecraft:aim_assist_preset")]
+    #[json(rename = "minecraft:aim_assist_preset")]
     payload: AimAssistPreset,
 }
 
 /// The categories file.
-#[derive(facet::Facet, Schema)]
+#[derive(Schema)]
 struct CategoriesFile {
     #[allow(dead_code, reason = "the envelope's version, read by the pipeline")]
     format_version: String,
-    #[facet(rename = "minecraft:aim_assist_categories")]
+    #[json(rename = "minecraft:aim_assist_categories")]
     payload: AimAssistCategories,
 }
 

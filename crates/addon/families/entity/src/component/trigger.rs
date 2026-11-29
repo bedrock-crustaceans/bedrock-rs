@@ -4,10 +4,9 @@
 //! The ten `on_*` components have `event`, `filters` and `target` (1.26.40); and
 //! `on_equipment_changed` has `slots` (1.26.20).
 
-use bedrock_addon_core::diagnostic::JsonPath;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::shared::{Filter, FilterSubject};
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
 
 use super::parse::{ComponentCheck, Typed};
 use super::value::EquipmentSlot;
@@ -17,17 +16,17 @@ macro_rules! triggers {
     ($( $(#[$doc:meta])* $name:ident = $key:literal; )*) => {$(
         $(#[$doc])*
         #[doc(alias = $key)]
-        #[derive(Clone, Debug, PartialEq, Facet, Schema)]
-        #[facet(schema::trigger)]
+        #[derive(Clone, Debug, PartialEq, Schema)]
+        #[json(trigger)]
         pub struct $name {
             /// `event`: the event to fire, looked up in the definition of `target`; default
             /// none (empty).
-            #[facet(default = String::new())]
+            #[json(default = String::new())]
             pub event: String,
             /// `filters`: the condition for firing; absent means always.
             pub filters: Option<Filter>,
             /// `target`: whose event fires; default `self`.
-            #[facet(default = FilterSubject::Self_)]
+            #[json(default = FilterSubject::Self_)]
             pub target: FilterSubject,
         }
 
@@ -78,24 +77,24 @@ triggers! {
 /// `minecraft:on_equipment_changed`: events fired when an item is put into, or taken out of,
 /// an equipment slot.
 #[doc(alias = "minecraft:on_equipment_changed")]
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct OnEquipmentChanged {
     /// `slots`: one entry per watched slot.
-    #[facet(default)]
+    #[json(default)]
     pub slots: Vec<SlotEvents>,
 }
 
 /// One watched slot of [`OnEquipmentChanged`].
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SlotEvents {
     /// `slot`: the slot; default `slot.weapon.mainhand`.
-    #[facet(default = EquipmentSlot::WeaponMainhand)]
+    #[json(default = EquipmentSlot::WeaponMainhand)]
     pub slot: EquipmentSlot,
     /// `on_equip`: the event fired when an item goes into the slot; default none (empty).
-    #[facet(default = String::new())]
+    #[json(default = String::new())]
     pub on_equip: String,
     /// `on_unequip`: the event fired when the item leaves the slot; default none (empty).
-    #[facet(default = String::new())]
+    #[json(default = String::new())]
     pub on_unequip: String,
 }
 

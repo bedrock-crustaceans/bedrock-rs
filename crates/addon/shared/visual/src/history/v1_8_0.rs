@@ -3,16 +3,17 @@
 use std::collections::HashMap;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase};
 use bedrock_addon_core::id::{
     AnimationRef, GeometryId, MaterialId, ParticleId, RenderControllerId, SoundEventName,
     TexturePath,
 };
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::molang::{Molang, MolangFields, MolangVisitor, Step};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 use indexmap::IndexMap;
 
 use crate::family::{Visual, document, read_description};
@@ -26,35 +27,30 @@ use crate::{AnimateEntry, ControllerUse, SpawnEgg};
 /// `scripts` at format versions 1.8.0 up to 1.10.0: `pre_animation`, the scale scripts and
 /// `parent_setup` only. `variables`, `initialize`, `animate` and the off-screen scripts do not
 /// exist yet.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(schema::molang = NAMED_SCRIPT)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = NAMED_SCRIPT)]
 pub struct Scripts {
     /// `pre_animation`: each element a Molang value.
-    #[facet(schema::read_with = molang_elements, skip_serializing_if = Option::is_none)]
+    #[json(read_with = molang_elements)]
     pub pre_animation: Option<Vec<Molang>>,
     /// `scale`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub scale: Option<Molang>,
     /// `scaleX` (the same script as `scalex`).
-    #[facet(rename = "scaleX", skip_serializing_if = Option::is_none)]
+    #[json(rename = "scaleX")]
     pub scale_x: Option<Molang>,
     /// `scalex`; wins over `scaleX`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub scalex: Option<Molang>,
     /// `scaleY` (the same script as `scaley`).
-    #[facet(rename = "scaleY", skip_serializing_if = Option::is_none)]
+    #[json(rename = "scaleY")]
     pub scale_y: Option<Molang>,
     /// `scaley`; wins over `scaleY`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub scaley: Option<Molang>,
     /// `scaleZ` (the same script as `scalez`).
-    #[facet(rename = "scaleZ", skip_serializing_if = Option::is_none)]
+    #[json(rename = "scaleZ")]
     pub scale_z: Option<Molang>,
     /// `scalez`; wins over `scaleZ`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub scalez: Option<Molang>,
     /// `parent_setup`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub parent_setup: Option<Molang>,
 }
 
@@ -219,45 +215,45 @@ fn controller_at(at: &JsonPath, index: usize, key: &str) -> JsonPath {
 /// `description` at format versions 1.8.0 up to 1.10.0: animation controllers are a list of
 /// their own, render controllers are names only, and `queryable_geometry`, `held_item_scale` and
 /// the family's own members do not exist.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(schema::molang = CONDITION)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = CONDITION)]
 pub struct Description<I: Named> {
     /// `identifier`.
-    #[facet(schema::read_with = identifier)]
+    #[json(read_with = identifier)]
     pub identifier: I,
     /// `min_engine_version`.
-    #[facet(schema::read_with = min_engine_version)]
+    #[json(read_with = min_engine_version)]
     pub min_engine_version: Option<Value>,
     /// `materials`.
-    #[facet(schema::read_with = slot_map)]
+    #[json(read_with = slot_map)]
     pub materials: Option<IndexMap<String, MaterialId>>,
     /// `textures`.
-    #[facet(schema::read_with = slot_map)]
+    #[json(read_with = slot_map)]
     pub textures: Option<IndexMap<String, TexturePath>>,
     /// `geometry`.
-    #[facet(schema::read_with = slot_map)]
+    #[json(read_with = slot_map)]
     pub geometry: Option<IndexMap<String, GeometryId>>,
     /// `spawn_egg`.
     pub spawn_egg: Option<SpawnEgg>,
     /// `scripts`.
     pub scripts: Option<Scripts>,
     /// `particle_effects`.
-    #[facet(schema::read_with = name_map)]
+    #[json(read_with = name_map)]
     pub particle_effects: Option<IndexMap<String, ParticleId>>,
     /// `particle_emitters`: accepted and read by nothing.
-    #[facet(schema::read_with = name_map)]
+    #[json(read_with = name_map)]
     pub particle_emitters: Option<IndexMap<String, String>>,
     /// `animations`.
-    #[facet(schema::read_with = name_map)]
+    #[json(read_with = name_map)]
     pub animations: Option<IndexMap<String, AnimationRef>>,
     /// `animation_controllers`: a list of `{ name: controller }` objects, of which vanilla
     /// reads one member each (the key that sorts first byte by byte).
-    #[facet(schema::read_with = controller_names)]
+    #[json(read_with = controller_names)]
     pub animation_controllers: Option<Vec<IndexMap<String, String>>>,
     /// `render_controllers`: names only.
     pub render_controllers: Option<Vec<String>>,
     /// `sound_effects`.
-    #[facet(schema::read_with = name_map)]
+    #[json(read_with = name_map)]
     pub sound_effects: Option<IndexMap<String, SoundEventName>>,
     /// `enable_attachables`.
     pub enable_attachables: Option<bool>,

@@ -21,16 +21,15 @@ encrypted = ["zip", "dep:aes", "dep:cfb8", "dep:ctr"]   # marketplace content ke
 
 [dependencies]
 bedrock_addon_core = { path = "../core" }
+bedrock_addon_json = { path = "../json" }
 brarchive = { workspace = true }
 bytes = { workspace = true }
 thiserror = { workspace = true }
-facet = { workspace = true }
 zip = { workspace = true, optional = true }
 aes = { workspace = true, optional = true }
 cfb8 = { workspace = true, optional = true }
 ctr = { workspace = true, optional = true }
 
 [dev-dependencies]
-facet-value = { workspace = true }
 # The cost test of the MCB reader (`test_cost`).
 bedrock_addon_core = { path = "../core", features = ["test-cost"] }

@@ -7,13 +7,13 @@ use super::{
     JsonScalar, JsonType, Molang, MolangList, MolangSource, OtherJson, RawVersion, ReadField,
     ReaderKind, ReprError, SourceForm,
 };
-use crate::diagnostic::{Code, Diagnostic, JsonPath, Location, Phase, Severity, Span, codes};
-use crate::json::Value;
+use crate::diagnostic::{Code, Diagnostic, Location, Phase, Severity, codes};
+use bedrock_addon_json::Value;
+use bedrock_addon_json::{JsonPath, Span};
 
 /// The JSON value of a Molang field as the crate's readers take it: a number of either tag is a
 /// `Number`, a bool a `Bool`, a string a `String`; an object with a string `expression` and an
-/// integer-tagged `version` that fits an `i16` is the object form (other members ignored, as
-/// molang's facet impl ignores them); `null`, arrays and any other object are `Other`.
+/// integer-tagged `version` that fits an `i16` is the object form (other members ignored); `null`, arrays and any other object are `Other`.
 ///
 /// An integer literal outside `i64` / `u64` reaches a `Value` as a string of its digits, so it is
 /// read as a Molang string, not a constant (an accepted loss).
@@ -21,13 +21,13 @@ use crate::json::Value;
 #[doc(hidden)]
 pub fn json_scalar(value: &Value) -> JsonScalar {
     if let Some(number) = value.as_number() {
-        return JsonScalar::Number(number.to_f64_lossy());
+        return JsonScalar::Number(number.as_f64());
     }
     if let Some(b) = value.as_bool() {
         return JsonScalar::Bool(b);
     }
-    if let Some(text) = value.as_string() {
-        return JsonScalar::String(Arc::from(text.as_str()));
+    if let Some(text) = value.as_str() {
+        return JsonScalar::String(Arc::from(text));
     }
     if value.is_null() {
         return JsonScalar::Other(OtherJson::Null);
@@ -35,17 +35,17 @@ pub fn json_scalar(value: &Value) -> JsonScalar {
     if value.is_array() {
         return JsonScalar::Other(OtherJson::Array);
     }
-    // An object, or a value kind facet-json never produces from text.
+    // An object, or a value kind the parser never produces from text.
     let object_form = value.as_object().and_then(|object| {
-        let expression = object.get("expression")?.as_string()?;
+        let expression = object.get("expression")?.as_str()?;
         let version = object.get("version")?.as_number()?;
         // `12.0` is a real token: not the object form (molang's `VersionNotInteger`).
         if !version.is_integer() {
             return None;
         }
-        let version = i16::try_from(version.to_i64()?).ok()?;
+        let version = i16::try_from(version.as_i64()?).ok()?;
         Some(JsonScalar::Object {
-            expression: Arc::from(expression.as_str()),
+            expression: Arc::from(expression),
             version: RawVersion(version),
         })
     });
@@ -76,7 +76,8 @@ pub fn read(
 ///
 /// `ReaderKind::StrictVersioned` refuses such a number with `NumberOutOfRange`, as molang does;
 /// nothing is clamped there. A typed `Molang` member never sees such a number as a constant:
-/// facet refuses it (`json::clamp_text` rewrites the text first where a family wants the clamp).
+/// The read refuses it (`json::clamp_text` rewrites the text first where a family wants the
+/// clamp).
 // hidden: Molang pass machinery of the crate family, outside SemVer
 #[doc(hidden)]
 pub fn read_finite(
@@ -128,7 +129,7 @@ pub fn beyond_f32_warning(at: JsonPath, span: Option<Span>) -> Diagnostic {
 
 /// Reads a value-or-array field (`ReaderKind::ScalarOrArray`) whole: `null` is `None`, an array
 /// is read element by element, recursively. A `null` element or any object is rejected: the
-/// list has no slot for them, as its facet impl does not.
+/// list has no slot for them.
 // hidden: Molang pass machinery of the crate family, outside SemVer
 #[doc(hidden)]
 pub fn read_list(
@@ -160,9 +161,9 @@ fn read_element(value: &Value, context_version: RawVersion) -> Result<MolangList
     }
 }
 
-/// Pass 1 for a typed `Molang` field: whether `reader` accepts the value facet produced
-/// (`MolangValueRepr::check`), then the context version for a string form; an object form keeps
-/// its own.
+/// Pass 1 for a typed `Molang` field: whether `reader` accepts the value the
+/// parser produced (`MolangValueRepr::check`), then the context version for a string form; an object form
+/// keeps its own.
 // hidden: Molang pass machinery of the crate family, outside SemVer
 #[doc(hidden)]
 pub fn settle(

@@ -272,7 +272,7 @@ fn aa05_the_docs_object_form_of_the_lists_is_a_type_error() {
             "{members}"
         );
     }
-    // facet would read `[]` as an empty map: vanilla expects an object.
+    // A typed reader would read `[]` as an empty map: vanilla expects an object.
     for (members, path, id) in [
         (
             r#""item_settings": []"#,
@@ -378,10 +378,8 @@ fn aa06_categories_load_unchanged_and_default_to_priority_1() {
     assert_eq!(bare.priorities.entities, None);
     // Written back, the document is the file's.
     let written = document.to_json().unwrap();
-    let a: bedrock_addon_core::json::Value =
-        bedrock_addon_core::json::from_str_jsonc(&written).unwrap();
-    let b: bedrock_addon_core::json::Value =
-        bedrock_addon_core::json::from_str_jsonc(&text).unwrap();
+    let a: bedrock_addon_json::Value = bedrock_addon_json::from_str_jsonc(&written).unwrap();
+    let b: bedrock_addon_json::Value = bedrock_addon_json::from_str_jsonc(&text).unwrap();
     assert_eq!(a, b);
     assert_eq!(loads(categories(&written)).value(), document.value());
 }
@@ -655,7 +653,7 @@ fn aa11_a_negative_priority_rejects_the_file() {
             &category("test:c", priorities),
         )));
         assert_eq!(errors(&d).len(), 1, "{priorities}");
-        // facet reads `[]` as an empty map: vanilla expects an object.
+        // A typed reader reads `[]` as an empty map: vanilla expects an object.
         let id = if priorities == r#""entities": []"# {
             "core/expected_object"
         } else {

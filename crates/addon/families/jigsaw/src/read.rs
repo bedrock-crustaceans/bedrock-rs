@@ -14,9 +14,8 @@ use super::{
     ProcessorRule, StructureSet, TemplatePool, V1_21_50,
 };
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Class, Diagnostic, Diagnostics, JsonPath, Severity};
+use bedrock_addon_core::diagnostic::{Class, Diagnostic, Diagnostics, Severity};
 use bedrock_addon_core::document::{Document, Origin, Rejected, VersionInfo};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 use bedrock_addon_core::schema::{Schema, SchemaCx};
 use bedrock_addon_core::version::FormatVersion;
@@ -25,6 +24,8 @@ use bedrock_addon_core::versioning::{
     ParseCx, VersionStruct, Versioned, read_payload_with, write_payload,
 };
 use bedrock_addon_core::versioning::{Selection, select};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// The version of the four JSON documents' only struct.
 pub(crate) const V1_21_20: FormatVersion = FormatVersion::new(1, 21, 20);

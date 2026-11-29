@@ -1,7 +1,7 @@
 //! The expressions of `binding_name`, `source_property_name` and `requires`: the client's
 //! `ExprToken` tokens and a small evaluator over them.
 
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Value;
 
 /// One token of an expression.
 // The numbers after each operator name are the game's token values.
@@ -140,9 +140,9 @@ impl Operand {
         if let Some(flag) = value.as_bool() {
             Self::Bool(flag)
         } else if let Some(number) = value.as_number() {
-            Self::Number(number.to_f64_lossy())
-        } else if let Some(text) = value.as_string() {
-            Self::Text(text.as_str().to_owned())
+            Self::Number(number.as_f64())
+        } else if let Some(text) = value.as_str() {
+            Self::Text(text.to_owned())
         } else if let Some(array) = value.as_array() {
             Self::Other(!array.is_empty())
         } else if let Some(object) = value.as_object() {

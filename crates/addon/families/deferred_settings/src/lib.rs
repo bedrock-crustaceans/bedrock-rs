@@ -9,7 +9,7 @@
 //! Every payload's structs derive their read (`read_payload_with` under the game's lenient
 //! profile, [`read::lenient`]): the members in the order the struct declares them, each failure
 //! told at its own value, a `null` member absent, an unknown member an information kept for
-//! write-back. What the structs do not say is a field's `schema::read_with`: a number in its range
+//! write-back. What the structs do not say is a field's `read_with`: a number in its range
 //! (`read::float_in(RANGE)`, the range the writer checks too), a colour, a triple, keyframes by
 //! time; the game's texts are those forms'. The writer stays a hand mirror of the structs.
 
@@ -80,7 +80,7 @@ use std::convert::Infallible;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Location, Phase, Severity,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Location, Phase, Severity,
 };
 use bedrock_addon_core::document::unversioned::origin_of;
 use bedrock_addon_core::document::{
@@ -102,6 +102,7 @@ use bedrock_addon_core::versioning::{
     BelowFloor, DocumentRead, Envelope, Family, Loaded, MissingVersion, NoComponents, RangeModel,
     ValidateCx, Versioned,
 };
+use bedrock_addon_json::JsonPath;
 
 /// The deferred renderer's settings of the resource packs (`rp.deferred_settings()`): eight
 /// collections loaded and used together.
@@ -327,43 +328,65 @@ const PAYLOAD_ENVELOPE: Envelope = Envelope {
     ..Envelope::DEFAULT
 };
 
-impl Family for history::lighting::Family {
-    const NAME: &'static str = "lighting settings";
-    const PAYLOAD_KEY: &'static str = "minecraft:lighting_settings";
-    const FLOOR: FormatVersion = V1_21_40;
-    const ENVELOPE: Envelope = PAYLOAD_ENVELOPE;
-    // Every struct's parser takes exactly its own version, so its range is
-    // `[VERSION, VERSION]`; no struct for the game's experimental builds.
-    const RANGE_MODEL: RangeModel = RangeModel::ExactOnly;
-    type Latest = LightingSettings;
-    type Beta = Infallible;
-    type Component = NoComponents;
-    type History = history::lighting::LightingHistory;
-
-    fn validate(v: &mut Loaded<Self>, cx: &mut ValidateCx<'_>) {
-        if let Loaded::Stable(value) = v {
-            file::unnamed(identifier_of_lighting(value), cx);
+/// The `Family` and `JsonDocument` impls of one payload of the settings: its slice (`name`,
+/// `key`, `floor`), the version `from` that reads it the way the game's document reader does
+/// (`None` for none), and `identified` when the description names the file, whose identifier
+/// the check holds unnamed.
+macro_rules! payload_document {
+    (
+        $settings:ident, $chain:ident, $history:ident,
+        name: $name:literal, key: $key:literal, floor: $floor:expr, from: $from:expr
+        $(, identified: $identifier:ident)?
+    ) => {
+        impl Family for history::$chain::Family {
+            const NAME: &'static str = $name;
+            const PAYLOAD_KEY: &'static str = $key;
+            const FLOOR: FormatVersion = $floor;
+            const ENVELOPE: Envelope = PAYLOAD_ENVELOPE;
+            // Every struct's parser takes exactly its own version, so its range is
+            // `[VERSION, VERSION]`; no struct for the game's experimental builds.
+            const RANGE_MODEL: RangeModel = RangeModel::ExactOnly;
+            type Latest = $settings;
+            type Beta = Infallible;
+            type Component = NoComponents;
+            type History = history::$chain::$history;
+            $(
+                fn validate(v: &mut Loaded<Self>, cx: &mut ValidateCx<'_>) {
+                    if let Loaded::Stable(value) = v {
+                        file::unnamed($identifier(value), cx);
+                    }
+                }
+            )?
         }
-    }
+
+        impl JsonDocument for $settings {
+            type Family = history::$chain::Family;
+            const SIDES: &'static [PackSide] = &[PackSide::Resource];
+
+            /// The envelope rules of the game's document reader, then the version chain.
+            fn read(origin: Origin, bytes: &[u8], cx: &LoadContext) -> DocumentRead<Self::Family> {
+                file::read(origin, bytes, cx, $from)
+            }
+
+            fn parse_as_written(
+                path: &PackPath,
+                bytes: &[u8],
+                cx: &LoadContext,
+            ) -> Result<Document<history::$chain::$history>, Rejected> {
+                file::as_written::<Self::Family>(path, bytes, cx, $from)
+            }
+        }
+    };
 }
 
-impl JsonDocument for LightingSettings {
-    type Family = history::lighting::Family;
-    const SIDES: &'static [PackSide] = &[PackSide::Resource];
-
-    /// The envelope rules of the game's document reader, then the version chain.
-    fn read(origin: Origin, bytes: &[u8], cx: &LoadContext) -> DocumentRead<Self::Family> {
-        file::read(origin, bytes, cx, None)
-    }
-
-    fn parse_as_written(
-        path: &PackPath,
-        bytes: &[u8],
-        cx: &LoadContext,
-    ) -> Result<Document<history::lighting::LightingHistory>, Rejected> {
-        file::as_written::<Self::Family>(path, bytes, cx, None)
-    }
-}
+payload_document!(LightingSettings, lighting, LightingHistory, name: "lighting settings", key: "minecraft:lighting_settings", floor: V1_21_40, from: None, identified: identifier_of_lighting);
+payload_document!(AtmosphereSettings, atmosphere, AtmosphereHistory, name: "atmosphere settings", key: "minecraft:atmosphere_settings", floor: V1_21_40, from: Some(V1_26_20), identified: identifier_of_atmosphere);
+payload_document!(WaterSettings, water, WaterHistory, name: "water settings", key: "minecraft:water_settings", floor: V1_21_40, from: Some(V1_26_20), identified: identifier_of_water);
+payload_document!(ColorGradingSettings, color_grading, ColorGradingHistory, name: "color grading settings", key: "minecraft:color_grading_settings", floor: V1_21_40, from: None, identified: identifier_of_color_grading);
+payload_document!(CubemapSettings, cubemap, CubemapHistory, name: "cubemap settings", key: "minecraft:cubemap_settings", floor: V1_21_130, from: None, identified: identifier_of_cubemap);
+payload_document!(ShadowSettings, shadows, ShadowsHistory, name: "shadow settings", key: "minecraft:shadow_settings", floor: V1_21_80, from: None);
+payload_document!(PbrFallbackSettings, pbr_fallback, PbrFallbackHistory, name: "PBR fallback settings", key: "minecraft:pbr_fallback_settings", floor: V1_21_40, from: None);
+payload_document!(LocalLightSettings, local_lighting, LocalLightingHistory, name: "local light settings", key: "minecraft:local_light_settings", floor: V1_21_120, from: None);
 
 /// The identifier a settings description names, if there is one.
 fn identifier_in<K: Kind>(description: Option<&Description<K>>) -> Option<&str> {
@@ -406,44 +429,6 @@ impl JsonPlaced for LightingSettings {
     }
 }
 
-impl Family for history::atmosphere::Family {
-    const NAME: &'static str = "atmosphere settings";
-    const PAYLOAD_KEY: &'static str = "minecraft:atmosphere_settings";
-    const FLOOR: FormatVersion = V1_21_40;
-    const ENVELOPE: Envelope = PAYLOAD_ENVELOPE;
-    // Every struct's parser takes exactly its own version, so its range is
-    // `[VERSION, VERSION]`; no struct for the game's experimental builds.
-    const RANGE_MODEL: RangeModel = RangeModel::ExactOnly;
-    type Latest = AtmosphereSettings;
-    type Beta = Infallible;
-    type Component = NoComponents;
-    type History = history::atmosphere::AtmosphereHistory;
-
-    fn validate(v: &mut Loaded<Self>, cx: &mut ValidateCx<'_>) {
-        if let Loaded::Stable(value) = v {
-            file::unnamed(identifier_of_atmosphere(value), cx);
-        }
-    }
-}
-
-impl JsonDocument for AtmosphereSettings {
-    type Family = history::atmosphere::Family;
-    const SIDES: &'static [PackSide] = &[PackSide::Resource];
-
-    /// The envelope rules of the game's document reader, then the version chain.
-    fn read(origin: Origin, bytes: &[u8], cx: &LoadContext) -> DocumentRead<Self::Family> {
-        file::read(origin, bytes, cx, Some(V1_26_20))
-    }
-
-    fn parse_as_written(
-        path: &PackPath,
-        bytes: &[u8],
-        cx: &LoadContext,
-    ) -> Result<Document<history::atmosphere::AtmosphereHistory>, Rejected> {
-        file::as_written::<Self::Family>(path, bytes, cx, Some(V1_26_20))
-    }
-}
-
 /// The identifier an atmosphere settings value names, if any.
 fn identifier_of_atmosphere(value: &AtmosphereSettings) -> Option<&str> {
     identifier_in(value.description.as_ref())
@@ -458,44 +443,6 @@ impl JsonPlaced for AtmosphereSettings {
     }
 }
 
-impl Family for history::water::Family {
-    const NAME: &'static str = "water settings";
-    const PAYLOAD_KEY: &'static str = "minecraft:water_settings";
-    const FLOOR: FormatVersion = V1_21_40;
-    const ENVELOPE: Envelope = PAYLOAD_ENVELOPE;
-    // Every struct's parser takes exactly its own version, so its range is
-    // `[VERSION, VERSION]`; no struct for the game's experimental builds.
-    const RANGE_MODEL: RangeModel = RangeModel::ExactOnly;
-    type Latest = WaterSettings;
-    type Beta = Infallible;
-    type Component = NoComponents;
-    type History = history::water::WaterHistory;
-
-    fn validate(v: &mut Loaded<Self>, cx: &mut ValidateCx<'_>) {
-        if let Loaded::Stable(value) = v {
-            file::unnamed(identifier_of_water(value), cx);
-        }
-    }
-}
-
-impl JsonDocument for WaterSettings {
-    type Family = history::water::Family;
-    const SIDES: &'static [PackSide] = &[PackSide::Resource];
-
-    /// The envelope rules of the game's document reader, then the version chain.
-    fn read(origin: Origin, bytes: &[u8], cx: &LoadContext) -> DocumentRead<Self::Family> {
-        file::read(origin, bytes, cx, Some(V1_26_20))
-    }
-
-    fn parse_as_written(
-        path: &PackPath,
-        bytes: &[u8],
-        cx: &LoadContext,
-    ) -> Result<Document<history::water::WaterHistory>, Rejected> {
-        file::as_written::<Self::Family>(path, bytes, cx, Some(V1_26_20))
-    }
-}
-
 /// The identifier a water settings value names, if any.
 fn identifier_of_water(value: &WaterSettings) -> Option<&str> {
     identifier_in(value.description.as_ref())
@@ -507,44 +454,6 @@ impl JsonPlaced for WaterSettings {
     fn place(&self) -> PackPath {
         let id = identifier_of_water(self).unwrap_or("water");
         default_path(WATER, &Id::<kind::WaterSettings>::parse(id))
-    }
-}
-
-impl Family for history::color_grading::Family {
-    const NAME: &'static str = "color grading settings";
-    const PAYLOAD_KEY: &'static str = "minecraft:color_grading_settings";
-    const FLOOR: FormatVersion = V1_21_40;
-    const ENVELOPE: Envelope = PAYLOAD_ENVELOPE;
-    // Every struct's parser takes exactly its own version, so its range is
-    // `[VERSION, VERSION]`; no struct for the game's experimental builds.
-    const RANGE_MODEL: RangeModel = RangeModel::ExactOnly;
-    type Latest = ColorGradingSettings;
-    type Beta = Infallible;
-    type Component = NoComponents;
-    type History = history::color_grading::ColorGradingHistory;
-
-    fn validate(v: &mut Loaded<Self>, cx: &mut ValidateCx<'_>) {
-        if let Loaded::Stable(value) = v {
-            file::unnamed(identifier_of_color_grading(value), cx);
-        }
-    }
-}
-
-impl JsonDocument for ColorGradingSettings {
-    type Family = history::color_grading::Family;
-    const SIDES: &'static [PackSide] = &[PackSide::Resource];
-
-    /// The envelope rules of the game's document reader, then the version chain.
-    fn read(origin: Origin, bytes: &[u8], cx: &LoadContext) -> DocumentRead<Self::Family> {
-        file::read(origin, bytes, cx, None)
-    }
-
-    fn parse_as_written(
-        path: &PackPath,
-        bytes: &[u8],
-        cx: &LoadContext,
-    ) -> Result<Document<history::color_grading::ColorGradingHistory>, Rejected> {
-        file::as_written::<Self::Family>(path, bytes, cx, None)
     }
 }
 
@@ -566,44 +475,6 @@ impl JsonPlaced for ColorGradingSettings {
     }
 }
 
-impl Family for history::cubemap::Family {
-    const NAME: &'static str = "cubemap settings";
-    const PAYLOAD_KEY: &'static str = "minecraft:cubemap_settings";
-    const FLOOR: FormatVersion = V1_21_130;
-    const ENVELOPE: Envelope = PAYLOAD_ENVELOPE;
-    // Every struct's parser takes exactly its own version, so its range is
-    // `[VERSION, VERSION]`; no struct for the game's experimental builds.
-    const RANGE_MODEL: RangeModel = RangeModel::ExactOnly;
-    type Latest = CubemapSettings;
-    type Beta = Infallible;
-    type Component = NoComponents;
-    type History = history::cubemap::CubemapHistory;
-
-    fn validate(v: &mut Loaded<Self>, cx: &mut ValidateCx<'_>) {
-        if let Loaded::Stable(value) = v {
-            file::unnamed(identifier_of_cubemap(value), cx);
-        }
-    }
-}
-
-impl JsonDocument for CubemapSettings {
-    type Family = history::cubemap::Family;
-    const SIDES: &'static [PackSide] = &[PackSide::Resource];
-
-    /// The envelope rules of the game's document reader, then the version chain.
-    fn read(origin: Origin, bytes: &[u8], cx: &LoadContext) -> DocumentRead<Self::Family> {
-        file::read(origin, bytes, cx, None)
-    }
-
-    fn parse_as_written(
-        path: &PackPath,
-        bytes: &[u8],
-        cx: &LoadContext,
-    ) -> Result<Document<history::cubemap::CubemapHistory>, Rejected> {
-        file::as_written::<Self::Family>(path, bytes, cx, None)
-    }
-}
-
 /// The identifier a cubemap settings value names, if any.
 fn identifier_of_cubemap(value: &CubemapSettings) -> Option<&str> {
     identifier_in(value.description.as_ref())
@@ -618,38 +489,6 @@ impl JsonPlaced for CubemapSettings {
     }
 }
 
-impl Family for history::shadows::Family {
-    const NAME: &'static str = "shadow settings";
-    const PAYLOAD_KEY: &'static str = "minecraft:shadow_settings";
-    const FLOOR: FormatVersion = V1_21_80;
-    const ENVELOPE: Envelope = PAYLOAD_ENVELOPE;
-    // Every struct's parser takes exactly its own version, so its range is
-    // `[VERSION, VERSION]`; no struct for the game's experimental builds.
-    const RANGE_MODEL: RangeModel = RangeModel::ExactOnly;
-    type Latest = ShadowSettings;
-    type Beta = Infallible;
-    type Component = NoComponents;
-    type History = history::shadows::ShadowsHistory;
-}
-
-impl JsonDocument for ShadowSettings {
-    type Family = history::shadows::Family;
-    const SIDES: &'static [PackSide] = &[PackSide::Resource];
-
-    /// The envelope rules of the game's document reader, then the version chain.
-    fn read(origin: Origin, bytes: &[u8], cx: &LoadContext) -> DocumentRead<Self::Family> {
-        file::read(origin, bytes, cx, None)
-    }
-
-    fn parse_as_written(
-        path: &PackPath,
-        bytes: &[u8],
-        cx: &LoadContext,
-    ) -> Result<Document<history::shadows::ShadowsHistory>, Rejected> {
-        file::as_written::<Self::Family>(path, bytes, cx, None)
-    }
-}
-
 impl JsonPlaced for ShadowSettings {
     /// `shadows/global.json`: the one path the game reads.
     fn place(&self) -> PackPath {
@@ -657,74 +496,10 @@ impl JsonPlaced for ShadowSettings {
     }
 }
 
-impl Family for history::pbr_fallback::Family {
-    const NAME: &'static str = "PBR fallback settings";
-    const PAYLOAD_KEY: &'static str = "minecraft:pbr_fallback_settings";
-    const FLOOR: FormatVersion = V1_21_40;
-    const ENVELOPE: Envelope = PAYLOAD_ENVELOPE;
-    // Every struct's parser takes exactly its own version, so its range is
-    // `[VERSION, VERSION]`; no struct for the game's experimental builds.
-    const RANGE_MODEL: RangeModel = RangeModel::ExactOnly;
-    type Latest = PbrFallbackSettings;
-    type Beta = Infallible;
-    type Component = NoComponents;
-    type History = history::pbr_fallback::PbrFallbackHistory;
-}
-
-impl JsonDocument for PbrFallbackSettings {
-    type Family = history::pbr_fallback::Family;
-    const SIDES: &'static [PackSide] = &[PackSide::Resource];
-
-    /// The envelope rules of the game's document reader, then the version chain.
-    fn read(origin: Origin, bytes: &[u8], cx: &LoadContext) -> DocumentRead<Self::Family> {
-        file::read(origin, bytes, cx, None)
-    }
-
-    fn parse_as_written(
-        path: &PackPath,
-        bytes: &[u8],
-        cx: &LoadContext,
-    ) -> Result<Document<history::pbr_fallback::PbrFallbackHistory>, Rejected> {
-        file::as_written::<Self::Family>(path, bytes, cx, None)
-    }
-}
-
 impl JsonPlaced for PbrFallbackSettings {
     /// `pbr/global.json`: the one path the game reads.
     fn place(&self) -> PackPath {
         PackPath::from_static(DeferredSettings::PBR_FALLBACK_PATH)
-    }
-}
-
-impl Family for history::local_lighting::Family {
-    const NAME: &'static str = "local light settings";
-    const PAYLOAD_KEY: &'static str = "minecraft:local_light_settings";
-    const FLOOR: FormatVersion = V1_21_120;
-    const ENVELOPE: Envelope = PAYLOAD_ENVELOPE;
-    // Every struct's parser takes exactly its own version, so its range is
-    // `[VERSION, VERSION]`; no struct for the game's experimental builds.
-    const RANGE_MODEL: RangeModel = RangeModel::ExactOnly;
-    type Latest = LocalLightSettings;
-    type Beta = Infallible;
-    type Component = NoComponents;
-    type History = history::local_lighting::LocalLightingHistory;
-}
-
-impl JsonDocument for LocalLightSettings {
-    type Family = history::local_lighting::Family;
-    const SIDES: &'static [PackSide] = &[PackSide::Resource];
-
-    /// The envelope rules of the game's document reader, then the version chain.
-    fn read(origin: Origin, bytes: &[u8], cx: &LoadContext) -> DocumentRead<Self::Family> {
-        file::read(origin, bytes, cx, None)
-    }
-
-    fn parse_as_written(
-        path: &PackPath,
-        bytes: &[u8],
-        cx: &LoadContext,
-    ) -> Result<Document<history::local_lighting::LocalLightingHistory>, Rejected> {
-        file::as_written::<Self::Family>(path, bytes, cx, None)
     }
 }
 

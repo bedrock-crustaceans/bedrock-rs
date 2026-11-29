@@ -1,13 +1,13 @@
 //! Format 1.26.30: the struct and the step to 1.26.40.
-
 use crate::codes;
+use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, JsonPath};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx, Versioned};
-use facet_value::VObject;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 use super::Payload;
 use super::ops::{Members, Removed, Told, finding, kept, note, removed, sections};
@@ -128,7 +128,7 @@ enum Found {
 /// The `pushable_by_entity` upgrade: every preset gets
 /// `require_collision_overlap: false`; without presets the component gets
 /// `use_default_with_overlap_check: false`.
-fn pushable_overlap(pushable: &mut VObject) {
+fn pushable_overlap(pushable: &mut Object) {
     let presets = pushable.get_mut("presets").and_then(|p| p.as_array_mut());
     match presets {
         Some(list) if !list.is_empty() => {
@@ -149,7 +149,7 @@ fn pushable_overlap(pushable: &mut VObject) {
 /// step's alone: the newest struct has no such member, so the lenient read leaves it be.
 // `projectile.on_hit.impact_damage`: "`catchFire`, `semirandomdiffdamage`,
 // `destroyonhit`, …".
-fn old_flag_alias(projectile: &mut VObject, at: &JsonPath, aliases: &mut Told) {
+fn old_flag_alias(projectile: &mut Object, at: &JsonPath, aliases: &mut Told) {
     const ALIAS: &str = "semirandomdiffdamage";
     const MEMBER: &str = "semi_random_diff_damage";
     let Some(damage) = projectile
@@ -170,12 +170,12 @@ fn old_flag_alias(projectile: &mut VObject, at: &JsonPath, aliases: &mut Told) {
 }
 
 /// The two `projectile` migrations of 1.26.40 (B-equivalent on the dynamic component).
-fn projectile_1_26_40(projectile: &mut VObject, at: &JsonPath, found: &mut Vec<(Found, JsonPath)>) {
+fn projectile_1_26_40(projectile: &mut Object, at: &JsonPath, found: &mut Vec<(Found, JsonPath)>) {
     if let Some(bounce) = projectile.get_mut("should_bounce") {
         let value = if let Some(flag) = bounce.as_bool() {
             if flag { "if_invulnerable" } else { "no" }
-        } else if let Some(text) = bounce.as_string() {
-            match text.as_str() {
+        } else if let Some(text) = bounce.as_str() {
+            match text {
                 "no" | "if_invulnerable" | "if_no_damage_dealt" => "",
                 other => {
                     found.push((
@@ -231,14 +231,14 @@ fn projectile_1_26_40(projectile: &mut VObject, at: &JsonPath, found: &mut Vec<(
 /// The crate's own note, told at the half as the file has it (`at` is the goal's path): a
 /// half that is no number is no half (`InvalidType`), so the other half is kept; one beyond
 /// a float becomes the largest float (`InvalidValue`). A `null` half is an absent one.
-fn interval_range(goal: &mut VObject, at: &JsonPath, told: &mut Told) -> bool {
+fn interval_range(goal: &mut Object, at: &JsonPath, told: &mut Told) -> bool {
     let min = super::ops::half(goal, "attack_interval_min", at, told);
     let max = super::ops::half(goal, "attack_interval_max", at, told);
     if min.is_none() && max.is_none() {
         return false;
     }
     let dropped = goal.get("attack_interval").is_some();
-    let mut range = VObject::new();
+    let mut range = Object::new();
     for (old, new, half) in [
         ("attack_interval_min", "min", &min),
         ("attack_interval_max", "max", &max),
@@ -254,18 +254,18 @@ fn interval_range(goal: &mut VObject, at: &JsonPath, told: &mut Told) -> bool {
 }
 
 /// An array `[a, b]` member becomes `{min: a, max: b}`.
-fn array_to_range(goal: &mut VObject, key: &str) {
+fn array_to_range(goal: &mut Object, key: &str) {
     let Some(member) = goal.get_mut(key) else {
         return;
     };
     let Some([a, b]) = member
         .as_array()
-        .map(|a| a.iter().cloned().collect::<Vec<_>>())
+        .cloned()
         .and_then(|a| <[Value; 2]>::try_from(a).ok())
     else {
         return;
     };
-    let mut range = VObject::new();
+    let mut range = Object::new();
     range.insert("min", a);
     range.insert("max", b);
     *member = range.into();

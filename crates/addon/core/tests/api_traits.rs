@@ -6,13 +6,14 @@ use std::error::Error;
 use std::fmt::Debug;
 use std::str::FromStr;
 
-use bedrock_addon_core::document::UnknownMembers;
 use bedrock_addon_core::id::{Id, IdError, kind};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, StrictBool, Value, WriteStyle};
 use bedrock_addon_core::load::{AppData, Experiment, Experiments, LoadOptions};
 use bedrock_addon_core::pack_identity::{PackPath, PathRejected};
+use bedrock_addon_core::read::StrictBool;
 use bedrock_addon_core::versioning::testing::{Checks, FailureKind};
 use bedrock_addon_core::versioning::{UpgradeCx, ValidateCx};
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value, WriteStyle};
 
 fn assert_debug<T: Debug>() {}
 fn assert_clone<T: Clone>() {}
@@ -42,10 +43,10 @@ fn the_error_types_derive_what_the_data_allows() {
     assert_clone::<EncodeError>();
     assert_eq_hash::<WriteStyle>();
     assert_eq_hash::<JsonSlice<'_>>();
-    assert_eq_hash::<bedrock_addon_core::diagnostic::Span>();
+    assert_eq_hash::<bedrock_addon_json::Span>();
     assert_eq!(
-        bedrock_addon_core::diagnostic::Span::default(),
-        bedrock_addon_core::diagnostic::Span::default()
+        bedrock_addon_json::Span::default(),
+        bedrock_addon_json::Span::default()
     );
     assert_eq!(AppData::default(), AppData::default());
 }

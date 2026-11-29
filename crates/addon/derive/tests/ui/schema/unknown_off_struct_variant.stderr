@@ -1,11 +1,11 @@
-error: `schema::unknown` is about the members of an object: put it on a struct variant, whose members it is about
- --> tests/ui/schema/unknown_off_struct_variant.rs:8:13
+error: `unknown` is about the members of an object: put it on a struct variant, whose members it is about
+ --> tests/ui/schema/unknown_off_struct_variant.rs:7:12
   |
-8 |     #[facet(schema::unknown = "keep")]
-  |             ^^^^^^
+7 |     #[json(unknown = "keep")]
+  |            ^^^^^^^
 
-error: `schema::unknown` is about the members of an object: put it on a struct variant, whose members it is about
-  --> tests/ui/schema/unknown_off_struct_variant.rs:10:13
-   |
-10 |     #[facet(schema::unknown = "report")]
-   |             ^^^^^^
+error: `unknown` is about the members of an object: put it on a struct variant, whose members it is about
+ --> tests/ui/schema/unknown_off_struct_variant.rs:9:12
+  |
+9 |     #[json(unknown = "report")]
+  |            ^^^^^^^

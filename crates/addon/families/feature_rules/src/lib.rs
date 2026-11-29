@@ -16,7 +16,7 @@ mod tests;
 use indexmap::IndexMap;
 
 use bedrock_addon_core::diagnostic::Severity;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Phase};
 use bedrock_addon_core::document::unversioned::origin_of;
 use bedrock_addon_core::document::{
     CombineRule, Contribution, Document, JsonDefinition, JsonDocument, JsonPlaced, NoBeta, Notice,
@@ -33,6 +33,7 @@ use bedrock_addon_core::versioning::{
     BelowFloor, DocumentRead, Envelope, Family, InputKind, Loaded, MissingVersion, NoComponents,
     Reading, Single, StructIndex, ValidateCx, parse_document,
 };
+use bedrock_addon_json::JsonPath;
 
 /// The reading of the one slice, which every reader of a rule's members takes: an unknown member
 /// is a warning, not an error (the unstrict error mask), and the scalars are vanilla's strict

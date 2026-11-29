@@ -2,7 +2,8 @@
 //! names a level sound event resolves to it; any other string is kept and checked against the
 //! resource-pack sound definitions.
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::id::SoundEventName;
 
 use crate::pack::link::prelude::*;

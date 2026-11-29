@@ -5,10 +5,8 @@
 
 use std::fmt::Debug;
 
-use bedrock_addon_core::diagnostic::{Code, Diagnostics, JsonPath, Severity};
+use bedrock_addon_core::diagnostic::{Code, Diagnostics, Severity};
 use bedrock_addon_core::document::{ComponentRef, CustomComponent};
-use bedrock_addon_core::json::JsonSlice;
-use bedrock_addon_core::json::parse::{Options, parse as parse_text};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct};
@@ -18,6 +16,9 @@ use bedrock_addon_family_item::component::{
 };
 use bedrock_addon_family_item::history::{self, Component, ItemDocument};
 use bedrock_addon_family_item::{Item, ItemFormat};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::JsonSlice;
+use bedrock_addon_json::parse::{Options, parse as parse_text};
 use bedrock_addon_shared_shapes::CreativeCategory;
 
 use super::common::*;
@@ -35,9 +36,8 @@ fn fixture(name: &str) -> String {
 fn split(text: &str) -> (String, FormatVersion) {
     let parsed = parse_text(text, Options::default()).unwrap();
     let version = parsed.value.as_object().unwrap()["format_version"]
-        .as_string()
-        .unwrap()
         .as_str()
+        .unwrap()
         .to_owned();
     let parts: Vec<u16> = version.split('.').map(|p| p.parse().unwrap()).collect();
     let payload = parsed.spans.root().member("minecraft:item").unwrap();
@@ -690,8 +690,7 @@ fn deviation_i18_custom_components_from_the_list_are_also_keyed() {
     let list = document.deprecated.custom_components_v1.clone().unwrap();
     assert_eq!(
         list,
-        bedrock_addon_core::json::from_str_jsonc(r#"[{"name": "demo:shake", "data": {}}]"#)
-            .unwrap()
+        bedrock_addon_json::from_str_jsonc(r#"[{"name": "demo:shake", "data": {}}]"#).unwrap()
     );
 }
 

@@ -1,6 +1,6 @@
 //! [`grade`]: what a member that fails to read or to check does under the slice's
 //! [`MemberFailure`], the one grading both [`SchemaCx`](super::SchemaCx) and the reader kit
-//! ([`json::kit::Read`](crate::json::kit::Read)) apply.
+//! ([`read::Read`](crate::read::Read)) apply.
 
 use crate::diagnostic::Severity;
 use crate::versioning::MemberFailure;

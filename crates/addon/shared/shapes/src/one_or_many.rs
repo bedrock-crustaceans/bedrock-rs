@@ -1,18 +1,19 @@
 //! [`OneOrMany`]: a member that takes one value or an array of them, kept in the form it was
 //! written.
 
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
-use bedrock_addon_core::schema::{FromJson, SchemaCx, SchemaFields};
+use bedrock_addon_core::molang::MolangFields;
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, SchemaCx, SchemaFields};
 
 /// One value, or an array of them, as written: a member that takes either keeps the form, so
 /// writing reproduces it.
 ///
 /// JSON (the reader's [`FromJson`]): the value itself, or an array of values. A family with its
 /// own reader keeps it: what a one form may be (an atlas takes any value but an array), whether
-/// an empty array is accepted and the findings of a bad element are the family's.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, facet::Facet)]
-#[facet(untagged)]
+/// an empty array is accepted and the findings of a bad element are the family's. The Molang
+/// walk takes the one form at the member itself, the array form element by element at its index.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Json, MolangFields)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum OneOrMany<T> {
     /// A single value, not in an array.
@@ -108,17 +109,6 @@ impl<'a, T> IntoIterator for &'a OneOrMany<T> {
 
     fn into_iter(self) -> Self::IntoIter {
         self.iter()
-    }
-}
-
-/// The one form is walked at the member itself, the array form element by element at its
-/// index, as a `Vec` is.
-impl<T: MolangFields> MolangFields for OneOrMany<T> {
-    fn visit_molang(&mut self, visitor: &mut MolangVisitor<'_>) {
-        match self {
-            Self::One(value) => value.visit_molang(visitor),
-            Self::Many(values) => values.visit_molang(visitor),
-        }
     }
 }
 

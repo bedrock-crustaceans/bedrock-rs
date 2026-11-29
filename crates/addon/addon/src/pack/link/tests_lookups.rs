@@ -740,7 +740,7 @@ fn without_the_lints_a_file_not_loaded_is_skipped_in_silence() {
 /// each, so that the order of the findings shows the order of the lookups' names.
 #[cfg(all(feature = "block", feature = "entity"))]
 fn every_name(cx: &LinkCx<'_>, out: &mut Findings) {
-    use bedrock_addon_core::diagnostic::JsonPath;
+    use bedrock_addon_json::JsonPath;
 
     use crate::pack::link::{At, kinds, unresolved};
     for (name, origin) in cx.block_names().iter() {
@@ -864,7 +864,7 @@ fn every_item_name_of_the_vanilla_loot_tables_is_an_item() {
     use std::collections::BTreeSet;
     use std::path::Path;
 
-    use bedrock_addon_core::json::{self, Value};
+    use bedrock_addon_json::Value;
     use bedrock_addon_test_support::corpus;
 
     let Some(game_files) = std::env::var_os("BEDROCK_ADDON_CORPUS") else {
@@ -892,10 +892,10 @@ fn every_item_name_of_the_vanilla_loot_tables_is_an_item() {
         if let Some(object) = value.as_object() {
             let is_item = object
                 .get("type")
-                .and_then(Value::as_string)
-                .is_some_and(|kind| kind.as_str() == "item");
-            if let (true, Some(name)) = (is_item, object.get("name").and_then(Value::as_string)) {
-                out.insert(name.as_str().to_owned());
+                .and_then(Value::as_str)
+                .is_some_and(|kind| kind == "item");
+            if let (true, Some(name)) = (is_item, object.get("name").and_then(Value::as_str)) {
+                out.insert(name.to_owned());
             }
             for (_, member) in object {
                 item_names(member, out);
@@ -923,7 +923,7 @@ fn every_item_name_of_the_vanilla_loot_tables_is_an_item() {
     for file in &files {
         let text = std::fs::read_to_string(file).expect("a loot table");
         let text = text.trim_start_matches('\u{feff}');
-        let Ok(value) = json::from_str_jsonc(text) else {
+        let Ok(value) = bedrock_addon_json::from_str_jsonc(text) else {
             continue;
         };
         item_names(&value, &mut names);

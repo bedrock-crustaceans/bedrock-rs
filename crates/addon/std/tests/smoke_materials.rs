@@ -30,19 +30,13 @@ use bedrock_addon::load::LoadContext;
 use bedrock_addon::load::{LoadOptions, StackOptions};
 use bedrock_addon::pack::{PackOrigin, PackRepository};
 use bedrock_addon::storage::PackPath;
-use bedrock_addon_std::{DirSource, Driver, Options};
+use bedrock_addon_std::{DirSource, Driver};
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
-use common::world::base_game_world;
+use common::world::{base_game_driver, base_game_world};
 
 const DIRECTORY: &str = "materials";
-
-/// A driver that opens packs as the app's own.
-fn base_game_driver() -> Driver {
-    let mut options = Options::default();
-    options.open.origin = PackOrigin::Package;
-    Driver::new(options).expect("a driver")
-}
 
 /// The files directly in `dir` whose name ends with `suffix`.
 fn files_ending(dir: &Path, suffix: &str) -> usize {
@@ -155,19 +149,6 @@ fn assert_loads(
     tally
 }
 
-/// Every directory of a packs directory, sorted.
-fn packs(dir: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    let mut dirs: Vec<PathBuf> = entries
-        .map(|entry| entry.unwrap().path())
-        .filter(|path| path.is_dir())
-        .collect();
-    dirs.sort();
-    dirs
-}
-
 /// The tree of an install: its behaviour and resource packs as one repository.
 fn install(root: &Path, source: &str) -> Tally {
     let mut driver = base_game_driver();
@@ -181,7 +162,7 @@ fn install(root: &Path, source: &str) -> Tally {
         source,
         &driver,
         &repository,
-        &packs(&root.join("resource_packs")),
+        &pack_roots(&root.join("resource_packs")),
     )
 }
 
@@ -268,9 +249,9 @@ fn canonical(value: &Value, out: &mut String) {
         }
         out.push(']');
     } else if let Some(number) = value.as_number() {
-        let _ = write!(out, "{}", number.to_f64_lossy());
-    } else if let Some(text) = value.as_string() {
-        let _ = write!(out, "{:?}", text.as_str());
+        let _ = write!(out, "{}", number.as_f64());
+    } else if let Some(text) = value.as_str() {
+        let _ = write!(out, "{text:?}");
     } else if let Some(flag) = value.as_bool() {
         let _ = write!(out, "{flag}");
     } else {
@@ -283,7 +264,7 @@ fn canonical(value: &Value, out: &mut String) {
 /// vanilla's files are written back as authored. Gives (material files, list files).
 fn assert_written_as_authored(root: &Path, source: &str) -> (usize, usize) {
     let (mut files, mut lists) = (0, 0);
-    for pack in packs(&root.join("resource_packs")) {
+    for pack in pack_roots(&root.join("resource_packs")) {
         let Ok(entries) = std::fs::read_dir(pack.join(DIRECTORY)) else {
             continue;
         };

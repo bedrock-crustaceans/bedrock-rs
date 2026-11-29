@@ -43,8 +43,7 @@ fn a_1_26_50_entity_reads_every_document_member() {
     assert!(entity.is_spawnable());
     assert!(entity.is_summonable());
     assert_eq!(description.spawn_category, Some(SpawnCategory::Creature));
-    let description_at =
-        bedrock_addon_core::diagnostic::JsonPath::of_keys(["minecraft:entity", "description"]);
+    let description_at = bedrock_addon_json::JsonPath::of_keys(["minecraft:entity", "description"]);
     assert_eq!(
         diagnostics
             .unknown()
@@ -110,7 +109,7 @@ fn unknown_members_are_told_at_their_level_and_not_kept() {
         "{diagnostics:#?}"
     );
     let _ = entity;
-    let payload = bedrock_addon_core::diagnostic::JsonPath::of_keys(["minecraft:entity"]);
+    let payload = bedrock_addon_json::JsonPath::of_keys(["minecraft:entity"]);
     assert!(diagnostics.unknown().get(&payload, "demo_root").is_none());
     assert!(
         diagnostics
@@ -179,7 +178,7 @@ fn content_parse_returns_a_document() {
 /// written: `components`, `component_groups`, `events` and `scripts.animate`.
 #[test]
 fn empty_members_keep_the_authors_presence() {
-    let payload_of = |text: &str| -> bedrock_addon_core::json::Value {
+    let payload_of = |text: &str| -> bedrock_addon_json::Value {
         let entity = super::common::stable(text, &super::common::cx()).0;
         let written = json(&entity.to_json().unwrap());
         written
@@ -844,9 +843,9 @@ fn is_experimental_holding_a_number_is_written_back_as_read() {
         let held = written
             .as_object()
             .and_then(|root| root.get("minecraft:entity"))
-            .and_then(bedrock_addon_core::json::Value::as_object)
+            .and_then(bedrock_addon_json::Value::as_object)
             .and_then(|payload| payload.get("description"))
-            .and_then(bedrock_addon_core::json::Value::as_object)
+            .and_then(bedrock_addon_json::Value::as_object)
             .and_then(|description| description.get("is_experimental"))
             .cloned();
         assert_eq!(held, Some(json("7")), "{version}: {written:?}");

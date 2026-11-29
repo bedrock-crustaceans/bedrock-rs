@@ -5,8 +5,8 @@ use indexmap::IndexMap;
 
 use super::merge::CopyContent;
 use super::value::{number, sorted_members};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::schema;
+use bedrock_addon_json::Value;
 
 /// The colour variables the game reads from the global variables, in the order of its colour
 /// table: the sixteen `§` format colours, the coin colour and the eleven material colours.
@@ -192,10 +192,10 @@ const COLOR_NAMES: [(&str, [f32; 4]); 12] = [
 
 /// A colour value: `[r, g, b]`, `[r, g, b, a]` or a colour name.
 pub(crate) fn color_of(value: &Value) -> Option<[f32; 4]> {
-    if let Some(name) = value.as_string() {
+    if let Some(name) = value.as_str() {
         return COLOR_NAMES
             .iter()
-            .find(|(known, _)| *known == name.as_str())
+            .find(|(known, _)| *known == name)
             .map(|(_, color)| *color);
     }
     let parts = value.as_array()?.as_slice();

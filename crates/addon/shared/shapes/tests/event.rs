@@ -1,16 +1,15 @@
 //! The event-tree walker: the nested lists of an event node in the order the explicit-stack
 //! walkers visit them, whether the game ignores the node's `sequence`, and the finding it logs for that.
 
-use bedrock_addon_core::diagnostic::{
-    EVENT_BOTH_RANDOMIZE_AND_SEQUENCE, JsonPath, Phase, Severity,
-};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::{EVENT_BOTH_RANDOMIZE_AND_SEQUENCE, Phase, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::codes;
 use bedrock_addon_shared_shapes::event::{self, LISTS};
 
 /// The node `json`.
 fn node(json: &str) -> Value {
-    bedrock_addon_core::json::from_str_jsonc(json).expect("JSON")
+    bedrock_addon_json::from_str_jsonc(json).expect("JSON")
 }
 
 /// The keys and lengths of `node`'s lists, in the order given.

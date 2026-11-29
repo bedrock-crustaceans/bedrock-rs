@@ -3,20 +3,19 @@
 //! (`Scalars::Accessors`, [`legacy::read`](super::legacy::read)), with a `read_with` fn for each
 //! member the game reads by a rule of its own, and the writer.
 
-use facet::Facet;
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::Object;
 
 use super::codes;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostic, Severity};
-use bedrock_addon_core::document::UnknownMembers;
 use bedrock_addon_core::id::EntityId;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::jsoncpp;
-use bedrock_addon_core::json::jsoncpp::accessors::{self, Integer};
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::schema::{self, ElementFailure, FromJson, Schema, read_list};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{ElementFailure, FromJson, Schema, read_list};
 use bedrock_addon_core::shared::Filter;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::jsoncpp;
+use bedrock_addon_json::jsoncpp::accessors::{self, Integer};
 use bedrock_addon_shared_shapes::BlockDescriptor;
 
 /// One descriptor or a list of them, as written (shapes').
@@ -29,158 +28,127 @@ pub use bedrock_addon_shared_shapes::OneOrMany;
 /// present but of a shape vanilla cannot read (a number for `minecraft:height_filter`, …) is
 /// warned, kept as written in `extra` and read as vanilla reads it;
 /// [`Condition::to_spawn_rules`] gives the values vanilla computes from the condition.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = super::legacy::visit_condition)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang_with = super::legacy::visit_condition)]
 pub struct Condition {
     /// The condition's spawn weight (JSON `minecraft:weight`).
-    #[facet(
-        rename = "minecraft:weight",
-        schema::reads_null,
-        schema::or_kept = "told"
-    )]
-    #[facet(schema::invalid = codes::WEIGHT_OBJECT)]
-    #[facet(schema::read_with = object_form::<Weight>)]
+    #[json(rename = "minecraft:weight", reads_null, or_kept = "told")]
+    #[json(invalid = codes::WEIGHT_OBJECT)]
+    #[json(read_with = object_form::<Weight>)]
     pub weight: Option<Weight>,
     /// How many of the entity's pool may exist (JSON `minecraft:density_limit`).
-    #[facet(
-        rename = "minecraft:density_limit",
-        schema::reads_null,
-        schema::or_kept = "told"
-    )]
-    #[facet(schema::invalid = codes::DENSITY_OBJECT)]
-    #[facet(schema::read_with = object_form::<DensityLimit>)]
+    #[json(rename = "minecraft:density_limit", reads_null, or_kept = "told")]
+    #[json(invalid = codes::DENSITY_OBJECT)]
+    #[json(read_with = object_form::<DensityLimit>)]
     pub density_limit: Option<DensityLimit>,
     /// The blocks the entity may spawn on (JSON `minecraft:spawns_on_block_filter`).
-    #[facet(rename = "minecraft:spawns_on_block_filter", schema::reads_null)]
-    #[facet(schema::or_kept = "told", schema::read_with = blocks)]
+    #[json(rename = "minecraft:spawns_on_block_filter", reads_null)]
+    #[json(or_kept = "told", read_with = blocks)]
     pub spawns_on_block_filter: Option<OneOrMany<BlockDescriptor>>,
     /// The blocks the entity may not spawn on (JSON
     /// `minecraft:spawns_on_block_prevented_filter`).
-    #[facet(
-        rename = "minecraft:spawns_on_block_prevented_filter",
-        schema::reads_null
-    )]
-    #[facet(schema::or_kept = "told", schema::read_with = blocks)]
+    #[json(rename = "minecraft:spawns_on_block_prevented_filter", reads_null)]
+    #[json(or_kept = "told", read_with = blocks)]
     pub spawns_on_block_prevented_filter: Option<OneOrMany<BlockDescriptor>>,
     /// Blocks that must be found above the spawn position (JSON
     /// `minecraft:spawns_above_block_filter`).
-    #[facet(rename = "minecraft:spawns_above_block_filter", schema::reads_null)]
-    #[facet(schema::or_kept = "told")]
+    #[json(rename = "minecraft:spawns_above_block_filter", reads_null)]
+    #[json(or_kept = "told")]
     pub spawns_above_block_filter: Option<AboveBlockFilter>,
     /// How many spawn at once, and the events they get (JSON `minecraft:herd`, one object or an
     /// array).
-    #[facet(
-        rename = "minecraft:herd",
-        schema::reads_null,
-        schema::or_kept = "told"
-    )]
+    #[json(rename = "minecraft:herd", reads_null, or_kept = "told")]
     pub herd: Option<OneOrMany<Herd>>,
     /// Other entities spawned in the entity's place (JSON `minecraft:permute_type`, one object
     /// or an array).
-    #[facet(
-        rename = "minecraft:permute_type",
-        schema::reads_null,
-        schema::or_kept = "told"
-    )]
+    #[json(rename = "minecraft:permute_type", reads_null, or_kept = "told")]
     pub permute_type: Option<OneOrMany<Permutation>>,
     /// The light level range (JSON `minecraft:brightness_filter`).
-    #[facet(rename = "minecraft:brightness_filter", schema::reads_null)]
-    #[facet(schema::or_kept = "told", schema::invalid = codes::BRIGHTNESS_OBJECT)]
-    #[facet(schema::read_with = object_form::<BrightnessFilter>)]
+    #[json(rename = "minecraft:brightness_filter", reads_null)]
+    #[json(or_kept = "told", invalid = codes::BRIGHTNESS_OBJECT)]
+    #[json(read_with = object_form::<BrightnessFilter>)]
     pub brightness_filter: Option<BrightnessFilter>,
     /// The height range (JSON `minecraft:height_filter`).
-    #[facet(
-        rename = "minecraft:height_filter",
-        schema::reads_null,
-        schema::or_kept = "told"
-    )]
-    #[facet(schema::invalid = codes::HEIGHT_OBJECT, schema::read_with = height)]
+    #[json(rename = "minecraft:height_filter", reads_null, or_kept = "told")]
+    #[json(invalid = codes::HEIGHT_OBJECT, read_with = height)]
     pub height_filter: Option<RangeFilter>,
     /// Spawns on the surface; vanilla tests only that the member exists, whatever its value
     /// (JSON `minecraft:spawns_on_surface`, the value as written).
-    #[facet(rename = "minecraft:spawns_on_surface", schema::reads_null)]
+    #[json(rename = "minecraft:spawns_on_surface", reads_null)]
     pub spawns_on_surface: Option<Value>,
     /// Spawns underground; present = set (JSON `minecraft:spawns_underground`).
-    #[facet(rename = "minecraft:spawns_underground", schema::reads_null)]
+    #[json(rename = "minecraft:spawns_underground", reads_null)]
     pub spawns_underground: Option<Value>,
     /// Spawns in water; present = set (JSON `minecraft:spawns_underwater`).
-    #[facet(rename = "minecraft:spawns_underwater", schema::reads_null)]
+    #[json(rename = "minecraft:spawns_underwater", reads_null)]
     pub spawns_underwater: Option<Value>,
     /// Spawns in lava; present = set (JSON `minecraft:spawns_lava`).
-    #[facet(rename = "minecraft:spawns_lava", schema::reads_null)]
+    #[json(rename = "minecraft:spawns_lava", reads_null)]
     pub spawns_lava: Option<Value>,
     /// Never spawns in a bubble column; present = set (JSON
     /// `minecraft:disallow_spawns_in_bubble`).
-    #[facet(rename = "minecraft:disallow_spawns_in_bubble", schema::reads_null)]
+    #[json(rename = "minecraft:disallow_spawns_in_bubble", reads_null)]
     pub disallow_spawns_in_bubble: Option<Value>,
     /// The biomes the condition applies in; absent = every biome (JSON `minecraft:biome_filter`).
-    #[facet(
-        rename = "minecraft:biome_filter",
-        schema::reads_null,
-        schema::or_kept = "told"
-    )]
-    #[facet(schema::read_with = biome_filter)]
+    #[json(rename = "minecraft:biome_filter", reads_null, or_kept = "told")]
+    #[json(read_with = biome_filter)]
     pub biome_filter: Option<Filter>,
     /// The world difficulty range (JSON `minecraft:difficulty_filter`).
-    #[facet(rename = "minecraft:difficulty_filter", schema::reads_null)]
-    #[facet(schema::or_kept = "told")]
+    #[json(rename = "minecraft:difficulty_filter", reads_null)]
+    #[json(or_kept = "told")]
     pub difficulty_filter: Option<DifficultyFilter>,
     /// The distance range from the nearest player (JSON `minecraft:distance_filter`).
-    #[facet(rename = "minecraft:distance_filter", schema::reads_null)]
-    #[facet(schema::or_kept = "told", schema::invalid = codes::DISTANCE_OBJECT)]
-    #[facet(schema::read_with = distance)]
+    #[json(rename = "minecraft:distance_filter", reads_null)]
+    #[json(or_kept = "told", invalid = codes::DISTANCE_OBJECT)]
+    #[json(read_with = distance)]
     pub distance_filter: Option<RangeFilter>,
     /// Only with the experimental gameplay toggle; present = set (JSON
     /// `minecraft:is_experimental`).
-    #[facet(rename = "minecraft:is_experimental", schema::reads_null)]
+    #[json(rename = "minecraft:is_experimental", reads_null)]
     pub is_experimental: Option<Value>,
     /// The world age range in ticks (JSON `minecraft:world_age_filter`).
-    #[facet(rename = "minecraft:world_age_filter", schema::reads_null)]
-    #[facet(schema::or_kept = "told", schema::invalid = codes::WORLD_AGE_OBJECT)]
-    #[facet(schema::read_with = object_form::<WorldAgeFilter>)]
+    #[json(rename = "minecraft:world_age_filter", reads_null)]
+    #[json(or_kept = "told", invalid = codes::WORLD_AGE_OBJECT)]
+    #[json(read_with = object_form::<WorldAgeFilter>)]
     pub world_age_filter: Option<WorldAgeFilter>,
     /// A delay before the spawn (JSON `minecraft:delay_filter`).
-    #[facet(
-        rename = "minecraft:delay_filter",
-        schema::reads_null,
-        schema::or_kept = "told"
-    )]
-    #[facet(schema::invalid = codes::DELAY_OBJECT)]
-    #[facet(schema::read_with = object_form::<DelayFilter>)]
+    #[json(rename = "minecraft:delay_filter", reads_null, or_kept = "told")]
+    #[json(invalid = codes::DELAY_OBJECT)]
+    #[json(read_with = object_form::<DelayFilter>)]
     pub delay_filter: Option<DelayFilter>,
     /// A mob event that must be on (JSON `minecraft:mob_event_filter`).
-    #[facet(rename = "minecraft:mob_event_filter", schema::reads_null)]
-    #[facet(schema::or_kept = "told", schema::invalid = codes::MOB_EVENT_OBJECT)]
-    #[facet(schema::read_with = object_form::<MobEventFilter>)]
+    #[json(rename = "minecraft:mob_event_filter", reads_null)]
+    #[json(or_kept = "told", invalid = codes::MOB_EVENT_OBJECT)]
+    #[json(read_with = object_form::<MobEventFilter>)]
     pub mob_event_filter: Option<MobEventFilter>,
     /// Spawned entities never despawn; present = set (JSON `minecraft:is_persistent`).
-    #[facet(rename = "minecraft:is_persistent", schema::reads_null)]
+    #[json(rename = "minecraft:is_persistent", reads_null)]
     pub is_persistent: Option<Value>,
     /// Only near a village a player is in (JSON `minecraft:player_in_village_filter`).
-    #[facet(rename = "minecraft:player_in_village_filter", schema::reads_null)]
-    #[facet(schema::or_kept = "told")]
+    #[json(rename = "minecraft:player_in_village_filter", reads_null)]
+    #[json(or_kept = "told")]
     pub player_in_village_filter: Option<VillageFilter>,
     /// Kept as written; vanilla does not read it (JSON `minecraft:spawn_event`).
-    #[facet(rename = "minecraft:spawn_event", schema::reads_null)]
+    #[json(rename = "minecraft:spawn_event", reads_null)]
     pub spawn_event: Option<Value>,
     /// Unknown members.
     pub extra: UnknownMembers,
 }
 
 /// `minecraft:weight`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Weight {
     /// The condition's weight; absent = 100, a negative value counts as 0 (JSON `default`).
     pub default: Option<i32>,
     /// The rarity; absent = 0, `null` = 5 (JSON `rarity`).
-    #[facet(schema::reads_null, schema::read_with = rarity)]
+    #[json(reads_null, read_with = rarity)]
     pub rarity: Option<i32>,
     /// Unknown members.
     pub extra: UnknownMembers,
 }
 
 /// `minecraft:density_limit`: population caps, −1 for none.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DensityLimit {
     /// The cap on the surface; absent = −1 (JSON `surface`).
     pub surface: Option<i32>,
@@ -191,10 +159,10 @@ pub struct DensityLimit {
 }
 
 /// `minecraft:spawns_above_block_filter`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AboveBlockFilter {
     /// The blocks (JSON `blocks`).
-    #[facet(schema::reads_null, schema::or_kept = "told", schema::read_with = blocks)]
+    #[json(reads_null, or_kept = "told", read_with = blocks)]
     pub blocks: Option<OneOrMany<BlockDescriptor>>,
     /// How far above; absent = 1 (JSON `distance`).
     pub distance: Option<i32>,
@@ -204,7 +172,7 @@ pub struct AboveBlockFilter {
 
 /// One entry of `minecraft:herd` (one herd). No `min_size ≤ max_size` check;
 /// a negative size wraps to a large count, as in vanilla.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Herd {
     /// The smallest herd; absent = 1 (JSON `min_size`).
     pub min_size: Option<i32>,
@@ -223,23 +191,23 @@ pub struct Herd {
 }
 
 /// One entry of `minecraft:permute_type`: an entity spawned instead of the condition's own.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Permutation {
     /// The weight in the weighted pick; absent = 1, below 1 leaves the entity out of it (JSON
     /// `weight`).
-    #[facet(schema::read_with = permutation_weight)]
+    #[json(read_with = permutation_weight)]
     pub weight: Option<i32>,
     /// How many are spawned regardless of the pick; absent = 0 (JSON `guaranteed_count`).
     pub guaranteed_count: Option<i32>,
     /// The entity (JSON `entity_type`).
-    #[facet(schema::read_with = entity)]
+    #[json(read_with = entity)]
     pub entity_type: Option<EntityId>,
     /// Unknown members.
     pub extra: UnknownMembers,
 }
 
 /// `minecraft:brightness_filter`: the light level range, each end clamped to 0..=15.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct BrightnessFilter {
     /// The lowest light level; absent = 0 (JSON `min`).
     pub min: Option<i32>,
@@ -253,7 +221,7 @@ pub struct BrightnessFilter {
 
 /// `minecraft:height_filter` and `minecraft:distance_filter`: an integer range whose absent ends
 /// are 24 and 128 (vanilla's default spawn distances, for both keys); `min > max` is swapped.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RangeFilter {
     /// The lower end; absent = 24 (JSON `min`).
     pub min: Option<i32>,
@@ -265,13 +233,13 @@ pub struct RangeFilter {
 
 /// `minecraft:difficulty_filter`: names compared case-insensitively; an unknown name takes the
 /// end's default.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DifficultyFilter {
     /// The lowest difficulty; absent or unknown = `peaceful` (JSON `min`).
-    #[facet(schema::read_with = difficulty)]
+    #[json(read_with = difficulty)]
     pub min: Option<String>,
     /// The highest difficulty; absent or unknown = `hard` (JSON `max`).
-    #[facet(schema::read_with = difficulty)]
+    #[json(read_with = difficulty)]
     pub max: Option<String>,
     /// Unknown members.
     pub extra: UnknownMembers,
@@ -279,8 +247,8 @@ pub struct DifficultyFilter {
 
 /// `minecraft:world_age_filter`: a range of world ages in ticks, compared unsigned (a negative
 /// number is stored as its two's complement).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::after_read = world_age_swapped)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(after_read = world_age_swapped)]
 pub struct WorldAgeFilter {
     /// The lowest age; absent = 0 (JSON `min`).
     pub min: Option<u64>,
@@ -291,24 +259,24 @@ pub struct WorldAgeFilter {
 }
 
 /// `minecraft:delay_filter`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DelayFilter {
     /// The shortest delay; absent = 0, a negative one counts as 0 (JSON `min`).
     pub min: Option<i32>,
     /// The longest delay; absent = 0 (JSON `max`).
     pub max: Option<i32>,
     /// The entity the delay is for (JSON `identifier`).
-    #[facet(schema::guard = delay_swapped, schema::read_with = entity)]
+    #[json(guard = delay_swapped, read_with = entity)]
     pub identifier: Option<EntityId>,
     /// The chance in percent; absent = 100 (JSON `spawn_chance`).
-    #[facet(schema::guard = delay_identified)]
+    #[json(guard = delay_identified)]
     pub spawn_chance: Option<i32>,
     /// Unknown members.
     pub extra: UnknownMembers,
 }
 
 /// `minecraft:mob_event_filter`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MobEventFilter {
     /// The mob event's name (JSON `event`).
     pub event: Option<String>,
@@ -317,8 +285,8 @@ pub struct MobEventFilter {
 }
 
 /// `minecraft:player_in_village_filter`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::after_members = village_distance)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(after_members = village_distance)]
 pub struct VillageFilter {
     /// The distance from the village; absent = 0 with a warning (JSON `distance`).
     pub distance: Option<u32>,
@@ -397,7 +365,7 @@ fn inform(read: &mut Read<'_>, node: &Node<'_>, code: &'static CodeDef<0>) {
 }
 
 /// A member vanilla reads only from an object: another value (`null` too) is the field's
-/// object-form warning (`schema::invalid`, fed the identifier) and the member is kept as written;
+/// object-form warning (`invalid`, fed the identifier) and the member is kept as written;
 /// an object is read as `T`.
 fn object_form<T: FromJson>(node: &Node<'_>, read: &mut Read<'_>) -> Option<T> {
     if !node.value().is_object() {
@@ -429,7 +397,7 @@ fn rarity(node: &Node<'_>, read: &mut Read<'_>) -> Option<i32> {
 /// with no finding, as vanilla reads them.
 fn blocks(node: &Node<'_>, read: &mut Read<'_>) -> Option<OneOrMany<BlockDescriptor>> {
     let value = node.value();
-    if value.is_null() || value.as_object().is_some_and(VObject::is_empty) {
+    if value.is_null() || value.as_object().is_some_and(Object::is_empty) {
         return None;
     }
     if value.is_array() {
@@ -496,7 +464,7 @@ fn height(node: &Node<'_>, read: &mut Read<'_>) -> Option<RangeFilter> {
 /// The parser's profile, by the payload key the member lies under.
 fn profile_at(node: &Node<'_>) -> Profile {
     let groups = node.path().segments().next()
-        == Some(bedrock_addon_core::diagnostic::JsonPathSegment::Key(
+        == Some(bedrock_addon_json::JsonPathSegment::Key(
             super::legacy::GROUPS_KEY,
         ));
     if groups { SPAWN_GROUPS } else { SPAWN_RULES }
@@ -569,7 +537,7 @@ fn delay_bound(filter: &Node<'_>, key: &str) -> i128 {
     }
 }
 
-/// `schema::guard` of `delay_filter.identifier`: `min > max`, told where the game's reader
+/// `guard` of `delay_filter.identifier`: `min > max`, told where the game's reader
 /// compares them, after binding `max`.
 fn delay_swapped(filter: &Node<'_>, read: &mut Read<'_>) -> bool {
     if delay_bound(filter, "min") > delay_bound(filter, "max") {
@@ -578,7 +546,7 @@ fn delay_swapped(filter: &Node<'_>, read: &mut Read<'_>) -> bool {
     true
 }
 
-/// `schema::guard` of `delay_filter.spawn_chance`: a missing, `null` or empty `identifier`,
+/// `guard` of `delay_filter.spawn_chance`: a missing, `null` or empty `identifier`,
 /// told after binding it.
 fn delay_identified(filter: &Node<'_>, read: &mut Read<'_>) -> bool {
     let identifier = filter
@@ -618,14 +586,14 @@ impl RangeFilter {
 // ---- writing ----------------------------------------------------------------------------
 
 /// A member of `object` when present.
-fn put(object: &mut VObject, key: &str, value: Option<Value>) {
+fn put(object: &mut Object, key: &str, value: Option<Value>) {
     if let Some(value) = value {
         object.insert(key, value);
     }
 }
 
 /// The unknown members after the known ones.
-pub fn put_extra(object: &mut VObject, extra: &UnknownMembers) {
+pub fn put_extra(object: &mut Object, extra: &UnknownMembers) {
     for (key, value) in extra.iter() {
         object.insert(key, value.clone());
     }
@@ -643,7 +611,7 @@ fn descriptors(list: &OneOrMany<BlockDescriptor>) -> Value {
     match list {
         OneOrMany::One(descriptor) => Value::from(descriptor),
         OneOrMany::Many(descriptors) => {
-            Value::from(descriptors.iter().map(Value::from).collect::<VArray>())
+            Value::from(descriptors.iter().map(Value::from).collect::<Vec<Value>>())
         }
     }
 }
@@ -651,7 +619,7 @@ fn descriptors(list: &OneOrMany<BlockDescriptor>) -> Value {
 fn entries<T>(list: &OneOrMany<T>, write: fn(&T) -> Value) -> Value {
     match list {
         OneOrMany::One(entry) => write(entry),
-        OneOrMany::Many(entries) => Value::from(entries.iter().map(write).collect::<VArray>()),
+        OneOrMany::Many(entries) => Value::from(entries.iter().map(write).collect::<Vec<Value>>()),
     }
 }
 
@@ -662,13 +630,13 @@ impl Condition {
         reason = "one arm per key, in vanilla's read order"
     )]
     pub fn to_value(&self) -> Value {
-        let mut o = VObject::new();
+        let mut o = Object::new();
         let key = |i: usize| KEYS[i];
         put(
             &mut o,
             key(0),
             self.weight.as_ref().map(|w| {
-                let mut m = VObject::new();
+                let mut m = Object::new();
                 put(&mut m, "default", int_value(w.default));
                 put(&mut m, "rarity", int_value(w.rarity));
                 put_extra(&mut m, &w.extra);
@@ -679,7 +647,7 @@ impl Condition {
             &mut o,
             key(1),
             self.density_limit.as_ref().map(|l| {
-                let mut m = VObject::new();
+                let mut m = Object::new();
                 put(&mut m, "surface", int_value(l.surface));
                 put(&mut m, "underground", int_value(l.underground));
                 put_extra(&mut m, &l.extra);
@@ -702,7 +670,7 @@ impl Condition {
             &mut o,
             key(4),
             self.spawns_above_block_filter.as_ref().map(|a| {
-                let mut m = VObject::new();
+                let mut m = Object::new();
                 put(&mut m, "blocks", a.blocks.as_ref().map(descriptors));
                 put(&mut m, "distance", int_value(a.distance));
                 put_extra(&mut m, &a.extra);
@@ -725,7 +693,7 @@ impl Condition {
             &mut o,
             key(7),
             self.brightness_filter.as_ref().map(|b| {
-                let mut m = VObject::new();
+                let mut m = Object::new();
                 put(&mut m, "min", int_value(b.min));
                 put(&mut m, "max", int_value(b.max));
                 put(
@@ -754,7 +722,7 @@ impl Condition {
             &mut o,
             key(15),
             self.difficulty_filter.as_ref().map(|f| {
-                let mut m = VObject::new();
+                let mut m = Object::new();
                 put(&mut m, "min", string_value(f.min.as_deref()));
                 put(&mut m, "max", string_value(f.max.as_deref()));
                 put_extra(&mut m, &f.extra);
@@ -771,7 +739,7 @@ impl Condition {
             &mut o,
             key(18),
             self.world_age_filter.as_ref().map(|f| {
-                let mut m = VObject::new();
+                let mut m = Object::new();
                 put(&mut m, "min", f.min.map(Value::from));
                 put(&mut m, "max", f.max.map(Value::from));
                 put_extra(&mut m, &f.extra);
@@ -782,7 +750,7 @@ impl Condition {
             &mut o,
             key(19),
             self.delay_filter.as_ref().map(|f| {
-                let mut m = VObject::new();
+                let mut m = Object::new();
                 put(&mut m, "min", int_value(f.min));
                 put(&mut m, "max", int_value(f.max));
                 put(
@@ -799,7 +767,7 @@ impl Condition {
             &mut o,
             key(20),
             self.mob_event_filter.as_ref().map(|f| {
-                let mut m = VObject::new();
+                let mut m = Object::new();
                 put(&mut m, "event", string_value(f.event.as_deref()));
                 put_extra(&mut m, &f.extra);
                 Value::from(m)
@@ -810,7 +778,7 @@ impl Condition {
             &mut o,
             key(22),
             self.player_in_village_filter.as_ref().map(|f| {
-                let mut m = VObject::new();
+                let mut m = Object::new();
                 put(&mut m, "distance", f.distance.map(Value::from));
                 put(
                     &mut m,
@@ -828,7 +796,7 @@ impl Condition {
 }
 
 fn range_value(range: &RangeFilter) -> Value {
-    let mut m = VObject::new();
+    let mut m = Object::new();
     put(&mut m, "min", int_value(range.min));
     put(&mut m, "max", int_value(range.max));
     put_extra(&mut m, &range.extra);
@@ -836,7 +804,7 @@ fn range_value(range: &RangeFilter) -> Value {
 }
 
 fn herd_value(h: &Herd) -> Value {
-    let mut m = VObject::new();
+    let mut m = Object::new();
     put(&mut m, "min_size", int_value(h.min_size));
     put(&mut m, "max_size", int_value(h.max_size));
     put(&mut m, "event", string_value(h.event.as_deref()));
@@ -856,7 +824,7 @@ fn herd_value(h: &Herd) -> Value {
 }
 
 fn permutation_value(p: &Permutation) -> Value {
-    let mut m = VObject::new();
+    let mut m = Object::new();
     put(&mut m, "weight", int_value(p.weight));
     put(&mut m, "guaranteed_count", int_value(p.guaranteed_count));
     put(

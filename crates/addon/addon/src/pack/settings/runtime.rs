@@ -5,12 +5,13 @@ use bedrock_addon_core::diagnostic::codes as core_codes;
 use indexmap::IndexMap;
 use uuid::Uuid;
 
-use crate::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Phase, Severity,
-};
 use crate::document::Document;
 use crate::manifest::{DropdownOption, Manifest, Setting};
 use crate::pack::{PackSide, StackSet};
+use crate::{
+    diagnostic::{Code, Diagnostic, DiagnosticDetail, Diagnostics, Phase, Severity},
+    json::JsonPath,
+};
 
 use super::{SavedSettings, SettingValue, Settings, SettingsFile};
 

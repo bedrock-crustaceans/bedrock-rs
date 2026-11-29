@@ -1,8 +1,7 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
-#[facet(schema::order = "game")]
+#[derive(Schema)]
+#[json(order = "game")]
 #[repr(u8)]
 enum Short {
     North,
@@ -14,8 +13,8 @@ impl Short {
     const ALL: [Short; 2] = [Short::North, Short::East];
 }
 
-#[derive(Facet, Schema)]
-#[facet(schema::order = "game")]
+#[derive(Schema)]
+#[json(order = "game")]
 #[repr(u8)]
 enum Twice {
     North,

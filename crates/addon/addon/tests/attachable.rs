@@ -25,13 +25,16 @@ mod link;
 #[path = "attachable/molang.rs"]
 mod molang;
 
+#[path = "common/entity_rules.rs"]
+mod entity_rules;
+
 #[path = "attachable/shared.rs"]
 mod shared;
 
 #[path = "attachable/stack.rs"]
 mod stack;
 
-#[path = "attachable/stacks.rs"]
+#[path = "common/min_engine_stacks.rs"]
 mod stacks;
 
 #[path = "attachable/write_back.rs"]

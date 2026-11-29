@@ -2,11 +2,7 @@
 //! and the `as_str` round trip per `Syntax`, strict `new` against lenient `parse`, `from_static`,
 //! `cast` inside one identifier space, the namespace helpers and the entity / item suffixes.
 
-#![allow(
-    clippy::disallowed_methods,
-    clippy::disallowed_types,
-    reason = "tests read fixtures and call facet-json directly"
-)]
+use bedrock_addon_test_support::compact_text;
 use std::collections::HashSet;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -20,22 +16,8 @@ use bedrock_addon_core::id::{
 /// `text` read as `T` by the crate's typed reader (`schema::read_value`); `Err` when it does
 /// not read.
 fn typed<T: bedrock_addon_core::schema::FromJson>(text: &str) -> Result<T, ()> {
-    let value = bedrock_addon_core::json::from_str_jsonc(text).map_err(|_| ())?;
+    let value = bedrock_addon_json::from_str_jsonc(text).map_err(|_| ())?;
     bedrock_addon_core::schema::read_value::<T>(&value).ok_or(())
-}
-
-/// `value` written on one line by the crate's writer.
-#[allow(dead_code, reason = "not every file writes")]
-fn compact_text<'f, T: facet::Facet<'f>>(
-    value: &T,
-) -> Result<String, bedrock_addon_core::json::EncodeError> {
-    let mut out = Vec::new();
-    let style = bedrock_addon_core::json::WriteStyle {
-        indent: bedrock_addon_core::json::Indent::Compact,
-        trailing_newline: false,
-    };
-    bedrock_addon_core::json::write_json(value, &mut out, style)?;
-    Ok(String::from_utf8(out).unwrap_or_default())
 }
 
 fn hash_of<T: Hash>(value: &T) -> u64 {
@@ -668,7 +650,7 @@ mod suffixes {
 mod in_a_document {
     use super::*;
 
-    #[derive(Debug, facet::Facet, bedrock_addon_core::schema::Schema)]
+    #[derive(Debug, bedrock_addon_core::schema::Schema)]
     struct Placer {
         block: BlockId,
         entity: Option<EntityId>,

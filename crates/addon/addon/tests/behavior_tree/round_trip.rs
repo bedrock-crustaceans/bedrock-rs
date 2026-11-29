@@ -2,9 +2,9 @@
 //! again to the same value, and written again to the same text; a member the author did not
 //! write is not written.
 
-use bedrock_addon::diagnostic::JsonPath;
 use bedrock_addon::document::{Content, Document, Placed};
 use bedrock_addon::families::behavior_tree::{BehaviorTree, Node, Param};
+use bedrock_addon::json::JsonPath;
 use bedrock_addon::json::{EncodeError, Indent, Unrepresentable, Value, WriteStyle};
 
 use super::common::*;

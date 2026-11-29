@@ -2,28 +2,27 @@
 //! a time by the components the struct's version binds, and the beta document's
 //! `environment_attributes`) and, below 1.21.130, the whole document around it.
 
-use facet::Facet;
-
 use super::component::ClientBiomeComponent;
 use super::history::v1_21_40::{AmbientSounds as OlderAmbientSounds, Component};
 use super::{Description, EnvironmentAttributes};
 use crate::codes;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Class, Code, Diagnostic, DiagnosticDetail, Diagnostics, Disposition, JsonPath, Kind, Phase,
+    Class, Code, Diagnostic, DiagnosticDetail, Diagnostics, Disposition, Kind, Phase,
 };
 use bedrock_addon_core::document::{ComponentMap, ComponentRef, ComponentSet};
 use bedrock_addon_core::id::BiomeId;
 use bedrock_addon_core::id::syntax::namespaced_by;
-use bedrock_addon_core::json::kit::{Node, Pass, Read};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value, to_json};
 use bedrock_addon_core::load::LoadContext;
-use bedrock_addon_core::schema::{self, FromJson, Schema};
+use bedrock_addon_core::read::{Node, Pass, Read};
+use bedrock_addon_core::schema::{FromJson, Schema};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
 use bedrock_addon_core::versioning::{
     ConvertMode, FieldGate, ParseCx, check_fields_released, read_payload_with,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value, to_text};
 use bedrock_addon_shared_biome_env::{Whole, read_component, read_row_with, read_struct};
 
 /// The first version read from the `minecraft:client_biome` payload alone (below it the whole
@@ -114,33 +113,33 @@ impl ComponentEra for ClientBiomeComponent {
     }
 
     fn write(&self) -> Result<Value, EncodeError> {
-        self.write_component()
+        bedrock_addon_core::schema::write_value(self)
     }
 }
 
 /// What a payload object holds: the components are those of the struct the read is of
 /// ([`read_as`]), in the older set.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 pub(crate) struct Payload {
     pub(crate) description: Description,
-    #[facet(opaque, schema::read_with = components)]
+    #[json(read_with = components, write_with = bedrock_addon_json::refused)]
     pub(crate) components: Components,
 }
 
 /// The beta payload: [`Payload`] and the environment attributes.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 pub(crate) struct BetaPayload {
-    #[facet(flatten)]
+    #[json(flatten)]
     pub(crate) payload: Payload,
     pub(crate) environment_attributes: Option<EnvironmentAttributes>,
 }
 
 /// The root of a document below 1.21.130: one strict struct of two members, `format_version`
 /// and `minecraft:client_biome`, both required.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 pub(crate) struct Root {
     pub(crate) format_version: String,
-    #[facet(rename = "minecraft:client_biome", schema::read_with = read_struct::<Payload>)]
+    #[json(rename = "minecraft:client_biome", read_with = read_struct::<Payload>)]
     pub(crate) client_biome: Payload,
 }
 
@@ -220,7 +219,7 @@ fn bare_or_namespaced(identifier: &str) -> bool {
             .all(|b| name_byte(b) || (b'+'..=b':').contains(&b))
 }
 
-/// The description's `identifier` (`schema::read_with`) under the identifier's regex constraint
+/// The description's `identifier` (`read_with`) under the identifier's regex constraint
 /// of the struct of the read's version.
 pub(crate) fn identifier(node: &Node<'_>, read: &mut Read<'_>) -> Option<BiomeId> {
     let identifier = BiomeId::from_json(node, read)?;
@@ -241,7 +240,7 @@ pub(crate) fn identifier(node: &Node<'_>, read: &mut Read<'_>) -> Option<BiomeId
 }
 
 /// The `components` object of a struct of the read's version, in file order
-/// (`schema::read_with`). A component the struct binds is read strictly (a failure is an
+/// (`read_with`). A component the struct binds is read strictly (a failure is an
 /// error). A component or member of a later struct is the error "To use … use json format
 /// version … or higher" (vanilla: the strict loader's unknown member; the document is not
 /// loaded either way). Any other key is an `UnrecognizedComponent`, graded by the slice's
@@ -286,7 +285,7 @@ fn components(node: &Node<'_>, read: &mut Read<'_>) -> Option<Components> {
         let slice = if let Some(slice) = member.text() {
             slice
         } else {
-            written = to_json(member.value()).unwrap_or_default();
+            written = to_text(member.value()).unwrap_or_default();
             JsonSlice::new(&written)
         };
         let value = read_component(&path, &mut found, |at| {
@@ -370,11 +369,9 @@ mod tests {
     #[test]
     fn an_unknown_component_key_is_kept_as_an_unknown_entry() {
         let text = r#"{"demo:nothing": {"a": 1}}"#;
-        let parsed = bedrock_addon_core::json::parse::parse(
-            text,
-            bedrock_addon_core::json::parse::Options::default(),
-        )
-        .expect("an object");
+        let parsed =
+            bedrock_addon_json::parse::parse(text, bedrock_addon_json::parse::Options::default())
+                .expect("an object");
         let at = JsonPath::of_keys(["minecraft:client_biome", "components"]);
         let load = LoadContext::detached();
         let mut d = Diagnostics::default();

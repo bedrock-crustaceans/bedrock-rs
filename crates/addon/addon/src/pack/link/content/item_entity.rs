@@ -2,7 +2,8 @@
 //! `projectile.projectile_entity`): both are event-identifier references, so an `<event>` may
 //! follow the name.
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::id::EntityId;
 
 use crate::pack::link::prelude::*;

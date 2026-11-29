@@ -8,7 +8,6 @@ use std::path::{Path, PathBuf};
 
 use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
 use bedrock_addon_core::document::Component;
-use bedrock_addon_core::json::{JsonSlice, Value, to_json};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_family_entity::component::older::{
@@ -16,6 +15,7 @@ use bedrock_addon_family_entity::component::older::{
 };
 use bedrock_addon_family_entity::component::upgrade;
 use bedrock_addon_family_entity::component::{EntityComponent, ExperienceReward, PushableByEntity};
+use bedrock_addon_json::{JsonSlice, Value, to_text};
 
 use super::read;
 use bedrock_addon_test_support::corpus;
@@ -190,7 +190,7 @@ fn version(text: &str) -> Option<Version> {
 
 /// The JSON text of `value`.
 fn text(value: &Value) -> String {
-    to_json(value).expect("writes")
+    to_text(value).expect("writes")
 }
 
 /// Runs the component-side operations whose gate is above `at` on `value` (`name` without
@@ -298,7 +298,7 @@ fn vanilla_entity_files_read_this_modules_components_without_an_error() {
             continue;
         };
         let text = text.trim_start_matches('\u{feff}');
-        let Ok(document) = bedrock_addon_core::json::from_str_jsonc(text) else {
+        let Ok(document) = bedrock_addon_json::from_str_jsonc(text) else {
             skipped += 1;
             continue;
         };
@@ -307,8 +307,8 @@ fn vanilla_entity_files_read_this_modules_components_without_an_error() {
         };
         let Some(at) = document
             .get("format_version")
-            .and_then(Value::as_string)
-            .and_then(|v| version(v.as_str()))
+            .and_then(Value::as_str)
+            .and_then(version)
         else {
             continue;
         };
@@ -368,7 +368,7 @@ fn retail_sulfur_cube_presets_upgrade_to_the_retail_1_26_40_copy() {
     let load = |pack: &str| {
         let path = packs.join(pack).join("entities/sulfur_cube.json");
         let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path:?}: {e}"));
-        bedrock_addon_core::json::from_str_jsonc(&text).expect("JSON")
+        bedrock_addon_json::from_str_jsonc(&text).expect("JSON")
     };
     let (old, new) = (load("vanilla_1.26.30"), load("vanilla_1.26.40"));
     let pushables = |document: &Value| -> Vec<(String, Value)> {

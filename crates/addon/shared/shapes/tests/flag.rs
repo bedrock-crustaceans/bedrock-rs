@@ -6,9 +6,8 @@ use bedrock_addon_test_support::value as common;
 use bedrock_addon_core::schema::Schema;
 use bedrock_addon_shared_shapes::{NotTrue, TrueOnly};
 use common::{read, round_trip};
-use facet::Facet;
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Holder {
     flag: Option<TrueOnly>,
 }
@@ -32,11 +31,12 @@ fn an_absent_flag_is_none() {
 
 #[test]
 fn the_derived_read_takes_true_and_tells_false_as_a_value_not_allowed() {
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
-    use bedrock_addon_core::json::kit::{Node, Read};
-    use bedrock_addon_core::json::{Value, from_str_jsonc};
+    use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
+    use bedrock_addon_core::read::{Node, Read};
     use bedrock_addon_core::schema::FromJson;
     use bedrock_addon_core::versioning::{Reading, Scalars};
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::{Value, from_str_jsonc};
 
     let read = |text: &str| {
         let json: Value = from_str_jsonc(text).unwrap();

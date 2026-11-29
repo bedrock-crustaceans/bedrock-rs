@@ -9,9 +9,8 @@ use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::builders;
 use std::collections::HashMap;
 
-use bedrock_addon_core::diagnostic::{
-    Diagnostics, JsonPath, Severity, sentence,
-};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity, sentence};
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_core::document::{Document, Origin};
 use bedrock_addon_core::id::ItemId;
 

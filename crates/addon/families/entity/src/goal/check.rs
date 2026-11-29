@@ -1,25 +1,22 @@
 //! The parse of one AI goal from its slice (the `parse` of every goal row of the component
 //! table), strict or lenient, and the member checks every goal runs while it is read.
-
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Class, Code, Diagnostic, Diagnostics, JsonPath, Severity, Told,
-};
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::kit::Recovery;
-use bedrock_addon_core::json::parse::{Options, parse_slice};
-use bedrock_addon_core::json::{
-    JsonSlice, StrictIntType, Value, remove_null_members, tell_null_members,
-};
+use bedrock_addon_core::diagnostic::{Class, Code, Diagnostic, Diagnostics, Severity, Told};
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_core::read::Recovery;
+use bedrock_addon_core::read::{StrictIntType, remove_null_members, tell_null_members};
 use bedrock_addon_core::schema::{FromJson, Schema, SchemaCx};
 use bedrock_addon_core::shared::{EventTrigger, Filter, Range, RangeEnd, RangeForm};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
 use bedrock_addon_core::versioning::{ConvertMode, MemberFailure};
+use bedrock_addon_json::Described;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::parse::{Options, parse_slice};
+use bedrock_addon_json::{JsonSlice, Value};
 use bedrock_addon_shared_shapes::{BlockDescriptor, ItemDescriptor};
-use facet::Facet;
-use facet_value::VObject;
 
 use super::common::{EntityTypes, SoundEvent, check_entity_types};
 use crate::component::EntityComponent;
@@ -32,6 +29,14 @@ macro_rules! deprecated_text {
     };
 }
 pub(crate) use deprecated_text;
+
+/// The [`Goal::DEPRECATED`] rows of the members `names`, all deprecated from `version`.
+macro_rules! deprecated_rows {
+    ($version:expr; $($name:literal),+ $(,)?) => {
+        &[$(($name, concat!("member \"", $name, "\" is deprecated"), $version)),+]
+    };
+}
+pub(crate) use deprecated_rows;
 
 /// The newest format version: what a strict parse without a document version reads as.
 pub(crate) const NEWEST: FormatVersion = crate::versions::NEWEST_GOAL_RULES;
@@ -51,7 +56,7 @@ pub(crate) type Deprecated = (&'static str, &'static str, FormatVersion);
 /// What every goal type tells the shared parse: its typed version, its deprecated and
 /// version-gated members, the checks of its members, and its conversions of older shapes.
 pub(crate) trait Goal:
-    for<'a> Facet<'a> + FromJson + Schema + Into<EntityComponent> + Default + Sized
+    Described + FromJson + Schema + Into<EntityComponent> + Default + Sized
 {
     /// The format version from which vanilla reads the goal with its typed struct: a document
     /// below it is converted leniently.
@@ -109,7 +114,7 @@ pub(crate) trait Goal:
     }
 
     /// Rewrites an older document's JSON into this struct's shape before the lenient parse.
-    fn lenient_shape(json: &mut VObject, d: &mut Diagnostics) {
+    fn lenient_shape(json: &mut Object, d: &mut Diagnostics) {
         let _ = (json, d);
     }
 
@@ -272,7 +277,7 @@ fn lenient_shape<T: Goal>(json: &Value, d: &mut Diagnostics) -> Option<Value> {
     };
     // A `null` member is absent, as in the strict read.
     let mut without_nulls = Value::from(object);
-    let absent = remove_null_members(T::SHAPE, &mut without_nulls);
+    let absent = remove_null_members(T::DESCRIPTOR, &mut without_nulls);
     tell_null_members(&absent, &JsonPath::new(), d);
     let mut object = without_nulls.as_object().cloned().unwrap_or_default();
     for (name, _) in T::GATED {
@@ -394,15 +399,15 @@ fn lenient_severity() -> Severity {
 /// their paths (below the goal) returned, for an information each; a range left empty goes, the
 /// member keeping its default. `range_*` stay. Run on the goal as the step to its typed version
 /// starts, before that step's own conversions (which write the typed `{min, max}`).
-pub(crate) fn legacy_ranges(key: &str, goal: &mut VObject) -> Vec<(JsonPath, Code)> {
+pub(crate) fn legacy_ranges(key: &str, goal: &mut Object) -> Vec<(JsonPath, Code)> {
     let mut dropped = Vec::new();
     // A string `look_time` of the look goals is read by the game's integer range parser, which
     // `parse_range_string` mirrors.
     if PARSE_RANGE_LOOK_TIME.contains(&key)
-        && let Some(text) = goal.get("look_time").and_then(Value::as_string)
+        && let Some(text) = goal.get("look_time").and_then(Value::as_str)
     {
-        let (min, max) = parse_range_string(text.as_str()).unwrap_or((2, 4));
-        let mut range = VObject::new();
+        let (min, max) = parse_range_string(text).unwrap_or((2, 4));
+        let mut range = Object::new();
         range.insert("min", Value::from(i64::from(min)));
         range.insert("max", Value::from(i64::from(max)));
         goal.insert("look_time", Value::from(range));
@@ -557,13 +562,13 @@ const PARSE_RANGE_LOOK_TIME: [&str; 7] = [
 /// finite `f32`.
 pub(crate) fn float_of(value: &Value) -> Option<f32> {
     #[allow(clippy::cast_possible_truncation)] // the nearest f32 is the reading
-    let x = value.as_number()?.to_f64_lossy() as f32;
+    let x = value.as_number()?.as_f64() as f32;
     x.is_finite().then_some(x)
 }
 
 /// The lower bound a numeric member of a goal's list element must keep (the schema's
 /// `minimum`), as the game's numeric constraint applies it; the goals' own members state theirs
-/// as `schema::min`.
+/// as `min`.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum Bound<T> {
     /// `≥ min`.
@@ -778,7 +783,7 @@ impl<'d> GoalCheck<'d> {
         );
     }
 
-    /// The bounds `value`'s `Schema` states (`schema::min`, `max`, `above`), graded as
+    /// The bounds `value`'s `Schema` states (`min`, `max`, `above`), graded as
     /// [`GoalCheck::reject`] grades a broken one: an error that drops the goal in the strict parse;
     /// in the lenient one an information, and the member is left out (`None`).
     pub(crate) fn bounds<T: Schema>(&mut self, value: &mut T) {

@@ -9,8 +9,8 @@
 //! The cereal slice is read by the derived reader (`versioning::read_payload_with`; the types,
 //! the quantity included, derive `Schema`). The legacy slice is the derived read of the `v0`
 //! types too (`history/read.rs`), in declaration order with the unknown members first: its
-//! `Json::Value::as*` scalar conversions are `schema::read_with` functions, the shape switches
-//! (`groups` or flat `trades`) `schema::after_read` rules, and the messages that drop a trade
+//! `Json::Value::as*` scalar conversions are `read_with` functions, the shape switches
+//! (`groups` or flat `trades`) `after_read` rules, and the messages that drop a trade
 //! or a group, or reject the table, the functions that read each list.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
@@ -26,21 +26,22 @@ mod write;
 #[cfg(test)]
 mod tests;
 
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, builders};
-use bedrock_addon_core::document::{
-    Document, Files, JsonDocument, Origin, Rejected, UnknownMembers, VersionInfo,
-};
-use bedrock_addon_core::json::Prepared;
-use bedrock_addon_core::json::{EncodeError, EnvelopeVersion, JsonSlice, Value, probe_envelope};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, builders};
+use bedrock_addon_core::document::{Document, Files, JsonDocument, Origin, Rejected, VersionInfo};
 use bedrock_addon_core::load::DocumentSource;
 use bedrock_addon_core::load::{self, CollectionLoader, FileCopy, LoadContext, Walk};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
+use bedrock_addon_core::read::{EnvelopeVersion, probe_envelope};
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::{
     DocumentRead, Envelope, EnvelopeCheck, Family, Identity, InputKind, Loaded, MissingVersion,
     NoComponents, ParseCx, Parsed, Reading, Scalars, StructIndex, ValidateCx, VersionChain,
     VersionStruct, finish, parse_as_written, write_envelope, write_payload,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Prepared;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 use history::{TradeFamily, TradeHistory, v0};
 use read::CEREAL;
 
@@ -232,7 +233,7 @@ fn picks_legacy(text: &str) -> bool {
 
 /// Whether the text is the JSON value `null`.
 fn is_null(text: &str) -> bool {
-    bedrock_addon_core::json::from_str_jsonc(text).is_ok_and(|v| v.is_null())
+    bedrock_addon_json::from_str_jsonc(text).is_ok_and(|v| v.is_null())
 }
 
 /// The legacy parse of the whole document at 0.0.0, for a `format_version` that is no string
@@ -324,9 +325,9 @@ mod reading_table {
 mod identity {
     //! What the family's documents say about themselves before they are parsed.
 
-    use bedrock_addon_core::json::JsonSlice;
     use bedrock_addon_core::load::LoadContext;
     use bedrock_addon_core::versioning::{Family, Identity, parse_as_written};
+    use bedrock_addon_json::JsonSlice;
 
     /// The family reads no identity from its payload, not even a `description.identifier`
     /// written in it (the default would).

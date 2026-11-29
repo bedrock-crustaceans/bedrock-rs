@@ -2,15 +2,15 @@
 //! [`Family::reading`](super::Family::reading). The part a family fixes once, because it runs
 //! before a struct is selected, is in `Family::ENVELOPE` ([`Envelope`](super::Envelope)).
 //!
-//! A [`MemberFailure`] grades a member that fails to read (`json::kit::Read`, through
+//! A [`MemberFailure`] grades a member that fails to read (`read::Read`, through
 //! `schema::grade`) or to check (a derived `Schema::check`, `schema::SchemaCx`); the scalar
 //! rules carry it too ([`Reading::scalar_rules`]).
 
 use super::{Family, StructIndex};
 use crate::diagnostic::{Class, Severity};
-use crate::json::NullRule;
-pub use crate::json::{BeyondWidth, Scalars};
 use crate::load::DocumentSource;
+use crate::read::NullRule;
+pub use crate::read::{BeyondWidth, Scalars};
 
 /// The reading the pipeline gives the slice `index` of `F` from `source`: `F::reading`, with an
 /// MCB source read under no null rule (the binary reader's), whatever the family says. Reached
@@ -33,8 +33,7 @@ pub enum NullHandling {
     /// The member is absent ([`NullRule::Absent`]).
     Absent,
     /// As [`Absent`](Self::Absent), and nothing is told: jsoncpp's `asFloat(default)` and its
-    /// kin take the default for a `null` without a word (the sound files). The old reader had
-    /// no such rule.
+    /// kin take the default for a `null` without a word (the sound files).
     AbsentSilently,
     /// As [`AbsentSilently`](Self::AbsentSilently), and the member is kept as written beside the
     /// typed value (its struct's unknown members, or the document's table), for write-back: a
@@ -47,7 +46,7 @@ pub enum NullHandling {
     /// A `null` is a value like any other: the member's type reads it, and refuses it as it
     /// refuses any JSON it does not take (the game's schema node tree, which types every
     /// value). An `Option` member written `null` is read, not absent. This is
-    /// `schema::reads_null` for every `Option` the read meets, in a slice that reads every
+    /// `reads_null` for every `Option` the read meets, in a slice that reads every
     /// `null` so; a family that reads a few members so says the key on those.
     AsValue,
 }
@@ -129,7 +128,7 @@ pub struct Reading {
     /// `0x4` and `0x400`): an error rejects the document, a warning keeps it.
     pub unknown: Severity,
     /// Whether the unknown members of the slice's structs are kept in the document's table
-    /// and written back, where a struct does not say otherwise (`schema::unknown`, or the
+    /// and written back, where a struct does not say otherwise (`unknown`, or the
     /// `extra: Extra` mark). `false` in every profile: only a struct that says so keeps them.
     pub keeps_unknown: bool,
     /// Whether a component that fails to read rejects the document (today's
@@ -191,8 +190,8 @@ impl Reading {
         range_members: RangeMembers::Silent,
     };
     /// The game's JSON schema node tree (the animation, render controller, geometry and fog
-    /// loaders) with [`Profile::TREE`](crate::json::kit::Profile::TREE) and
-    /// [`Texts::TREE`](crate::json::kit::Texts::TREE): every value typed (a `null` read by its
+    /// loaders) with [`Profile::TREE`](crate::read::Profile::TREE) and
+    /// [`Texts::TREE`](crate::read::Texts::TREE): every value typed (a `null` read by its
     /// member's type), scalars strictly, a float beyond its width the largest finite one, an
     /// unknown member an error.
     pub const TREE: Self = Self::OWN
@@ -246,15 +245,6 @@ impl Reading {
         }
     }
 
-    /// The reading with a failed component fatal or not.
-    #[must_use]
-    pub const fn with_components_fatal(self, components_fatal: bool) -> Self {
-        Self {
-            components_fatal,
-            ..self
-        }
-    }
-
     /// The reading with the members that are one of several forms read as `choices`.
     #[must_use]
     pub const fn with_choices(self, choices: Choices) -> Self {
@@ -283,8 +273,8 @@ impl Reading {
     /// The scalar rules the context carries for this reading: its profile, its rule for a
     /// number beyond its float, and whether a refused member defaults and tells
     /// ([`MemberFailure::DefaultAndTell`]; every other failure fails the read there).
-    pub const fn scalar_rules(self) -> crate::json::ScalarRules {
-        crate::json::ScalarRules::PLAIN
+    pub const fn scalar_rules(self) -> crate::read::ScalarRules {
+        crate::read::ScalarRules::PLAIN
             .with_scalars(self.scalars)
             .with_beyond_width(self.beyond_width)
             .with_default_and_tell(matches!(

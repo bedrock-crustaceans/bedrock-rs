@@ -3,9 +3,9 @@
 use super::read::parse_shape;
 use super::{FLOOR, VoxelShape};
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{ParseCx, VersionStruct, Versioned, write_payload};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 impl Versioned for VoxelShape {
     const VERSION: FormatVersion = FLOOR;

@@ -11,11 +11,11 @@
 //! (`latest.rs` beside this file exercises some of those).
 
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::json::{JsonSlice, from_str_jsonc, to_json};
 use bedrock_addon_core::schema::read_value;
 use bedrock_addon_core::shared::{FloatRange, RangeForm};
 use bedrock_addon_core::versioning::{ConvertMode, read_component};
 use bedrock_addon_family_block::component::{BlockComponent, Bounds, OffsetAxis, RandomOffset};
+use bedrock_addon_json::{JsonSlice, from_str_jsonc, to_text};
 
 /// `range` read as the component reads its `x` axis.
 fn axis(range: &str) -> Option<OffsetAxis> {
@@ -36,7 +36,7 @@ fn axis(range: &str) -> Option<OffsetAxis> {
 /// The axis's `range`, read and then written on one line.
 fn written(range: &str) -> String {
     let axis = axis(range).expect("the axis reads");
-    to_json(&axis).unwrap().split_whitespace().collect()
+    to_text(&axis).unwrap().split_whitespace().collect()
 }
 
 /// `range` read as a `FloatRange` member would be.

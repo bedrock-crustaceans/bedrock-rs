@@ -1,12 +1,12 @@
 //! The helpers of the family rules on the loaded documents: a path below another and the Molang
 //! outcome of the `tags` members.
 
-use bedrock_addon_core::diagnostic::JsonPath;
 #[cfg(feature = "molang")]
 use bedrock_addon_core::diagnostic::Severity;
 #[cfg(feature = "molang")]
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::versioning::ValidateCx;
+use bedrock_addon_json::JsonPath;
 
 /// `at` followed by `keys`.
 pub fn path(at: &JsonPath, keys: &[&str]) -> JsonPath {

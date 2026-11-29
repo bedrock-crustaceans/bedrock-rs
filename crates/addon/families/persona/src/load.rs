@@ -6,19 +6,18 @@ use std::collections::{HashMap, HashSet};
 use bedrock_addon_core::diagnostic::builders;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::pack_identity::{PackIdVersion, PackPath, PackRef, PackSide};
+use bedrock_addon_json::Object;
 use bytes::Bytes;
-use facet_value::VObject;
 
 use super::codes;
 use super::piece::{EmoteAnimation, PersonaPiece, PieceAnimation, PieceGeometry};
 use super::read::{read_meta, read_root, read_store_info, written_in};
 use super::text::{self, unresolved};
 use super::{PackKind, PersonaPieces, PieceMetadata, PieceStoreInfo, PieceType};
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, DiagnosticDetail, Diagnostics, Severity};
 use bedrock_addon_core::document::{Document, Origin, Rejected, unversioned};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 /// The files of one pack, as [`PersonaPiece::load_all`] asks for them.
 ///
@@ -888,15 +887,10 @@ pub(super) fn retarget_hip_parents(geometry: &mut Value) {
             .as_object_mut()
             .and_then(|model| model.get_mut("bones"))
             .and_then(Value::as_array_mut);
-        for bone in bones
-            .into_iter()
-            .flat_map(facet_value::VArray::as_mut_slice)
-        {
+        for bone in bones.into_iter().flat_map(Vec::as_mut_slice) {
             let parent = bone.as_object_mut().and_then(|bone| bone.get_mut("parent"));
             if let Some(parent) = parent
-                && parent
-                    .as_string()
-                    .is_some_and(|name| name.as_str() == "hip")
+                && parent.as_str().is_some_and(|name| name == "hip")
             {
                 *parent = Value::from("waist");
             }
@@ -911,14 +905,14 @@ pub(super) fn as_emote(root: &Value, id: &str, lost: &mut Vec<JsonPath>) -> Valu
     let Some(members) = root.as_object() else {
         return root.clone();
     };
-    let mut file = VObject::with_capacity(members.len());
+    let mut file = Object::with_capacity(members.len());
     for (key, value) in members {
         let animations = value.as_object().filter(|_| key.as_str() == "animations");
         let Some(animations) = animations else {
             file.insert(key.as_str(), value.clone());
             continue;
         };
-        let mut renamed = VObject::with_capacity(animations.len());
+        let mut renamed = Object::with_capacity(animations.len());
         for (name, animation) in animations {
             renamed.insert(
                 format!("{name}.{id}", name = name.as_str()),
@@ -935,14 +929,14 @@ fn waist(animation: &Value, name: &str, lost: &mut Vec<JsonPath>) -> Value {
     let Some(members) = animation.as_object() else {
         return animation.clone();
     };
-    let mut renamed = VObject::with_capacity(members.len());
+    let mut renamed = Object::with_capacity(members.len());
     for (key, value) in members {
         let bones = value.as_object().filter(|_| key.as_str() == "bones");
         let Some(bones) = bones else {
             renamed.insert(key.as_str(), value.clone());
             continue;
         };
-        let mut named = VObject::with_capacity(bones.len());
+        let mut named = Object::with_capacity(bones.len());
         // The name the bone `waist` so far was written under.
         let mut written = None;
         for (bone, channels) in bones {

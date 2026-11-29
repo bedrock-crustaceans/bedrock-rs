@@ -5,8 +5,8 @@
 
 use bedrock_addon_core::document::Content;
 use bedrock_addon_core::id::BlockId;
-use bedrock_addon_core::json::EncodeError;
 use bedrock_addon_family_block::Block;
+use bedrock_addon_json::EncodeError;
 
 use super::common::{allow_listed, context, document, loads};
 

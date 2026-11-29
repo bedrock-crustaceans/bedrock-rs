@@ -1,28 +1,28 @@
 //! What the `FromJson` that `#[derive(Schema)]` emits calls: the object of a struct and its
 //! unknown members ([`Object`]), the slot of a field ([`Slot`]), the fields of a struct read
 //! from an object it may share ([`Fields`]), and the arms of the enums ([`unit_enum`],
-//! [`untagged_arm`], [`tagged`], [`external`]).
+//! [`untagged_arm`], [`variant_of`], [`external`]).
 //!
 //! The emitted code stays small: per field a slot, a match arm by its JSON name and one call
 //! that says what absence and failure make of it; everything else is here.
 
-use facet::{Facet, Type, UserType};
+use bedrock_addon_json::descriptor::{Described, Kind as Wire};
 
 use super::FromJson;
 use crate::diagnostic::codes as core_codes;
 use crate::diagnostic::{Code, CodeDef, CodeMeta, Diagnostic, DiagnosticDetail};
-use crate::document::UnknownMembers;
-use crate::json::NULL_MEMBER_READ_AS_ABSENT;
-use crate::json::Token;
-use crate::json::arms::{ScalarArm, choose_scalar_arm, untagged_arm as object_arm};
-use crate::json::kit::Mark;
-use crate::json::kit::{Elements, Expected, Members, Names, Node, Objects, Pass, Read, UnknownAt};
+use crate::read::Mark;
+use crate::read::NULL_MEMBER_READ_AS_ABSENT;
+use crate::read::Token;
+use crate::read::arms::{ScalarArm, choose_scalar_arm, untagged_arm as object_arm};
+use crate::read::{Elements, Expected, Members, Names, Node, Objects, Pass, Read, UnknownAt};
 use crate::schema::UnknownRule;
 use crate::version::FormatVersion;
 use crate::versioning::NullHandling;
+use bedrock_addon_json::UnknownMembers;
 
 /// The fields of a struct read from an object: the struct's own, or the object of the struct
-/// that flattens it (`#[facet(flatten)]`), whose unknown members that struct tells.
+/// that flattens it (`#[json(flatten)]`), whose unknown members that struct tells.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` has no fields the derived read can share an object with",
     label = "flattened here, or held by an internally tagged newtype variant",
@@ -34,7 +34,7 @@ pub trait Fields: Sized {
     const TAG: Option<&'static str> = None;
 
     /// The JSON names of the variants of an internally tagged enum, which a function that names
-    /// the variant of an object (`schema::tag_with`) looks its name up in; of a flattened
+    /// the variant of an object (`tag_with`) looks its name up in; of a flattened
     /// externally tagged enum, the members that hold a variant, in declaration order.
     const VARIANTS: &'static [&'static str] = &[];
 
@@ -81,7 +81,7 @@ pub struct Disposal {
 }
 
 impl Disposal {
-    /// The same members kept, and told nothing (`schema::quiet`).
+    /// The same members kept, and told nothing (`quiet`).
     #[must_use]
     pub fn silenced(self) -> Self {
         Self {
@@ -94,7 +94,7 @@ impl Disposal {
 /// What a variant of a flattened enum knows of an object's members.
 pub type Knows = fn(&str) -> bool;
 
-/// The object a struct reads its fields from: its members, and the `schema::unknown` of the
+/// The object a struct reads its fields from: its members, and the `unknown` of the
 /// field that holds it, which comes before the struct's own.
 #[derive(Debug)]
 pub struct Object<'v> {
@@ -114,7 +114,7 @@ pub struct Object<'v> {
 }
 
 impl<'v> Object<'v> {
-    /// The object `node` holds; a wrong type when it is none. The field's word (`schema::unknown`
+    /// The object `node` holds; a wrong type when it is none. The field's word (`unknown`
     /// on the field that holds the struct) is taken for this object and not passed below it,
     /// until [`close`](Self::close).
     pub fn open(node: &Node<'v>, read: &mut Read<'_>) -> Option<Self> {
@@ -177,13 +177,13 @@ impl<'v> Object<'v> {
     }
 
     /// The member `key`, as written (a `null` too): one of those a field is fed by
-    /// (`schema::members`).
+    /// (`members`).
     pub fn member(&self, key: &str) -> Option<Node<'v>> {
         self.members.get(key)
     }
 
     /// What the object's unknown members are, for a struct that says `rule` (its
-    /// `schema::unknown`) and is `marked` (an `extra: Extra` or `UnknownMembers` field keeps
+    /// `unknown`) and is `marked` (an `extra: Extra` or `UnknownMembers` field keeps
     /// them): kept when marked, when the word (the field's before the struct's) is `keep`, or
     /// when there is none and the reading keeps them; told by the word, `report` for none.
     pub fn disposal(&self, read: &Read<'_>, rule: Option<UnknownRule>, marked: bool) -> Disposal {
@@ -227,13 +227,13 @@ impl<'v> Object<'v> {
         true
     }
 
-    /// Keeps `value`, the member `key` a field could not read (`schema::or_kept`), beside the
+    /// Keeps `value`, the member `key` a field could not read (`or_kept`), beside the
     /// typed value: in `extra` (the struct's `UnknownMembers` field) when it has one, else in
     /// the document's table at the object's path, where the read can keep it.
     pub fn keep(
         &self,
         key: &str,
-        value: crate::json::Value,
+        value: bedrock_addon_json::Value,
         read: &mut Read<'_>,
         extra: Option<&mut UnknownMembers>,
     ) {
@@ -253,7 +253,12 @@ impl<'v> Object<'v> {
     /// [`NullHandling::AbsentKept`], as written, told nothing.
     pub fn keep_nulls(&self, read: &mut Read<'_>, mut extra: Option<&mut UnknownMembers>) {
         for key in self.nulls.take() {
-            self.keep(&key, crate::json::Value::NULL, read, extra.as_deref_mut());
+            self.keep(
+                &key,
+                bedrock_addon_json::Value::NULL,
+                read,
+                extra.as_deref_mut(),
+            );
         }
     }
 
@@ -315,8 +320,8 @@ impl Object<'_> {
 }
 
 /// What a struct declares of its members, for its read: its JSON names in declaration order
-/// (aliases included), the ones it reads from a format version on (`schema::since_format`) and
-/// the engines of the ones that state them (`schema::since_engine`, `until_engine`), whether a
+/// (aliases included), the ones it reads from a format version on (`since_format`) and
+/// the engines of the ones that state them (`since_engine`, `until_engine`), whether a
 /// key is one of its members or of a struct it flattens (`knows`), and its tag.
 #[derive(Clone, Copy, Debug)]
 pub struct Declared<'a, K> {
@@ -377,8 +382,9 @@ impl<'a, K: Fn(&str) -> bool> Declared<'a, K> {
 
 /// The unknown member `node` as it is kept: as written, its numbers no double holds clamped and
 /// told where the read says so ([`Read::clamp_kept`]).
-fn kept(node: &Node<'_>, read: &mut Read<'_>) -> crate::json::Value {
-    <crate::json::Value as FromJson>::from_json(node, read).unwrap_or_else(|| node.value().clone())
+fn kept(node: &Node<'_>, read: &mut Read<'_>) -> bedrock_addon_json::Value {
+    <bedrock_addon_json::Value as FromJson>::from_json(node, read)
+        .unwrap_or_else(|| node.value().clone())
 }
 
 /// Where the profile tells a struct's unknown members: before its members (`.0`), among them in
@@ -392,7 +398,7 @@ fn unknown_placement(read: &Read<'_>) -> (bool, bool) {
     }
 }
 
-/// Reads the members of `object` for a struct, by the read's [`Profile`](crate::json::kit::Profile):
+/// Reads the members of `object` for a struct, by the read's [`Profile`](crate::read::Profile):
 /// `field` reads one (`true` when it is one of the struct's, a flattened struct's or the tag; the
 /// member is `None` where a read in declaration order asks for one the object lacks),
 /// `unknown_member` tells and keeps one no field takes (when `unknown`: a flattened struct's
@@ -403,11 +409,11 @@ fn unknown_placement(read: &Read<'_>) -> (bool, bool) {
 /// told after them are [`read_unknown_last`]'s, so that the struct can keep what it could not
 /// read first. Nothing more is read once the read has stopped.
 ///
-/// [`MemberOrder::File`]: crate::json::kit::MemberOrder::File
-/// [`MemberOrder::Declaration`]: crate::json::kit::MemberOrder::Declaration
-/// [`MemberOrder::Named`]: crate::json::kit::MemberOrder::Named
+/// [`MemberOrder::File`]: crate::read::MemberOrder::File
+/// [`MemberOrder::Declaration`]: crate::read::MemberOrder::Declaration
+/// [`MemberOrder::Named`]: crate::read::MemberOrder::Named
 ///
-/// A member read from a later format version than the document's (`schema::since_format`) is
+/// A member read from a later format version than the document's (`since_format`) is
 /// no member of the struct in that document: an unknown one; so is a member of other engines
 /// than the one a read gates by ([`Read::engine`]).
 pub fn read_members<K: Fn(&str) -> bool>(
@@ -528,11 +534,11 @@ enum State<T> {
     Read(T),
     Failed,
     Defaulted,
-    /// A value that failed to read, kept as written (`schema::or_kept`).
-    Kept(crate::json::Value),
+    /// A value that failed to read, kept as written (`or_kept`).
+    Kept(bedrock_addon_json::Value),
 }
 
-/// The code a field states for one of its member's findings (`schema::wrong_type`, `missing`,
+/// The code a field states for one of its member's findings (`wrong_type`, `missing`,
 /// `invalid`, `negative`): a `CodeDef<0>`, told as it is, or a `CodeDef<1>`, fed the read's
 /// subject ([`Read::subject`]: the block an entry is read for, the file a document is in).
 #[derive(Clone, Copy, Debug)]
@@ -572,7 +578,7 @@ impl MemberCode {
     }
 }
 
-/// What a field says of its member's findings and numbers (`schema::wrong_type`, `missing`,
+/// What a field says of its member's findings and numbers (`wrong_type`, `missing`,
 /// `invalid`, `finite`): the codes in place of the read's, at the member itself (not at a
 /// value inside it), and whether a float beyond its width reads as its largest finite value.
 #[derive(Clone, Copy, Debug, Default)]
@@ -588,12 +594,12 @@ pub struct MemberRules {
     pub negative: Option<MemberCode>,
     /// A number beyond the member's float reads as its largest finite value of that sign.
     pub finite: bool,
-    /// The codes are one of the game's readers' lines (`schema::era`): each is told at its own
+    /// The codes are one of the game's readers' lines (`era`): each is told at its own
     /// severity, as [`Diagnostic::of`](crate::diagnostic::Diagnostic::of) grades it (a kept
     /// error kept), where the others are graded by the reading; the member fails or resets as
     /// the reading says all the same.
     pub own_severity: bool,
-    /// The Molang spec of the member in the era the document is in (`schema::era(.., molang =
+    /// The Molang spec of the member in the era the document is in (`era(.., molang =
     /// SPEC)`), for a leaf that reads by it ([`Read::member_molang`]).
     pub molang: Option<crate::molang::MolangFieldSpec>,
 }
@@ -616,7 +622,7 @@ impl MemberRules {
 #[derive(Debug)]
 pub struct Slot<T> {
     state: State<T>,
-    /// The field's rules for its member (`schema::wrong_type` ..), when it states any.
+    /// The field's rules for its member (`wrong_type` ..), when it states any.
     rules: Option<&'static MemberRules>,
     /// How many steps the path of the member read has.
     depth: usize,
@@ -625,7 +631,7 @@ pub struct Slot<T> {
     left_out: bool,
     /// Whether the member's absence was told where it was asked for ([`missing_now`](Self::missing_now)).
     missing_told: bool,
-    /// Whether the field's `schema::absent_with` was asked ([`absent_with`](Self::absent_with)).
+    /// Whether the field's `absent_with` was asked ([`absent_with`](Self::absent_with)).
     absent_asked: bool,
 }
 
@@ -662,8 +668,8 @@ impl<T> Slot<T> {
         }
     }
 
-    /// Reads the member `node` with `with` (`schema::read_with`, or `T`'s `FromJson`), under
-    /// the field's `schema::unknown` for the object it holds and its rules for the member.
+    /// Reads the member `node` with `with` (`read_with`, or `T`'s `FromJson`), under
+    /// the field's `unknown` for the object it holds and its rules for the member.
     pub fn read_with(
         &mut self,
         node: &Node<'_>,
@@ -693,7 +699,7 @@ impl<T> Slot<T> {
         }
     }
 
-    /// The value read, while the slot holds one: what a `schema::scope` field puts in scope
+    /// The value read, while the slot holds one: what a `scope` field puts in scope
     /// for the members after it.
     pub fn value(&self) -> Option<&T> {
         match &self.state {
@@ -739,7 +745,7 @@ impl<T> Slot<T> {
     }
 
     /// An empty slot of a field whose rules for its member are `rules`, `None` for none: the
-    /// rules of the era the document is in (`schema::era`), else the field's own.
+    /// rules of the era the document is in (`era`), else the field's own.
     #[must_use]
     pub fn with_rules(rules: Option<&'static MemberRules>) -> Self {
         Self {
@@ -750,7 +756,7 @@ impl<T> Slot<T> {
 
     /// Where the member `key` is absent and the field takes its default: tells its absence
     /// under the era's `missing` code, at the code's own severity, once (a field with an era's
-    /// `missing` code, `schema::era`, where the era does not require it: the game's line before
+    /// `missing` code, `era`, where the era does not require it: the game's line before
     /// it goes on with the default). Nothing without an era's code.
     pub fn absent_told(&mut self, object: &Object<'_>, key: &str, read: &mut Read<'_>) {
         if !matches!(self.state, State::Absent) || self.missing_told {
@@ -783,7 +789,7 @@ impl<T> Slot<T> {
                 *ok = false;
                 None
             }
-            // A member `schema::or_kept` kept as written is there: not missing, and not read.
+            // A member `or_kept` kept as written is there: not missing, and not read.
             State::Kept(_) => None,
             _ if object.failed.get() => {
                 *ok = false;
@@ -847,7 +853,7 @@ impl<T> Slot<T> {
         }
     }
 
-    /// Asks `with` (`schema::absent_with`), once, for the value of the member `object` lacks
+    /// Asks `with` (`absent_with`), once, for the value of the member `object` lacks
     /// (or holds as a `null` the reading takes for absence): the field's value when it gives
     /// one; it tells what it must. Nothing for a member that is written, or a read that stopped.
     pub fn absent_with(
@@ -879,18 +885,18 @@ impl<T> Slot<T> {
         }
     }
 
-    /// The value a `schema::or_kept` field failed to read, kept as written; the slot is then
+    /// The value a `or_kept` field failed to read, kept as written; the slot is then
     /// absent, but for `required`, which finds the member there.
-    pub fn take_kept(&mut self) -> Option<crate::json::Value> {
+    pub fn take_kept(&mut self) -> Option<bedrock_addon_json::Value> {
         match &mut self.state {
             // The slot stays kept: the member is there, `required` does not tell it missing.
-            State::Kept(value) => Some(std::mem::replace(value, crate::json::Value::NULL)),
+            State::Kept(value) => Some(std::mem::replace(value, bedrock_addon_json::Value::NULL)),
             _ => None,
         }
     }
 
     /// Reads the member `node` of an `Option` field that keeps a value it cannot read
-    /// (`schema::or_kept`): an attempt ([`Read::fork`]) that reads a `null` by the null rule
+    /// (`or_kept`): an attempt ([`Read::fork`]) that reads a `null` by the null rule
     /// (for a type of `kind`) and anything else by `with`. A value read is the field's, its
     /// findings told; a value that fails leaves the field absent and is kept as written
     /// ([`take_kept`](Self::take_kept)), its findings told when `told`, failing nothing. A
@@ -946,7 +952,7 @@ impl<T> Slot<T> {
         };
     }
 
-    /// A field with facet's `default`: the value, `default` when absent; a failed member takes
+    /// A field with `default`: the value, `default` when absent; a failed member takes
     /// it where the reading resets it, else the owner fails.
     pub fn or_default(
         self,
@@ -997,7 +1003,7 @@ impl<T> Slot<T> {
 }
 
 impl<T> Slot<T> {
-    /// Reads the member `node` of an `Option` field with `with` (`schema::read_with`): a
+    /// Reads the member `node` of an `Option` field with `with` (`read_with`): a
     /// `null` by the reading's null rule, as every `Option` field reads it (for a type that
     /// takes `kind`: [`Probe`]), anything else by `with`.
     pub fn read_option_with(
@@ -1027,7 +1033,7 @@ impl<T> Slot<T> {
 }
 
 /// Runs `with` with `word` as the unknown-member rule of the field that holds the value read:
-/// what a transparent newtype's field says (`schema::unknown`) for the value the newtype is.
+/// what a transparent newtype's field says (`unknown`) for the value the newtype is.
 pub fn under_word<T>(
     read: &mut Read<'_>,
     word: Option<UnknownRule>,
@@ -1045,7 +1051,7 @@ pub fn under_word<T>(
 #[derive(Clone, Copy, Debug)]
 pub struct Kind {
     /// What JSON the type takes.
-    pub expected: Option<crate::json::kit::Expected>,
+    pub expected: Option<crate::read::Expected>,
     /// Whether the type holds a `null` as written.
     pub holds_null: bool,
 }
@@ -1090,7 +1096,7 @@ impl<T> KindOfNone for &Probe<T> {
     }
 }
 
-/// The read of a list field that states how it reads (`schema::iterated`, `schema::drop`):
+/// The read of a list field that states how it reads (`iterated`, `drop`):
 /// iterated as jsoncpp iterates a value when `iterated` ([`read_iterated`](super::read_iterated)),
 /// a failed element left out alone when `drop` ([`ElementFailure::Drop`](super::ElementFailure::Drop)),
 /// else as the reading says.
@@ -1113,7 +1119,7 @@ pub fn list<E: FromJson>(
 }
 
 /// The elements of the array a tuple struct reads, or a wrong type: under the member's own
-/// `schema::wrong_type` when it states one, else the struct's (`wrong_type`), else the read's.
+/// `wrong_type` when it states one, else the struct's (`wrong_type`), else the read's.
 pub fn elements<'v>(
     node: &Node<'v>,
     read: &mut Read<'_>,
@@ -1135,7 +1141,7 @@ pub fn elements<'v>(
 }
 
 /// Tells `code` at `node`, over it, failing nothing: what the game tells of a value it reads on
-/// (a tuple struct's array of another length, `schema::arity`).
+/// (a tuple struct's array of another length, `arity`).
 pub fn tell_at(node: &Node<'_>, code: &'static CodeDef<0>, read: &mut Read<'_>) {
     let mut finding = Diagnostic::of(code).at(node.path().clone());
     finding.location.span = node.span();
@@ -1143,7 +1149,7 @@ pub fn tell_at(node: &Node<'_>, code: &'static CodeDef<0>, read: &mut Read<'_>) 
 }
 
 /// Whether the member `node` is of the JSON kind `T` takes (`FromJson::EXPECTED`; any kind when
-/// `T` names none): a field that says `schema::if_kind` reads it only then, and is absent for a
+/// `T` names none): a field that says `if_kind` reads it only then, and is absent for a
 /// member of another kind.
 pub fn of_kind<T: FromJson>(node: &Node<'_>) -> bool {
     let value = node.value();
@@ -1151,7 +1157,7 @@ pub fn of_kind<T: FromJson>(node: &Node<'_>) -> bool {
         None => true,
         Some(Expected::Object) => value.is_object(),
         Some(Expected::Array) => value.is_array(),
-        Some(Expected::String) => value.as_string().is_some(),
+        Some(Expected::String) => value.as_str().is_some(),
         Some(Expected::Number) => value.as_number().is_some(),
         Some(Expected::Bool) => value.as_bool().is_some(),
     }
@@ -1166,9 +1172,10 @@ pub fn flattened<T>(value: Option<T>, ok: &mut bool) -> Option<T> {
 }
 
 /// A string enum read by name with `from_name`: another string, a number, a bool or a `null`
-/// (facet read it as a variant that is none) is an invalid enum value, an array a wrong type; an object, which facet reads as an
-/// externally tagged variant, an invalid enum value at its first member (a wrong type when it
-/// has none). An enum read from a string only (`schema::string_only`) takes any other JSON
+/// (a variant that is none) is an invalid enum value, an array a wrong
+/// type; an object is
+/// an invalid enum value at its first member (a wrong
+/// type when it has none). An enum read from a string only (`string_only`) takes any other JSON
 /// type as a wrong type.
 pub fn unit_enum<T>(
     node: &Node<'_>,
@@ -1184,8 +1191,8 @@ pub fn unit_enum<T>(
         read.wrong_kind(node, Expected::String);
         return None;
     }
-    if let Some(text) = value.as_string() {
-        let found = from_name(text.as_str());
+    if let Some(text) = value.as_str() {
+        let found = from_name(text);
         if found.is_none() {
             read.refuse(node, read.invalid_enum_code());
         }
@@ -1209,7 +1216,7 @@ pub fn unit_enum<T>(
     None
 }
 
-/// The arm of an untagged enum `T` facet reads `node` as.
+/// The arm of an untagged enum `T` that `node` is read as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Arm {
     /// The variant at this index of the declaration.
@@ -1218,14 +1225,13 @@ pub enum Arm {
     Unit,
 }
 
-/// The arm of the untagged enum `T` that reads `node`, as facet's untagged read chose it
-/// (mirrored here, under the reading's scalar profile): an
-/// object by its keys, an array the first list arm, a scalar the first arm that takes it. A
-/// scalar no arm takes, or a value of a kind no arm reads, is a wrong type at the enum. An enum
-/// with `schema::invalid` (`invalid`) tells a negative whole number no arm takes (an unsigned
-/// arm refuses it) under that code, as a value the enum refuses; a number beyond an arm's width
-/// is a wrong type still.
-pub fn untagged_arm<T: Facet<'static>>(
+/// The arm of the untagged enum `T` that reads `node`
+/// (chosen here under the reading's scalar profile): an object by its keys, an array the
+/// first list arm, a scalar the first arm that takes it. A scalar no arm takes, or a value of a
+/// kind no arm reads, is a wrong type at the enum. An enum with `invalid` (`invalid`) tells a
+/// negative whole number no arm takes (an unsigned arm refuses it) under that code, as a value the
+/// enum refuses; a number beyond an arm's width is a wrong type still.
+pub fn untagged_arm<T: Described>(
     node: &Node<'_>,
     read: &mut Read<'_>,
     invalid: Option<&'static CodeDef<0>>,
@@ -1233,11 +1239,11 @@ pub fn untagged_arm<T: Facet<'static>>(
     if read.stopped() {
         return None;
     }
-    let Type::User(UserType::Enum(en)) = T::SHAPE.ty else {
+    let variants = T::DESCRIPTOR.variants();
+    if !matches!(T::DESCRIPTOR.kind, Wire::Enum(_)) {
         read.wrong_type(node);
         return None;
-    };
-    let variants = en.variants;
+    }
     let value = node.value();
     let arm = match Token::of(value) {
         Some(token) => match choose_scalar_arm(variants, token, read.reading().scalar_rules()) {
@@ -1266,20 +1272,20 @@ pub fn untagged_arm<T: Facet<'static>>(
 /// The index of the unit variant `name` names among `names` (an untagged enum's unit
 /// variants), or the first (`null`).
 pub fn unit_arm(node: &Node<'_>, names: &[&str]) -> Option<usize> {
-    match node.value().as_string() {
-        Some(text) => names.iter().position(|name| *name == text.as_str()),
+    match node.value().as_str() {
+        Some(text) => names.iter().position(|name| *name == text),
         None => (!names.is_empty()).then_some(0),
     }
 }
 
-/// The name of the variant a read names by a function of its own (`schema::tag_with`): it looks
+/// The name of the variant a read names by a function of its own (`tag_with`): it looks
 /// at the object, tells what it refuses (a name that is none, with the game's words) and gives
 /// the variant's name as the enum's JSON gives it, or `None`.
 pub type TagWith = fn(&Node<'_>, &mut Read<'_>) -> Option<&'static str>;
 
 /// The name an internally tagged enum's object gives its variant: the string at the member `tag`
-/// (a missing or non-string one is a missing member at the tag, as facet-json told it), or what
-/// `with` says of the object.
+/// (a missing or non-string one is a missing member at the tag), or
+/// what `with` says of the object.
 pub fn variant_of(
     object: &Object<'_>,
     read: &mut Read<'_>,
@@ -1292,12 +1298,10 @@ pub fn variant_of(
     if let Some(with) = with {
         return with(object.node(), read).map(str::to_owned);
     }
-    let name = object.members.get(tag).and_then(|member| {
-        member
-            .value()
-            .as_string()
-            .map(|name| name.as_str().to_owned())
-    });
+    let name = object
+        .members
+        .get(tag)
+        .and_then(|member| member.value().as_str().map(str::to_owned));
     if name.is_none() {
         read.missing_member(&object.members, tag);
     }
@@ -1317,7 +1321,7 @@ pub const fn flat_name(tag: Option<&'static str>, place: &'static str) -> &'stat
 }
 
 /// The variant a flattened externally tagged enum reads from its owner's object, and the member
-/// that holds it: the one `with` (`schema::tag_with`) names, or else the first of `names` (the
+/// that holds it: the one `with` (`tag_with`) names, or else the first of `names` (the
 /// variants' members, in declaration order) the object has and is not `null`. Without `with`, every
 /// other of `names` the object has is a payload the read does not take ([`ignored_member`]); with
 /// none present the first one is missing.
@@ -1382,9 +1386,9 @@ pub fn ignored_member(node: &Node<'_>, key: &str, read: &mut Read<'_>) {
     }
 }
 
-/// Tells that the tag of an internally tagged enum names no variant, as facet-json told it: a
-/// wrong type at the enum's object; under the enum's `schema::invalid` (`invalid`), that code, at
-/// the member the object belongs to.
+/// Tells that the tag of an internally tagged enum names no variant:
+/// a wrong type at the enum's object; under the enum's `invalid` (`invalid`), that code, at the
+/// member the object belongs to.
 pub fn unknown_tag(object: &Object<'_>, read: &mut Read<'_>, invalid: Option<&'static CodeDef<0>>) {
     match invalid {
         Some(code) => read.refuse_variant(object.node(), code),
@@ -1404,7 +1408,7 @@ pub enum External<'v> {
 
 /// The variant of an externally tagged enum `node` names ([`External`]); a value of another
 /// kind, or an object of no or several members, is a wrong type. Under the enum's
-/// `schema::invalid` (`invalid`) a `null`, a bool or a number is a value that names no variant,
+/// `invalid` (`invalid`) a `null`, a bool or a number is a value that names no variant,
 /// told under that code.
 pub fn external<'v>(
     node: &Node<'v>,
@@ -1414,8 +1418,8 @@ pub fn external<'v>(
     if read.stopped() {
         return None;
     }
-    if let Some(text) = node.value().as_string() {
-        return Some(External::Unit(text.as_str().to_owned()));
+    if let Some(text) = node.value().as_str() {
+        return Some(External::Unit(text.to_owned()));
     }
     let value = node.value();
     if let Some(code) = invalid
@@ -1435,7 +1439,7 @@ pub fn external<'v>(
 
 /// Tells that an externally tagged enum's value names no variant: an invalid enum value at
 /// `node` (the string, or the payload of the member whose key names none); under the enum's
-/// `schema::invalid` (`invalid`), that code, at the member the value belongs to.
+/// `invalid` (`invalid`), that code, at the member the value belongs to.
 pub fn unknown_variant(node: &Node<'_>, read: &mut Read<'_>, invalid: Option<&'static CodeDef<0>>) {
     match invalid {
         Some(code) => read.refuse_variant(node, code),

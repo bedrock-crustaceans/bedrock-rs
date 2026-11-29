@@ -42,14 +42,15 @@ use bedrock_addon_derive::Components;
 use super::codes;
 use super::derived::{kit_read, legacy, legacy_spec, note, object, walk_in};
 use super::history::ParticleFamily;
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
+use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::Component;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::molang::MolangVisitor;
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::{self, FromJson};
 use bedrock_addon_core::versioning::ConvertMode;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 // The game looks a component name up in one registry and compares no version, and the
 // 1.20.80 document holds all 29 in the one struct. Every row is released at the floor,

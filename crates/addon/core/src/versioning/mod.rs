@@ -67,13 +67,14 @@ pub use write::write_envelope;
 
 use std::fmt;
 
-use crate::diagnostic::{CodeDef, Diagnostics, JsonPath, Severity, codes};
+use crate::diagnostic::{CodeDef, Diagnostics, Severity, codes};
 use crate::document::ComponentSet;
-use crate::json::{EncodeError, JsonSlice, Value};
 use crate::load::{LoadContext, LoadRequirement};
 use crate::molang::{MolangFields, MolangVisitor};
 use crate::vanilla::ActorType;
 use crate::version::{FormatVersion, FormatVersionInput};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// The version of a beta struct: vanilla's sentinel `9999.9999.9999-beta`, which the literal
 /// `"format_version": "beta"` stands for.
@@ -117,7 +118,10 @@ pub trait VersionStruct: Versioned + MolangFields + Sized {
     /// # Errors
     ///
     /// As [`write`](Self::write).
-    fn write_with_unknown(&self, unknown: &crate::document::Unknown) -> Result<Value, EncodeError> {
+    fn write_with_unknown(
+        &self,
+        unknown: &bedrock_addon_json::Unknown,
+    ) -> Result<Value, EncodeError> {
         let _ = unknown;
         self.write()
     }
@@ -139,7 +143,10 @@ impl<T: VersionStruct> VersionStruct for Box<T> {
         (**self).write()
     }
 
-    fn write_with_unknown(&self, unknown: &crate::document::Unknown) -> Result<Value, EncodeError> {
+    fn write_with_unknown(
+        &self,
+        unknown: &bedrock_addon_json::Unknown,
+    ) -> Result<Value, EncodeError> {
         (**self).write_with_unknown(unknown)
     }
 }
@@ -497,12 +504,12 @@ pub enum InputKind {
     #[default]
     FirstRun,
     /// The version from the root member, and a member written as `null` is absent
-    /// ([`NullRule::Absent`](crate::json::NullRule)); the game's JSON-parsed families
+    /// ([`NullRule::Absent`](crate::read::NullRule)); the game's JSON-parsed families
     /// (entity, features) read this way.
     JsonCpp,
     /// The version as the document input reads it ([`VersionInput::Document`], with its size
     /// limits), and a `null` where a value is read is a type error
-    /// ([`NullRule::Rejected`](crate::json::NullRule)).
+    /// ([`NullRule::Rejected`](crate::read::NullRule)).
     Document,
 }
 

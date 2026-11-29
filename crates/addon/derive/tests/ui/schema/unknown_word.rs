@@ -1,10 +1,9 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
-#[facet(schema::unknown = "kept")]
+#[derive(Schema)]
+#[json(unknown = "kept")]
 struct Loose {
-    #[facet(schema::unknown = "drop")]
+    #[json(unknown = "drop")]
     a: Option<i32>,
 }
 

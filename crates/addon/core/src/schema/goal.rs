@@ -3,12 +3,13 @@
 
 use crate::diagnostic::Diagnostics;
 use crate::document::Component;
-use crate::json::JsonSlice;
 use crate::load::LoadContext;
 use crate::version::FormatVersion;
+use bedrock_addon_json::JsonSlice;
+use bedrock_addon_json::descriptor::Descriptor;
 
 /// The two facts of a goal the component row states: its typed version (`typed = ".."` on the
-/// row) and its `priority`, which the goal's `Schema` getter answers (`schema::fallback` on
+/// row) and its `priority`, which the goal's `Schema` getter answers (`fallback` on
 /// the goal's `priority` field). Implemented by `#[derive(Components)]` for each `goal` row.
 pub trait GoalMeta {
     /// The format version from which the game reads the goal with its typed struct.
@@ -34,26 +35,52 @@ pub trait GoalVisitor<C> {
     /// One goal: the key `key`, typed from `typed`, read as `T`.
     fn goal<T>(&mut self, key: &'static str, typed: FormatVersion)
     where
-        T: Component<Set = C> + for<'a> facet::Facet<'a> + PartialEq + core::fmt::Debug;
+        T: Component<Set = C> + bedrock_addon_json::ToJson + PartialEq + core::fmt::Debug;
 }
 
-/// The `schema::fallback` integer of the field `name` among `fields`: what a goal row's
-/// `GoalMeta::priority` answers for an absent `priority`. A `const fn`, so a goal struct whose
-/// `priority` declares no integer fallback fails to compile where the row's impl is emitted.
+/// The `fallback` integer of the field `name` of the struct `descriptor` describes: what a goal
+/// row's `GoalMeta::priority` answers for an absent `priority`. A `const fn`, so a goal struct
+/// whose `priority` declares no integer fallback fails to compile where the row's impl is
+/// emitted.
 // hidden: emitted by the schema derives
 #[doc(hidden)]
-pub const fn int_fallback(fields: &[super::FieldRow], name: &str) -> i64 {
+pub const fn int_fallback(descriptor: &Descriptor, name: &str) -> i64 {
+    let fields = descriptor.fields();
     let mut index = 0;
     while index < fields.len() {
-        if same(fields[index].name, name) {
-            if let Some(super::Lit::Int(value)) = fields[index].fallback {
-                return value;
+        if same(fields[index].rust_name, name) {
+            if let Some(text) = fields[index].constraints.fallback {
+                return integer(text);
             }
-            panic!("a goal's `priority` field declares no `schema::fallback = <integer>`");
+            panic!("a goal's `priority` field declares no `fallback = <integer>`");
         }
         index += 1;
     }
-    panic!("a goal struct has no `priority` field in its `Schema::FIELDS`");
+    panic!("a goal struct has no `priority` field");
+}
+
+/// The integer a fallback's JSON text is, with an optional leading `-`; any other text is not
+/// one.
+const fn integer(text: &str) -> i64 {
+    let digits = text.as_bytes();
+    let (negative, mut index) = match digits {
+        [b'-', ..] => (true, 1),
+        _ => (false, 0),
+    };
+    assert!(
+        index < digits.len(),
+        "a goal's `priority` fallback is not an integer"
+    );
+    let mut value: i64 = 0;
+    while index < digits.len() {
+        assert!(
+            digits[index].is_ascii_digit(),
+            "a goal's `priority` fallback is not an integer"
+        );
+        value = value * 10 + (digits[index] - b'0') as i64;
+        index += 1;
+    }
+    if negative { -value } else { value }
 }
 
 /// `a == b`, in a `const fn`.

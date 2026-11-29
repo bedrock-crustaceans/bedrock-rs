@@ -2,9 +2,9 @@
 //! Its step copies every member into the 1.21.80 document.
 
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 use super::super::read::read;
 use super::super::write;
@@ -58,7 +58,7 @@ impl VersionStruct for CullingRules {
             .iter()
             .map(|rule| super::super::Rule::new(rule.geometry_part.clone(), rule.direction))
             .collect();
-        Ok(write::payload(&self.description, &rules))
+        write::payload(&self.description, &rules)
     }
 }
 

@@ -4,23 +4,28 @@
 use super::super::TextureSet as Latest;
 use super::super::read::{Schema, V1_16_100};
 use super::super::types::{LayerValue, Rgb, Rgba, TextureName};
-use super::super::write::{parse_layers, write_layers};
+use super::super::write::{self, parse_layers};
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_core::schema::Json;
 use bedrock_addon_core::version::FormatVersion;
-use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
+use bedrock_addon_core::versioning::{
+    ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned, write_payload,
+};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// A texture set as format 1.16.100 writes it: `color`, `normal`, `heightmap` and
 /// `metalness_emissive_roughness`. Any other member fails the client's schema.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Json)]
 pub struct TextureSet {
     /// JSON `color`.
+    #[json(write_with = write::rgba)]
     pub color: Option<LayerValue<Rgba>>,
     /// JSON `normal`.
     pub normal: Option<TextureName>,
     /// JSON `heightmap`.
     pub heightmap: Option<TextureName>,
     /// JSON `metalness_emissive_roughness`.
+    #[json(write_with = write::rgb)]
     pub metalness_emissive_roughness: Option<LayerValue<Rgb>>,
 }
 
@@ -43,7 +48,7 @@ impl VersionStruct for TextureSet {
     }
 
     fn write(&self) -> Result<Value, EncodeError> {
-        Ok(write_layers(&self.clone().widen()))
+        write_payload(self)
     }
 }
 

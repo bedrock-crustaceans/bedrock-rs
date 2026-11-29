@@ -1,8 +1,6 @@
 //! Value types several block components share: faces, boxes, colours, tint and render methods.
 
-use facet::Facet;
-
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 
 /// Three floats `[x, y, z]`.
 pub type Vec3 = [f32; 3];
@@ -10,8 +8,8 @@ pub type Vec3 = [f32; 3];
 /// One of the six block faces as the game names them.
 ///
 /// JSON: `down`, `up`, `north`, `south`, `west`, `east`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case", schema::order = "game")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case", order = "game")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum Facing {
@@ -44,8 +42,8 @@ impl Facing {
 /// A horizontal direction as the game names them.
 ///
 /// JSON: `north`, `south`, `east`, `west`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case", schema::order = "game")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case", order = "game")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum Direction {
@@ -81,13 +79,13 @@ pub(crate) const FULL_SIZE: Vec3 = [16.0, 16.0, 16.0];
 /// block's bottom centre, so a full block is `origin [-8, 0, -8]`, `size [16, 16, 16]`: the
 /// values of [`origin()`](Self::origin) and [`size()`](Self::size) for an absent member, so the
 /// default box (both `None`) is the full block.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct BoundingBox {
     /// The minimum corner (JSON `origin`); each axis in `-8..=8`; `[-8, 0, -8]` when absent.
-    #[facet(schema::fallback = FULL_ORIGIN)]
+    #[json(fallback = FULL_ORIGIN)]
     pub origin: Option<Vec3>,
     /// The extent (JSON `size`); each axis in `-16..=16`; `[16, 16, 16]` when absent.
-    #[facet(schema::fallback = FULL_SIZE)]
+    #[json(fallback = FULL_SIZE)]
     pub size: Option<Vec3>,
 }
 
@@ -95,8 +93,8 @@ pub struct BoundingBox {
 ///
 /// JSON: `none`, `default_foliage`, `birch_foliage`, `evergreen_foliage`, `dry_foliage`,
 /// `grass`, `water`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum TintMethod {
@@ -121,8 +119,8 @@ pub enum TintMethod {
 ///
 /// JSON: `double_sided`, `blend`, `blend_to_opaque`, `opaque`, `alpha_test_to_opaque`,
 /// `alpha_test`, `alpha_test_single_sided`, `alpha_test_single_sided_to_opaque`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum RenderMethod {
@@ -146,8 +144,8 @@ pub enum RenderMethod {
 }
 
 /// A map colour: `"#rrggbb"` or `[r, g, b]`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum Color {
     /// A hex string.
@@ -157,8 +155,8 @@ pub enum Color {
 }
 
 /// A float range `{min, max}`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "report")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Schema)]
+#[json(unknown = "report")]
 pub struct Bounds {
     /// JSON `min`.
     pub min: f32,

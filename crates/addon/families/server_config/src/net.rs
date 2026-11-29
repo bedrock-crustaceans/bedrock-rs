@@ -6,16 +6,16 @@ use indexmap::IndexMap;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::schema::{self, Schema, read_document};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{self, Json, Schema, read_document};
 use bedrock_addon_core::versioning::{NullHandling, Reading};
+use bedrock_addon_json::Value;
 
 use super::SERVER_NET_MODULE;
 use super::read::note;
 
 /// What `@minecraft/server-net` may reach for the packs of one folder.
-#[derive(Clone, Debug, Default, PartialEq, Eq, facet::Facet)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Json)]
 #[repr(u8)]
 pub enum ServerNet {
     /// No server-net entry: every URI is allowed.
@@ -53,7 +53,7 @@ impl ServerNet {
 /// "max_concurrent_requests": 1, "session_headers": {...}, "max_websocket_connections": 1,
 /// "max_websocket_payload_size": 1}`; every member optional, any other member refused. The
 /// legacy `force_https` reads as `force_tls`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, facet::Facet)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Json)]
 #[doc(alias = "script_net_module_config")]
 pub struct NetModuleConfig {
     /// The URIs a request may go to (JSON `allowed_uris`): each a plain prefix of the request
@@ -125,22 +125,22 @@ const LOAD: Reading = Reading::OWN
 /// The entry as the server loads it (`script_net_module_config`). The legacy `force_https`
 /// is copied over `force_tls` and removed before the load: where it stands, `force_tls` is
 /// read as written and not used (`Tls` = `Value`), else as the flag (`Tls` = `bool`).
-#[derive(facet::Facet, Schema)]
-#[facet(schema::unknown = "report")]
+#[derive(Schema)]
+#[json(unknown = "report")]
 struct Entry<Tls> {
-    #[facet(schema::read_with = uris)]
+    #[json(read_with = uris)]
     allowed_uris: Option<Vec<String>>,
     force_tls: Option<Tls>,
-    #[facet(schema::reads_null, schema::read_with = legacy_force_tls)]
+    #[json(reads_null, read_with = legacy_force_tls)]
     force_https: Option<bool>,
-    #[facet(schema::read_with = count_u32)]
+    #[json(read_with = count_u32)]
     max_body_bytes: Option<u32>,
-    #[facet(schema::read_with = count_u32)]
+    #[json(read_with = count_u32)]
     max_concurrent_requests: Option<u32>,
     session_headers: Option<IndexMap<String, String>>,
-    #[facet(schema::read_with = count_u16)]
+    #[json(read_with = count_u16)]
     max_websocket_connections: Option<u16>,
-    #[facet(schema::read_with = count_u32)]
+    #[json(read_with = count_u32)]
     max_websocket_payload_size: Option<u32>,
 }
 
@@ -175,7 +175,7 @@ fn count(node: &Node<'_>, read: &mut Read<'_>, max: u64) -> Option<u64> {
         // An integer too wide for 64 bits reads as the double it spells, and a number
         // beyond every double as an infinity: a number out of range. Any other float is
         // not an integer.
-        let wide = number.to_f64_lossy();
+        let wide = number.as_f64();
         if wide.is_infinite() || (wide.fract() == 0.0 && wide.abs() >= 18_446_744_073_709_551_616.0)
         {
             read.refuse(node, (&core_codes::INVALID_VALUE).into());
@@ -184,7 +184,7 @@ fn count(node: &Node<'_>, read: &mut Read<'_>, max: u64) -> Option<u64> {
         }
         return None;
     }
-    let value = number.to_u64().filter(|value| *value <= max);
+    let value = number.as_u64().filter(|value| *value <= max);
     if value.is_none() {
         read.refuse(node, (&core_codes::INVALID_VALUE).into());
     }

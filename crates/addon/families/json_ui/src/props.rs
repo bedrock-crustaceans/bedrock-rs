@@ -6,10 +6,11 @@ use super::codes;
 use super::control::{AnimationType, ControlType};
 use super::definition::Definition;
 use bedrock_addon_core::diagnostic::CodeDef;
-use bedrock_addon_core::schema::Schema;
+use bedrock_addon_core::schema::Facts;
+use bedrock_addon_json::descriptor::Described;
 
 /// An internal UI component: a fixed set of keys the factory reads, the fields of [`Definition`]
-/// that name it in `schema::read_by`.
+/// that name it in `read_by`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Component {
     /// Read for every type: the keys of the definition itself and of `_postCreate`.
@@ -162,7 +163,7 @@ pub(crate) const INPUT_MODE: EnumRule = EnumRule {
     miss: Miss::CrateOwn,
 };
 
-/// The components by the names the declaration gives them in `schema::read_by`.
+/// The components by the names the declaration gives them in `read_by`.
 const COMPONENTS: &[(Component, &str)] = &[
     (Component::Common, "common"),
     (Component::Control, "control"),
@@ -193,7 +194,7 @@ const COMPONENTS: &[(Component, &str)] = &[
     (Component::TooltipTrigger, "tooltip_trigger"),
 ];
 
-/// The component a `schema::read_by` name names.
+/// The component a `read_by` name names.
 fn component(name: &str) -> Option<Component> {
     COMPONENTS
         .iter()
@@ -201,7 +202,7 @@ fn component(name: &str) -> Option<Component> {
         .map(|(component, _)| *component)
 }
 
-/// The getter a `schema::getter` name names; `None` for a row without one (the members no
+/// The getter a `getter` name names; `None` for a row without one (the members no
 /// component reads) and for a name that is none.
 fn kind(getter: Option<&str>) -> Option<Kind> {
     Some(match getter? {
@@ -303,7 +304,11 @@ pub(crate) enum Lookup {
 /// Looks `key` up for a control of type `control` in [`Definition`]'s rows; without a type, a
 /// key is read as any component that has it reads it.
 pub(crate) fn lookup(control: Option<ControlType>, key: &str) -> Lookup {
-    let row = Definition::FIELDS.iter().find(|row| row.json == key);
+    let row = Definition::DESCRIPTOR
+        .fields()
+        .iter()
+        .find(|field| field.name == key)
+        .map(|field| Facts::of(field.ext));
     let Some((row, getter)) = row.and_then(|row| Some((row, kind(row.getter)?))) else {
         return Lookup::Unknown;
     };
@@ -449,23 +454,25 @@ mod tests {
 
     #[test]
     fn every_row_names_known_components_and_a_known_getter() {
-        for row in Definition::FIELDS.iter().filter(|row| row.json != "extra") {
+        let fields = Definition::DESCRIPTOR.fields();
+        for field in fields.iter().filter(|field| field.name != "extra") {
+            let row = Facts::of(field.ext);
             assert!(
                 kind(row.getter).is_some(),
                 "{}: getter {:?}",
-                row.json,
+                field.name,
                 row.getter
             );
-            assert!(!row.read_by.is_empty(), "{}: no component", row.json);
+            assert!(!row.read_by.is_empty(), "{}: no component", field.name);
             for name in row.read_by {
-                assert!(component(name).is_some(), "{}: component {name}", row.json);
+                assert!(
+                    component(name).is_some(),
+                    "{}: component {name}",
+                    field.name
+                );
             }
         }
-        assert_eq!(
-            Definition::FIELDS.len(),
-            287,
-            "286 keys and the unread members"
-        );
+        assert_eq!(fields.len(), 287, "286 keys and the unread members");
     }
 
     /// Characterization of the rows' edges: the renamed keys, the first component's getter of

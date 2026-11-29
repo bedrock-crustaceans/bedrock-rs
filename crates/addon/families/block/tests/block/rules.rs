@@ -463,8 +463,7 @@ fn base_game_members_are_unknown_elsewhere() {
     else {
         panic!()
     };
-    let components_at =
-        bedrock_addon_core::diagnostic::JsonPath::of_keys(["minecraft:block", "components"]);
+    let components_at = bedrock_addon_json::JsonPath::of_keys(["minecraft:block", "components"]);
     let instance_at = components_at
         .child("minecraft:material_instances")
         .child("*");
@@ -777,8 +776,7 @@ fn internal_vanilla_data_is_an_unknown_member_outside_the_base_game() {
     );
     let loaded = loads(&text, &context());
     assert!(loaded.description.internal_vanilla_data.is_none());
-    let description =
-        bedrock_addon_core::diagnostic::JsonPath::of_keys(["minecraft:block", "description"]);
+    let description = bedrock_addon_json::JsonPath::of_keys(["minecraft:block", "description"]);
     assert!(
         loaded
             .unknown()
@@ -995,7 +993,7 @@ fn a_vanilla_1_26_50_block_with_instrument_sound_rewrites_byte_stable() {
     assert_eq!(second.value(), first.value());
     let rewritten = second.to_json().unwrap();
     assert_eq!(rewritten, written, "write, parse, write is byte-stable");
-    let read = |text: &str| bedrock_addon_core::json::from_str_jsonc(text).unwrap();
+    let read = |text: &str| bedrock_addon_json::from_str_jsonc(text).unwrap();
     assert_eq!(
         sorted(&read(&written)),
         sorted(&read(&input)),
@@ -1004,7 +1002,7 @@ fn a_vanilla_1_26_50_block_with_instrument_sound_rewrites_byte_stable() {
 }
 
 /// `value` as compact JSON text with every object's members sorted by key.
-fn sorted(value: &bedrock_addon_core::json::Value) -> String {
+fn sorted(value: &bedrock_addon_json::Value) -> String {
     if let Some(object) = value.as_object() {
         let mut members: Vec<_> = object.iter().collect();
         members.sort_by(|a, b| a.0.as_str().cmp(b.0.as_str()));
@@ -1017,11 +1015,11 @@ fn sorted(value: &bedrock_addon_core::json::Value) -> String {
         let inner: Vec<String> = array.iter().map(sorted).collect();
         format!("[{}]", inner.join(","))
     } else {
-        bedrock_addon_core::json::to_facet_json(value).unwrap()
+        bedrock_addon_json::compact_text(value).unwrap()
     }
 }
 
-// Facet reports an object given to an identifier as `Unsupported`; it is a wrong type at the
+// An object given to an identifier is a wrong type at the
 // member and must not panic.
 #[test]
 fn an_identifier_that_is_an_object_is_a_type_error_and_no_panic() {
@@ -1747,7 +1745,7 @@ fn an_unknown_member_of_a_range_is_reported_where_its_axis_keeps_its_own() {
         ),
         &ucf(),
     );
-    let axis_at = bedrock_addon_core::diagnostic::JsonPath::of_keys([
+    let axis_at = bedrock_addon_json::JsonPath::of_keys([
         "minecraft:block",
         "components",
         "minecraft:random_offset",

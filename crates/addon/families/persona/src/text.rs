@@ -3,7 +3,8 @@
 
 use std::collections::HashMap;
 
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, DiagnosticDetail, JsonPath};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, DiagnosticDetail};
+use bedrock_addon_json::JsonPath;
 
 /// An unresolved reference at `at`, with the name it could not be resolved to.
 pub(super) fn unresolved(kind: &'static str, name: &str, code: Code, at: JsonPath) -> Diagnostic {
@@ -42,7 +43,7 @@ pub fn name_key(name: &str) -> String {
 /// first `=`; blank lines and `##` comment lines hold none. Of a key written twice the first
 /// stands.
 pub(super) fn lang_entries(bytes: &[u8]) -> HashMap<String, String> {
-    let bytes = bedrock_addon_core::json::strip_bom(bytes);
+    let bytes = bedrock_addon_json::strip_bom(bytes);
     let text = String::from_utf8_lossy(bytes);
     let mut entries = HashMap::new();
     for line in text.lines() {

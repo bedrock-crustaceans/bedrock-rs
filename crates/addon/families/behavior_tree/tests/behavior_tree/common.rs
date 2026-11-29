@@ -12,18 +12,24 @@
 //! `tests/behavior_tree/stacks.rs`.
 
 #![allow(dead_code, reason = "each test module uses part of the helpers")]
-
+use bedrock_addon_json::Object;
+#[allow(
+    unused_imports,
+    reason = "the tests of `bedrock_addon` that include this file use it"
+)]
+pub use bedrock_addon_test_support::files_below;
 use std::fmt::Write as _;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase, Severity};
-use bedrock_addon_core::document::{Content, Document, Registry, Rejected, Unknown};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase, Severity};
+use bedrock_addon_core::document::{Content, Document, Registry, Rejected};
 use bedrock_addon_core::id::BehaviorTreeId;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_family_behavior_tree::{BehaviorTree, Node, Param};
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Unknown;
+use bedrock_addon_json::Value;
 
 /// The fixture directory of the family.
 pub fn fixtures() -> PathBuf {
@@ -35,29 +41,6 @@ pub fn fixtures() -> PathBuf {
 pub fn fixture_text(path: &str) -> String {
     let bytes = std::fs::read(fixtures().join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
     String::from_utf8(bytes).unwrap_or_else(|e| panic!("{path}: {e}"))
-}
-
-/// Every file below `root`, as pack-relative paths, sorted.
-pub fn files_below(root: &Path) -> Vec<(String, Vec<u8>)> {
-    fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) {
-        for entry in std::fs::read_dir(dir).unwrap() {
-            let path = entry.unwrap().path();
-            if path.is_dir() {
-                walk(root, &path, out);
-            } else {
-                let relative = path
-                    .strip_prefix(root)
-                    .unwrap()
-                    .to_string_lossy()
-                    .replace('\\', "/");
-                out.push((relative, std::fs::read(&path).unwrap()));
-            }
-        }
-    }
-    let mut out = Vec::new();
-    walk(root, root, &mut out);
-    out.sort();
-    out
 }
 
 /// A tree name.
@@ -148,10 +131,10 @@ pub fn kinds(diagnostics: &Diagnostics) -> Vec<&'static str> {
 // ---- expected.json ---------------------------------------------------------------------------
 
 fn param<T>(param: &Param<T>, literal: impl Fn(&T) -> Value) -> Value {
-    let mut out = VObject::new();
+    let mut out = Object::new();
     out.insert("literal", literal(&param.literal));
     out.insert("key", param.key.as_str());
-    out.into_value()
+    out.into()
 }
 
 #[expect(
@@ -184,20 +167,20 @@ fn boolean(value: &bool) -> Value {
 }
 
 fn block_pos(value: &[i32; 3]) -> Value {
-    VArray::from(value.iter().map(int).collect::<Vec<_>>()).into()
+    value.iter().map(int).collect::<Vec<_>>().into()
 }
 
 fn vec3(value: &[f32; 3]) -> Value {
-    VArray::from(value.iter().map(float).collect::<Vec<_>>()).into()
+    value.iter().map(float).collect::<Vec<_>>().into()
 }
 
 /// The unknown members the document keeps for the object at `at`, when it keeps any.
 fn extra_value(unknown: &Unknown, at: &JsonPath) -> Option<Value> {
-    let mut out = VObject::new();
+    let mut out = Object::new();
     for (key, value) in unknown.members_at(at) {
         out.insert(key, value.clone());
     }
-    (!out.is_empty()).then(|| out.into_value())
+    (!out.is_empty()).then(|| out.into())
 }
 
 fn optional_node(node: Option<&Node>, unknown: &Unknown, at: &JsonPath) -> Value {
@@ -215,7 +198,7 @@ pub fn dump_node(node: &Node) -> Value {
 #[allow(clippy::too_many_lines, reason = "one arm per node type")]
 pub fn dump_node_in(node: &Node, unknown: &Unknown, at: &JsonPath) -> Value {
     let body = at.child(node.type_name());
-    let mut out = VObject::new();
+    let mut out = Object::new();
     let mut put = |key: &str, value: Value| {
         out.insert(key, value);
     };
@@ -232,16 +215,14 @@ pub fn dump_node_in(node: &Node, unknown: &Unknown, at: &JsonPath) -> Value {
             put(
                 "children",
                 children.as_ref().map_or(Value::NULL, |children| {
-                    VArray::from(
-                        children
-                            .iter()
-                            .enumerate()
-                            .map(|(index, node)| {
-                                dump_node_in(node, unknown, &body.child("children").index(index))
-                            })
-                            .collect::<Vec<_>>(),
-                    )
-                    .into()
+                    children
+                        .iter()
+                        .enumerate()
+                        .map(|(index, node)| {
+                            dump_node_in(node, unknown, &body.child("children").index(index))
+                        })
+                        .collect::<Vec<_>>()
+                        .into()
                 }),
             );
         }
@@ -278,11 +259,9 @@ pub fn dump_node_in(node: &Node, unknown: &Unknown, at: &JsonPath) -> Value {
             put("subtree_id", subtree_id.as_str().into());
             let items: Vec<Value> = data_items
                 .iter()
-                .map(|(from, to)| {
-                    VArray::from(vec![Value::from(from.as_str()), Value::from(to.as_str())]).into()
-                })
+                .map(|(from, to)| vec![Value::from(from.as_str()), Value::from(to.as_str())].into())
                 .collect();
-            put("data_items", VArray::from(items).into());
+            put("data_items", items.into());
         }
         Node::ActivateTool { block_pos: pos } => {
             put("type", "minecraft:activate_tool".into());
@@ -399,7 +378,7 @@ pub fn dump_node_in(node: &Node, unknown: &Unknown, at: &JsonPath) -> Value {
     if let Some(extra) = extra_value(unknown, &body) {
         put("extra", extra);
     }
-    out.into_value()
+    out.into()
 }
 
 /// A tree as `expected.json` writes it: `root`, `raw`, and `extra` / `root_extra` when it has
@@ -407,7 +386,7 @@ pub fn dump_node_in(node: &Node, unknown: &Unknown, at: &JsonPath) -> Value {
 pub fn dump_tree(document: &Document<BehaviorTree>) -> Value {
     let unknown = document.unknown();
     let payload = JsonPath::of_keys(["minecraft:behavior_tree"]);
-    let mut out = VObject::new();
+    let mut out = Object::new();
     out.insert(
         "root",
         dump_node_in(&document.root, unknown, &payload.child("minecraft:root")),
@@ -419,7 +398,7 @@ pub fn dump_tree(document: &Document<BehaviorTree>) -> Value {
     if let Some(root_extra) = extra_value(unknown, &JsonPath::new()) {
         out.insert("root_extra", root_extra);
     }
-    out.into_value()
+    out.into()
 }
 
 /// `value` as text with object members sorted and every number as a float, so two values
@@ -432,9 +411,9 @@ pub fn canon(value: &Value) -> String {
         } else if let Some(flag) = value.as_bool() {
             out.push_str(&flag.to_string());
         } else if let Some(number) = value.as_number() {
-            write!(out, "{:?}", number.to_f64_lossy()).unwrap();
-        } else if let Some(text) = value.as_string() {
-            write!(out, "{:?}", text.as_str()).unwrap();
+            write!(out, "{:?}", number.as_f64()).unwrap();
+        } else if let Some(text) = value.as_str() {
+            write!(out, "{text:?}").unwrap();
         } else if let Some(array) = value.as_array() {
             out.push('[');
             for element in array {
@@ -467,7 +446,7 @@ pub fn canon(value: &Value) -> String {
 
 /// The registry as `expected.json` writes it: every effective tree by name.
 pub fn dump_registry(registry: &Registry<BehaviorTree>) -> Value {
-    let mut out = VObject::new();
+    let mut out = Object::new();
     for (name, document) in registry {
         assert_eq!(
             name, &document.name,
@@ -475,13 +454,13 @@ pub fn dump_registry(registry: &Registry<BehaviorTree>) -> Value {
         );
         out.insert(name.as_str(), dump_tree(document));
     }
-    out.into_value()
+    out.into()
 }
 
 /// The registry equals fixture `name`'s `expected.json`.
 pub fn assert_registry(name: &str, registry: &Registry<BehaviorTree>) {
     let expected: Value =
-        bedrock_addon_core::json::from_str_jsonc(&fixture_text(&format!("{name}/expected.json")))
+        bedrock_addon_json::from_str_jsonc(&fixture_text(&format!("{name}/expected.json")))
             .unwrap_or_else(|e| panic!("{name}/expected.json: {e}"));
     let entries = expected.as_object().expect("an object by tree name").len();
     assert_eq!(
@@ -568,7 +547,7 @@ pub fn read_findings(toml: &str) -> Vec<Finding> {
             .unwrap_or_else(|| panic!("`{line}` before the first [[diagnostic]]"));
         // A TOML basic string has JSON's escapes.
         let string = || -> String {
-            let json = bedrock_addon_core::json::from_str_jsonc(value)
+            let json = bedrock_addon_json::from_str_jsonc(value)
                 .unwrap_or_else(|e| panic!("`{line}`: {e}"));
             bedrock_addon_core::schema::read_value::<String>(&json)
                 .unwrap_or_else(|| panic!("`{line}`: not a string"))

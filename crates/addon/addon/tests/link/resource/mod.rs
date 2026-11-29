@@ -1,4 +1,9 @@
 //! The link tests of the resource data (20 rows R27 to R57, B8, I6).
+#[cfg(any(
+    feature = "deferred_settings",
+    all(feature = "biome", feature = "client_biome", feature = "biomes_client")
+))]
+use bedrock_addon::diagnostic::{Diagnostic, DiagnosticDetail, Phase, Severity};
 
 // The client block data.
 #[cfg(all(feature = "block", feature = "block_culling"))]
@@ -43,3 +48,49 @@ mod loading_messages;
 mod particle;
 #[cfg(all(feature = "server_sound_definitions", feature = "sound_definitions"))]
 mod sound;
+
+/// What a finding says: its code, severity, phase, pack, file, JSON path and the kind and
+/// name of its detail.
+#[cfg(any(
+    feature = "deferred_settings",
+    all(feature = "biome", feature = "client_biome", feature = "biomes_client")
+))]
+type Told = (
+    &'static str,
+    Severity,
+    Phase,
+    String,
+    String,
+    String,
+    &'static str,
+    String,
+);
+
+#[cfg(any(
+    feature = "deferred_settings",
+    all(feature = "biome", feature = "client_biome", feature = "biomes_client")
+))]
+fn told(finding: &Diagnostic) -> Told {
+    let (kind, id) = match finding.detail.as_deref() {
+        Some(DiagnosticDetail::Reference { kind, id, .. }) => (*kind, id.clone()),
+        _ => ("", String::new()),
+    };
+    (
+        finding.code.id(),
+        finding.severity,
+        finding.phase,
+        finding
+            .location
+            .pack
+            .as_ref()
+            .map_or_default(|pack| pack.name().to_owned()),
+        finding
+            .location
+            .path
+            .as_ref()
+            .map_or_default(|path| path.as_str().to_owned()),
+        finding.location.json_path.to_string(),
+        kind,
+        id,
+    )
+}

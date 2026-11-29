@@ -1,15 +1,16 @@
 //! One loaded piece: its metadata, the files beside it and what the game makes of them.
 
 use bedrock_addon_core::pack_identity::{PackPath, PackType};
+use bedrock_addon_json::Object;
 use uuid::Uuid;
 
 use super::{PieceMetadata, PieceStoreInfo, PieceType, text};
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics};
 use bedrock_addon_core::document::Document;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::molang::{MolangVersion, RawVersion};
 use bedrock_addon_core::version::MinEngineVersion;
+use bedrock_addon_json::Value;
 
 /// The Molang version every expression of an emote animation is compiled at, whatever the
 /// piece pack's manifest says: the game loads emotes with a fixed minimum engine version of
@@ -79,8 +80,8 @@ impl PieceGeometry {
         self.json
             .as_object()
             .and_then(|root| root.get("format_version"))
-            .and_then(Value::as_string)
-            .map_or("1.0", |version| version.as_str())
+            .and_then(Value::as_str)
+            .map_or("1.0", |version| version)
     }
 
     /// The names of the file's models: its root members but `format_version`.
@@ -89,7 +90,7 @@ impl PieceGeometry {
             .as_object()
             .into_iter()
             .flat_map(|root| root.keys())
-            .map(facet_value::VString::as_str)
+            .map(String::as_str)
             .filter(|key| *key != "format_version")
     }
 
@@ -98,7 +99,7 @@ impl PieceGeometry {
     #[must_use]
     pub fn model_file(&self, name: &str) -> Option<Value> {
         let model = self.model(name)?;
-        let mut file = facet_value::VObject::new();
+        let mut file = Object::new();
         file.insert("format_version", self.format_version());
         file.insert(name, model.clone());
         Some(file.into())

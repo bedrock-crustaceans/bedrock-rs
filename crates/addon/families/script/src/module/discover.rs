@@ -5,11 +5,10 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt::Write as _;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Location, Phase, Severity};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::version::SemVersion;
+use bedrock_addon_json::JsonPath;
 use indexmap::IndexSet;
 use uuid::Uuid;
 

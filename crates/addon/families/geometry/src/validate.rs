@@ -7,10 +7,9 @@ use super::read::{V1_12_0, V1_19_30};
 use super::walk::has_geometry_name;
 use super::{Bone, CubeUv, Geometry, GeometryFile, ItemDisplayTransform, PolyMesh, Polys};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, CodeDef, Diagnostic, Diagnostics, JsonPath, Phase, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostic, Diagnostics, Phase, Severity};
 use bedrock_addon_core::version::{FormatVersion, known};
+use bedrock_addon_json::JsonPath;
 
 /// From this file version the `embedded` transform is read.
 const EMBEDDED_FROM: FormatVersion = known::V1_21_110;

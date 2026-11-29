@@ -3,11 +3,12 @@
 //! claims are asserted.
 
 use bedrock_addon::diagnostic::{Code, Kind, Phase, Severity, codes};
-use bedrock_addon::diagnostic::{Diagnostics, JsonPath};
 use bedrock_addon::document::{Registry, Rejected};
 use bedrock_addon::families::behavior_tree::codes as bt_codes;
 use bedrock_addon::families::behavior_tree::{BehaviorTree, Node, Param};
 use bedrock_addon::pack::{Behavior, PackStack};
+use bedrock_addon::{diagnostic::Diagnostics, json::JsonPath};
+use bedrock_addon_json::Value;
 
 use super::common::*;
 use super::stacks::*;
@@ -97,8 +98,7 @@ fn bt07_a_format_version_member_is_ignored() {
     assert_eq!(
         tree.unknown()
             .get(&JsonPath::new(), "format_version")
-            .and_then(|version| version.as_string())
-            .map(facet_value::VString::as_str),
+            .and_then(Value::as_str),
         Some("1.99.0")
     );
     assert!(
@@ -496,10 +496,7 @@ fn bt23_an_unknown_body_key_is_reported_and_kept() {
     assert!(finding.code.is(&codes::UNRECOGNIZED_FIELD));
     assert_eq!(findings.len(), 1);
     assert_eq!(
-        tree.unknown()
-            .get(&body, "ticks")
-            .and_then(|v| v.as_number())
-            .and_then(facet_value::VNumber::to_i64),
+        tree.unknown().get(&body, "ticks").and_then(Value::as_i64),
         Some(3)
     );
     assert_eq!(extra.len(), 1);

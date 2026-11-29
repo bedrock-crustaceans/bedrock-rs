@@ -1,13 +1,13 @@
 //! Helpers of the item tests.
 
 #![allow(dead_code)]
-
 use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Severity};
 use bedrock_addon_core::document::JsonDocument;
 use bedrock_addon_core::document::{Content, Document, Rejected};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_family_item::Item;
+use bedrock_addon_json::Object;
 use uuid::Uuid;
 
 #[allow(unused_imports, reason = "each test file uses part of the helpers")]
@@ -100,13 +100,10 @@ pub fn has(d: &Diagnostics, pred: impl Fn(&Code) -> bool) -> bool {
 /// Whether the newest writer refused the item at `path` (`minecraft:item/…`): a member the
 /// strict 1.26.50 format does not bind.
 #[track_caller]
-pub fn refused_at(
-    written: &Result<String, bedrock_addon_core::json::EncodeError>,
-    path: &str,
-) -> bool {
+pub fn refused_at(written: &Result<String, bedrock_addon_json::EncodeError>, path: &str) -> bool {
     matches!(
         written,
-        Err(bedrock_addon_core::json::EncodeError::NotRepresentable { at, .. }) if at.to_string() == path
+        Err(bedrock_addon_json::EncodeError::NotRepresentable { at, .. }) if at.to_string() == path
     )
 }
 
@@ -132,20 +129,21 @@ pub fn newest_payload(item: &bedrock_addon_core::document::Document<Item>) -> St
         bedrock_addon_core::versioning::VersionStruct::write_with_unknown(item.value(), unknown)
             .expect("the payload");
     // With the document's unknown members, at their objects below the payload key.
-    let mut root = facet_value::VObject::new();
+    let mut root = Object::new();
     root.insert("minecraft:item", payload);
-    let mut root = bedrock_addon_core::json::Value::from(root);
-    let _ = bedrock_addon_core::json::merge_unknown(&mut root, unknown);
+    let mut root = bedrock_addon_json::Value::from(root);
+    let _ = bedrock_addon_core::document::merge_unknown(&mut root, unknown);
     let payload = root
         .as_object()
         .and_then(|root| root.get("minecraft:item"))
         .cloned()
         .expect("the payload");
     let mut out = Vec::new();
-    bedrock_addon_core::json::write_json(
+    bedrock_addon_json::write_text(
         &payload,
         &mut out,
-        bedrock_addon_core::json::WriteStyle::default(),
+        bedrock_addon_json::WriteStyle::default(),
+        bedrock_addon_json::Writing::REAL,
     )
     .expect("the payload's text");
     String::from_utf8(out).expect("UTF-8")
@@ -154,9 +152,7 @@ pub fn newest_payload(item: &bedrock_addon_core::document::Document<Item>) -> St
 /// The newest writer's text when it wrote the item as a 1.26.0 legacy component document: the item holds a member the strict 1.26.50 format refuses, and that
 /// text reads back as the same item.
 #[track_caller]
-pub fn written_at_1_26_0(
-    written: &Result<String, bedrock_addon_core::json::EncodeError>,
-) -> String {
+pub fn written_at_1_26_0(written: &Result<String, bedrock_addon_json::EncodeError>) -> String {
     match written {
         Ok(text) if text.contains("\"format_version\": \"1.26.0\"") => text.clone(),
         other => panic!("not written at 1.26.0: {other:?}"),

@@ -3,8 +3,7 @@
 
 use std::collections::HashMap;
 
-use facet::Facet;
-use facet_value::VObject;
+use bedrock_addon_json::{Number, Object};
 use indexmap::{IndexMap, IndexSet};
 
 use super::codes;
@@ -20,18 +19,16 @@ use super::values::{
     VERTEX_FIELDS, render_state_bit,
 };
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, JsonPathSegment, Severity,
-};
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::kit::{Node, Profile, Read, Recovery};
-use bedrock_addon_core::json::{
-    MAX_JSON_DEPTH, Prepared, Value, blank_bom, check_depth, clamp_non_finite, last_wins,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, DiagnosticDetail, Diagnostics, Severity};
 use bedrock_addon_core::pack_identity::PackPath;
-use bedrock_addon_core::schema::{self, FromJson, Schema, UnknownRule, read_document, read_each};
+use bedrock_addon_core::read::clamp_non_finite;
+use bedrock_addon_core::read::{Node, Profile, Read, Recovery};
+use bedrock_addon_core::schema::{FromJson, Schema, UnknownRule, read_document, read_each};
 use bedrock_addon_core::version::{FormatVersion, SemVersion};
 use bedrock_addon_core::versioning::{MemberFailure, NullHandling, Reading};
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{JsonPath, JsonPathSegment};
+use bedrock_addon_json::{MAX_JSON_DEPTH, Prepared, Value, blank_bom, check_depth, last_wins};
 
 /// The wrapper's member, and the member of it that holds the version.
 pub(super) const MATERIALS: &str = "materials";
@@ -99,15 +96,15 @@ pub(super) fn read_copy(bytes: &[u8]) -> Result<Layer, String> {
     let prepared = Prepared::new(bytes).map_err(|error| error.to_string())?;
     let text = prepared.as_str();
     // jsoncpp keeps the last of two equal keys, so the text is cleaned before anything reads it.
-    let root = bedrock_addon_core::json::from_str_jsonc(&last_wins(text))
+    let root = bedrock_addon_json::from_str_jsonc(&last_wins(text))
         .map_err(|error| error.kind.to_string())?;
     let mut finite = root.clone();
     let clamped: IndexSet<JsonPath> = clamp_non_finite(&mut finite, None)
         .into_iter()
         .map(|number| number.path)
         .collect();
-    let trailing = bedrock_addon_core::json::trailing_content_finding(
-        bedrock_addon_core::json::JsonSlice::new(text),
+    let trailing = bedrock_addon_core::read::trailing_content_finding(
+        bedrock_addon_json::JsonSlice::new(text),
     );
     Ok(Layer {
         finite: (!clamped.is_empty()).then_some(finite),
@@ -134,12 +131,12 @@ pub(super) struct Unwrapped {
 ///
 /// The comparison looks at the numbers, the pre-release text and the any flags; a missing or
 /// empty `version` is read as 0.0.0.
-fn gate(root_members: usize, inner: &VObject) -> Option<SemVersion> {
+fn gate(root_members: usize, inner: &Object) -> Option<SemVersion> {
     // An empty `materials` has no version and fails below like any other.
     if root_members != 1 {
         return None;
     }
-    let text = inner.get(VERSION)?.as_string()?.as_str();
+    let text = inner.get(VERSION)?.as_str()?;
     let version = SemVersion::parse(text)?;
     let exact = (version.major, version.minor, version.patch) == (1, 0, 0)
         && version.pre_release.is_empty()
@@ -148,8 +145,8 @@ fn gate(root_members: usize, inner: &VObject) -> Option<SemVersion> {
 }
 
 /// `object` without its member `key`, the others in their order.
-fn without(object: &VObject, key: &str) -> VObject {
-    let mut rest = VObject::with_capacity(object.len());
+fn without(object: &Object, key: &str) -> Object {
+    let mut rest = Object::with_capacity(object.len());
     for (name, value) in object {
         if name.as_str() != key {
             rest.insert(name.as_str(), value.clone());
@@ -161,17 +158,17 @@ fn without(object: &VObject, key: &str) -> VObject {
 /// Applies the wrapper gate to the root of one copy. A `materials` object the client does not
 /// unwrap is taken out of the map with an information: the client would silently read the root as
 /// the material map and create one material named `materials`.
-pub(super) fn unwrap_copy(root: VObject, out: &mut Diagnostics) -> Unwrapped {
+pub(super) fn unwrap_copy(root: Object, out: &mut Diagnostics) -> Unwrapped {
     let Some(inner) = root.get(MATERIALS).and_then(Value::as_object) else {
         return Unwrapped {
-            map: root.into_value(),
+            map: Value::from(root),
             wrapped: None,
             dropped: None,
         };
     };
     if let Some(version) = gate(root.len(), inner) {
         return Unwrapped {
-            map: without(inner, VERSION).into_value(),
+            map: Value::from(without(inner, VERSION)),
             wrapped: Some(version),
             dropped: None,
         };
@@ -181,7 +178,7 @@ pub(super) fn unwrap_copy(root: VObject, out: &mut Diagnostics) -> Unwrapped {
     out.push(Diagnostic::info(code).at(at));
     Unwrapped {
         dropped: root.get(MATERIALS).cloned().map(finite),
-        map: without(&root, MATERIALS).into_value(),
+        map: Value::from(without(&root, MATERIALS)),
         wrapped: None,
     }
 }
@@ -190,9 +187,9 @@ pub(super) fn unwrap_copy(root: VObject, out: &mut Diagnostics) -> Unwrapped {
 /// is the path the client's text names. The keys are taken bytewise, as the client's sorted
 /// map holds them. Both keys stay in the document, so the finding is a kept error.
 pub(super) fn check_duplicates(map: &Value, file: &str, out: &mut Diagnostics) {
-    let mut keys: Vec<&str> = map.as_object().map_or_else(Vec::new, |map| {
-        map.keys().map(facet_value::VString::as_str).collect()
-    });
+    let mut keys: Vec<&str> = map
+        .as_object()
+        .map_or_else(Vec::new, |map| map.keys().map(String::as_str).collect());
     keys.sort_unstable();
     let mut first: HashMap<&str, &str> = HashMap::with_capacity(keys.len());
     for key in keys {
@@ -250,84 +247,84 @@ fn format_of(rules: KeyRules) -> Option<FormatVersion> {
 
 /// One material, or one variant body, as read: the three spellings of a list member apart, as
 /// the file writes them. [`MaterialDef`] is the value; each `Listed` gathers one member's three.
-#[derive(Debug, Default, Facet, Schema)]
-#[facet(rename_all = "camelCase", schema::unknown_with = def_unknown)]
+#[derive(Debug, Default, Schema)]
+#[json(rename_all = "camelCase", unknown_with = def_unknown)]
 struct Def {
-    #[facet(schema::or_kept = "told", schema::read_beside = states)]
+    #[json(or_kept = "told", read_beside = states)]
     states: Option<Vec<String>>,
-    #[facet(rename = "+states", schema::or_kept = "told", schema::read_beside = states)]
+    #[json(rename = "+states", or_kept = "told", read_beside = states)]
     add_states: Option<Vec<String>>,
-    #[facet(rename = "-states", schema::or_kept = "told", schema::read_beside = states)]
+    #[json(rename = "-states", or_kept = "told", read_beside = states)]
     sub_states: Option<Vec<String>>,
-    #[facet(schema::or_kept = "told", schema::read_beside = defines)]
+    #[json(or_kept = "told", read_beside = defines)]
     defines: Option<Vec<String>>,
-    #[facet(rename = "+defines", schema::or_kept = "told", schema::read_beside = defines)]
+    #[json(rename = "+defines", or_kept = "told", read_beside = defines)]
     add_defines: Option<Vec<String>>,
-    #[facet(rename = "-defines", schema::or_kept = "told", schema::read_beside = defines)]
+    #[json(rename = "-defines", or_kept = "told", read_beside = defines)]
     sub_defines: Option<Vec<String>>,
-    #[facet(schema::or_kept = "told", schema::read_beside = samplers)]
+    #[json(or_kept = "told", read_beside = samplers)]
     sampler_states: Option<Vec<SamplerState>>,
-    #[facet(
+    #[json(
         rename = "+samplerStates",
-        schema::or_kept = "told",
-        schema::read_beside = samplers
+        or_kept = "told",
+        read_beside = samplers
     )]
     add_sampler_states: Option<Vec<SamplerState>>,
-    #[facet(
+    #[json(
         rename = "-samplerStates",
-        schema::or_kept = "told",
-        schema::read_with = unapplied_samplers
+        or_kept = "told",
+        read_with = unapplied_samplers
     )]
     sub_sampler_states: Option<Vec<SamplerState>>,
-    #[facet(schema::or_kept = "told")]
+    #[json(or_kept = "told")]
     variants: Option<Vec<Bodies>>,
-    #[facet(rename = "+variants", schema::or_kept = "told")]
+    #[json(rename = "+variants", or_kept = "told")]
     add_variants: Option<Vec<Bodies>>,
-    #[facet(
+    #[json(
         rename = "-variants",
-        schema::or_kept = "told",
-        schema::read_with = unread_variants
+        or_kept = "told",
+        read_with = unread_variants
     )]
     sub_variants: Option<Vec<Bodies>>,
-    #[facet(schema::or_kept = "told")]
+    #[json(or_kept = "told")]
     vertex_shader: Option<String>,
-    #[facet(schema::or_kept = "told")]
+    #[json(or_kept = "told")]
     fragment_shader: Option<String>,
-    #[facet(schema::or_kept = "told")]
+    #[json(or_kept = "told")]
     geometry_shader: Option<String>,
-    #[facet(schema::or_kept = "told", schema::read_with = comparison)]
+    #[json(or_kept = "told", read_with = comparison)]
     depth_func: Option<String>,
-    #[facet(schema::or_kept = "told")]
+    #[json(or_kept = "told")]
     front_face: Option<StencilFace>,
-    #[facet(schema::or_kept = "told")]
+    #[json(or_kept = "told")]
     back_face: Option<StencilFace>,
-    #[facet(schema::or_kept = "told", schema::read_with = stencil_override)]
+    #[json(or_kept = "told", read_with = stencil_override)]
     stencil_ref_override: Option<StencilRefOverride>,
-    #[facet(schema::or_kept = "told", schema::read_with = unsigned)]
+    #[json(or_kept = "told", read_with = unsigned)]
     stencil_ref: Option<u32>,
-    #[facet(schema::or_kept = "told", schema::read_with = unsigned)]
+    #[json(or_kept = "told", read_with = unsigned)]
     stencil_read_mask: Option<u32>,
-    #[facet(schema::or_kept = "told", schema::read_with = unsigned)]
+    #[json(or_kept = "told", read_with = unsigned)]
     stencil_write_mask: Option<u32>,
-    #[facet(schema::or_kept = "told", schema::read_with = blend)]
+    #[json(or_kept = "told", read_with = blend)]
     blend_src: Option<String>,
-    #[facet(schema::or_kept = "told", schema::read_with = blend)]
+    #[json(or_kept = "told", read_with = blend)]
     blend_dst: Option<String>,
-    #[facet(schema::or_kept = "told", schema::read_with = blend)]
+    #[json(or_kept = "told", read_with = blend)]
     alpha_src: Option<String>,
-    #[facet(schema::or_kept = "told", schema::read_with = blend)]
+    #[json(or_kept = "told", read_with = blend)]
     alpha_dst: Option<String>,
-    #[facet(schema::or_kept = "told")]
+    #[json(or_kept = "told")]
     vertex_fields: Option<Vec<VertexField>>,
-    #[facet(schema::or_kept = "told", schema::read_with = float)]
+    #[json(or_kept = "told", read_with = float)]
     depth_bias: Option<f32>,
-    #[facet(schema::or_kept = "told", schema::read_with = float)]
+    #[json(or_kept = "told", read_with = float)]
     slope_scaled_depth_bias: Option<f32>,
-    #[facet(schema::or_kept = "told", schema::read_with = msaa)]
+    #[json(or_kept = "told", read_with = msaa)]
     msaa_support: Option<String>,
-    #[facet(schema::or_kept = "told", schema::read_with = primitive)]
+    #[json(or_kept = "told", read_with = primitive)]
     primitive_mode: Option<String>,
-    #[facet(schema::or_kept = "told", schema::read_with = formats)]
+    #[json(or_kept = "told", read_with = formats)]
     render_target_formats: Option<Vec<Vec<String>>>,
     /// Tested for presence only: any value.
     is_animated_texture: Option<Value>,
@@ -339,8 +336,8 @@ bedrock_addon_core::impl_schema_leaf!(StencilRefOverride);
 bedrock_addon_core::impl_no_molang!(StencilRefOverride);
 
 /// One element of a `variants` array as read: variant name to body.
-#[derive(Debug, Default, Facet, Schema)]
-#[facet(transparent)]
+#[derive(Debug, Default, Schema)]
+#[json(transparent)]
 struct Bodies(IndexMap<String, Def>);
 
 impl From<Def> for MaterialDef {
@@ -462,9 +459,9 @@ fn hidden(rules: KeyRules, key: &str, plain: Plain) -> bool {
 
 /// The number as a whole number from 0 up, when it is one: an integer, or a float without a
 /// fraction (`3.0`) in the range of a `u32`.
-fn whole(number: &facet_value::VNumber) -> Option<u64> {
-    number.to_u64().or_else(|| {
-        let float = number.to_f64_lossy();
+fn whole(number: &Number) -> Option<u64> {
+    number.as_u64().or_else(|| {
+        let float = number.as_f64();
         #[allow(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
@@ -781,7 +778,7 @@ pub(super) fn unsigned(node: &Node<'_>, read: &mut Read<'_>) -> Option<u32> {
         read.wrong_type(node);
         return None;
     };
-    let wide = number.to_f64_lossy();
+    let wide = number.as_f64();
     if number.is_float() && wide == 0.0 && wide.is_sign_negative() {
         // An unsigned member holds no sign: the file's `-0.0` is held, and written, as 0.
         // The crate notes it; the client reads an unsigned 0 either way.
@@ -802,7 +799,7 @@ fn float(node: &Node<'_>, read: &mut Read<'_>) -> Option<f32> {
         read.wrong_type(node);
         return None;
     };
-    let wide = number.to_f64_lossy();
+    let wide = number.as_f64();
     #[allow(
         clippy::cast_possible_truncation,
         reason = "rounded on purpose, then checked"
@@ -828,7 +825,7 @@ fn stencil_override(node: &Node<'_>, read: &mut Read<'_>) -> Option<StencilRefOv
         read.wrong_type(node);
         return None;
     };
-    let number = number.to_f64_lossy();
+    let number = number.as_f64();
     // A number past the doubles is held as the largest finite one of its sign.
     let number = if number.is_finite() {
         number
@@ -874,7 +871,7 @@ pub(super) fn read_file(
     let mut materials = IndexMap::new();
     let mut extra = UnknownMembers::default();
     let mut refused = Vec::new();
-    let empty = VObject::new();
+    let empty = Object::new();
     let object = map.as_object().unwrap_or(&empty);
     if object.get("vertexShader").is_some_and(Value::is_string) {
         let (mut def, refusing) = read_material(map, JsonPath::new(), KeyRules::Legacy, out);
@@ -1001,7 +998,7 @@ pub(super) fn stem_of(path: &str) -> &str {
 /// The file in the root object `root` of a file named `stem`, as a stack of one pack reads it:
 /// the wrapper gate, then the material map. `rules` are the key rules a merge worked out.
 pub(super) fn read_root(
-    root: &VObject,
+    root: &Object,
     stem: &str,
     rules: &dyn Fn(&str) -> Option<KeyRules>,
     out: &mut Diagnostics,
@@ -1017,7 +1014,7 @@ pub(super) fn read_root(
 #[cfg(test)]
 mod tests {
     use super::read_copy;
-    use bedrock_addon_core::json::MAX_JSON_DEPTH;
+    use bedrock_addon_json::MAX_JSON_DEPTH;
 
     /// A copy nested too deep and not UTF-8 is told too deep, at the offset of the first bracket
     /// past the limit counted in the file as written: a byte-order mark counts.

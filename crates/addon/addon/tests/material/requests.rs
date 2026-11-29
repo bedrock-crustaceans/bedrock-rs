@@ -3,25 +3,12 @@
 //! is no file of this family.
 
 use bedrock_addon::load::{
-    Collection, CollectionSet, LoadOptions, RepositoryLoader, Request, RootId, Source, StackLoader,
+    Collection, CollectionSet, LoadOptions, RepositoryLoader, RootId, Source, StackLoader,
     StackOptions,
 };
 use bedrock_addon::pack::{OpenOptions, PackOrigin, WorldPacks};
 
 use crate::responder::{Order, Responder, manifest};
-
-/// The paths the load read, in request order.
-fn read_paths(responder: &Responder) -> Vec<String> {
-    responder
-        .log
-        .requests
-        .iter()
-        .filter_map(|request| match request {
-            Request::ReadFile { location, .. } => Some(location.path.as_str().to_owned()),
-            Request::ListDir { .. } => None,
-        })
-        .collect()
-}
 
 #[test]
 fn a_load_reads_the_lists_and_the_material_files_and_nothing_that_only_looks_like_one() {
@@ -66,7 +53,7 @@ fn a_load_reads_the_lists_and_the_material_files_and_nothing_that_only_looks_lik
     };
     let mut loader = StackLoader::new(repository.stacks(&world, LoadOptions::default()), options);
     let stack = responder.drive(&mut loader);
-    let mut read: Vec<String> = read_paths(&responder).split_off(0);
+    let mut read: Vec<String> = responder.read_paths().split_off(0);
     assert!(responder.log.requests.len() > before, "the files were read");
     read.retain(|path| !path.ends_with("manifest.json"));
     read.sort();

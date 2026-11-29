@@ -10,11 +10,11 @@
 pub mod v1_18_0;
 
 use super::Dimension;
-use bedrock_addon_core::diagnostic::JsonPath;
 use bedrock_addon_core::document::{Document, Rejected};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::version::FormatVersionInput;
 use bedrock_addon_core::versioning::{Identity, Loaded, Parsed, finish};
+use bedrock_addon_json::JsonPath;
 
 /// The dimension family of the version-chain machinery (hidden: only the loaders name it).
 #[doc(hidden)]

@@ -3,19 +3,22 @@
 //! (`minecraft:scatter_feature`): how many positions, with what chance, and where around the
 //! input position. A family composes these; the crate depends on `bedrock_addon_core` only.
 
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::Number;
+use bedrock_addon_json::Object;
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
-use bedrock_addon_core::json::EncodeError;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{JsonType, StrictError, Value};
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::molang::{
     Admission, EmptyRule, Molang, MolangFailure, MolangFieldSpec, MolangFields, MolangSlot,
     MolangVersionSource, MolangVisitor, OpsRule, RawVersion, ReadField, ReaderKind,
     beyond_f32_warning,
 };
-use bedrock_addon_core::schema::{self, FromJson, Schema, SchemaCx, SchemaFields};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::read::{StrictError, TokenType};
+use bedrock_addon_core::schema::{self, FromJson, Json, Schema, SchemaCx, SchemaFields};
 use bedrock_addon_core::versioning::Choices;
+use bedrock_addon_json::EncodeError;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 /// `distribution`: the positions a rule scatters its feature to.
 ///
@@ -27,26 +30,26 @@ use bedrock_addon_core::versioning::Choices;
 /// The three coordinates are required in a document. One is `None` only in a scatter feature
 /// read from a format below 1.21.10, whose root layout may leave a coordinate out (vanilla logs
 /// "… must be provided, either as a Molang expression string or as a sub-object").
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ScatterParams {
     /// How many positions to generate (JSON `iterations`): a number or a Molang expression.
-    #[facet(schema::molang = SCATTER)]
+    #[json(molang = SCATTER)]
     pub iterations: Molang,
     /// The chance that the scatter happens at all, not per iteration (JSON `scatter_chance`);
     /// absent is always.
-    #[facet(schema::molang_with = walk_chance)]
+    #[json(molang_with = walk_chance)]
     pub scatter_chance: Option<ScatterChance>,
     /// The order the coordinates are evaluated in (JSON `coordinate_eval_order`); absent is
     /// `xzy`.
     pub coordinate_eval_order: Option<CoordinateEvalOrder>,
     /// The x offset (JSON `x`).
-    #[facet(schema::molang_with = walk_coordinate)]
+    #[json(molang_with = walk_coordinate)]
     pub x: Option<CoordinateRange>,
     /// The y offset (JSON `y`).
-    #[facet(schema::molang_with = walk_coordinate)]
+    #[json(molang_with = walk_coordinate)]
     pub y: Option<CoordinateRange>,
     /// The z offset (JSON `z`).
-    #[facet(schema::molang_with = walk_coordinate)]
+    #[json(molang_with = walk_coordinate)]
     pub z: Option<CoordinateRange>,
 }
 
@@ -54,8 +57,8 @@ pub struct ScatterParams {
 ///
 /// JSON: `{"numerator", "denominator"}`, or a number or Molang expression giving a percentage in
 /// `(0, 100]`.
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 pub enum ScatterChance {
     /// `numerator / denominator`.
@@ -67,13 +70,13 @@ pub enum ScatterChance {
 /// The object form of `scatter_chance`: the chance is `numerator / denominator`. Its unknown
 /// members are kept where it is read typed under a reading that keeps them (a feature rule's
 /// `distribution`).
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ScatterFraction {
     /// JSON `numerator`, at least 1.
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub numerator: i32,
     /// JSON `denominator`, at least 1; vanilla uses 1 when it is not above the numerator.
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub denominator: i32,
 }
 
@@ -82,8 +85,8 @@ pub struct ScatterFraction {
 ///
 /// JSON: `{"distribution", "extent", "step_size"?, "grid_offset"?}`, or a number or Molang
 /// expression (an `{"expression", "version"}` object included).
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 pub enum CoordinateRange {
     /// A value drawn from a distribution over an extent.
@@ -95,27 +98,27 @@ pub enum CoordinateRange {
 /// The object form of a coordinate: a distribution over an extent. Its unknown members are
 /// kept where it is read typed under a reading that keeps them (a feature rule's
 /// `distribution`).
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct CoordinateDistribution {
     /// The distribution (JSON `distribution`).
     pub distribution: RandomDistribution,
     /// The lower and upper bound, inclusive, as offsets from the input position (JSON
     /// `extent`).
-    #[facet(schema::molang_with = walk_extent)]
+    #[json(molang_with = walk_extent)]
     pub extent: [Molang; 2],
     /// The distance between grid steps, at least 1; only for the grid distributions (JSON
     /// `step_size`); absent is 1.
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub step_size: Option<i32>,
     /// The grid offset, at least 0; only for the grid distributions (JSON `grid_offset`); absent
     /// is 0.
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub grid_offset: Option<i32>,
 }
 
 /// `distribution` of a coordinate.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, facet::Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum RandomDistribution {
@@ -142,8 +145,8 @@ impl RandomDistribution {
 }
 
 /// `coordinate_eval_order`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, facet::Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum CoordinateEvalOrder {
@@ -305,8 +308,7 @@ fn converted<T>(
     let value = schema::from_value(node, read, convert)?;
     let beyond = |value: &Value| {
         value
-            .as_number()
-            .map(facet_value::VNumber::to_f64_lossy)
+            .as_f64()
             .is_some_and(|number| bedrock_addon_core::molang::beyond_f32(number).is_some())
     };
     if beyond(node.value()) {
@@ -332,7 +334,7 @@ fn is_struct_form(value: &Value) -> bool {
     value.is_object() && !is_expression_object(value)
 }
 
-// ---- the typed (facet) form of the two choice members -------------------------------------------
+// ---- the typed form of the two choice members -------------------------------------------
 //
 // `ScatterParams` as a member of a typed struct (`minecraft:scatter_feature`) reads its choice
 // members through these conversions: the struct form first, then the expression, and a struct
@@ -344,7 +346,7 @@ fn is_struct_form(value: &Value) -> bool {
 fn mismatch(expected: &'static str) -> StrictError {
     StrictError::WrongType {
         expected,
-        found: JsonType::Null,
+        found: TokenType::Null,
     }
 }
 
@@ -369,7 +371,7 @@ fn cereal_int(value: &Value) -> Result<i32, StrictError> {
     value
         .as_number()
         .filter(|number| number.is_integer())
-        .and_then(facet_value::VNumber::to_i64)
+        .and_then(Number::as_i64)
         .and_then(|i| i32::try_from(i).ok())
         .ok_or_else(|| mismatch("an integer"))
 }
@@ -414,7 +416,7 @@ impl TryFrom<&ScatterChance> for Value {
     fn try_from(chance: &ScatterChance) -> Result<Self, StrictError> {
         match chance {
             ScatterChance::Fraction(fraction) => {
-                let mut object = VObject::new();
+                let mut object = Object::new();
                 object.insert("numerator", Value::from(i64::from(fraction.numerator)));
                 object.insert("denominator", Value::from(i64::from(fraction.denominator)));
                 Ok(Value::from(object))
@@ -442,14 +444,14 @@ impl TryFrom<Value> for CoordinateRange {
         }
         let name = object
             .get("distribution")
-            .and_then(Value::as_string)
+            .and_then(Value::as_str)
             .ok_or_else(|| mismatch(expected))?;
-        let distribution = RandomDistribution::from_name(name.as_str())
-            .ok_or_else(|| mismatch("a distribution name"))?;
+        let distribution =
+            RandomDistribution::from_name(name).ok_or_else(|| mismatch("a distribution name"))?;
         let extent = match object
             .get("extent")
             .and_then(Value::as_array)
-            .map(facet_value::VArray::as_slice)
+            .map(Vec::as_slice)
         {
             Some([min, max]) => [molang(min)?, molang(max)?],
             _ => return Err(mismatch("a two-element extent")),
@@ -471,13 +473,13 @@ impl TryFrom<&CoordinateRange> for Value {
         match coordinate {
             CoordinateRange::Single(value) => molang_value(value),
             CoordinateRange::Object(range) => {
-                let mut object = VObject::new();
+                let mut object = Object::new();
                 object.insert("distribution", Value::from(range.distribution.name()));
                 let extent = range
                     .extent
                     .iter()
                     .map(molang_value)
-                    .collect::<Result<VArray, _>>()?;
+                    .collect::<Result<Vec<Value>, _>>()?;
                 object.insert("extent", Value::from(extent));
                 if let Some(step) = range.step_size {
                     object.insert("step_size", Value::from(i64::from(step)));
@@ -540,8 +542,8 @@ impl ScatterParams {
     ///
     /// `EncodeError::NotRepresentable` when a member holds a Molang value that cannot be written as
     /// JSON.
-    pub fn write(&self) -> Result<Value, bedrock_addon_core::json::EncodeError> {
-        let mut object = VObject::new();
+    pub fn write(&self) -> Result<Value, bedrock_addon_json::EncodeError> {
+        let mut object = Object::new();
         object.insert("iterations", scatter_molang(&self.iterations)?);
         match &self.scatter_chance {
             Some(ScatterChance::Fraction(fraction)) => {
@@ -580,8 +582,6 @@ impl ScatterParams {
 
 /// A Molang member in the form it was read.
 fn scatter_molang(value: &Molang) -> Result<Value, EncodeError> {
-    bedrock_addon_core::molang::write(value).map_err(|what| EncodeError::NotRepresentable {
-        at: JsonPath::new(),
-        what,
-    })
+    bedrock_addon_core::molang::write(value)
+        .map_err(|what| EncodeError::not_representable(JsonPath::new(), what))
 }

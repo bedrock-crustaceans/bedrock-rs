@@ -4,9 +4,9 @@
 
 use std::convert::Infallible;
 
-use bedrock_addon_core::diagnostic::{Diagnostics, Severity, Span};
-use bedrock_addon_core::json::{JsonSlice, NullRule, ScalarRules, Scalars, Value};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_core::read::{NullRule, ScalarRules, Scalars};
 use bedrock_addon_core::schema::{
     ShorthandRows, ShorthandShape, misshapen_shorthand_rows, shorthand_shape,
 };
@@ -16,7 +16,8 @@ use bedrock_addon_core::versioning::{
     UpgradeCx, VersionChain, read_component,
 };
 use bedrock_addon_derive::Components;
-use facet::Facet;
+use bedrock_addon_json::Span;
+use bedrock_addon_json::{JsonSlice, Value};
 
 struct Toy;
 
@@ -54,29 +55,29 @@ impl Family for Toy {
 }
 
 /// `{"value": n}`, or `n`.
-#[derive(Clone, Debug, PartialEq, Facet, bedrock_addon_core::schema::Schema)]
+#[derive(Clone, Debug, PartialEq, bedrock_addon_core::schema::Schema)]
 pub struct Damage {
-    #[facet(default)]
+    #[json(default)]
     pub value: i32,
 }
 
 /// `true`, `false` or `{"resistance": x}`.
-#[derive(Clone, Debug, PartialEq, Facet, bedrock_addon_core::schema::Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, bedrock_addon_core::schema::Schema)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum Explode {
     Enabled(bool),
     Params(Params),
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, bedrock_addon_core::schema::Schema)]
+#[derive(Clone, Debug, PartialEq, bedrock_addon_core::schema::Schema)]
 pub struct Params {
     pub resistance: f32,
 }
 
 /// A bare number.
-#[derive(Clone, Debug, PartialEq, Facet, bedrock_addon_core::schema::Schema)]
-#[facet(transparent)]
+#[derive(Clone, Debug, PartialEq, bedrock_addon_core::schema::Schema)]
+#[json(transparent)]
 pub struct Friction(pub f32);
 
 #[derive(Clone, Debug, PartialEq, Components)]
@@ -102,13 +103,13 @@ pub enum Plain {
 }
 
 /// `{"count": n}`, or `n`.
-#[derive(Clone, Debug, PartialEq, Facet, bedrock_addon_core::schema::Schema)]
+#[derive(Clone, Debug, PartialEq, bedrock_addon_core::schema::Schema)]
 pub struct Count {
     pub count: u8,
 }
 
 /// A payload of two members, which no bare scalar stands for.
-#[derive(Clone, Debug, PartialEq, Facet, bedrock_addon_core::schema::Schema)]
+#[derive(Clone, Debug, PartialEq, bedrock_addon_core::schema::Schema)]
 pub struct Pair {
     pub a: i32,
     pub b: i32,
@@ -164,7 +165,7 @@ pub enum Misshapen {
 }
 
 /// `{"value": n}`, `{}` or `n`: a one-member payload whose member is optional.
-#[derive(Clone, Debug, PartialEq, Facet, bedrock_addon_core::schema::Schema)]
+#[derive(Clone, Debug, PartialEq, bedrock_addon_core::schema::Schema)]
 pub struct Maybe {
     pub value: Option<i32>,
 }
@@ -175,7 +176,7 @@ type Told = (String, String, Severity, Option<Span>);
 /// `text` placed at offset 30 of a file, read as `T` of `C` under `rules`.
 fn read<T, C>(text: &str, rules: ScalarRules) -> (Option<C>, Vec<Told>)
 where
-    T: bedrock_addon_core::schema::FromJson + for<'a> Facet<'a> + Into<C>,
+    T: bedrock_addon_core::schema::FromJson + bedrock_addon_json::Described + Into<C>,
     C: ShorthandRows,
 {
     read_under::<T, C>(text, rules, None)
@@ -188,7 +189,7 @@ fn read_under<T, C>(
     null: Option<NullRule>,
 ) -> (Option<C>, Vec<Told>)
 where
-    T: bedrock_addon_core::schema::FromJson + for<'a> Facet<'a> + Into<C>,
+    T: bedrock_addon_core::schema::FromJson + bedrock_addon_json::Described + Into<C>,
     C: ShorthandRows,
 {
     let file = format!("{}{text}", " ".repeat(30));
@@ -319,7 +320,7 @@ fn an_untagged_enum_and_a_newtype_read_their_scalar_as_without_the_shorthand() {
 }
 
 /// `{"mode": …}`, or the mode bare: a one-member payload whose member is an untagged enum.
-#[derive(Clone, Debug, PartialEq, Facet, bedrock_addon_core::schema::Schema)]
+#[derive(Clone, Debug, PartialEq, bedrock_addon_core::schema::Schema)]
 pub struct Blast {
     pub mode: Explode,
 }

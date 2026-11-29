@@ -7,10 +7,11 @@ use std::collections::{HashMap, HashSet};
 
 use super::{AimAssist, AimAssistPreset};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, Phase};
 use bedrock_addon_core::document::{Document, Origin};
 use bedrock_addon_core::id::AimAssistPresetId;
 use bedrock_addon_core::id::{Kind, kind};
+use bedrock_addon_json::JsonPath;
 
 /// What the aim-assist references resolve against outside the group. Each name is the key
 /// vanilla's linked-asset validator registers: lower-cased, an item without its `:aux` part,

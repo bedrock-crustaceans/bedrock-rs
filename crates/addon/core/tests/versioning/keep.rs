@@ -1,73 +1,71 @@
 //! Which unknown members the reader keeps in the document's table: a struct marked with
-//! `extra: Extra`, or stating `schema::unknown = "keep"` (on itself or on the field that holds
+//! `extra: Extra`, or stating `unknown = "keep"` (on itself or on the field that holds
 //! it), keeps them; under a slice whose `Reading::keeps_unknown` is set every other struct
 //! does too, unless it states `report`, `reject` or `ignore`. One not kept is told by the word
 //! its struct states: `UnrecognizedField` (as every unknown member was told before the words
 //! were read), `DroppedField` for `reject`, `IgnoredMember` for `ignore`. A member inside a map
 //! value is never kept, whatever its struct says, as before.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::document::{Extra, Unknown};
-use bedrock_addon_core::json::{
-    EncodeError, Indent, JsonSlice, Value, WriteStyle, write_json_with,
-};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
+use bedrock_addon_core::document::write_json_with;
 use bedrock_addon_core::load::{DocumentSource, LoadContext};
-use bedrock_addon_core::schema;
 use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::{
     ComponentTable, Family, LoadOutcome, Loaded, ParseCx, Reading, StructIndex, VersionStruct,
     Versioned, load, read_payload, write_payload,
 };
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, Indent, JsonSlice, Value, WriteStyle};
+use bedrock_addon_json::{Extra, Unknown};
 use indexmap::IndexMap;
 
 use crate::toy::ToyComponent;
 
 /// Marked with `extra: Extra`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Marked {
     pub v: Option<u8>,
-    #[facet(skip)]
+    #[json(skip)]
     pub extra: Extra,
 }
 
 /// States `keep`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "keep")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "keep")]
 pub struct Keeps {
     pub v: Option<u8>,
 }
 
 /// States nothing.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Plain {
     pub v: Option<u8>,
 }
 
 /// States `report`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "report")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report")]
 pub struct Reports {
     pub v: Option<u8>,
 }
 
 /// States `reject`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "reject")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "reject")]
 pub struct Rejects {
     pub v: Option<u8>,
 }
 
 /// States `ignore`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "ignore")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "ignore")]
 pub struct Ignores {
     pub v: Option<u8>,
 }
 
 /// The payload: states nothing itself, so its own unknown members go by the reading.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Payload {
     pub marked: Option<Marked>,
     pub keeps: Option<Keeps>,
@@ -76,16 +74,16 @@ pub struct Payload {
     pub rejects: Option<Rejects>,
     pub ignores: Option<Ignores>,
     /// `report` stated, under a reading that keeps.
-    #[facet(default)]
+    #[json(default)]
     pub listed: Vec<Reports>,
     /// A map value is not kept, even of a struct that keeps.
-    #[facet(default)]
+    #[json(default)]
     pub map: IndexMap<String, Keeps>,
     /// The field states `keep` for the struct it holds.
-    #[facet(schema::unknown = "keep")]
+    #[json(unknown = "keep")]
     pub field_keeps: Option<Plain>,
     /// The field states `report` for a struct that keeps by its reading.
-    #[facet(schema::unknown = "report")]
+    #[json(unknown = "report")]
     pub field_reports: Option<Plain>,
 }
 
@@ -176,7 +174,7 @@ fn kept(unknown: &Unknown) -> Vec<String> {
             format!(
                 "{}={}",
                 at.child(key),
-                bedrock_addon_core::json::to_json(value).unwrap().trim_end()
+                bedrock_addon_json::to_text(value).unwrap().trim_end()
             )
         })
         .collect()
@@ -306,11 +304,11 @@ fn stable(loaded: &Loaded<ReadingKeeps>) -> &Payload {
 }
 
 /// Pin, a question for the diagnostics table: the reader tells a member its struct reports
-/// (`schema::unknown = "report"`, or nothing under a reading that does not keep) with the code
+/// (`unknown = "report"`, or nothing under a reading that does not keep) with the code
 /// of a kept one, `UnrecognizedField`, though the member is not kept; a hand reader's kit tells
 /// the same `Report` as `MemberNotKept`. Today's disposition, pinned, not decided.
 #[test]
-fn pin_the_door_tells_a_reported_member_as_it_tells_a_kept_one() {
+fn pin_the_read_tells_a_reported_member_as_it_tells_a_kept_one() {
     let outcome = load_as::<ReadingReports>(&document(PAYLOAD));
     assert!(outcome.value.is_some(), "{:?}", outcome.diagnostics);
     let told = told(&outcome.diagnostics);
@@ -336,7 +334,7 @@ fn pin_the_door_tells_a_reported_member_as_it_tells_a_kept_one() {
 /// to an error where they are raised, with no lift after the parse. Read here outside the
 /// load, with the reading set to the strict mask, every line is an error.
 #[test]
-fn the_door_tells_every_unknown_member_at_the_reading_s_grade() {
+fn the_read_tells_every_unknown_member_at_the_reading_s_grade() {
     let mut load = LoadContext::detached();
     load.reading = load.reading.with_unknown(Severity::Error);
     let cx = ParseCx {

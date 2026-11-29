@@ -3,10 +3,10 @@
 //! `scripts.animate[]` ([`AnimateEntry`]) are two of them.
 
 use bedrock_addon_core::id::RenderControllerId;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Node, Read};
 use bedrock_addon_core::molang::{Molang, MolangFields, MolangSlot, MolangVisitor};
-use bedrock_addon_core::schema::{FromJson, SchemaCx, SchemaFields};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, SchemaCx, SchemaFields};
+use bedrock_addon_json::Value;
 use indexmap::IndexMap;
 
 /// What the string form of a [`NamedCondition`] names: read from the text as written, and
@@ -46,8 +46,8 @@ impl Name for RenderControllerId {
 /// [`ignored`](Self::ignored) the rest. An empty object is kept as written and names
 /// nothing: the game uses nothing of such an entry, and the loaders warn of it where the file
 /// has it.
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(proxy = NamedConditionProxy)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = NamedConditionProxy)]
 #[repr(u8)]
 pub enum NamedCondition<N: Name> {
     /// The string form: always used.
@@ -63,8 +63,8 @@ impl<N: Name> FromJson for NamedCondition<N> {
         if read.stopped() {
             return None;
         }
-        if let Some(name) = node.value().as_string() {
-            return Some(Self::Always(N::from_name(name.as_str().to_owned())));
+        if let Some(name) = node.value().as_str() {
+            return Some(Self::Always(N::from_name(name.to_owned())));
         }
         if node.value().is_object() {
             return IndexMap::<String, Molang>::from_json(node, read).map(Self::Conditional);
@@ -163,8 +163,8 @@ pub fn ignored_members(members: Option<&IndexMap<String, Molang>>) -> impl Itera
 
 /// Every JSON shape a deserializer can offer, so the conversion rejects the ones a name-or-object
 /// entry does not take (the untagged solver would otherwise coerce a number into a string).
-#[derive(Debug, facet::Facet)]
-#[facet(untagged)]
+#[derive(Debug, Json)]
+#[json(untagged)]
 #[repr(u8)]
 #[allow(
     dead_code,
@@ -217,7 +217,7 @@ impl<N: Name> From<&NamedCondition<N>> for NamedConditionProxy {
 
 /// The object form: every member's condition is a Molang field at its key, under the walk's
 /// default spec (a family whose conditions read otherwise walks them with
-/// `schema::molang_with`).
+/// `molang_with`).
 impl<N: Name> MolangFields for NamedCondition<N> {
     fn visit_molang(&mut self, visitor: &mut MolangVisitor<'_>) {
         if let Self::Conditional(members) = self {
@@ -243,7 +243,7 @@ mod tests {
     where
         NamedCondition<N>: bedrock_addon_core::schema::FromJson,
     {
-        let value = bedrock_addon_core::json::from_str_jsonc(text)
+        let value = bedrock_addon_json::from_str_jsonc(text)
             .unwrap_or_else(|error| panic!("{text}: {error}"));
         bedrock_addon_core::schema::read_value(&value).unwrap_or_else(|| panic!("{text}"))
     }
@@ -269,7 +269,7 @@ mod tests {
         assert_eq!(empty.name(), None);
         assert!(
             bedrock_addon_core::schema::read_value::<AnimateEntry>(
-                &bedrock_addon_core::json::Value::from(1)
+                &bedrock_addon_json::Value::from(1)
             )
             .is_none()
         );

@@ -27,13 +27,12 @@ pub use discover::{
 pub use version::ScriptVersion;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Location, Phase, Severity};
 use bedrock_addon_core::document::{Document, Rejected};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::{FormatVersion, SemVersion, known};
+use bedrock_addon_json::JsonPath;
 use uuid::Uuid;
 
 use bedrock_addon_manifest::{

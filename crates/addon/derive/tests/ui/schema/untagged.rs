@@ -1,26 +1,25 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
-#[facet(untagged, schema::string_only, schema::unknown = "keep")]
+#[derive(Schema)]
+#[json(untagged, string_only, unknown = "keep")]
 #[repr(u8)]
 enum Arms {
     Pair(i32, i32),
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     Count(i32),
-    #[facet(schema::unknown = "kept")]
+    #[json(unknown = "kept")]
     Params { a: i32 },
 }
 
-#[derive(Facet, Schema)]
-#[facet(schema::order = "declared")]
+#[derive(Schema)]
+#[json(order = "declared")]
 #[repr(u8)]
 enum Slot {
     Head,
 }
 
-#[derive(Facet, Schema)]
-#[facet(schema::order = "game")]
+#[derive(Schema)]
+#[json(order = "game")]
 struct Ordered {
     a: i32,
 }

@@ -4,11 +4,12 @@
 
 use super::{VoxelShape, codes};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, cereal};
-use bedrock_addon_core::json::kit::{Node, Read, Texts};
-use bedrock_addon_core::json::{JsonSlice, Value};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, cereal};
+use bedrock_addon_core::read::{Node, Read, Texts};
 use bedrock_addon_core::schema::UnknownRule;
 use bedrock_addon_core::versioning::{ParseCx, read_payload_with};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{JsonSlice, Value};
 
 /// An unknown member is cereal's line, as the game logs it.
 const TEXTS: Texts = Texts {
@@ -63,7 +64,7 @@ pub(crate) fn constraints(identifier: &str, boxes: usize, at: &JsonPath, d: &mut
     }
 }
 
-/// One corner (vanilla's `Vec3`; `schema::read_with` of a box's `min` and `max`), in the two
+/// One corner (vanilla's `Vec3`; `read_with` of a box's `min` and `max`), in the two
 /// forms the game tries in this order: `[x, y, z]`, exactly three numbers; then an object with
 /// the optional members `x`, `y` and `z`, an absent one 0. `None` (with the errors told) for
 /// anything else. A member no axis takes is an unknown member.
@@ -122,6 +123,6 @@ pub(crate) fn corner(node: &Node<'_>, read: &mut Read<'_>) -> Option<[f32; 3]> {
 /// JSON type and for a number no finite `f32` is near (as the crate's strict floats read).
 fn number(json: &Value) -> Option<f32> {
     #[allow(clippy::cast_possible_truncation)] // the nearest f32 is the reading
-    let x = json.as_number()?.to_f64_lossy() as f32;
+    let x = json.as_number()?.as_f64() as f32;
     x.is_finite().then_some(x)
 }

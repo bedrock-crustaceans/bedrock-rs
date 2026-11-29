@@ -5,8 +5,9 @@
 use super::codes;
 use super::{ItemList, TradeTable};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath, Phase, Severity};
+use bedrock_addon_core::diagnostic::{Diagnostic, Phase, Severity};
 use bedrock_addon_core::versioning::ValidateCx;
+use bedrock_addon_json::JsonPath;
 
 /// `num_to_select` above the group's number of trades: vanilla's legacy parser logs the text
 /// and returns an empty table; its cereal slice has no such check. The crate reports the same

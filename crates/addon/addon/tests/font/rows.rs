@@ -1210,7 +1210,7 @@ fn f17c_codes_are_read_as_strtol_reads_base_sixteen() {
     let code_point = |code: &str| {
         let text = format!(
             r#"[{{ "name": "n", "code": {} }}]"#,
-            bedrock_addon::json::to_facet_json(&bedrock_addon::json::Value::from(code)).unwrap()
+            bedrock_addon::json::compact_text(&bedrock_addon::json::Value::from(code)).unwrap()
         );
         emoticons(&text).emoticons[0].code_point()
     };

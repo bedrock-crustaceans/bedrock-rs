@@ -1,19 +1,19 @@
-//! The generic shapes held by a `#[derive(Facet, Schema)]` struct, as a family holds them: the
+//! The generic shapes held by a `#[derive(Schema)]` struct, as a family holds them: the
 //! derive's check and Molang walks reach them through their hand `SchemaFields` and
 //! `MolangFields` impls (the derive takes no generics, and the leaf macros none either).
 
 use bedrock_addon_test_support::value as common;
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-use bedrock_addon_core::schema::{self, Schema, SchemaCx};
+use bedrock_addon_core::diagnostic::Diagnostics;
+use bedrock_addon_core::schema::{Schema, SchemaCx};
 use bedrock_addon_core::versioning::Reading;
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_shared_shapes::HexOr;
 use common::round_trip;
-use facet::Facet;
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Holder {
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     count: i32,
     color: HexOr<[i32; 3]>,
     tint: Option<HexOr<[f32; 3]>>,

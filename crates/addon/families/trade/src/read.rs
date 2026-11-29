@@ -5,13 +5,14 @@
 use super::validate as rules;
 use super::{ItemList, Tier, Trade, TradeItem, TradeTable};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::JsonSlice;
-use bedrock_addon_core::json::kit::Profile;
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Severity};
+use bedrock_addon_core::read::Profile;
 use bedrock_addon_core::schema::{Schema, SchemaCx};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
 use bedrock_addon_core::versioning::{ParseCx, Reading, read_payload_with};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::JsonSlice;
 
 /// The cereal slice's version (`v1_21_30::TradeTableData::VERSION`).
 pub(crate) const CEREAL: FormatVersion = known::V1_21_30;

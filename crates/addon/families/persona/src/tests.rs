@@ -2,12 +2,6 @@
 //! each step that walks a pack or a file (on inputs built before the clock starts, at `n`
 //! against four times `n`, by the crate's one protocol: `bedrock_addon_core::test_cost`).
 
-#![allow(
-    clippy::disallowed_methods,
-    clippy::disallowed_types,
-    reason = "a cost test reads the clock"
-)]
-
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::time::Duration;

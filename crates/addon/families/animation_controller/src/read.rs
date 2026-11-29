@@ -3,7 +3,6 @@
 //! reference stage. The documents are the derived reads of the version's `Document`; what has
 //! a syntax of its own (a transition, a state's animation, a blend transition) reads by a leaf.
 
-use facet::Facet;
 use indexmap::IndexMap;
 
 use super::codes;
@@ -12,18 +11,17 @@ use super::{
     AnimationController, AnimationControllerFile, BlendTransition, StateAnimation, Transition,
 };
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Severity, cereal};
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Expected, Node, Read};
-use bedrock_addon_core::json::parse::Parsed as Text;
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Severity, cereal};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::molang::{Molang, MolangSource, RawVersion};
-use bedrock_addon_core::schema::{
-    self, FromJson, KeyPattern, Keys, Schema, read_document, read_keyed,
-};
+use bedrock_addon_core::read::{Expected, Node, Read};
+use bedrock_addon_core::schema::{FromJson, KeyPattern, Keys, Schema, read_document, read_keyed};
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::version::{ENGINE_VERSION, SemVersion};
 use bedrock_addon_core::versioning::{Upgrade, UpgradeCx};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::parse::Parsed as Text;
 use bedrock_addon_shared_animation::molang::{MolangRun, run};
 use bedrock_addon_shared_animation::read::{Parsed, Written, format_version, input_of, text_of};
 use bedrock_addon_shared_animation::walk::{IDENTIFIERS, TIME};
@@ -50,11 +48,11 @@ pub(crate) const CURVE: Keys = Keys::new(TIME).required();
 
 /// A 1.10-or-later controller file as its schema reads it: the version as written and the
 /// controllers.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Document {
-    #[facet(schema::read_with = version_1_10)]
+    #[json(read_with = version_1_10)]
     format_version: Written,
-    #[facet(schema::keys = CONTROLLERS)]
+    #[json(keys = CONTROLLERS)]
     animation_controllers: IndexMap<String, AnimationController>,
 }
 
@@ -113,8 +111,7 @@ pub(crate) fn load_format_version(text: &Text<'_>, d: &mut Diagnostics) -> Optio
 
 /// A version read without wildcards: a version string, or exactly three unsigned integers.
 fn read_version(value: &Value) -> Option<SemVersion> {
-    if let Some(text) = value.as_string() {
-        let text = text.as_str();
+    if let Some(text) = value.as_str() {
         if text == "beta" {
             return None;
         }
@@ -125,7 +122,7 @@ fn read_version(value: &Value) -> Option<SemVersion> {
         .iter()
         .map(|element| {
             let number = element.as_number().filter(|number| !number.is_float())?;
-            number.to_u64().and_then(|n| u16::try_from(n).ok())
+            number.as_u64().and_then(|n| u16::try_from(n).ok())
         })
         .collect::<Option<_>>()?;
     let [major, minor, patch] = numbers.as_slice() else {
@@ -164,7 +161,7 @@ pub(crate) fn parse_as_written(
     Option<SemVersion>,
     Diagnostics,
 ) {
-    let bytes = &*bedrock_addon_core::json::blank_bom(bytes);
+    let bytes = &*bedrock_addon_json::blank_bom(bytes);
     let mut diagnostics = Diagnostics::default();
     let text = match text_of(bytes) {
         Ok(text) => text,
@@ -331,8 +328,8 @@ impl FromJson for Transition {
 impl FromJson for StateAnimation {
     fn from_json(node: &Node<'_>, read: &mut Read<'_>) -> Option<Self> {
         let value = node.value();
-        if let Some(name) = value.as_string() {
-            return Some(Self::Name(name.as_str().to_owned()));
+        if let Some(name) = value.as_str() {
+            return Some(Self::Name(name.to_owned()));
         }
         if value.is_object() {
             return read_keyed(node, read, &IDENTIFIERS, Molang::from_json).map(Self::Weighted);

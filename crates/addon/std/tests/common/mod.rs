@@ -3,4 +3,5 @@
 
 #[macro_use]
 pub mod game_files;
+pub mod textures;
 pub mod world;

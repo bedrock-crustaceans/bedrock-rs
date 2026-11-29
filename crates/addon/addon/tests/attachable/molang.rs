@@ -2,23 +2,14 @@
 //! Molang, at which version, where they compile and what a rejected one does. Resource pack at
 //! `min_engine_version` 1.21.0 unless the row says otherwise.
 
-use bedrock_addon::diagnostic::{Diagnostics, Disposition, Kind, Severity};
+use bedrock_addon::diagnostic::{Disposition, Kind, Severity};
 #[cfg(feature = "molang")]
 use bedrock_addon::molang::{Molang, RawVersion, pack_molang_version};
 use bedrock_addon::version::{FormatVersion, MinEngineVersion};
 use bedrock_addon::visual::HeldItemScale;
 
 use super::common::*;
-
-/// Requires no finding of `kind`.
-#[track_caller]
-fn none_of_kind(d: &Diagnostics, kind: Kind) {
-    assert!(
-        d.iter().all(|f| f.code.kind() != kind),
-        "{}",
-        lines(d).join("\n")
-    );
-}
+use bedrock_addon_test_support::none_of_kind;
 
 /// The Molang version of a pack at `min_engine_version` `a.b.c`.
 fn pack_version(a: u16, b: u16, c: u16) -> RawVersion {

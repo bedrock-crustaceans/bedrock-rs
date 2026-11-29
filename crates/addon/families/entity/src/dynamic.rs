@@ -9,17 +9,17 @@
 //! And the `tags` of the descriptors these components hold (a block or item descriptor
 //! `{"tags": …}` in a component: the pack's version in `Dynamic` components, rule M3), at every member of these components that holds a block or an item descriptor.
 //! A rejected expression is told and the descriptor kept with it.
-
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath, Location, Phase, Severity};
+use bedrock_addon_core::diagnostic::{Diagnostic, Location, Phase, Severity};
 use bedrock_addon_core::document::{ComponentMap, ComponentRef};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::molang::{
     Molang, MolangContext, MolangFieldSpec, MolangFields, MolangVisitor, ReaderKind, Step,
     not_checked, pass_one,
 };
 use bedrock_addon_core::version::FormatVersionInput;
 use bedrock_addon_core::versioning::ValidateCx;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 use super::Entity;
 use super::component::EntityComponent;
@@ -420,7 +420,7 @@ mod tests {
 
     #[test]
     fn a_pattern_names_each_element_of_a_list_or_the_member_itself() {
-        let json = bedrock_addon_core::json::from_str_jsonc(
+        let json = bedrock_addon_json::from_str_jsonc(
             r#"{"a": [{"b": [1, 2]}, {"b": 3}, 4], "c": {"d": 5}}"#,
         )
         .expect("json");
@@ -434,11 +434,7 @@ mod tests {
                         Seg::Index(index) => index.to_string(),
                     })
                     .collect();
-                out.push(format!(
-                    "{}={:?}",
-                    path.join("/"),
-                    value.as_number().map(facet_value::VNumber::to_f64_lossy)
-                ));
+                out.push(format!("{}={:?}", path.join("/"), value.as_f64()));
             });
             out
         };

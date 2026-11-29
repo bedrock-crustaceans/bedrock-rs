@@ -4,9 +4,9 @@
 
 use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::testing::{Checks, FailureKind, Run, step_output};
+use bedrock_addon_json::Value;
 
 use crate::toy::{v1_0_0, v1_1_0};
 use bedrock_addon_test_support::json::strict as json;
@@ -31,12 +31,7 @@ fn member<'v>(value: &'v Value, name: &str) -> Option<&'v Value> {
 fn one_step_is_run_on_a_payload_and_gives_the_next_struct_s() {
     let output = step_output::<v1_1_0::Toy>(&second_base(), Run::default(), &checks()).unwrap();
     let color = member(&output.payload, "color");
-    assert_eq!(
-        color
-            .and_then(Value::as_string)
-            .map(facet_value::VString::as_str),
-        Some("BLUE")
-    );
+    assert_eq!(color.and_then(Value::as_str), Some("BLUE"));
     assert!(member(&output.payload, "movement").is_some());
     assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
 }

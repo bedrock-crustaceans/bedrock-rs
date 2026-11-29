@@ -1,12 +1,10 @@
 //! Data-driven UI form styles (`ddui/styling/`, payload `minecraft:ui-style`): the third kind
 //! of the `DataDrivenUi` group, new in engine 1.26.60, read at `"format_version": "beta"` only.
 
-use facet_value::{VArray, VObject};
-
-use bedrock_addon_core::diagnostic::JsonPath;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::json::{EncodeError, Unrepresentable, Value};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::{Json, Schema};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, Value};
 use bedrock_addon_shared_shapes::color::hex_bytes;
 
 use crate::read;
@@ -21,7 +19,7 @@ pub use bedrock_addon_core::id::UiStyleId;
 /// "demo:style"}, "components": {"minecraft:form_label": {"color": [255, 255, 255, 255]}}}}`.
 /// The kind is beta-only: `"beta"` is the one version with a parser, accepted from every pack
 /// without the Beta APIs toggle. Every member not listed is an error and the file is skipped.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 #[doc(alias = "minecraft:ui-style")]
 #[doc(alias = "Style")]
 pub struct UiStyle {
@@ -32,30 +30,30 @@ pub struct UiStyle {
 }
 
 /// The `description` of a style.
-#[derive(Clone, Debug, PartialEq, Eq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Eq, Schema)]
 pub struct StyleDescription {
     /// The style's name (JSON `identifier`): a non-empty namespace, `:` and a non-empty name,
     /// under the namespace rule of roots and compositions.
-    #[facet(schema::read_with = read::identifier)]
+    #[json(read_with = read::identifier)]
     pub identifier: UiStyleId,
 }
 
 /// The `components` of a style: one entry per form component type, at
 /// least one written; another key is an unknown component.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(
-    schema::unknown = "component",
-    schema::after_read = read::some_component
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(
+    unknown = "component",
+    after_read = read::some_component
 )]
 pub struct StyleComponents {
     /// `minecraft:form_panel`: "Defines styling for panel components."
-    #[facet(rename = "minecraft:form_panel")]
+    #[json(rename = "minecraft:form_panel")]
     pub form_panel: Option<FormPanelStyle>,
     /// `minecraft:form_label`: "Defines styling for label components."
-    #[facet(rename = "minecraft:form_label")]
+    #[json(rename = "minecraft:form_label")]
     pub form_label: Option<FormLabelStyle>,
     /// `minecraft:form_textfield`: "Defines styling for text field components."
-    #[facet(rename = "minecraft:form_textfield")]
+    #[json(rename = "minecraft:form_textfield")]
     pub form_textfield: Option<FormTextFieldStyle>,
 }
 
@@ -82,7 +80,7 @@ impl StyleComponents {
 
 /// `minecraft:form_panel`: "Defines the visual styling for panel components." Every member
 /// may be left out.
-#[derive(Clone, Debug, PartialEq, Eq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Eq, Schema)]
 #[doc(alias = "FormPanel")]
 pub struct FormPanelStyle {
     /// JSON `padding`: "Sets the panel padding as [top, right] or [top, right, bottom,
@@ -92,18 +90,18 @@ pub struct FormPanelStyle {
     pub image: Option<String>,
     /// JSON `image_repeat_top_bottom`: "Sets how the background image repeats along its top
     /// and bottom edges."
-    #[facet(schema::invalid = core_codes::INVALID_VALUE)]
+    #[json(invalid = core_codes::INVALID_VALUE)]
     pub image_repeat_top_bottom: Option<BorderImageRepeat>,
     /// JSON `image_repeat_right_left`: "Sets how the background image repeats along its right
     /// and left edges."
-    #[facet(schema::invalid = core_codes::INVALID_VALUE)]
+    #[json(invalid = core_codes::INVALID_VALUE)]
     pub image_repeat_right_left: Option<BorderImageRepeat>,
 }
 
 /// `minecraft:form_label`: "Defines the visual styling for panel text components." Both
 /// members may be left out; the client then holds their defaults
 /// ([`color`](Self::color), [`shadow`](Self::shadow)), and the write-back leaves them out.
-#[derive(Clone, Debug, PartialEq, Eq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Eq, Schema)]
 #[doc(alias = "FormLabel")]
 pub struct FormLabelStyle {
     /// JSON `color`: "Sets the text color."
@@ -131,7 +129,7 @@ impl FormLabelStyle {
 
 /// `minecraft:form_textfield`: "Defines the visual styling for text field components." The
 /// four colours are required, the five images may be left out.
-#[derive(Clone, Debug, PartialEq, Eq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Eq, Schema)]
 #[doc(alias = "FormTextField")]
 pub struct FormTextFieldStyle {
     /// JSON `text_color`: "Sets the entered text color."
@@ -178,7 +176,8 @@ impl FormTextFieldStyle {
 }
 
 /// A box size in texels: an array of two or four integers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, facet::Facet)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Json)]
+#[json(untagged)]
 #[repr(u8)]
 #[doc(alias = "BoxSize2D")]
 #[doc(alias = "BoxSize4D")]
@@ -202,8 +201,8 @@ impl BoxSize {
 }
 
 /// How a border image repeats along an edge, by its JSON name, compared with case.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, facet::Facet, Schema)]
-#[facet(rename_all = "lowercase", schema::string_only)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "lowercase", string_only)]
 #[doc(alias = "BorderImageRepeatType")]
 #[repr(u8)]
 pub enum BorderImageRepeat {
@@ -216,7 +215,8 @@ pub enum BorderImageRepeat {
 /// A colour of a style: RGBA (four integers 0–255, or `#` and eight hex digits,
 /// ARGB) or RGB (three integers, or `#` and six hex digits). Held in the form
 /// written; a hex text keeps its case.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, facet::Facet)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Json)]
+#[json(untagged)]
 #[repr(u8)]
 #[doc(alias = "Color255RGBA")]
 #[doc(alias = "Color255RGB")]
@@ -268,100 +268,28 @@ fn refusal(members: &[&str]) -> EncodeError {
     for member in members {
         at.push(member);
     }
-    EncodeError::NotRepresentable {
-        at,
-        what: Unrepresentable::Unsupported,
-    }
-}
-
-/// The JSON of a colour; `None` for a hex text the reader would refuse.
-fn color_json(color: &StyleColor) -> Option<Value> {
-    let numbers = |values: &[u8]| {
-        let mut array = VArray::new();
-        for value in values {
-            array.push(Value::from(i64::from(*value)));
-        }
-        Value::from(array)
-    };
-    match color {
-        StyleColor::Rgba(rgba) => Some(numbers(rgba)),
-        StyleColor::Rgb(rgb) => Some(numbers(rgb)),
-        StyleColor::HexArgb(text) => hex_bytes::<4>(text).map(|_| Value::from(text.as_str())),
-        StyleColor::HexRgb(text) => hex_bytes::<3>(text).map(|_| Value::from(text.as_str())),
-    }
-}
-
-/// Inserts the colour `color` as `key` of `out`, at `members` + `key` for a refusal.
-fn put_color(
-    out: &mut VObject,
-    key: &str,
-    color: &StyleColor,
-    members: &[&str],
-) -> Result<(), EncodeError> {
-    let json = color_json(color).ok_or_else(|| refusal(&[members, &[key]].concat()))?;
-    out.insert(key, json);
-    Ok(())
-}
-
-/// Inserts the string `value` as `key` of `out` when it is written.
-fn put_text(out: &mut VObject, key: &str, value: Option<&String>) {
-    if let Some(value) = value {
-        out.insert(key, Value::from(value.as_str()));
-    }
+    EncodeError::unsupported(at)
 }
 
 /// The payload of `style`: what the reader takes back equal, nothing it refuses.
 pub(crate) fn payload(style: &UiStyle) -> Result<Value, EncodeError> {
-    let identifier = style.description.identifier.as_str();
     // `NamespaceConstraint` without a disallowed namespace.
-    if !bedrock_addon_core::id::syntax::has_namespace(identifier) {
+    if !bedrock_addon_core::id::syntax::has_namespace(style.description.identifier.as_str()) {
         return Err(refusal(&["description", "identifier"]));
     }
-    let mut description = VObject::new();
-    description.insert("identifier", Value::from(identifier));
     if style.components.is_empty() {
         return Err(refusal(&["components"]));
     }
-    let mut components = VObject::new();
-    let [panel_key, label_key, textfield_key] = StyleComponents::KEYS;
-    if let Some(panel) = &style.components.form_panel {
-        let mut out = VObject::new();
-        if let Some(padding) = panel.padding {
-            let mut array = VArray::new();
-            let values: &[i32] = match &padding {
-                BoxSize::Two(values) => values,
-                BoxSize::Four(values) => values,
-            };
-            for value in values {
-                array.push(Value::from(i64::from(*value)));
-            }
-            out.insert("padding", Value::from(array));
-        }
-        put_text(&mut out, "image", panel.image.as_ref());
-        for (key, repeat) in [
-            ("image_repeat_top_bottom", panel.image_repeat_top_bottom),
-            ("image_repeat_right_left", panel.image_repeat_right_left),
-        ] {
-            if let Some(repeat) = repeat {
-                out.insert(key, Value::from(repeat.name()));
-            }
-        }
-        components.insert(panel_key, Value::from(out));
-    }
-    if let Some(label) = &style.components.form_label {
-        let mut out = VObject::new();
-        if let Some(color) = &label.color {
-            put_color(&mut out, "color", color, &["components", label_key])?;
-        }
-        if let Some(shadow) = label.shadow {
-            out.insert("shadow", Value::from(shadow));
-        }
-        components.insert(label_key, Value::from(out));
-    }
-    if let Some(field) = &style.components.form_textfield {
-        let mut out = VObject::new();
-        let at = ["components", textfield_key];
-        for (key, color) in [
+    // A hex text the reader would refuse is no colour.
+    let [_, label_key, textfield_key] = StyleComponents::KEYS;
+    let label = style.components.form_label.iter().filter_map(|label| {
+        label
+            .color
+            .as_ref()
+            .map(|color| (label_key, "color", color))
+    });
+    let field = style.components.form_textfield.iter().flat_map(|field| {
+        [
             ("text_color", &field.text_color),
             ("caret_color", &field.caret_color),
             (
@@ -369,22 +297,14 @@ pub(crate) fn payload(style: &UiStyle) -> Result<Value, EncodeError> {
                 &field.selection_background_color,
             ),
             ("text_color_disabled", &field.text_color_disabled),
-        ] {
-            put_color(&mut out, key, color, &at)?;
-        }
-        for (key, image) in [
-            ("default_image", &field.default_image),
-            ("hovered_image", &field.hovered_image),
-            ("disabled_image", &field.disabled_image),
-            ("focused_image", &field.focused_image),
-            ("panel_image", &field.panel_image),
-        ] {
-            put_text(&mut out, key, image.as_ref());
-        }
-        components.insert(textfield_key, Value::from(out));
+        ]
+        .map(|(key, color)| (textfield_key, key, color))
+    });
+    if let Some((component, key, _)) = label
+        .chain(field)
+        .find(|(_, _, color)| color.rgba().is_none())
+    {
+        return Err(refusal(&["components", component, key]));
     }
-    let mut payload = VObject::new();
-    payload.insert("description", Value::from(description));
-    payload.insert("components", Value::from(components));
-    Ok(Value::from(payload))
+    bedrock_addon_core::schema::write_value(style)
 }

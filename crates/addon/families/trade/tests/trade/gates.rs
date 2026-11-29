@@ -3,9 +3,9 @@
 //! t06 and the F.6.6 list).
 
 use bedrock_addon_core::diagnostic::Severity;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_family_trade::{ItemList, Quantity, TradeItem, TradeTable};
+use bedrock_addon_json::Value;
 
 use super::common::{doc, found_at, loads, trade};
 use bedrock_addon_test_support::json::strict as json;
@@ -35,8 +35,7 @@ fn mark_variants(values: &[i32]) -> Value {
             )
         })
         .collect();
-    bedrock_addon_core::json::from_str_jsonc(&format!(r#"{{"any_of": [{}]}}"#, tests.join(",")))
-        .unwrap()
+    bedrock_addon_json::from_str_jsonc(&format!(r#"{{"any_of": [{}]}}"#, tests.join(","))).unwrap()
 }
 
 /// Whether `finding` is the information that a legacy blob is written under its deprecated

@@ -3,7 +3,7 @@
 
 use indexmap::IndexMap;
 
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 
 /// A jigsaw structure metadata file (`worldgen/metadata/*.dat`): a precomputed cache of the
 /// size and jigsaw blocks of each structure template a pool element places.
@@ -36,16 +36,16 @@ impl std::fmt::Debug for JigsawMetadata {
 
 /// The typed body of a metadata file at 1.21.80 and later, the payload of
 /// `minecraft:jigsaw_structure_metadata`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MetadataRegistry {
     /// The metadata of each structure element, by the element's 64-bit metadata key written in
     /// decimal (JSON `metadata`).
-    #[facet(schema::unknown = "keep")]
+    #[json(unknown = "keep")]
     pub metadata: IndexMap<String, StructureMetadata>,
 }
 
 /// The metadata of one generated structure template.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct StructureMetadata {
     /// The template's bounding size (JSON `size`).
     pub size: [i32; 3],
@@ -54,7 +54,7 @@ pub struct StructureMetadata {
 }
 
 /// One jigsaw block of a template.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct JigsawBlockMetadata {
     /// The name another jigsaw block's `target` refers to (JSON `name`).
     pub name: String,
@@ -77,8 +77,8 @@ pub struct JigsawBlockMetadata {
 }
 
 /// The joint a jigsaw block makes with its target (`joint_type`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, facet::Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum JointType {

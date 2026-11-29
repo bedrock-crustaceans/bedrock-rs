@@ -1,20 +1,19 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
-#[facet(schema::quiet = 5)]
+#[derive(Schema)]
+#[json(quiet = 5)]
 struct NotNames {
     a: Option<i32>,
 }
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct OnAField {
-    #[facet(schema::after_read = nothing, schema::quiet = "a")]
+    #[json(after_read = nothing, quiet = "a")]
     a: Option<i32>,
 }
 
-#[derive(Facet, Schema)]
-#[facet(schema::after_read = nothing, schema::after_read = nothing)]
+#[derive(Schema)]
+#[json(after_read = nothing, after_read = nothing)]
 struct Twice {
     a: Option<i32>,
 }

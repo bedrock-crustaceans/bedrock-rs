@@ -1,9 +1,9 @@
 //! The fixed name sets of the family: piece types, body and arm sizes and sides, each with
 //! the text a file spells it by.
 
-use bedrock_addon_core::json::kit::{Expected, Node, Read};
+use bedrock_addon_core::read::{Expected, Node, Read};
 use bedrock_addon_core::schema::FromJson;
-use facet::Facet;
+use bedrock_addon_core::schema::Json;
 
 /// A value the game reads from a fixed set of names.
 ///
@@ -24,8 +24,8 @@ mod sealed {
 /// A text outside the set is kept ([`Other`](Self::Other)) so that it is written back as it
 /// was read; what the game takes it for is on the owning struct's accessor
 /// ([`PieceMetadata::piece_type`](super::PieceMetadata::piece_type) and its like).
-#[derive(Clone, Debug, PartialEq, Eq, Facet)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Eq, Json)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum Written<T> {
     /// A name of the set.
@@ -66,11 +66,11 @@ impl<T: Named> FromJson for Written<T> {
     const EXPECTED: Option<Expected> = Some(Expected::String);
 
     fn from_json(node: &Node<'_>, read: &mut Read<'_>) -> Option<Self> {
-        let Some(text) = node.value().as_string() else {
+        let Some(text) = node.value().as_str() else {
             read.wrong_type(node);
             return None;
         };
-        let written = Self::parse(text.as_str());
+        let written = Self::parse(text);
         if matches!(written, Self::Other(_)) {
             read.error(
                 node,
@@ -88,11 +88,11 @@ macro_rules! names {
         $name:ident { $( $(#[$vmeta:meta])* $variant:ident = $value:literal => $text:literal, )+ }
     ) => {
         $(#[$meta])*
-        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, facet::Facet)]
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::bedrock_addon_core::schema::Json)]
         #[non_exhaustive]
         #[repr(u8)]
         pub enum $name {
-            $( $(#[$vmeta])* #[facet(rename = $text)] $variant = $value, )+
+            $( $(#[$vmeta])* #[json(rename = $text)] $variant = $value, )+
         }
 
         impl $name {

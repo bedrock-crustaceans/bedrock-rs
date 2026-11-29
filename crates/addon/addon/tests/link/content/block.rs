@@ -1228,7 +1228,7 @@ fn a_number_no_double_holds_refuses_the_block_before_any_permutation_is_checked(
 /// components of an allow-listed pack move to `deprecated`, a `queued_ticking` with them)
 /// and the retry of the load leaves some out of (a condition the block-state rule rejects and the default rule compiles): the moves of the step and the elements the rule keeps compose. What the load,
 /// the upgrade and the Molang walk tell, and what the link pass finds, is at the path the
-/// file has, through either door: the load, and the upgrade of the document as written.
+/// file has, through either entry: the load, and the upgrade of the document as written.
 #[cfg(feature = "molang")]
 #[test]
 fn a_finding_behind_a_permutation_left_out_and_inside_one_a_step_rebuilds_is_at_the_path_of_the_file()
@@ -1237,12 +1237,12 @@ fn a_finding_behind_a_permutation_left_out_and_inside_one_a_step_rebuilds_is_at_
     const TICKING: &str = "components/minecraft:queued_ticking";
     const FILTER: &str = "components/minecraft:placement_filter/conditions/0/block_filter/0";
 
-    use bedrock_addon::diagnostic::{Diagnostics, JsonPath};
     use bedrock_addon::document::{Content, JsonDocument};
     use bedrock_addon::families::block::{Block, history};
     use bedrock_addon::load::LoadContext;
     use bedrock_addon::pack::PackType;
     use bedrock_addon::storage::PackPath;
+    use bedrock_addon::{diagnostic::Diagnostics, json::JsonPath};
     // One of the packs allowed the legacy creator features.
     const ALLOW_LISTED: u128 = 0xda09_e399_6f5e_4287_a013_4cf1_3de3_2166;
     const LEFT_OUT: &str =

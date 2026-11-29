@@ -1,6 +1,6 @@
 //! What the biome families share: the path of a member below another.
 
-use bedrock_addon_core::diagnostic::JsonPath;
+use bedrock_addon_json::JsonPath;
 
 /// The path `at` continued by `steps`; a step of digits is an array index (no biome member is
 /// named by digits), any other a member. Unlike [`JsonPath::with`], which takes every key as

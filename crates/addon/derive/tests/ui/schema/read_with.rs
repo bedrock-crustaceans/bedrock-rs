@@ -1,24 +1,23 @@
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::Schema;
 
 fn level(_: &Node<'_>, _: &mut Read<'_>) -> Option<u8> {
     None
 }
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Inner {
     v: Option<u8>,
 }
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Reads {
-    #[facet(flatten, schema::read_with = level)]
+    #[json(flatten, read_with = level)]
     inner: Inner,
-    #[facet(schema::read_with = level)]
+    #[json(read_with = level)]
     extra: UnknownMembers,
-    #[facet(schema::read_with = level, schema::read_with = level)]
+    #[json(read_with = level, read_with = level)]
     twice: u8,
 }
 

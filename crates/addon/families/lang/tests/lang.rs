@@ -1,8 +1,6 @@
 //! The `lang` family (`texts/*.lang`): every row of the fixtures, the lint findings of a file,
 //! the lookup formatting, the keyword helpers, the translations table and the Lines round trip.
 
-#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
-
 #[path = "lang/common.rs"]
 mod common;
 

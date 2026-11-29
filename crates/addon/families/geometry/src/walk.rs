@@ -2,23 +2,22 @@
 //! trees, leniently below 1.19.30 (an undeclared or wrong-typed member is removed and the file
 //! loads) and strictly from 1.19.30 (it fails the file). This module holds the read of a file's
 //! era, the legacy geometry-name pattern and the leaves only geometry reads.
-
 use indexmap::IndexMap;
 
 use crate::codes;
 use crate::{CubeUv, Faces, Locator, Polys};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::kit::{Lossy, Node, Profile, Read, Recovery, Texts};
-use bedrock_addon_core::json::parse::{Options, Parsed as Text, parse_slice};
-use bedrock_addon_core::json::{JsonSlice, Value, Winner};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Severity};
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_core::read::{Lossy, Node, Profile, Read, Recovery, Texts};
 use bedrock_addon_core::schema::{
-    self, FromJson, KeyPattern, Schema, UnknownRule, read_each, read_keyed,
+    FromJson, Json, KeyPattern, Schema, UnknownRule, read_each, read_keyed,
 };
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{MemberFailure, ParseCx, Reading};
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Options, Parsed as Text, parse_slice};
+use bedrock_addon_json::{JsonSlice, Value, Winner};
 
 /// The crate's own text for a member below 1.19.30 that vanilla removes without a message: the
 /// lenient read tells it with the member's key.
@@ -39,7 +38,7 @@ const V1_26_40: FormatVersion = known::V1_26_40;
 /// The read of a struct's payload under the rules of the game's geometry schemas: names as
 /// written, the members in the file's order, lenient below 1.19.30 or strict, an object failed
 /// only by an error raised below it, a lossy float told. The document's format gates the members
-/// a later schema declares (`schema::since_format`) and picks the locator form and the
+/// a later schema declares (`since_format`) and picks the locator form and the
 /// identifier rule.
 pub(crate) fn read<'d>(cx: &'d ParseCx<'_>, findings: &'d mut Diagnostics) -> Read<'d> {
     let format = cx.original_version;
@@ -119,8 +118,7 @@ fn format(read: &Read<'_>) -> FormatVersion {
 pub(crate) fn int(node: &Node<'_>, read: &mut Read<'_>) -> Option<i32> {
     let integral = node
         .value()
-        .as_number()
-        .map(facet_value::VNumber::to_f64_lossy)
+        .as_f64()
         .filter(|x| x.fract() == 0.0 && (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(x));
     if integral.is_none() {
         read.wrong_accepting(node, "int");
@@ -211,7 +209,7 @@ fn indices(node: &Node<'_>, read: &mut Read<'_>) -> Option<[u32; 3]> {
             read.wrong_accepting(&element, "float");
             return None;
         };
-        givens.push(given.to_f64_lossy());
+        givens.push(given.as_f64());
     }
     if !sized(read, givens.len(), 3, node) {
         return None;
@@ -308,8 +306,7 @@ pub(crate) fn uv_rotation(node: &Node<'_>, read: &mut Read<'_>) -> Option<i32> {
 /// vertices.
 pub(crate) fn polys(node: &Node<'_>, read: &mut Read<'_>) -> Option<Polys> {
     let value = node.value();
-    if let Some(text) = value.as_string() {
-        let text = text.as_str();
+    if let Some(text) = value.as_str() {
         // The valid values are regexes searched in the value.
         if !(text.contains("tri_list") || text.contains("quad_list")) {
             read.error(
@@ -382,11 +379,7 @@ pub(crate) fn shelf(node: &Node<'_>, read: &mut Read<'_>) -> Option<crate::ItemD
 /// information) held its elements when it was validated and loads, with no geometry.
 pub(crate) fn geometries(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<crate::Geometry>> {
     let list = read_each(node, read, crate::Geometry::from_json)?;
-    if node
-        .value()
-        .as_array()
-        .is_some_and(facet_value::VArray::is_empty)
-    {
+    if node.value().as_array().is_some_and(Vec::is_empty) {
         read.error(node, core_codes::ARRAY_TOO_SMALL.with(["0", "1"]));
         return None;
     }
@@ -405,7 +398,7 @@ enum LocatorForm {
 }
 
 /// A locator vector as read: three numbers, or an array of numbers of another length (told).
-#[derive(Clone, Debug, PartialEq, Facet)]
+#[derive(Clone, Debug, PartialEq, Json)]
 #[repr(u8)]
 enum Vector {
     /// Three numbers.
@@ -429,8 +422,8 @@ impl FromJson for Vector {
 }
 
 /// The object form of a locator below 1.8.0: `rotation` optional.
-#[derive(Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = no_molang)]
+#[derive(Debug, PartialEq, Schema)]
+#[json(molang_with = no_molang)]
 struct Placed {
     offset: Vector,
     rotation: Option<Vector>,
@@ -438,8 +431,8 @@ struct Placed {
 }
 
 /// The object form of a locator from 1.12.0: `rotation` required.
-#[derive(Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = no_molang)]
+#[derive(Debug, PartialEq, Schema)]
+#[json(molang_with = no_molang)]
 struct PlacedModern {
     offset: Vector,
     rotation: Vector,
@@ -588,10 +581,10 @@ pub(crate) fn written_text<'t>(text: &Text<'t>, key: &str) -> Option<&'t str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bedrock_addon_core::diagnostic::JsonPath;
-    use bedrock_addon_core::json::parse::parse;
     use bedrock_addon_core::schema::read_document;
     use bedrock_addon_core::versioning::ParseCx;
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::parse::parse;
 
     #[test]
     fn the_geometry_pattern_is_searched_and_its_range_runs_from_quote_to_colon() {
@@ -606,12 +599,12 @@ mod tests {
         assert!(!has_geometry_name("geometry.;"));
         assert!(!has_geometry_name("geometry pig"));
         assert!(!has_geometry_name("Geometry.pig"));
-        let names = bedrock_addon_core::json::kit::Names::Exact;
+        let names = bedrock_addon_core::read::Names::Exact;
         assert!(GEOMETRY.matches("x.geometry.pig", names));
     }
 
     /// Three members, one of them required.
-    #[derive(Debug, PartialEq, Facet, Schema)]
+    #[derive(Debug, PartialEq, Schema)]
     struct Three {
         a: Option<bool>,
         b: bool,

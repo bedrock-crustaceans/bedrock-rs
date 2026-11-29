@@ -43,11 +43,6 @@ fn keywords_by_the_reader(bytes: &[u8]) -> [bool; 2] {
 }
 
 /// Every `.lang` file below `dir`, recursively.
-#[allow(
-    clippy::disallowed_methods,
-    clippy::disallowed_types,
-    reason = "a test reads the fixture files"
-)]
 fn lang_fixtures(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
     for entry in std::fs::read_dir(dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display())) {
         let path = entry.unwrap().path();
@@ -63,11 +58,6 @@ fn lang_fixtures(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
 }
 
 #[test]
-#[allow(
-    clippy::disallowed_methods,
-    clippy::disallowed_types,
-    reason = "a test reads the fixture files"
-)]
 fn the_keyword_scan_agrees_with_the_reader_on_every_fixture() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../addon/tests/fixtures/text/text");

@@ -5,17 +5,19 @@
 use std::borrow::Cow;
 
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Phase, Severity, builders,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Phase, Severity, builders,
 };
 use bedrock_addon_core::document::{Document, EngineVersionDecision, Origin, Rejected};
-use bedrock_addon_core::json::{
-    EncodeError, JsonSlice, PrepareError, Prepared, Unrepresentable, Value, WriteStyle, write_json,
-};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 use bedrock_addon_core::version::{FormatVersionInput, SemVersion};
 use bedrock_addon_core::versioning::{
     Identity, Loaded, Parsed, VersionStruct, finish, parse_as_written,
+};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{
+    EncodeError, JsonSlice, PrepareError, Prepared, Value, WriteStyle, write_text,
 };
 
 use crate::codes as visual_codes;
@@ -109,7 +111,7 @@ pub fn admit<'b>(
 fn version_gate(version: &Value, path: &str, cx: &LoadContext) -> Option<Code> {
     // A value the game cannot read as a version, or that is the `beta` literal, is unknown.
     let unknown = || visual_codes::UNKNOWN_VERSION.with([path]);
-    let literal = version.as_string().map(facet_value::VString::as_str);
+    let literal = version.as_str();
     let Some(read) =
         SemVersion::from_json(version).filter(|read| !read.is_any() && literal != Some("beta"))
     else {
@@ -152,7 +154,7 @@ pub fn parse_file<V: Visual>(
     root: Option<&Value>,
     cx: &LoadContext,
 ) -> FileLoad<V> {
-    let bytes = &*bedrock_addon_core::json::blank_bom(bytes);
+    let bytes = &*bedrock_addon_json::blank_bom(bytes);
     let origin = origin(pack, side, path);
     let text = match admit(bytes, root, &origin, cx) {
         Ok(text) => text,
@@ -188,7 +190,7 @@ pub fn parse_written<V: Visual>(
     root: Option<&Value>,
     cx: &LoadContext,
 ) -> Result<Document<V::History>, Rejected> {
-    let bytes = &*bedrock_addon_core::json::blank_bom(bytes);
+    let bytes = &*bedrock_addon_json::blank_bom(bytes);
     let origin = origin(PackRef::app_data(), PackSide::Resource, path);
     let text = admit(bytes, root, &origin, cx)?;
     let parsed = parse_as_written::<V::Family>(JsonSlice::new(&text), cx);
@@ -278,16 +280,14 @@ pub fn refuse_write<V: Visual>(
     refused_at: impl FnOnce(&[u8]) -> Option<JsonPath>,
 ) -> Result<(), EncodeError> {
     let mut text = Vec::new();
-    write_json(
+    write_text(
         &VersionStruct::write(latest)?,
         &mut text,
         WriteStyle::default(),
+        Writing::REAL,
     )?;
     match refused_at(&text) {
-        Some(at) => Err(EncodeError::NotRepresentable {
-            at,
-            what: Unrepresentable::Unsupported,
-        }),
+        Some(at) => Err(EncodeError::unsupported(at)),
         None => Ok(()),
     }
 }

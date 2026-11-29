@@ -5,17 +5,18 @@
 use bedrock_addon_core::diagnostic::cereal::{self, NumericRange};
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, CodeDef, Diagnostic, Diagnostics, Kind as CodeKind, Severity, Span,
+    Code, CodeDef, Diagnostic, Diagnostics, Kind as CodeKind, Severity,
 };
-use bedrock_addon_core::document::UnknownMembers;
 use bedrock_addon_core::id::{Id, Kind};
-use bedrock_addon_core::json::kit::{
+use bedrock_addon_core::read::{
     Expected, MemberOrder, Members, Node, Profile, Read, Texts, UnknownAt, WrongKind,
 };
-use bedrock_addon_core::json::{JsonSlice, Value};
 use bedrock_addon_core::schema::{FromJson, UnknownRule};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{NullHandling, ParseCx, Scalars, read_payload_with};
+use bedrock_addon_json::Span;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{JsonSlice, Value};
 use bedrock_addon_shared_shapes::color::hex_bytes;
 
 use super::codes;
@@ -140,7 +141,7 @@ pub(crate) fn payload_requiring<T: FromJson>(
 ) -> Option<T> {
     let from = d.len();
     let value = payload_hinted(payload, cx, d, table);
-    let lacking = bedrock_addon_core::json::from_str_jsonc(payload.text)
+    let lacking = bedrock_addon_json::from_str_jsonc(payload.text)
         .ok()
         .and_then(|json| {
             json.as_object()
@@ -179,7 +180,7 @@ pub(crate) fn info(node: &Node<'_>, code: Code) -> Diagnostic {
     finding
 }
 
-/// A number in `range` (`schema::read_with` of a ranged member): an `InvalidValue` error with the
+/// A number in `range` (`read_with` of a ranged member): an `InvalidValue` error with the
 /// game's range text outside it. A number beyond `f32` is outside every range.
 pub(crate) fn float_in(range: Range) -> impl Fn(&Node<'_>, &mut Read<'_>) -> Option<f32> {
     move |node, read| {
@@ -194,7 +195,7 @@ pub(crate) fn float_in(range: Range) -> impl Fn(&Node<'_>, &mut Read<'_>) -> Opt
     }
 }
 
-/// A whole number in `[min, max]` (`schema::read_with` of a member of an integer type). A real
+/// A whole number in `[min, max]` (`read_with` of a member of an integer type). A real
 /// token with no fraction is taken as the integer (it is not known whether the game's integer
 /// reader takes `16.0`); one with a fraction is an `InvalidValue` error.
 pub(crate) fn whole_in<T>(bounds: (T, T)) -> impl Fn(&Node<'_>, &mut Read<'_>) -> Option<T>
@@ -271,8 +272,8 @@ fn channels<const N: usize>(
         return None;
     }
     let value = node.value();
-    if let Some(hex) = value.as_string() {
-        let bytes = hex_bytes::<N>(hex.as_str());
+    if let Some(hex) = value.as_str() {
+        let bytes = hex_bytes::<N>(hex);
         if bytes.is_none() {
             read.refuse(node, Code::from(wrong_type));
         }
@@ -292,7 +293,7 @@ fn channels<const N: usize>(
             failed = true;
             continue;
         };
-        let number = number.to_f64_lossy();
+        let number = number.as_f64();
         if number.fract() != 0.0 {
             read.refuse(&element, Code::from(&core_codes::INVALID_VALUE));
             failed = true;
@@ -472,14 +473,14 @@ pub(crate) fn strtof(text: &str) -> Option<f32> {
     text[..end].parse().ok()
 }
 
-/// Keyframed numbers in `range` (`schema::read_with` of a member).
+/// Keyframed numbers in `range` (`read_with` of a member).
 pub(crate) fn keyframed_in(
     range: Range,
 ) -> impl Fn(&Node<'_>, &mut Read<'_>) -> Option<Keyframes<f32>> {
     keyframed(float_in(range))
 }
 
-/// A keyframed value, each value read by `value` (`schema::read_with` of a member): see
+/// A keyframed value, each value read by `value` (`read_with` of a member): see
 /// [`keyframes`].
 pub(crate) fn keyframed<T>(
     value: impl Fn(&Node<'_>, &mut Read<'_>) -> Option<T>,
@@ -595,7 +596,7 @@ pub(super) fn standing<T>(
     kept.into_iter().map(|(frame, _)| frame).collect()
 }
 
-/// A triple of numbers whose components lie in `range` (`schema::read_with` of a member):
+/// A triple of numbers whose components lie in `range` (`read_with` of a member):
 /// `[x, y, z]`, or an object of optional `x`, `y`, `z` (0 when left out). An unknown member of
 /// the object form is an `UnrecognizedField` finding and is not kept (the value is written back
 /// as the array).

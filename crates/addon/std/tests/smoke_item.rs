@@ -9,40 +9,27 @@
 #[macro_use]
 mod common;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use bedrock_addon::diagnostic::{Severity, codes};
 use bedrock_addon::load::{LoadOptions, StackOptions};
 use bedrock_addon::pack::PackOrigin;
 use bedrock_addon_std::{DirSource, Driver, Options, Strategy};
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
 use common::world::world_list;
-
-/// The pack folders directly below `dir`.
-fn pack_roots(dir: &Path) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect());
-    roots.retain(|path| path.is_dir());
-    roots.sort();
-    roots
-}
 
 /// The item MCB documents on disk in the packs below the packs directories `dirs` (`items/`
 /// and the `items` brarchive), counted with the game-files helper, as `smoke_block` and
 /// `smoke_entity` bound theirs, so an unsupported non-MCB file cannot pass silently.
 fn item_mcb(dirs: &[&Path]) -> usize {
-    dirs.iter()
-        .flat_map(|dir| pack_roots(dir))
-        .flat_map(|root| {
-            [
-                root.join("items"),
-                root.join("__brarchive").join("items.brarchive"),
-            ]
-        })
-        .filter(|path| path.exists())
-        .map(|path| game_files::mcb_on_disk(&path).total())
-        .sum()
+    game_files::mcb_in(
+        dirs.iter().flat_map(|dir| pack_roots(dir)),
+        &["items"],
+        false,
+    )
+    .total()
 }
 
 /// Loads the base-game behaviour stack composed from the packs directories `dirs` (all
@@ -180,10 +167,10 @@ fn every_item_molang_occurrence_loads_with_its_text_and_version() {
         .unwrap()
     {
         let pair = pair.as_object().unwrap();
-        let expr = pair.get("expr").unwrap().as_string().unwrap().as_str();
+        let expr = pair.get("expr").unwrap().as_str().unwrap();
         for occurrence in pair.get("occurrences").unwrap().as_array().unwrap() {
             let o = occurrence.as_object().unwrap();
-            let field = |key: &str| o.get(key).unwrap().as_string().unwrap().as_str().to_owned();
+            let field = |key: &str| o.get(key).unwrap().as_str().unwrap().to_owned();
             if field("family") != "items" {
                 continue;
             }
@@ -232,7 +219,7 @@ fn every_item_molang_occurrence_loads_with_its_text_and_version() {
                 .unwrap()
                 .as_number()
                 .unwrap()
-                .to_i64()
+                .as_i64()
                 .unwrap();
             assert_eq!(
                 source.raw_version(),

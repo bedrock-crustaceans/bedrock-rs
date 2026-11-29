@@ -93,8 +93,9 @@ fn locate(diagnostics: &mut Diagnostics, origin: &Origin) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diagnostic::{JsonPath, Location, Phase, Severity};
-    use crate::json::Value;
+    use crate::diagnostic::{Location, Phase, Severity};
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::Value;
 
     fn path(text: &str) -> PackPath {
         PackPath::new(text).unwrap()

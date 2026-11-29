@@ -3,7 +3,7 @@
 //! `FieldMeta.since_engine`.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostics, JsonPath, Severity};
+use bedrock_addon_core::diagnostic::{Code, Diagnostics, Severity};
 use bedrock_addon_core::document::{ComponentMap, ComponentRef};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::version::{FormatVersion, MinEngineVersion};
@@ -11,6 +11,7 @@ use bedrock_addon_core::versioning::{
     ComponentSection, FieldGate, FieldMeta, LoadOutcome, Loaded, check_fields_released,
     check_fields_since_engine, validate_components,
 };
+use bedrock_addon_json::JsonPath;
 
 use crate::envelope::{codes, load_toy, load_with};
 use crate::toy::{Fresh, Gated, Glow, OldGlow, Speed, Toy, Toy120, ToyComponent};
@@ -75,9 +76,9 @@ fn every_entry_kind_is_kept_in_file_order() {
     assert_eq!(paths(&outcome), ["minecraft:toy/components/toy:nope"]);
 }
 
-/// A failing component is one error at the component key plus facet's path, at a file offset,
-/// and the document is refused: cereal's readers fail the value (level 3 in both masks)
-/// and the load fails (the legacy block loader reports "Failed to parse block" the same way).
+/// A failing component is one error at the component key plus the typed read's path, at a file
+/// offset, and the document is refused: cereal's readers fail the value (level 3 in both masks) and
+/// the load fails (the legacy block loader reports "Failed to parse block" the same way).
 #[test]
 fn a_failing_component_refuses_the_document() {
     let text = with_components(
@@ -116,11 +117,7 @@ fn an_unknown_member_of_a_component_is_kept_and_reported_at_its_path() {
     ));
     let speed = latest(&outcome).components.get::<Speed>().expect("speed");
     let _ = speed;
-    let at = bedrock_addon_core::diagnostic::JsonPath::of_keys([
-        "minecraft:toy",
-        "components",
-        "toy:speed",
-    ]);
+    let at = bedrock_addon_json::JsonPath::of_keys(["minecraft:toy", "components", "toy:speed"]);
     assert!(outcome.diagnostics.unknown().get(&at, "unit").is_some());
     assert_eq!(paths(&outcome), ["minecraft:toy/components/toy:speed/unit"]);
     assert_eq!(

@@ -1,11 +1,5 @@
 //! Unit tests of the lexer: each lexer rule, and its cost.
 
-#![allow(
-    clippy::disallowed_methods,
-    clippy::disallowed_types,
-    reason = "the parser tests run on threads of a chosen stack and read the fixture scripts"
-)]
-
 use super::lexer::{Lexed, cook, lex};
 use super::{ImportKind, ScriptSyntaxKind};
 use bedrock_addon_core::diagnostic::codes as core_codes;
@@ -921,7 +915,6 @@ fn the_stack_bound_counts_what_is_open_and_forgets_what_has_closed() {
 
 /// Every `.js` file below `dir`.
 #[cfg(feature = "script-syntax")]
-#[allow(clippy::disallowed_methods, clippy::disallowed_types)]
 fn js_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
@@ -943,7 +936,6 @@ fn js_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
 /// game's library packs are minified bundles: the regular-expression rule at work).
 #[cfg(feature = "script-syntax")]
 #[test]
-#[allow(clippy::disallowed_methods, clippy::disallowed_types)]
 fn the_lexer_finds_the_static_imports_the_parser_finds() {
     use bedrock_addon_test_support::corpus;
 

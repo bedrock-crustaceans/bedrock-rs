@@ -22,10 +22,10 @@ use bedrock_addon_core::document::{
     Registry, RegistryBuilder, Rejected, default_path,
 };
 use bedrock_addon_core::id::{RecipeId, kind};
-use bedrock_addon_core::json::{EncodeError, WriteStyle};
 use bedrock_addon_core::load::{CollectionLoader, LoadContext, StackCx, Walk, WalkFile};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 use bedrock_addon_core::version::{FormatVersion, MinEngineVersion, SemVersion};
+use bedrock_addon_json::{EncodeError, WriteStyle};
 use read::{Parsed, parse_document};
 
 pub use types::{

@@ -2,7 +2,7 @@
 //! Aseprite sprite sheet, and the stack's loader of them (`rp.ui_texture_infos()`): each the
 //! highest pack's copy whichever pack supplies the image.
 //!
-//! The reader stays hand-walked, not on the reader kit (`json::kit`): the game reads the file
+//! The reader stays hand-walked, not on the reader kit (`read`): the game reads the file
 //! with no word for a member of the wrong type or one it does not know, so the reader has none
 //! of the kit's findings to tell, only its own (a value the game ignores, the member a rejected
 //! sheet fails at), and keeps every unknown member silently.
@@ -13,10 +13,12 @@ pub mod codes;
 mod write;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostic, Diagnostics, JsonPath, Phase};
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::jsoncpp::{member, number};
+use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostic, Diagnostics, Phase};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::jsoncpp::{member, number};
 
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::diagnostic::builders::file_finding;
@@ -24,14 +26,14 @@ use bedrock_addon_core::diagnostic::builders::syntax;
 use bedrock_addon_core::document::unversioned::{document, lone, reject};
 use bedrock_addon_core::document::{Content, Document, JsonContent, Origin, Rejected};
 use bedrock_addon_core::document::{Files, FilesBuilder, FilesRule};
-use bedrock_addon_core::json::build::json_text;
-use bedrock_addon_core::json::jsoncpp::read;
-use bedrock_addon_core::json::kit::fixed_path::below;
-use bedrock_addon_core::json::{EncodeError, WriteStyle};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::load::{self, CollectionLoader, FileCopy, StackCx, Walk};
 use bedrock_addon_core::pack_identity::PackRef;
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
+use bedrock_addon_core::read::fixed_path::below;
+use bedrock_addon_json::jsoncpp::read;
+use bedrock_addon_json::{EncodeError, WriteStyle};
+use bedrock_addon_json::{Writing, write_text};
 use indexmap::IndexMap;
 use std::collections::HashSet;
 
@@ -165,7 +167,7 @@ fn as_float(value: &Value) -> f32 {
 fn as_int(value: Option<&Value>) -> Option<i32> {
     let number = value?.as_number()?;
     if number.is_float() {
-        let float = number.to_f64()?;
+        let float = number.as_f64();
         #[allow(
             clippy::cast_possible_truncation,
             reason = "checked to be integral and in range"
@@ -173,7 +175,7 @@ fn as_int(value: Option<&Value>) -> Option<i32> {
         return (float.fract() == 0.0 && float.abs() <= f64::from(i32::MAX))
             .then_some(float as i32);
     }
-    number.to_i32()
+    number.as_i32()
 }
 
 /// Every member of `value` but the ones in `read`.
@@ -217,7 +219,7 @@ pub(crate) fn read_slice_size(value: &Value) -> Option<SliceSize> {
     if value.is_number() || value.is_bool() {
         return Some(SliceSize::All(as_float(value)));
     }
-    match value.as_array().map(facet_value::VArray::as_slice) {
+    match value.as_array().map(Vec::as_slice) {
         Some([left, top, right, bottom]) => {
             Some(SliceSize::Sides([left, top, right, bottom].map(as_float)))
         }
@@ -227,7 +229,7 @@ pub(crate) fn read_slice_size(value: &Value) -> Option<SliceSize> {
 
 /// `base_size` as the game reads it: the first two elements of an array, through `asFloat`.
 pub(crate) fn read_base_size(value: &Value) -> Option<[f32; 2]> {
-    match value.as_array().map(facet_value::VArray::as_slice) {
+    match value.as_array().map(Vec::as_slice) {
         Some([width, height, ..]) => Some([as_float(width), as_float(height)]),
         _ => None,
     }
@@ -252,11 +254,11 @@ pub(crate) fn float(value: f32) -> Value {
 }
 
 pub(crate) fn floats(values: &[f32]) -> Value {
-    let mut array = facet_value::VArray::new();
+    let mut array = Vec::new();
     for value in values {
         array.push(float(*value));
     }
-    array.into_value()
+    Value::Array(array)
 }
 
 pub(crate) fn slice_size_value(size: &SliceSize) -> Value {
@@ -268,7 +270,7 @@ pub(crate) fn slice_size_value(size: &SliceSize) -> Value {
 
 /// Whether the typed form of a member writes back as the member was written, text for text.
 fn writes_back(written: &Value, typed: Option<Value>) -> bool {
-    let text = |value: &Value| bedrock_addon_core::json::to_json(value).unwrap_or_default();
+    let text = |value: &Value| bedrock_addon_json::to_text(value).unwrap_or_default();
     typed.is_some_and(|typed| text(&typed) == text(written))
 }
 
@@ -341,7 +343,7 @@ fn read_sheet(root: &Value) -> Result<AsepriteSheet, Vec<String>> {
         .filter(|meta| meta.is_object())
         .ok_or_else(|| fail(&["meta"]))?;
     let image = member(meta, "image")
-        .and_then(Value::as_string)
+        .and_then(Value::as_str)
         .ok_or_else(|| fail(&["meta", "image"]))?;
     let size = member(meta, "size")
         .filter(|size| size.is_object())
@@ -385,7 +387,7 @@ fn read_sheet(root: &Value) -> Result<AsepriteSheet, Vec<String>> {
     Ok(AsepriteSheet {
         frames: read,
         meta: AsepriteMeta {
-            image: image.as_str().to_owned(),
+            image: image.to_owned(),
             size: [w, h],
             extra: meta_extra,
         },
@@ -395,11 +397,11 @@ fn read_sheet(root: &Value) -> Result<AsepriteSheet, Vec<String>> {
 
 /// The members of `extra` as an object.
 pub(crate) fn extra_value(extra: &UnknownMembers) -> Value {
-    let mut object = facet_value::VObject::new();
+    let mut object = Object::new();
     for (key, value) in extra.iter() {
         object.insert(key, value.clone());
     }
-    object.into_value()
+    Value::from(object)
 }
 
 impl bedrock_addon_core::__private::Sealed for UiTextureInfo {}
@@ -430,7 +432,7 @@ impl Content for UiTextureInfo {
         let mut root = root_object(&origin, bytes)?;
         let mut diagnostics = Diagnostics::default();
         // A number no double holds is read as the largest finite one, with a warning.
-        bedrock_addon_core::json::clamp_non_finite_warned(
+        bedrock_addon_core::read::clamp_non_finite_warned(
             &mut root,
             None,
             &JsonPath::new(),
@@ -441,7 +443,7 @@ impl Content for UiTextureInfo {
     }
 
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        json_text(&write::texture_info_value(self), out, style)
+        write_text(&write::texture_info_value(self), out, style, Writing::REAL)
     }
 }
 
@@ -530,7 +532,7 @@ mod tests {
     use bedrock_addon_core::test_cost::assert_linear_at;
 
     fn read(text: &str) -> (UiTextureInfo, Diagnostics) {
-        let root = bedrock_addon_core::json::jsoncpp::read(text.as_bytes()).unwrap();
+        let root = bedrock_addon_json::jsoncpp::read(text.as_bytes()).unwrap();
         let mut d = Diagnostics::default();
         (UiTextureInfo::from_value(&root, &mut d), d)
     }
@@ -780,9 +782,9 @@ mod tests {
     /// settles which the side files read.
     #[test]
     fn is_int_refuses_the_lowest_i32_written_as_a_real() {
-        use bedrock_addon_core::json::{Coerce, Coercing, IsIntRule, WideInt};
+        use bedrock_addon_json::{Coerce, Coercing, IsIntRule, WideInt};
         let profile = Coercing::new(IsIntRule::Integral, WideInt::LowWord);
-        let value = |text: &str| bedrock_addon_core::json::from_str_jsonc(text).unwrap();
+        let value = |text: &str| bedrock_addon_json::from_str_jsonc(text).unwrap();
         for text in [
             "2.0",
             "-3",

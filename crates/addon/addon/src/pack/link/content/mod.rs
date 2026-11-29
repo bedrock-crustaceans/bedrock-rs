@@ -11,7 +11,7 @@
     unused_imports,
     reason = "which rules exist depends on the enabled features"
 )]
-use bedrock_addon_core::diagnostic::JsonPath;
+use bedrock_addon_json::JsonPath;
 
 /// One step of a JSON path: a member name or an array index.
 #[allow(
@@ -70,7 +70,7 @@ pub(super) fn below(base: &JsonPath, steps: &[Step<'_>]) -> JsonPath {
 macro_rules! at {
     ($($step:expr),* $(,)?) => {
         $crate::pack::link::content::below(
-            &bedrock_addon_core::diagnostic::JsonPath::new(),
+            &bedrock_addon_json::JsonPath::new(),
             &[$($crate::pack::link::content::Step::from($step)),*],
         )
     };

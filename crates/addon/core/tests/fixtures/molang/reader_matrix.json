@@ -1,5 +1,5 @@
 {
- "about": "The reader matrix and facet cases of molang tests/serialised_forms.rs (commit ffa4a42) as rows: a JSON text (null where JSON cannot hold the value), the JsonScalar a caller builds from it, the context version, and the result per reader (strict = StrictVersioned, lenient = LenientVersioned, biome = BiomeHeightRange, list = ScalarOrArray, schema = SchemaValidated). Results: [const, x] | [bool, b] | [string, text, raw version] | [object, text, raw version] | [no_expression] | [expression_array] | [unsupported, json type] | [out_of_range]. facet = narrower marks rows that facet-json rejects although the reader accepts them (a number not finite as an f32).",
+ "about": "The reader matrix and typed-read cases of molang tests/serialised_forms.rs (commit ffa4a42) as rows: a JSON text (null where JSON cannot hold the value), the JsonScalar a caller builds from it, the context version, and the result per reader (strict = StrictVersioned, lenient = LenientVersioned, biome = BiomeHeightRange, list = ScalarOrArray, schema = SchemaValidated). Results: [const, x] | [bool, b] | [string, text, raw version] | [object, text, raw version] | [no_expression] | [expression_array] | [unsupported, json type] | [out_of_range]. typed = narrower marks rows that the typed read rejects although the reader accepts them (a number not finite as an f32).",
  "rows": [
   {
    "case": "a number is a constant under every reader",
@@ -309,7 +309,7 @@
      "inf"
     ]
    },
-   "facet": "narrower"
+   "typed": "narrower"
   },
   {
    "case": "-1e39 is out of range for the strict reader only",
@@ -340,7 +340,7 @@
      "-inf"
     ]
    },
-   "facet": "narrower"
+   "typed": "narrower"
   },
   {
    "case": "1e300 is out of range for the strict reader only",
@@ -371,7 +371,7 @@
      "inf"
     ]
    },
-   "facet": "narrower"
+   "typed": "narrower"
   },
   {
    "case": "NaN is out of range for the strict reader only",

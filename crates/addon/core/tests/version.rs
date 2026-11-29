@@ -2,34 +2,16 @@
 //! form the game accepts and its ordering, `FormatVersion` and what an envelope said about it,
 //! `VersionRange` containment under the four range models, and the manifest version types.
 
-#![allow(
-    clippy::disallowed_methods,
-    clippy::disallowed_types,
-    reason = "tests read fixtures and call facet-json directly"
-)]
 use std::cmp::Ordering;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
+use bedrock_addon_core::schema::Json;
 use bedrock_addon_core::version::{
     BaseGameVersion, ENGINE_VERSION, FormatVersion, FormatVersionInput, MinEngineVersion,
     SemVersion, VersionRange,
 };
 use bedrock_addon_test_support::json::strict as json;
-
-/// `value` written on one line by the crate's writer.
-#[allow(dead_code, reason = "not every file writes")]
-fn compact_text<'f, T: facet::Facet<'f>>(
-    value: &T,
-) -> Result<String, bedrock_addon_core::json::EncodeError> {
-    let mut out = Vec::new();
-    let style = bedrock_addon_core::json::WriteStyle {
-        indent: bedrock_addon_core::json::Indent::Compact,
-        trailing_newline: false,
-    };
-    bedrock_addon_core::json::write_json(value, &mut out, style)?;
-    Ok(String::from_utf8(out).unwrap_or_default())
-}
 
 fn sem(text: &str) -> SemVersion {
     SemVersion::parse(text).unwrap_or_else(|| panic!("{text:?} parses"))
@@ -328,15 +310,15 @@ mod format_version {
         assert_eq!(ENGINE_VERSION.to_string(), "1.26.60");
     }
 
-    /// A struct holding a format version as a member, as facet reads and writes it.
-    #[derive(Debug, PartialEq, facet::Facet)]
+    /// A struct holding a format version as a member.
+    #[derive(Debug, PartialEq, Json)]
     struct Held {
         version: FormatVersion,
     }
 
     /// `text` read as a `Held`: its `version` member by `FormatVersion`'s own read.
     fn held(text: &str) -> Result<Held, ()> {
-        let value = bedrock_addon_core::json::from_str_jsonc(text).map_err(|_| ())?;
+        let value = bedrock_addon_json::from_str_jsonc(text).map_err(|_| ())?;
         let member = value
             .as_object()
             .and_then(|object| object.get("version"))
@@ -348,15 +330,16 @@ mod format_version {
     #[test]
     fn a_format_version_is_written_as_its_string_form() {
         let mut out = Vec::new();
-        bedrock_addon_core::json::write_json(
+        bedrock_addon_json::write_text(
             &Held {
                 version: fv(1, 21, 60),
             },
             &mut out,
-            bedrock_addon_core::json::WriteStyle {
-                indent: bedrock_addon_core::json::Indent::Compact,
+            bedrock_addon_json::WriteStyle {
+                indent: bedrock_addon_json::Indent::Compact,
                 trailing_newline: false,
             },
+            bedrock_addon_json::Writing::REAL,
         )
         .unwrap();
         assert_eq!(String::from_utf8(out).unwrap(), r#"{"version":"1.21.60"}"#);

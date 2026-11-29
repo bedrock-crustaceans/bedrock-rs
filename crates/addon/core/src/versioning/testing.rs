@@ -16,11 +16,12 @@
 use std::fmt;
 
 use super::{ParseCx, Upgrade, UpgradeCx, VersionStruct};
-use crate::diagnostic::{Diagnostics, JsonPath, Severity};
-use crate::json::{JsonSlice, Value};
+use crate::diagnostic::{Diagnostics, Severity};
 use crate::load::LoadContext;
 use crate::vanilla::ActorType;
 use crate::version::{FormatVersion, FormatVersionInput};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{JsonSlice, Value};
 
 /// Why a step could not be run.
 #[derive(Clone, Debug, PartialEq)]
@@ -119,7 +120,7 @@ where
     S: Upgrade + VersionStruct,
     S::Next: VersionStruct,
 {
-    let text = crate::json::to_json(input).map_err(|_| FailureKind::NotWritten)?;
+    let text = bedrock_addon_json::to_text(input).map_err(|_| FailureKind::NotWritten)?;
     let original_version = settings.original_version.unwrap_or(from);
     let parse = ParseCx {
         load: &checks.load,

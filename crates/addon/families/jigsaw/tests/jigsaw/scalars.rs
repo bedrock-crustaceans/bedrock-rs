@@ -8,12 +8,13 @@ use std::fmt::Write as _;
 
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::{Content, Rejected};
-use bedrock_addon_core::json::JsonSlice;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::versioning::{Loaded, load as load_chain};
 use bedrock_addon_family_jigsaw::history::MetadataFamily;
 use bedrock_addon_family_jigsaw::{JigsawStructure, ProcessorList, StructureSet, TemplatePool};
+use bedrock_addon_json::JsonSlice;
+use bedrock_addon_test_support::{assert_scalar_table, scalar_line, scalar_table};
 
 /// What a load gave: the document written back, or nothing, and the findings.
 struct Outcome {
@@ -59,21 +60,6 @@ fn load(text: &str) -> Outcome {
         content::<ProcessorList>("worldgen/processors/a.json", text)
     }
 }
-
-/// The values each member is read from.
-const VALUES: &[&str] = &[
-    "\"x\"",
-    "\"5\"",
-    "5",
-    "0.5",
-    "-1",
-    "true",
-    "null",
-    "1e39",
-    "18446744073709551616",
-    "[]",
-    "{}",
-];
 
 /// The documents the table reads, `@@` standing for the value.
 const PLACES: &[(&str, &str)] = &[
@@ -215,51 +201,18 @@ const PLAIN: &[(&str, &str)] = &[
     ),
 ];
 
-/// `text` on one line: each line trimmed, the lines joined.
-fn compact(text: &str) -> String {
-    text.lines().map(str::trim).collect()
-}
-
 /// One line of the table: what loading `text` gave.
 fn line(text: &str) -> String {
     let Outcome {
         written,
         diagnostics,
     } = load(text);
-    let loaded = written.map_or("rejected".to_owned(), |text| {
-        format!("loaded {}", compact(&text))
-    });
-    let findings: Vec<String> = diagnostics
-        .iter()
-        .map(|d| {
-            let span = d
-                .location
-                .span
-                .map_or("-".to_owned(), |s| format!("{}+{}", s.offset, s.len));
-            format!(
-                "{} {:?} {} {span}",
-                d.code.id(),
-                d.severity,
-                d.location.json_path
-            )
-        })
-        .collect();
-    format!("{loaded} [{}]", findings.join("; "))
+    scalar_line(written.as_deref(), &diagnostics)
 }
 
 #[test]
 fn every_scalar_member_reads_as_pinned() {
-    let mut table = String::new();
-    for (name, place) in PLACES.iter().chain(PLAIN) {
-        for value in VALUES {
-            let _ = writeln!(
-                table,
-                "{name} {value} => {}",
-                line(&place.replace("@@", value))
-            );
-        }
-    }
-    assert!(table == EXPECTED, "--- actual ---\n{table}--- end ---");
+    assert_scalar_table(&scalar_table(PLACES.iter().chain(PLAIN), line), EXPECTED);
 }
 
 /// The table as the strict wrappers read it.

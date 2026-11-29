@@ -4,8 +4,8 @@
 //! `atof` the keys are read with.
 
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::json::kit::{Names, Profile, Read, Texts};
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_core::read::{Names, Profile, Read, Texts};
 use bedrock_addon_core::schema::{KeyPattern, Keys};
 use bedrock_addon_core::versioning::Reading;
 
@@ -72,11 +72,10 @@ pub fn atof(key: &str) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bedrock_addon_core::diagnostic::JsonPath;
-    use bedrock_addon_core::json::kit::Node;
-    use bedrock_addon_core::json::parse::{Options, parse};
+    use bedrock_addon_core::read::Node;
     use bedrock_addon_core::schema::{FromJson, read_document};
-    use facet::Facet;
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::parse::{Options, parse};
 
     #[test]
     fn time_keys_match_in_full() {
@@ -106,7 +105,7 @@ mod tests {
     }
 
     /// Three members, each read where the file has it.
-    #[derive(Debug, PartialEq, Facet, bedrock_addon_core::schema::Schema)]
+    #[derive(Debug, PartialEq, bedrock_addon_core::schema::Schema)]
     struct Three {
         a: Option<f32>,
         b: Option<f32>,
@@ -138,7 +137,7 @@ mod tests {
     }
 
     /// Two members, the second required.
-    #[derive(Debug, PartialEq, Facet, bedrock_addon_core::schema::Schema)]
+    #[derive(Debug, PartialEq, bedrock_addon_core::schema::Schema)]
     struct Two {
         a: Option<bool>,
         b: bool,

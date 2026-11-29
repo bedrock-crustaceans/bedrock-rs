@@ -3,7 +3,6 @@
 //! function.
 
 use bedrock_addon::diagnostic::codes as core_codes;
-use bedrock_addon::diagnostic::{Code, JsonPath, Severity};
 use bedrock_addon::document::{Content, Placed};
 use bedrock_addon::families::function::{
     Function, FunctionLine, FunctionState, TickFunction, TickList,
@@ -12,6 +11,10 @@ use bedrock_addon::id::FunctionPath;
 use bedrock_addon::json::{EncodeError, Unrepresentable, Value, WriteStyle};
 use bedrock_addon::load::LoadContext;
 use bedrock_addon::storage::PackPath;
+use bedrock_addon::{
+    diagnostic::{Code, Severity},
+    json::JsonPath,
+};
 
 use super::common::fixture_dir;
 

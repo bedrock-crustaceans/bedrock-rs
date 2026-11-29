@@ -1,19 +1,19 @@
 //! Reading and writing [`ClientBiome`] and [`Beta`] as version structs: the payload object,
 //! and the document with its envelope.
-
-use facet_value::VObject;
-
 use super::component::ClientBiomeComponent;
 use super::history::ClientBiomeFamily;
 use super::read::{BetaPayload, ComponentEra, MODERN, PAYLOAD_KEY, Payload, read_as, strict};
 use super::{Beta, ClientBiome, Description};
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::document::{ComponentMap, UnknownMembers};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value, WriteStyle, write_json};
+use bedrock_addon_core::document::ComponentMap;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{
     BETA_VERSION, ParseCx, VersionStruct, Versioned, write_envelope,
 };
+use bedrock_addon_json::Object;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value, WriteStyle, write_text};
 use bedrock_addon_shared_biome_env::{beta_object, payload_object, write_components};
 
 /// The payload object: `description` and `components`; the writer adds the document's unknown
@@ -21,7 +21,7 @@ use bedrock_addon_shared_biome_env::{beta_object, payload_object, write_componen
 pub(crate) fn object<C: ComponentEra>(
     description: &Description,
     map: &ComponentMap<C>,
-) -> Result<VObject, EncodeError> {
+) -> Result<Object, EncodeError> {
     // Keys no table knows are written back as they were read.
     payload_object(description, write_components(map, C::write)?)
 }
@@ -32,7 +32,7 @@ pub(crate) fn object<C: ComponentEra>(
 /// version as written, so they write their envelope here; the newest and the beta struct go
 /// through core's `write_envelope`.
 pub(crate) fn document(version: &str, payload: Value) -> Value {
-    let mut root = VObject::new();
+    let mut root = Object::new();
     root.insert("format_version", Value::from(version));
     root.insert(PAYLOAD_KEY, payload);
     root.into()
@@ -97,7 +97,7 @@ impl ClientBiome {
             VersionStruct::write(self)?,
             &UnknownMembers::default(),
         );
-        write_json(&root, out, style)
+        write_text(&root, out, style, Writing::REAL)
     }
 }
 
@@ -113,6 +113,6 @@ impl Beta {
             VersionStruct::write(self)?,
             &UnknownMembers::default(),
         );
-        write_json(&root, out, style)
+        write_text(&root, out, style, Writing::REAL)
     }
 }

@@ -3,15 +3,14 @@
 
 use std::collections::BTreeMap;
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::parse::{Fault, Options};
-use bedrock_addon_core::json::{
-    MAX_JSON_DEPTH, Scalars, TooDeep, Value, check_depth, last_wins, strip_bom,
-};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
+use bedrock_addon_core::read::Scalars;
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{Schema, read_document};
 use bedrock_addon_core::versioning::Reading;
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Fault, Options};
+use bedrock_addon_json::{MAX_JSON_DEPTH, TooDeep, Value, check_depth, last_wins, strip_bom};
 
 use super::{ContentKey, PackPath};
 
@@ -20,18 +19,18 @@ use super::{ContentKey, PackPath};
 ///
 /// Every member is optional: the `contents.json` of an unencrypted pack has no `version` and no
 /// entry has a `key`.
-#[derive(Clone, Debug, PartialEq, Eq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Eq, Schema)]
 pub struct ContentsJson {
     /// `version`: 1 in a current file; the game rewrites any other value (and a missing one);
     /// the crate reports it.
     pub version: Option<u32>,
     /// `content`: one entry per file.
-    #[facet(default)]
+    #[json(default)]
     pub content: Vec<ContentsEntry>,
 }
 
 /// One entry of `contents.json`'s `content` array.
-#[derive(Clone, Debug, PartialEq, Eq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Eq, Schema)]
 pub struct ContentsEntry {
     /// `path`: the file, relative to the pack root.
     pub path: String,
@@ -71,15 +70,15 @@ impl ContentsJson {
     /// Reads `contents.json` text like any pack JSON: BOM stripped, depth checked, comments
     /// allowed, the last copy of a repeated member standing.
     pub fn parse(bytes: &[u8]) -> Result<ContentsJson, ContentsError> {
-        let bytes = &*bedrock_addon_core::json::blank_bom(bytes);
+        let bytes = &*bedrock_addon_json::blank_bom(bytes);
         let bytes = strip_bom(bytes);
         check_depth(bytes, MAX_JSON_DEPTH).map_err(ContentsError::TooDeep)?;
         // Of a member written twice the last one stands, as in the game's own JSON readers; the
         // earlier copies are blanked first. Bytes that are not UTF-8 go to the byte reader as
         // they are.
         let parsed: Result<Value, _> = match std::str::from_utf8(bytes) {
-            Ok(text) => bedrock_addon_core::json::from_str_jsonc(&last_wins(text)),
-            Err(_) => bedrock_addon_core::json::parse::parse_bytes(bytes, Options::default()),
+            Ok(text) => bedrock_addon_json::from_str_jsonc(&last_wins(text)),
+            Err(_) => bedrock_addon_json::parse::parse_bytes(bytes, Options::default()),
         };
         let json = parsed.map_err(|error| ContentsError::Json(Box::new(error.into())))?;
         let mut told = Diagnostics::default();

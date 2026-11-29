@@ -2,7 +2,6 @@
 //! level).
 
 use bedrock_addon_core::document::{Content, JsonDocument};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, FormatVersionInput};
@@ -14,6 +13,7 @@ use bedrock_addon_family_aim_assist::AimAssistPreset;
 use bedrock_addon_family_aim_assist::history::{
     self, CategoriesFamily, CategoriesHistory, PresetFamily, PresetHistory,
 };
+use bedrock_addon_json::Value;
 
 use super::common::*;
 
@@ -29,7 +29,7 @@ fn list(value: &Value, path: &str) -> Option<Vec<String>> {
         at(value, path)?
             .as_array()?
             .iter()
-            .filter_map(|v| Some(v.as_string()?.as_str().to_owned()))
+            .filter_map(|v| Some(v.as_str()?.to_owned()))
             .collect(),
     )
 }
@@ -41,7 +41,7 @@ fn old_preset(entries: Option<&[&str]>) -> Value {
         let list: Vec<String> = entries.iter().map(|e| format!("\"{e}\"")).collect();
         format!(r#""exclusion_list": [{}], "#, list.join(","))
     });
-    bedrock_addon_core::json::from_str_jsonc(&format!(
+    bedrock_addon_json::from_str_jsonc(&format!(
         r#"{{"format_version": "1.21.50", "minecraft:aim_assist_preset": {{{list}"identifier": "test:p", "liquid_targeting_list": ["minecraft:bucket"], "item_settings": {{"minecraft:iron_sword": "test:melee"}}, "default_item_settings": "test:default", "hand_settings": "test:empty_hand"}}}}"#
     ))
     .unwrap()
@@ -242,8 +242,8 @@ fn vanillas_aim_assist_files_are_written_back_member_for_member() {
     assert_eq!(again.to_json().unwrap(), written);
     let member = |value: &Value, key: &str| value.as_object().unwrap().get(key).unwrap().clone();
     let (a, b): (Value, Value) = (
-        bedrock_addon_core::json::from_str_jsonc(&written).unwrap(),
-        bedrock_addon_core::json::from_str_jsonc(&text).unwrap(),
+        bedrock_addon_json::from_str_jsonc(&written).unwrap(),
+        bedrock_addon_json::from_str_jsonc(&text).unwrap(),
     );
     // The same members with the same values (the struct's member order, not the file's).
     let (a, b) = (
@@ -268,8 +268,8 @@ fn vanillas_aim_assist_files_are_written_back_member_for_member() {
     assert_eq!(again.value(), document.value());
     assert_eq!(again.to_json().unwrap(), written);
     let (a, b): (Value, Value) = (
-        bedrock_addon_core::json::from_str_jsonc(&written).unwrap(),
-        bedrock_addon_core::json::from_str_jsonc(&text).unwrap(),
+        bedrock_addon_json::from_str_jsonc(&written).unwrap(),
+        bedrock_addon_json::from_str_jsonc(&text).unwrap(),
     );
     let names = |value: &Value| -> Vec<String> {
         at(value, "minecraft:aim_assist_categories/categories")
@@ -282,9 +282,8 @@ fn vanillas_aim_assist_files_are_written_back_member_for_member() {
                     .unwrap()
                     .get("name")
                     .unwrap()
-                    .as_string()
-                    .unwrap()
                     .as_str()
+                    .unwrap()
                     .to_owned()
             })
             .collect()

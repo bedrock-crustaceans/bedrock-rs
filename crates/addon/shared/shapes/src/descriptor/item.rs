@@ -2,15 +2,17 @@
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::molang::MolangSource;
-use facet_value::VObject;
+use bedrock_addon_json::Object;
 
 use crate::codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::document::UnknownMembers;
+use bedrock_addon_core::diagnostic::{Code, Diagnostics, Severity};
 use bedrock_addon_core::id::ItemId;
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::schema::Json;
 use bedrock_addon_core::shared::read::{compact, molang_source, molang_value};
 use bedrock_addon_core::shared::{finding, unrecognized_except};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 
 /// An item, or a set of items by tag, as the game's item descriptor.
 ///
@@ -20,8 +22,8 @@ use bedrock_addon_core::shared::{finding, unrecognized_except};
 /// is kept here as [`ItemDescriptor::Invalid`] so writing reproduces it, and
 /// [`ItemDescriptor::check`] reports it. An object with several of the four keys takes the first
 /// of `item`, `name`, `tags`, `item_tag` and keeps the others in `extra`.
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 #[doc(alias = "item_descriptor")]
@@ -139,7 +141,7 @@ impl ItemDescriptor {
     }
 
     /// Reads the object form; `None` for a shape vanilla rejects.
-    fn read_object(object: &VObject) -> Option<Self> {
+    fn read_object(object: &Object) -> Option<Self> {
         let key = KEYS.iter().find(|key| object.get(key).is_some())?;
         let member = object.get(key)?;
         let mut extra = UnknownMembers::default();
@@ -149,9 +151,9 @@ impl ItemDescriptor {
             }
         }
         let item = |form| {
-            let id = member.as_string()?;
+            let id = member.as_str()?;
             Some(Self::Item {
-                id: ItemId::parse(id.as_str()),
+                id: ItemId::parse(id),
                 form,
                 extra: extra.clone(),
             })
@@ -164,7 +166,7 @@ impl ItemDescriptor {
                 extra,
             }),
             _ => Some(Self::ItemTag {
-                item_tag: member.as_string()?.as_str().to_owned(),
+                item_tag: member.as_str()?.to_owned(),
                 extra,
             }),
         }
@@ -173,9 +175,9 @@ impl ItemDescriptor {
 
 impl From<&Value> for ItemDescriptor {
     fn from(value: &Value) -> Self {
-        let read = if let Some(id) = value.as_string() {
+        let read = if let Some(id) = value.as_str() {
             Some(Self::Item {
-                id: ItemId::parse(id.as_str()),
+                id: ItemId::parse(id),
                 form: ItemDescriptorForm::String,
                 extra: UnknownMembers::default(),
             })
@@ -196,8 +198,8 @@ impl From<Value> for ItemDescriptor {
 /// `check` tells.
 impl bedrock_addon_core::schema::FromJson for ItemDescriptor {
     fn from_json(
-        node: &bedrock_addon_core::json::kit::Node<'_>,
-        read: &mut bedrock_addon_core::json::kit::Read<'_>,
+        node: &bedrock_addon_core::read::Node<'_>,
+        read: &mut bedrock_addon_core::read::Read<'_>,
     ) -> Option<Self> {
         (!read.stopped()).then(|| Self::from(node.value()))
     }
@@ -225,7 +227,7 @@ impl From<&ItemDescriptor> for Value {
                 ("item_tag", Value::from(item_tag.as_str()), extra)
             }
         };
-        let mut object = VObject::new();
+        let mut object = Object::new();
         object.insert(key, member);
         for (name, value) in extra.iter() {
             object.insert(name, value.clone());

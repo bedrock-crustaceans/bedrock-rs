@@ -55,10 +55,11 @@ fn told_in(version: &str, payload: &str, cx: &LoadContext) -> (Vec<String>, Stri
     // The upgraded block in the newest format's shape (the writer writes the members
     // of ours in their legacy shapes, at a legacy version).
     let mut written = Vec::new();
-    bedrock_addon_core::json::write_json(
+    bedrock_addon_json::write_text(
         &super::common::newest_shape(&block),
         &mut written,
-        bedrock_addon_core::json::WriteStyle::default(),
+        bedrock_addon_json::WriteStyle::default(),
+        bedrock_addon_json::Writing::REAL,
     )
     .expect("the block has a JSON form");
     let written = String::from_utf8(written).expect("UTF-8");

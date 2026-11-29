@@ -32,11 +32,12 @@ use std::sync::Arc;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, PackReport, Phase, Severity,
+    Code, Diagnostic, Diagnostics, Location, PackReport, Phase, Severity,
 };
 use bedrock_addon_core::load::{Limits, Place};
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::MinEngineVersion;
+use bedrock_addon_json::JsonPath;
 use bytes::Bytes;
 
 use crate::manifest::{CapabilityRegistry, Dependency, Manifest, native_module_of};

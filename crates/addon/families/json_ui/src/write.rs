@@ -1,27 +1,25 @@
 //! Writing the UI files back: each value as the JSON it was read from.
-
-use facet_value::{VArray, VObject};
-
 use super::stack::read_ui_defs;
 use super::{GlobalVariables, UiDefsList, UiFile};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 /// A file: `namespace` first when it has one, then the definitions in order.
 pub(super) fn file_value(file: &UiFile) -> Value {
-    let mut root = VObject::new();
+    let mut root = Object::new();
     if let Some(namespace) = &file.namespace {
         root.insert("namespace", namespace.as_str());
     }
     for (key, body) in &file.defs {
         root.insert(key.to_string(), body.clone());
     }
-    root.into_value()
+    root.into()
 }
 
 /// A list: `ui_defs`, then the members the game does not read. No `ui_defs` is written for
 /// a list that has none and was read from a file without one.
 pub(super) fn defs_list_value(list: &UiDefsList) -> Value {
-    let mut root = VObject::new();
+    let mut root = Object::new();
     // A `ui_defs` kept as written is written back while the typed list still is its reading.
     let written = list
         .extra
@@ -30,9 +28,9 @@ pub(super) fn defs_list_value(list: &UiDefsList) -> Value {
     if let Some(written) = written {
         root.insert("ui_defs", written.clone());
     } else if !list.ui_defs.is_empty() {
-        let mut paths = VArray::new();
+        let mut paths = Vec::new();
         for path in &list.ui_defs {
-            paths.push(path.as_str());
+            paths.push(Value::from(path.as_str()));
         }
         root.insert("ui_defs", paths);
     }
@@ -41,14 +39,14 @@ pub(super) fn defs_list_value(list: &UiDefsList) -> Value {
             root.insert(key, value.clone());
         }
     }
-    root.into_value()
+    root.into()
 }
 
 /// The variables in order.
 pub(super) fn globals_value(globals: &GlobalVariables) -> Value {
-    let mut root = VObject::new();
+    let mut root = Object::new();
     for (name, value) in &globals.variables {
         root.insert(name.as_str(), value.clone());
     }
-    root.into_value()
+    root.into()
 }

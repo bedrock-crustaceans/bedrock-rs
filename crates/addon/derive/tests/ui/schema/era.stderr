@@ -1,35 +1,35 @@
-error: `schema::era` is `schema::era(ERA, key = value, ..)`: a `schema::VersionRange`, then `wrong_type`, `missing`, `invalid` or `molang`
-  --> tests/ui/schema/era.rs:19:30
+error: `era` is `era(ERA, key = value, ..)`: a `schema::VersionRange`, then `wrong_type`, `missing`, `invalid` or `molang`
+  --> tests/ui/schema/era.rs:18:21
    |
-19 |     #[facet(schema::era(OLD, colour = LINE))]
-   |                              ^^^^^^
+18 |     #[json(era(OLD, colour = LINE))]
+   |                     ^^^^^^
 
-error: `schema::era` is `schema::era(ERA, key = value, ..)`: a `schema::VersionRange`, then `wrong_type`, `missing`, `invalid` or `molang`
-  --> tests/ui/schema/era.rs:21:13
+error: `era` is `era(ERA, key = value, ..)`: a `schema::VersionRange`, then `wrong_type`, `missing`, `invalid` or `molang`
+  --> tests/ui/schema/era.rs:20:12
    |
-21 |     #[facet(schema::era(OLD))]
-   |             ^^^^^^
+20 |     #[json(era(OLD))]
+   |            ^^^
 
-error: duplicate `missing` in `schema::era`
-  --> tests/ui/schema/era.rs:23:46
+error: duplicate `missing` in `era`
+  --> tests/ui/schema/era.rs:22:37
    |
-23 |     #[facet(schema::era(OLD, missing = LINE, missing = LINE))]
-   |                                              ^^^^^^^
+22 |     #[json(era(OLD, missing = LINE, missing = LINE))]
+   |                                     ^^^^^^^
 
-error: `schema::era` words one member of the field's own name: a flattened field, one fed by `schema::members` and an `UnknownMembers` field have none
-  --> tests/ui/schema/era.rs:17:22
+error: `era` words one member of the field's own name: a flattened field, one fed by `members` and an `UnknownMembers` field have none
+  --> tests/ui/schema/era.rs:16:21
    |
-17 |     #[facet(flatten, schema::era(OLD, wrong_type = LINE))]
-   |                      ^^^^^^
+16 |     #[json(flatten, era(OLD, wrong_type = LINE))]
+   |                     ^^^
 
-error: `schema::era` words one member of the field's own name: a flattened field, one fed by `schema::members` and an `UnknownMembers` field have none
-  --> tests/ui/schema/era.rs:25:13
+error: `era` words one member of the field's own name: a flattened field, one fed by `members` and an `UnknownMembers` field have none
+  --> tests/ui/schema/era.rs:24:12
    |
-25 |     #[facet(schema::era(OLD, wrong_type = LINE))]
-   |             ^^^^^^
+24 |     #[json(era(OLD, wrong_type = LINE))]
+   |            ^^^
 
 error: an era's `molang` names the spec of a Molang field, or the default spec of a nested walk, and this field holds a plain value
-  --> tests/ui/schema/era.rs:27:13
+  --> tests/ui/schema/era.rs:26:12
    |
-27 |     #[facet(schema::era(OLD, molang = bedrock_addon_core::molang::MolangFieldSpec::KEPT))]
-   |             ^^^^^^
+26 |     #[json(era(OLD, molang = bedrock_addon_core::molang::MolangFieldSpec::KEPT))]
+   |            ^^^

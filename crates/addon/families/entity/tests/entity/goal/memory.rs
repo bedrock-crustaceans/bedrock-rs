@@ -266,7 +266,7 @@ fn the_1_26_50_ram_and_jump_brain_keys_are_typed() {
         "minecraft:memory_behavior.ram_attack.ram": {"priority": 3, "ram_position_memory": "ram_pos", "knockback_force": 2.5, "on_collide": [{"event": "demo:hit"}]},
         "minecraft:memory_sensor.find_ram_charge_position": {"sensor_entries": [{"target_entity_memory": "target", "charge_position_memory": "charge", "min_ram_distance": 3}]}"#;
     let outcome = bedrock_addon_core::versioning::load::<bedrock_addon_family_entity::Entity>(
-        bedrock_addon_core::json::JsonSlice::new(&goat_doc("1.26.50", all)),
+        bedrock_addon_json::JsonSlice::new(&goat_doc("1.26.50", all)),
         &cx,
     );
     let Some(bedrock_addon_core::versioning::Loaded::Stable(entity)) = outcome.value else {
@@ -329,7 +329,7 @@ fn the_1_26_50_brain_keys_without_a_suffix_or_below_the_version_are_refused() {
     let cx = brain_context();
     // A bare family key is a missing suffix.
     let bare = bedrock_addon_core::versioning::load::<bedrock_addon_family_entity::Entity>(
-        bedrock_addon_core::json::JsonSlice::new(&goat_doc(
+        bedrock_addon_json::JsonSlice::new(&goat_doc(
             "1.26.50",
             r#""minecraft:memory_behavior.ram_attack": {"priority": 1}"#,
         )),
@@ -371,7 +371,7 @@ fn the_1_26_50_brain_keys_without_a_suffix_or_below_the_version_are_refused() {
         ),
     ] {
         let older = bedrock_addon_core::versioning::load::<bedrock_addon_family_entity::Entity>(
-            bedrock_addon_core::json::JsonSlice::new(&goat_doc(
+            bedrock_addon_json::JsonSlice::new(&goat_doc(
                 "1.26.49",
                 &format!(r#""{key}": {json}"#),
             )),

@@ -1,6 +1,6 @@
 //! Reading the POI documents: each struct read member by member by core's reader
 //! (`versioning::read_payload_with`, every failure told), the family's own rules on its fields
-//! (`schema::read_with`): a name is `^\w+:\w+$`, a byte an integer token from 0 to 255.
+//! (`read_with`): a name is `^\w+:\w+$`, a byte an integer token from 0 to 255.
 //!
 //! Every finding here is a parse finding: an error fails the file, as a parse error of the
 //! game's loader does.
@@ -10,13 +10,13 @@ use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Code, Diagnostics};
 use bedrock_addon_core::id::syntax::{is_word_byte, namespaced_by};
 use bedrock_addon_core::id::{Id, Kind};
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{FromJson, read_each};
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{
     ParseCx, VersionStruct, Versioned, read_payload_with, write_payload,
 };
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// The version of both documents' only struct: 1.26.40.
 pub(crate) const V1_26_40: FormatVersion = known::V1_26_40;
@@ -27,7 +27,7 @@ pub(crate) fn is_poi_name(text: &str) -> bool {
     namespaced_by(text, is_word_byte)
 }
 
-/// A POI name (`schema::read_with` of an identifier): a string, kept as written (anything else
+/// A POI name (`read_with` of an identifier): a string, kept as written (anything else
 /// is `InvalidType`); one that is no POI name is `InvalidValue`. Either fails the member.
 pub(crate) fn name<K: Kind>(node: &Node<'_>, read: &mut Read<'_>) -> Option<Id<K>> {
     let id = Id::<K>::from_json(node, read)?;
@@ -38,14 +38,14 @@ pub(crate) fn name<K: Kind>(node: &Node<'_>, read: &mut Read<'_>) -> Option<Id<K
     None
 }
 
-/// A list of POI names (`schema::read_with` of `blocks`, `tags`, `children` and `parents`): an
+/// A list of POI names (`read_with` of `blocks`, `tags`, `children` and `parents`): an
 /// array (anything else is `InvalidType`), each element a [`name`]; an element that fails fails
 /// the list.
 pub(crate) fn names<K: Kind>(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<Id<K>>> {
     read_each(node, read, name)
 }
 
-/// A byte (`schema::read_with` of `tickets` and `usable_distance`): an integer token from 0 to
+/// A byte (`read_with` of `tickets` and `usable_distance`): an integer token from 0 to
 /// 255. Any other token (a real, an integral one included, a string, `null`) is `InvalidType`,
 /// an integer outside `0..=255` `InvalidValue`: the game's strict reader, with the range told
 /// apart.
@@ -57,7 +57,7 @@ pub(crate) fn byte(node: &Node<'_>, read: &mut Read<'_>) -> Option<u8> {
         .value()
         .as_number()
         .filter(|number| number.is_integer())
-        .map(|number| number.to_u64().and_then(|n| u8::try_from(n).ok()));
+        .map(|number| number.as_u64().and_then(|n| u8::try_from(n).ok()));
     match integer {
         Some(Some(byte)) => Some(byte),
         Some(None) => {

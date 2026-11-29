@@ -1,7 +1,6 @@
 //! Format 1.20.60: the struct and the step to 1.20.70.
 
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
-use facet_value::VArray;
 
 use super::Payload;
 use super::ops::{section_b, sections};
@@ -34,9 +33,7 @@ impl LegacyStep<1, 20, 60> for Payload {
                         .and_then(|s| s.get_mut("range"))
                         .filter(|r| r.is_number())
                     {
-                        let mut pair = VArray::new();
-                        pair.push(range.clone());
-                        pair.push(range.clone());
+                        let pair = vec![range.clone(), range.clone()];
                         *range = pair.into();
                     }
                 }

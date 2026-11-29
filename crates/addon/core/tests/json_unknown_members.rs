@@ -1,35 +1,16 @@
 //! `UnknownMembers`, the unknown members of one object a hand reader keeps for write-back: a
-//! `#[facet(transparent)]` newtype over `IndexMap<String, json::Value>` in document order; and
+//! newtype over `IndexMap<String, json::Value>` in document order; and
 //! `UnknownMembers`, the zero-size mark of a struct whose unknown members the document's table keeps.
 
-#![allow(
-    clippy::disallowed_methods,
-    clippy::disallowed_types,
-    reason = "tests read fixtures and call facet-json directly"
-)]
-use bedrock_addon_core::document::{Extra, UnknownMembers};
-use bedrock_addon_core::json::Value;
-use facet::Facet;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::{Extra, UnknownMembers};
+use bedrock_addon_test_support::compact_text;
 
 /// `text` read as `T` by the crate's typed reader (`schema::read_value`); `Err` when it does
 /// not read.
 fn typed<T: bedrock_addon_core::schema::FromJson>(text: &str) -> Result<T, ()> {
-    let value = bedrock_addon_core::json::from_str_jsonc(text).map_err(|_| ())?;
+    let value = bedrock_addon_json::from_str_jsonc(text).map_err(|_| ())?;
     bedrock_addon_core::schema::read_value::<T>(&value).ok_or(())
-}
-
-/// `value` written on one line by the crate's writer.
-#[allow(dead_code, reason = "not every file writes")]
-fn compact_text<'f, T: facet::Facet<'f>>(
-    value: &T,
-) -> Result<String, bedrock_addon_core::json::EncodeError> {
-    let mut out = Vec::new();
-    let style = bedrock_addon_core::json::WriteStyle {
-        indent: bedrock_addon_core::json::Indent::Compact,
-        trailing_newline: false,
-    };
-    bedrock_addon_core::json::write_json(value, &mut out, style)?;
-    Ok(String::from_utf8(out).unwrap_or_default())
 }
 
 fn number(n: i64) -> Value {
@@ -78,19 +59,18 @@ fn removing_a_member_keeps_the_order_of_the_rest() {
 }
 
 #[test]
-fn extra_is_a_transparent_map_for_facet() {
-    assert!(UnknownMembers::SHAPE.is_transparent());
+fn unknown_members_read_and_write_as_their_map() {
     let extra: UnknownMembers = typed(r#"{ "z": 1, "a": [true] }"#).unwrap();
     let keys: Vec<&str> = extra.iter().map(|(k, _)| k).collect();
     assert_eq!(keys, ["z", "a"]);
     assert_eq!(compact_text(&extra).unwrap(), r#"{"z":1,"a":[true]}"#);
 }
 
-#[derive(Debug, PartialEq, Facet, bedrock_addon_core::schema::Schema)]
+#[derive(Debug, PartialEq, bedrock_addon_core::schema::Schema)]
 struct Keeps {
-    #[facet(default)]
+    #[json(default)]
     known: u32,
-    #[facet(skip)]
+    #[json(skip)]
     extra: UnknownMembers,
 }
 

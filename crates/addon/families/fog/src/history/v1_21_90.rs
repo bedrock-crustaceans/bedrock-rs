@@ -9,10 +9,11 @@ use crate::{
     FogVolumetricMediaCoeffsSetting, FogWaterDistanceSetting, Keyframed,
 };
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath, Phase};
-use bedrock_addon_core::document::UnknownMembers;
+use bedrock_addon_core::diagnostic::{Diagnostic, Phase};
 use bedrock_addon_core::id::FogId;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
 
 pub use super::payload::{
     CoeffColorJu, Coefficients, Density, DensitySetting, Description, Distance, DistanceType,

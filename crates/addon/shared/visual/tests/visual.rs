@@ -3,11 +3,11 @@
 //! `EngineVersionMerge` over the client-entity and attachable fixture rows.
 
 use bedrock_addon_core::id::{RenderControllerId, TexturePath};
-use bedrock_addon_core::json::{Value, from_str_jsonc, to_facet_json};
 use bedrock_addon_core::molang::Molang;
 use bedrock_addon_core::schema::{FromJson, Schema, read_value};
 use bedrock_addon_core::version::{FormatVersion, SemVersion};
 use bedrock_addon_core::versioning::write_payload;
+use bedrock_addon_json::{Value, compact_text, from_str_jsonc};
 use bedrock_addon_shared_visual::{
     AnimateEntry, Color, ControllerUse, EngineVersionMerge, HasVisuals, HeldItemScale, MergeStep,
     Scripts, ShadowReason, SharedDescription, SpawnEgg, VisualSlots, Visuals,
@@ -24,8 +24,8 @@ fn read<T: FromJson>(json: &str) -> Option<T> {
     read_value(&from_str_jsonc(json).ok()?)
 }
 
-fn write<T: facet::Facet<'static>>(value: &T) -> String {
-    to_facet_json(&write_payload(value).unwrap()).unwrap()
+fn write<T: bedrock_addon_json::ToJson>(value: &T) -> String {
+    compact_text(&write_payload(value).unwrap()).unwrap()
 }
 
 fn sem(text: &str) -> SemVersion {
@@ -45,11 +45,11 @@ fn expression(value: Option<&Molang>) -> Option<&str> {
 }
 
 /// A client entity's `description`, as a family declares it over the shared member set.
-#[derive(Clone, Debug, Default, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 struct Description {
     identifier: String,
     min_engine_version: Option<Value>,
-    #[facet(flatten, default)]
+    #[json(flatten, default)]
     slots: VisualSlots,
 }
 
@@ -1139,7 +1139,7 @@ mod round_trip {
 
     /// Parses `json` (compact, members in declaration order) and requires it written back
     /// byte for byte.
-    fn round_trip<T: FromJson + facet::Facet<'static>>(json: &str) {
+    fn round_trip<T: FromJson + bedrock_addon_json::ToJson>(json: &str) {
         let value: T = parse(json);
         assert_eq!(write(&value), json);
     }
@@ -1166,17 +1166,19 @@ mod round_trip {
 }
 
 mod strict_types {
-    use bedrock_addon_core::json::{Indent, WriteStyle, write_json};
+    use bedrock_addon_json::Writing;
+    use bedrock_addon_json::{Indent, WriteStyle, write_text};
 
     use super::*;
 
     /// Vanilla's strict schema fails a member of the wrong JSON type ("unknown child schema
-    /// option type"); facet alone coerces `"3"` to 3 and `5` to `"5"`, so the members are read
+    /// option type"); a coercing read would take `"3"` as 3 and `5` as `"5"`, so the members are read
     /// by the strict scalar rules the client entity and attachable slices read them by.
     fn strict<T: bedrock_addon_core::schema::FromJson>(json: &'static str) -> bool {
-        use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
-        use bedrock_addon_core::json::kit::{Node, Profile, Read};
-        use bedrock_addon_core::json::parse::{Options, parse};
+        use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
+        use bedrock_addon_core::read::{Node, Profile, Read};
+        use bedrock_addon_json::JsonPath;
+        use bedrock_addon_json::parse::{Options, parse};
         let parsed = parse(json, Options::default()).unwrap();
         let mut d = Diagnostics::default();
         let value = {
@@ -1270,21 +1272,26 @@ mod strict_types {
                 trailing_newline: false,
             };
             assert!(
-                bedrock_addon_core::json::write_json(&HeldItemScale::Number(bad), &mut out, style)
-                    .is_err(),
+                bedrock_addon_json::write_text(
+                    &HeldItemScale::Number(bad),
+                    &mut out,
+                    style,
+                    bedrock_addon_json::Writing::REAL
+                )
+                .is_err(),
                 "{bad}"
             );
         }
     }
 
-    /// The crate's write-back (`json::write_json`), compact and without a newline.
+    /// The crate's write-back (`bedrock_addon_json::write_text`), compact and without a newline.
     fn write_back(scale: &HeldItemScale) -> String {
         let style = WriteStyle {
             indent: Indent::Compact,
             trailing_newline: false,
         };
         let mut out = Vec::new();
-        write_json(scale, &mut out, style).unwrap();
+        write_text(scale, &mut out, style, Writing::REAL).unwrap();
         String::from_utf8(out).unwrap()
     }
 

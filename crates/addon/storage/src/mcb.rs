@@ -32,10 +32,9 @@ mod reader;
 mod trade;
 mod voxel;
 
-use bedrock_addon_core::json::build;
-use bedrock_addon_core::json::{
-    EncodeError, Indent, MAX_JSON_DEPTH, Unrepresentable, Value, WriteStyle,
-};
+use bedrock_addon_json::{EncodeError, Indent, MAX_JSON_DEPTH, Unrepresentable, Value, WriteStyle};
+
+use bedrock_addon_json::{Object, Writing, write_text};
 
 use super::magic::MCB_MAGIC;
 use super::{McbFault, StorageError};
@@ -230,7 +229,7 @@ fn decode_body(header: &McbHeader<'_>, body: &[u8]) -> Result<McbValue, StorageE
 pub fn write_json(value: &McbValue) -> Result<String, StorageError> {
     let value = to_value(value, 0)?;
     let mut out = Vec::new();
-    build::json_text(&value, &mut out, COMPACT).map_err(|error| fault(&error))?;
+    write_text(&value, &mut out, COMPACT, Writing::REAL).map_err(|error| fault(&error))?;
     String::from_utf8(out).map_err(|_| StorageError::Mcb {
         fault: McbFault::UnsupportedBody,
     })
@@ -253,14 +252,14 @@ fn to_value(value: &McbValue, depth: usize) -> Result<Value, StorageError> {
         McbValue::Bool(value) => Value::from(*value),
         McbValue::Int(value) => Value::from(*value),
         McbValue::UInt(value) => Value::from(*value),
-        McbValue::F32(value) => build::float(*value).map_err(|error| fault(&error))?,
+        McbValue::F32(value) => Value::from(*value),
         McbValue::F64(value) => Value::from(*value),
         McbValue::String(text) => Value::from(&**text),
         McbValue::Array(items) => {
             if depth >= MAX_JSON_DEPTH {
                 return Err(too_deep());
             }
-            build::array(
+            Value::Array(
                 items
                     .iter()
                     .map(|item| to_value(item, depth + 1))
@@ -271,11 +270,11 @@ fn to_value(value: &McbValue, depth: usize) -> Result<Value, StorageError> {
             if depth >= MAX_JSON_DEPTH {
                 return Err(too_deep());
             }
-            let mut object = build::Object::default();
+            let mut object = Object::new();
             for (key, item) in members {
-                object.put(key, Some(to_value(item, depth + 1)?));
+                object.insert(&**key, to_value(item, depth + 1)?);
             }
-            object.finish()
+            Value::Object(object)
         }
     })
 }

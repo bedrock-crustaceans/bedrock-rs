@@ -6,8 +6,8 @@
 use bedrock_addon_core::test_cost as cost;
 
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Location, PackReport, Phase,
-    ReferenceHint, Severity, Span, codes,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Location, PackReport, Phase, ReferenceHint,
+    Severity, codes,
 };
 use bedrock_addon_core::document::Origin;
 use bedrock_addon_core::load::{Place, RootId};
@@ -15,6 +15,7 @@ use bedrock_addon_core::pack_identity::{
     PackIdVersion, PackOrigin, PackPath, PackRef, PackSide, PackType,
 };
 use bedrock_addon_core::version::SemVersion;
+use bedrock_addon_json::{JsonPath, Span};
 use uuid::Uuid;
 
 fn finding(code: Code, severity: Severity) -> Diagnostic {
@@ -537,7 +538,7 @@ fn display_names_the_pack_first() {
 // A path's segments are readable without parsing its `Display` text.
 #[test]
 fn a_json_path_lists_its_segments() {
-    use bedrock_addon_core::diagnostic::{JsonPath, JsonPathSegment};
+    use bedrock_addon_json::{JsonPath, JsonPathSegment};
     let mut path = JsonPath::new();
     path.push("minecraft:camera_preset");
     path.push("a/b");
@@ -562,7 +563,7 @@ fn a_json_path_lists_its_segments() {
 /// pointer (RFC 6901) token: `~` as `~0`, `/` as `~1`; an index and every other key as before.
 #[test]
 fn json_path_display_escapes_a_slash_and_a_tilde_in_a_key() {
-    use bedrock_addon_core::diagnostic::JsonPath;
+    use bedrock_addon_json::JsonPath;
     let of = |keys: &[&str]| {
         let mut path = JsonPath::new();
         for key in keys {
@@ -708,7 +709,7 @@ fn the_text_of_a_path_of_plain_keys_costs_little_more_than_its_keys() {
 /// What code asks of a path it asks of its segments, never of its text.
 #[test]
 fn a_json_path_answers_for_its_keys_prefixes_and_steps() {
-    use bedrock_addon_core::diagnostic::{JsonPath, JsonPathSegment};
+    use bedrock_addon_json::{JsonPath, JsonPathSegment};
     let path = JsonPath::of_keys(["minecraft:block", "a/b", "c~d"]);
     assert_eq!(
         path.segments().collect::<Vec<_>>(),
@@ -772,7 +773,7 @@ fn a_json_path_answers_for_its_keys_prefixes_and_steps() {
 #[test]
 fn the_text_of_a_json_path_does_not_tell_a_digit_key_from_an_index_nor_one_empty_key_from_the_root()
 {
-    use bedrock_addon_core::diagnostic::JsonPath;
+    use bedrock_addon_json::JsonPath;
     let mut index = JsonPath::new();
     index.push_index(0);
     let key = JsonPath::of_keys(["0"]);

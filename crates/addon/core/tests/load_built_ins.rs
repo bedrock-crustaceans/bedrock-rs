@@ -1,7 +1,6 @@
 //! The built-in provider: the generated tables as the default `BuiltIns`, the widened lookups
 //! (command, command enum, enchantment alias) against the plain table functions, and a host's
 //! provider on the load context preferred over the tables.
-#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
 use std::sync::Arc;
 
@@ -198,7 +197,7 @@ fn a_context_debug_prints_the_providers_as_present_or_absent() {
     assert!(present.contains(r#"molang: "absent""#), "{present}");
 }
 
-/// The kinds the link pass used to answer from its own lists, now the tables'.
+/// The kinds the link pass answers from the generated tables.
 #[test]
 fn the_generated_provider_answers_the_kinds_the_link_pass_kept() {
     let tables = GeneratedBuiltIns;

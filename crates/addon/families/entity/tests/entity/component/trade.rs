@@ -104,7 +104,7 @@ fn wither_target_highest_damage_drops_the_deprecated_target_goal_names() {
     let _ = &value;
     assert!(
         d.unknown()
-            .get(&bedrock_addon_core::diagnostic::JsonPath::new(), "must_see")
+            .get(&bedrock_addon_json::JsonPath::new(), "must_see")
             .is_none(),
         "dropped, not kept"
     );

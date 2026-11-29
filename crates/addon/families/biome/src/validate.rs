@@ -15,11 +15,12 @@ use super::component::{
 };
 use super::read::V1_26_0;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, JsonPath, Phase, Severity};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Phase, Severity};
 use bedrock_addon_core::document::ComponentMap;
 use bedrock_addon_core::id::BiomeId;
 use bedrock_addon_core::shared::RangeForm;
 use bedrock_addon_core::versioning::ValidateCx;
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_shared_shapes::BlockSpecifier;
 
 /// The overworld.

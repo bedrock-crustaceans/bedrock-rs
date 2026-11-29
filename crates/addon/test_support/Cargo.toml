@@ -11,5 +11,8 @@ workspace = true
 
 [dependencies]
 bedrock_addon_core = { path = "../core" }
+# `value`: the `ToJson` bound of the write helpers.
+bedrock_addon_json = { path = "../json" }
 # `value`: the typed value read and written as a family member.
-facet = { workspace = true }
+# `packs`: a pack's uuid.
+uuid = { workspace = true }

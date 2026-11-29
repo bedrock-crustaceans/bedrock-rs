@@ -1,10 +1,9 @@
 //! The resolvers of the shared descriptor types: every arm of each.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
-#[cfg(any(feature = "item", feature = "block"))]
-use bedrock_addon_core::json::{self};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
 #[cfg(any(feature = "item", feature = "block"))]
 use bedrock_addon_core::schema::{FromJson, read_value};
+use bedrock_addon_json::JsonPath;
 
 use super::support::{all_said, block, item, origin, set};
 use crate::pack::link::{Findings, LinkCx, LinkOptions, Member, States, link_with_rules};
@@ -46,7 +45,7 @@ fn told(lints: bool, resolve: for<'a, 'b, 'c> fn(&'a LinkCx<'b>, &'c mut Finding
 /// `text` read as a `T`.
 #[cfg(any(feature = "item", feature = "block"))]
 fn read<T: FromJson>(text: &str) -> Option<T> {
-    read_value(&json::from_str_jsonc(text).ok()?)
+    read_value(&bedrock_addon_json::from_str_jsonc(text).ok()?)
 }
 
 #[cfg(feature = "item")]

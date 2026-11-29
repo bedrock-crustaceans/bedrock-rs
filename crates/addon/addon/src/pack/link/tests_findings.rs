@@ -3,8 +3,9 @@
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, JsonPath, Phase, ReferenceHint, Severity, sentence,
+    Code, Diagnostic, DiagnosticDetail, Phase, ReferenceHint, Severity, sentence,
 };
+use bedrock_addon_json::JsonPath;
 
 use crate::pack::link::finding::cycle;
 use crate::pack::link::{

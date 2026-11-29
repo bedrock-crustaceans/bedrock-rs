@@ -1,5 +1,5 @@
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::json::{JsonSlice, Value};
+use bedrock_addon_json::{JsonSlice, Value};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_derive::Components;

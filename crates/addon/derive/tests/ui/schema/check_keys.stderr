@@ -1,35 +1,35 @@
-error: `schema::min_len` is a field's key: put it on the field it is about
- --> tests/ui/schema/check_keys.rs:7:9
+error: `min_len` is a field's key: put it on the field it is about
+ --> tests/ui/schema/check_keys.rs:6:8
   |
-7 | #[facet(schema::min_len = 1)]
-  |         ^^^^^^
+6 | #[json(min_len = 1)]
+  |        ^^^^^^^
 
-error: `schema::rule` is a struct's key: put it on the struct it is about
-  --> tests/ui/schema/check_keys.rs:14:13
+error: `rule` is a struct's key: put it on the struct it is about
+  --> tests/ui/schema/check_keys.rs:13:12
    |
-14 |     #[facet(schema::rule = rule)]
-   |             ^^^^^^
+13 |     #[json(rule = rule)]
+   |            ^^^^
 
-error: `schema::min_len` takes a whole number literal, as in `schema::min_len = 1`
-  --> tests/ui/schema/check_keys.rs:16:31
+error: `min_len` takes a whole number literal, as in `min_len = 1`
+  --> tests/ui/schema/check_keys.rs:15:22
    |
-16 |     #[facet(schema::min_len = "one")]
-   |                               ^^^^^
+15 |     #[json(min_len = "one")]
+   |                      ^^^^^
 
-error: duplicate `schema::max_len`
-  --> tests/ui/schema/check_keys.rs:18:34
+error: duplicate `max_len`
+  --> tests/ui/schema/check_keys.rs:17:25
    |
-18 |     #[facet(schema::max_len = 1, schema::max_len = 2)]
-   |                                  ^^^^^^
+17 |     #[json(max_len = 1, max_len = 2)]
+   |                         ^^^^^^^
 
-error: `schema::rule` is a struct's key: put it on the struct it is about
-  --> tests/ui/schema/check_keys.rs:23:9
+error: `rule` is a struct's key: put it on the struct it is about
+  --> tests/ui/schema/check_keys.rs:22:8
    |
-23 | #[facet(schema::rule = rule, schema::rule = rule)]
-   |         ^^^^^^
+22 | #[json(rule = rule, rule = rule)]
+   |        ^^^^
 
-error: `schema::rule` is a struct's key: put it on the struct it is about
-  --> tests/ui/schema/check_keys.rs:23:30
+error: `rule` is a struct's key: put it on the struct it is about
+  --> tests/ui/schema/check_keys.rs:22:21
    |
-23 | #[facet(schema::rule = rule, schema::rule = rule)]
-   |                              ^^^^^^
+22 | #[json(rule = rule, rule = rule)]
+   |                     ^^^^

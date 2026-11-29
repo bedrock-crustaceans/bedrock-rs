@@ -7,9 +7,9 @@ use super::{Family, Loaded, finish, parse_as_written, parse_file_as_written};
 use crate::diagnostic::builders::syntax;
 use crate::diagnostic::{Diagnostic, Diagnostics, codes};
 use crate::document::{Document, Origin, Rejected};
-use crate::json::Prepared;
 use crate::load::LoadContext;
 use crate::pack_identity::{PackPath, PackRef, PackSide};
+use bedrock_addon_json::Prepared;
 
 /// The finding of an unreadable file: not UTF-8, or nested past the limit (one text for both,
 /// so the order `Prepared` checks them in does not show).

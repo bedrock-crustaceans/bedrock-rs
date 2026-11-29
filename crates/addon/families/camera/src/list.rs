@@ -1,7 +1,7 @@
 //! `minecraft:camera_list`: a named list of camera presets.
 
 use bedrock_addon_core::id::{CameraListId, CameraPresetId};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 
 use super::read::list_name;
 
@@ -12,12 +12,12 @@ use super::read::list_name;
 /// "cameras": ["ns:preset", …]}}`, every member required. The list must name at least one
 /// preset, each once, and every preset must be loaded: vanilla reads the lists after the presets
 /// of every pack, so a preset the stack discarded is unknown to a list.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 #[doc(alias = "minecraft:camera_list")]
 #[doc(alias = "camera_list")]
 pub struct CameraList {
     /// The list's name, `namespace:name` (JSON `identifier`).
-    #[facet(schema::read_with = list_name)]
+    #[json(read_with = list_name)]
     pub identifier: CameraListId,
     /// The presets of the list, in order (JSON `cameras`).
     pub cameras: Vec<CameraPresetId>,

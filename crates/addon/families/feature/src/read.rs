@@ -5,35 +5,34 @@
 //! upgrade of one file by the family of its payload key.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Severity,
-};
-use bedrock_addon_core::json::JsonSlice;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Profile, Texts};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, DiagnosticDetail, Diagnostics, Severity};
+use bedrock_addon_core::read::{Profile, Texts};
 use bedrock_addon_core::schema::FromJson;
 use bedrock_addon_core::versioning::{ParseCx, read_payload_with};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::JsonSlice;
+use bedrock_addon_json::Value;
 
 use crate::codes;
 use crate::family::{Fam, FeatureType, TypeFn, V1_13_0, with_type};
 use crate::{Feature, history};
 use bedrock_addon_core::document::{Document, Origin, Rejected};
 use bedrock_addon_core::id::FeatureId;
-use bedrock_addon_core::json::{PrepareError, Prepared};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 use bedrock_addon_core::version::FormatVersionInput;
 use bedrock_addon_core::versioning::{
     Loaded, Parsed, file_version, finish, load, parse_as_written,
 };
+use bedrock_addon_json::{PrepareError, Prepared};
 
 /// The last member name of `path` as the file has it (`"y"` for
 /// `minecraft:scatter_feature/distribution/y`); an element's number for a path that ends at
 /// an array element.
 pub(crate) fn last_key(path: &JsonPath) -> String {
     match path.segments().last() {
-        Some(bedrock_addon_core::diagnostic::JsonPathSegment::Key(key)) => key.to_owned(),
-        Some(bedrock_addon_core::diagnostic::JsonPathSegment::Index(index)) => index.to_string(),
+        Some(bedrock_addon_json::JsonPathSegment::Key(key)) => key.to_owned(),
+        Some(bedrock_addon_json::JsonPathSegment::Index(index)) => index.to_string(),
         None => String::new(),
     }
 }
@@ -46,7 +45,7 @@ pub(crate) fn required_child(at: JsonPath) -> Diagnostic {
 
 /// The schema tree's words for what the kit finds: a missing member by name, an unknown one
 /// as "not valid here"; an enum name that is none of its values as an invalid value (or the
-/// text of the member's setter where it says `schema::invalid`), and a wrong type in the code's
+/// text of the member's setter where it says `invalid`), and a wrong type in the code's
 /// own words.
 const TEXTS: Texts = Texts {
     invalid_enum: Some(&core_codes::INVALID_VALUE),
@@ -82,8 +81,8 @@ fn identifier_in(root: &Value) -> Option<String> {
             .get("description")?
             .as_object()?
             .get("identifier")?
-            .as_string()?;
-        Some(identifier.as_str().to_owned())
+            .as_str()?;
+        Some(identifier.to_owned())
     })
 }
 
@@ -254,7 +253,7 @@ fn identify<'b>(
         .map_err(|_| invalid("not UTF-8 JSON within the nesting limit".to_owned()))?;
     // The identifier is read from the copy of a doubled member that stands, as the parse
     // reads it.
-    let root = bedrock_addon_core::json::from_str_jsonc(&bedrock_addon_core::json::last_wins(text))
+    let root = bedrock_addon_json::from_str_jsonc(&bedrock_addon_json::last_wins(text))
         .map_err(|e| invalid(e.kind.to_string()))?;
     let one = |code: Code| {
         let mut d = Diagnostics::default();

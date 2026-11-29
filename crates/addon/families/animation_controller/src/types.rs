@@ -3,14 +3,14 @@
 use indexmap::IndexMap;
 
 use bedrock_addon_core::molang::{Molang, MolangSource};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::{Json, Schema};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
 use bedrock_addon_shared_animation::walk::{IDENTIFIERS, atof};
 use bedrock_addon_shared_shapes::TrueOnly;
-use facet::Facet;
 
 use crate::read::CURVE;
+use crate::write::{write_events, write_transition};
 
 use super::{EventString, ParticleEffect, SoundEffect};
 
@@ -21,7 +21,7 @@ use super::{EventString, ParticleEffect, SoundEffect};
 /// A file from 1.8.0 up to 1.10.0 is upgraded when it loads (its blend curves become state
 /// `variables`); [`history`](crate::history) has the 1.8 shape. Any undeclared member drops the whole file;
 /// member names match ignoring case.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Json)]
 #[doc(alias = "animation_controllers")]
 pub struct AnimationControllerFile {
     /// `format_version`: as written; `1.10.0` after an upgrade.
@@ -32,31 +32,31 @@ pub struct AnimationControllerFile {
 }
 
 /// One animation controller: a state machine over animations.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = crate::molang::by_file_walk)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(molang_with = crate::molang::by_file_walk)]
 pub struct AnimationController {
     /// `initial_state`: the state to start in, compared as written with the lower-cased state
     /// names; absent, the state `default`, else the first state.
     pub initial_state: Option<String>,
     /// `states`: each state by its name as written (vanilla lower-cases it).
-    #[facet(schema::keys = IDENTIFIERS)]
+    #[json(keys = IDENTIFIERS)]
     pub states: IndexMap<String, State>,
     /// Not JSON: the file's `format_version` was below 1.17.30, so vanilla lower-cases every
     /// transition expression (string literals included) before compiling it.
-    #[facet(skip)]
+    #[json(skip)]
     pub lowercase_transitions: bool,
     /// Not JSON: the file's `format_version` was below 1.18.10, so the initial state's
     /// `on_entry` events do not fire when the controller starts.
-    #[facet(skip)]
+    #[json(skip)]
     pub legacy_event_skipping: bool,
 }
 
 /// One state of an [`AnimationController`].
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = crate::molang::state)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang_with = crate::molang::state)]
 pub struct State {
     /// `variables`: state variables by name (vanilla stores `variable.<lower-cased name>`).
-    #[facet(schema::keys = IDENTIFIERS)]
+    #[json(keys = IDENTIFIERS)]
     pub variables: Option<IndexMap<String, StateVariable>>,
     /// `animations`: the animations the state plays, by short name, with blend weights.
     pub animations: Option<Vec<StateAnimation>>,
@@ -72,26 +72,29 @@ pub struct State {
     /// `sound_effects`: sounds played on entry.
     pub sound_effects: Option<Vec<SoundEffect>>,
     /// `on_entry`: events fired on entering the state.
+    #[json(write_with = write_events)]
     pub on_entry: Option<Vec<EventString>>,
     /// `on_exit`: events fired on leaving the state.
+    #[json(write_with = write_events)]
     pub on_exit: Option<Vec<EventString>>,
 }
 
 /// A state variable (`variables.<name>`): `input` remapped through `remap_curve`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = crate::molang::by_file_walk)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang_with = crate::molang::by_file_walk)]
 pub struct StateVariable {
     /// `input`: the value remapped.
     pub input: Molang,
     /// `remap_curve`: input value (key) to output value; absent, the input is stored as is.
     /// Vanilla evaluates the frames in its own member order (sorted key text), see
     /// [`StateVariable::frames`].
-    #[facet(schema::keys = CURVE)]
+    #[json(keys = CURVE)]
     pub remap_curve: Option<IndexMap<String, f32>>,
 }
 
 /// One entry of a state's `animations` array.
-#[derive(Clone, Debug, PartialEq, Facet)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum StateAnimation {
     /// A short name, played at weight 1 (vanilla lower-cases it).
@@ -101,7 +104,8 @@ pub enum StateAnimation {
 }
 
 /// One `transitions` entry: `{"<state>": "<condition>"}`.
-#[derive(Clone, Debug, PartialEq, Facet)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(write_with = write_transition)]
 pub struct Transition {
     /// The target state, as written (vanilla lower-cases it).
     pub target: String,
@@ -110,7 +114,8 @@ pub struct Transition {
 }
 
 /// A state's `blend_transition`.
-#[derive(Clone, Debug, PartialEq, Facet)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum BlendTransition {
     /// A number: fade out over this many seconds (0: no blend).

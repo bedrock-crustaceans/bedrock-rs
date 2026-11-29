@@ -1,9 +1,10 @@
 //! `MolangList`, the value-or-array Molang field: `Option<MolangList>` reads `null`
 //! as no expression, a scalar as `One`, an array as `Many`, element by element.
 
-use bedrock_addon_core::json::{EncodeError, Indent, WriteStyle, from_str_jsonc, write_json};
 use bedrock_addon_core::molang::{Molang, MolangList, MolangSource};
 use bedrock_addon_core::schema::read_value;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, Indent, WriteStyle, from_str_jsonc, write_text};
 
 /// `json` read as the field: `None` (outer) when the field refuses it.
 #[allow(
@@ -25,7 +26,7 @@ fn compact(value: &MolangList) -> Result<String, EncodeError> {
         indent: Indent::Compact,
         trailing_newline: false,
     };
-    write_json(value, &mut out, style)?;
+    write_text(value, &mut out, style, Writing::REAL)?;
     Ok(String::from_utf8(out).unwrap())
 }
 

@@ -5,20 +5,20 @@
 //! The game's step to 1.8 turns the text forms of `mirror` and `reset` into booleans and removes
 //! an empty cube by moving the last cube into its place.
 
-use facet::Facet;
 use indexmap::IndexMap;
 
 use super::super::walk::{LOCATORS, floats, int, read_payload, read_root, render_group_id, texels};
 use super::super::{GeometryLegacy, Locator};
 use super::v1_8_0;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase};
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase};
 use bedrock_addon_core::molang::MolangVisitor;
-use bedrock_addon_core::schema::{self, FromJson, Schema};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema};
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// A geometry file older than 1.8.0.
 #[derive(Clone, Debug, PartialEq)]
@@ -34,21 +34,21 @@ pub struct GeometryFile {
 }
 
 /// One geometry of a file older than 1.8.0.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = none)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang_with = none)]
 pub struct Geometry {
     /// `visible_bounds_width`.
     pub visible_bounds_width: Option<f32>,
     /// `visible_bounds_height`.
     pub visible_bounds_height: Option<f32>,
     /// `visible_bounds_offset`.
-    #[facet(schema::read_with = floats)]
+    #[json(read_with = floats)]
     pub visible_bounds_offset: Option<[f32; 3]>,
     /// `texturewidth`.
-    #[facet(schema::read_with = int)]
+    #[json(read_with = int)]
     pub texturewidth: Option<i32>,
     /// `textureheight`.
-    #[facet(schema::read_with = int)]
+    #[json(read_with = int)]
     pub textureheight: Option<i32>,
     /// `preserve_model_pose`.
     pub preserve_model_pose: Option<bool>,
@@ -59,7 +59,8 @@ pub struct Geometry {
 }
 
 /// A bool member that this era also takes as a string (`mirror`, `reset`).
-#[derive(Clone, Debug, PartialEq, Eq, Facet)]
+#[derive(Clone, Debug, PartialEq, Eq, Json)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum Flag {
     /// A JSON bool.
@@ -70,21 +71,21 @@ pub enum Flag {
 
 /// One bone of a file older than 1.8.0. It has no `parent`: vanilla's own old mobs get their
 /// hierarchy from a table in the game.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = none)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(molang_with = none)]
 pub struct Bone {
     /// `name`.
     pub name: String,
     /// `reset`.
     pub reset: Option<Flag>,
     /// `neverRender`.
-    #[facet(rename = "neverRender")]
+    #[json(rename = "neverRender")]
     pub never_render: Option<bool>,
     /// `pivot`.
-    #[facet(schema::read_with = floats)]
+    #[json(read_with = floats)]
     pub pivot: Option<[f32; 3]>,
     /// `rotation`.
-    #[facet(schema::read_with = floats)]
+    #[json(read_with = floats)]
     pub rotation: Option<[f32; 3]>,
     /// `mirror`.
     pub mirror: Option<Flag>,
@@ -93,18 +94,19 @@ pub struct Bone {
     /// `debug`.
     pub debug: Option<bool>,
     /// `render_group_id`.
-    #[facet(schema::read_with = render_group_id)]
+    #[json(read_with = render_group_id)]
     pub render_group_id: Option<u32>,
     /// `cubes`.
     pub cubes: Option<Vec<CubeSlot>>,
     /// `locators`: a vector, or `{"offset", "rotation", "ignore_inherited_scale"}` with only
     /// `offset` required.
-    #[facet(schema::keys = LOCATORS)]
+    #[json(keys = LOCATORS)]
     pub locators: Option<IndexMap<String, Locator>>,
 }
 
 /// One element of `cubes`.
-#[derive(Clone, Debug, PartialEq, Facet)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum CubeSlot {
     /// An object.
@@ -114,17 +116,17 @@ pub enum CubeSlot {
 }
 
 /// One cube of a file older than 1.8.0.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = none)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang_with = none)]
 pub struct Cube {
     /// `origin`.
-    #[facet(schema::read_with = floats)]
+    #[json(read_with = floats)]
     pub origin: Option<[f32; 3]>,
     /// `size`.
-    #[facet(schema::read_with = floats)]
+    #[json(read_with = floats)]
     pub size: Option<[f32; 3]>,
     /// `uv`.
-    #[facet(schema::read_with = texels)]
+    #[json(read_with = texels)]
     pub uv: Option<[f32; 2]>,
     /// `inflate`.
     pub inflate: Option<f32>,
@@ -144,8 +146,8 @@ impl FromJson for Flag {
         if let Some(flag) = value.as_bool() {
             return Some(Self::Bool(flag));
         }
-        if let Some(text) = value.as_string() {
-            return Some(Self::Text(text.as_str().to_owned()));
+        if let Some(text) = value.as_str() {
+            return Some(Self::Text(text.to_owned()));
         }
         read.wrong_accepting(node, "bool, string");
         None
@@ -180,7 +182,7 @@ impl VersionStruct for GeometryFile {
     }
 
     fn write(&self) -> Result<Value, EncodeError> {
-        self.to_value()
+        crate::write::whole(self)
     }
 }
 

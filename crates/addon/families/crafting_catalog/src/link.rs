@@ -8,10 +8,11 @@ use super::codes;
 use super::{CatalogItem, CatalogKey, Category, CraftingCatalog, Group};
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Phase, Severity,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Phase, Severity,
 };
 use bedrock_addon_core::document::Merged;
 use bedrock_addon_core::id::ItemId;
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_shared_shapes::{CreativeCategory, MenuCategory};
 
 /// The item definitions the placement rules compare against.

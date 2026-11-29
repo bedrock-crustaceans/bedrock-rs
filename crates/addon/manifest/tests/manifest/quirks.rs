@@ -62,7 +62,7 @@ fn quirk_comments_are_accepted() {
 
 #[test]
 fn deviation_quirk_trailing_commas_are_accepted_in_a_legacy_manifest() {
-    // vanilla's jsoncpp rejects them in a legacy manifest; facet accepts them
+    // vanilla's jsoncpp rejects them in a legacy manifest; the crate's reader accepts them
     // silently (`vanilla = "parse error"`). Format 3 is not a deviation (below).
     let text = format_2(
         ",\n    \"description\": \"d\",",

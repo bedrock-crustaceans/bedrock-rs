@@ -35,32 +35,32 @@ pub use types::{
 use std::collections::HashSet;
 
 use bedrock_addon_core::document::unversioned::origin_of;
-use bedrock_addon_core::json::Prepared;
 use bedrock_addon_core::load::{self, CollectionLoader, LoadContext, StackCx, Walk, WalkFile};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 use bedrock_addon_core::version::known;
+use bedrock_addon_json::Prepared;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Phase, Severity, Span,
-};
+use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, Phase, Severity};
 use bedrock_addon_core::document::Registry;
 use bedrock_addon_core::document::{
     CombineRule, Content, Contribution, Definition, Document, JsonContent, JsonDefinition,
     JsonDocument, JsonPlaced, NoBeta, Notice, Origin, Placed, RegistryBuilder, Rejected,
-    UnknownMembers, VersionInfo, default_path_flat_for_vanilla,
+    VersionInfo, default_path_flat_for_vanilla,
 };
 use bedrock_addon_core::id::{Id, UiCompositionId, UiRootId, kind};
-use bedrock_addon_core::json::{
-    EncodeError, JsonSlice, Value, WriteStyle, last_wins, probe_envelope, write_json,
-};
 use bedrock_addon_core::load::Reported;
+use bedrock_addon_core::read::probe_envelope;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, PickedVersion};
 use bedrock_addon_core::versioning::{
     BETA_VERSION, BelowFloor, BetaPermission, DocumentRead, Envelope, Family, InputKind, Loaded,
     MissingVersion, NoComponents, NoStable, ParseCx, Parsed, RangeModel, Single, ValidateCx,
     VersionStruct, Versioned, finish, no_parser_version, parse_as_written, write_envelope,
 };
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value, WriteStyle, last_wins, write_text};
+use bedrock_addon_json::{JsonPath, Span};
 use history::{CompositionFamily, RootFamily, StyleFamily, StyleHistory};
 
 /// The one `format_version` roots and compositions are read at.
@@ -364,7 +364,7 @@ fn stage<F: Family>(document: JsonSlice<'_>, cx: &LoadContext) -> Stage<F> {
     if missing || !versioned {
         // This stage is the reader of the root of a file it refuses itself; the chain's
         // parse stage reports the same for every other file.
-        diagnostics.extend(bedrock_addon_core::json::trailing_content_finding(document));
+        diagnostics.extend(bedrock_addon_core::read::trailing_content_finding(document));
     }
     if missing {
         diagnostics.extend(note);
@@ -430,7 +430,7 @@ fn place(diagnostics: &mut Diagnostics, document: JsonSlice<'_>) {
 /// The span of the value at `path` of `document`, by its parse tree; `None` when the text is no
 /// JSON or holds no such value.
 fn span_at(document: JsonSlice<'_>, path: &JsonPath) -> Option<Span> {
-    use bedrock_addon_core::json::parse::{Options, parse_slice};
+    use bedrock_addon_json::parse::{Options, parse_slice};
     parse_slice(document, Options::default())
         .ok()?
         .spans
@@ -643,10 +643,11 @@ impl Content for UiStyle {
 
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
         let payload = style::payload(self)?;
-        write_json(
+        write_text(
             &write_envelope::<StyleFamily>(BETA_VERSION, payload, &UnknownMembers::default()),
             out,
             style,
+            Writing::REAL,
         )
     }
 }

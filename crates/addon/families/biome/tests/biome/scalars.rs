@@ -6,11 +6,11 @@
 
 use std::fmt::Write as _;
 
-use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::document::{Content, Document, Rejected, WriteWith};
+use bedrock_addon_core::document::Content;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::{PackPath, PackType};
 use bedrock_addon_family_biome::{Beta, Biome};
+use bedrock_addon_test_support::{assert_scalar_table, scalar_outcome, scalar_table};
 
 /// A behaviour pack's context with the Beta APIs toggle on.
 fn context() -> LoadContext {
@@ -20,45 +20,19 @@ fn context() -> LoadContext {
     cx
 }
 
-/// What a load gave: the document written back, or nothing, and the findings.
-fn outcome<T: WriteWith>(read: Result<Document<T>, Rejected>) -> (Option<String>, Diagnostics) {
-    match read {
-        Ok(document) => (
-            Some(document.to_json().unwrap_or_default()),
-            document.diagnostics().clone(),
-        ),
-        Err(rejected) => (None, rejected.diagnostics),
-    }
-}
-
-/// Loads `text` as the document it is.
-fn load(text: &str) -> (Option<String>, Diagnostics) {
+/// Loads `text` as the document it is; the table line.
+fn load(text: &str) -> String {
     let path = PackPath::from_static("biomes/demo.biome.json");
     if text.contains(r#""format_version": "beta""#) {
-        outcome(<Beta as Content>::parse(&path, text.as_bytes(), &context()))
+        scalar_outcome(<Beta as Content>::parse(&path, text.as_bytes(), &context()))
     } else {
-        outcome(<Biome as Content>::parse(
+        scalar_outcome(<Biome as Content>::parse(
             &path,
             text.as_bytes(),
             &context(),
         ))
     }
 }
-
-/// The values each member is read from.
-const VALUES: &[&str] = &[
-    "\"x\"",
-    "\"5\"",
-    "5",
-    "0.5",
-    "-1",
-    "true",
-    "null",
-    "1e39",
-    "18446744073709551616",
-    "[]",
-    "{}",
-];
 
 /// The documents the table reads, `@@` standing for the value.
 const PLACES: &[(&str, &str)] = &[
@@ -188,48 +162,9 @@ const PLACES: &[(&str, &str)] = &[
     ),
 ];
 
-/// `text` on one line: each line trimmed, the lines joined.
-fn compact(text: &str) -> String {
-    text.lines().map(str::trim).collect()
-}
-
-/// One line of the table: what loading `text` gave.
-fn line(text: &str) -> String {
-    let (written, diagnostics) = load(text);
-    let loaded = written.map_or("rejected".to_owned(), |text| {
-        format!("loaded {}", compact(&text))
-    });
-    let findings: Vec<String> = diagnostics
-        .iter()
-        .map(|d| {
-            let span = d
-                .location
-                .span
-                .map_or("-".to_owned(), |s| format!("{}+{}", s.offset, s.len));
-            format!(
-                "{} {:?} {} {span}",
-                d.code.id(),
-                d.severity,
-                d.location.json_path
-            )
-        })
-        .collect();
-    format!("{loaded} [{}]", findings.join("; "))
-}
-
 #[test]
 fn every_scalar_member_reads_as_pinned() {
-    let mut table = String::new();
-    for (name, place) in PLACES {
-        for value in VALUES {
-            let _ = writeln!(
-                table,
-                "{name} {value} => {}",
-                line(&place.replace("@@", value))
-            );
-        }
-    }
-    assert!(table == EXPECTED, "--- actual ---\n{table}--- end ---");
+    assert_scalar_table(&scalar_table(PLACES, load), EXPECTED);
 }
 
 /// The table as the strict wrappers read it.
@@ -587,7 +522,7 @@ const NULL_STRUCTS: &[&str] = &[
 fn a_null_struct_member_reads_as_pinned() {
     let mut table = String::new();
     for text in NULL_STRUCTS {
-        let _ = writeln!(table, "{}", line(text));
+        let _ = writeln!(table, "{}", load(text));
     }
     assert!(
         table == NULL_STRUCTS_EXPECTED,

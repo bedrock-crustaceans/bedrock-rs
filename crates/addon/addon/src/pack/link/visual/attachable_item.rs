@@ -7,7 +7,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use bedrock_addon_core::diagnostic::{JsonPath, ReferenceHint, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::{ReferenceHint, Severity};
 use bedrock_addon_core::document::Origin;
 use bedrock_addon_core::pack_identity::PackSide;
 

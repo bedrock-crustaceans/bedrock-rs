@@ -20,7 +20,7 @@ pub(crate) const BINDING: MolangFieldSpec = MolangFieldSpec::REJECTING
     .reader(ReaderKind::SchemaValidated)
     .compile_empty();
 
-/// The Molang walk of a geometry type (`schema::molang_with`): the file's walk ([`visit`])
+/// The Molang walk of a geometry type (`molang_with`): the file's walk ([`visit`])
 /// reaches its one Molang member by its own.
 pub(crate) fn none<T>(_: &mut T, _: &mut MolangVisitor<'_>) {}
 

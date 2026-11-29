@@ -24,10 +24,10 @@ use bedrock_addon_derive::Components;
 use super::history::ClientBiomeFamily;
 use crate::codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics};
-use bedrock_addon_core::json::JsonSlice;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::schema::FromJson;
 use bedrock_addon_core::versioning::ConvertMode;
+use bedrock_addon_json::JsonSlice;
 use bedrock_addon_shared_biome_env::read_row_with;
 
 // Every component is released with the first format version whose document declares it:
@@ -40,7 +40,7 @@ use bedrock_addon_shared_biome_env::read_row_with;
 /// One component of a client biome: the closed set of `minecraft:` components the 1.21.130
 /// document declares.
 #[derive(Clone, Debug, PartialEq, Components)]
-#[component(family = ClientBiomeFamily, write)]
+#[component(family = ClientBiomeFamily)]
 #[non_exhaustive]
 #[allow(
     clippy::large_enum_variant,

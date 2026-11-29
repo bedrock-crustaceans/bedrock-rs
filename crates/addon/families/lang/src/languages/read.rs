@@ -4,11 +4,12 @@
 use super::{Language, LanguageNames, Languages};
 use crate::codes;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{Prepared, Value};
-use bedrock_addon_core::schema::{self, ElementFailure, Schema, read_document, read_iterated};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{ElementFailure, Schema, read_document, read_iterated};
 use bedrock_addon_core::versioning::{MemberFailure, Reading, Scalars};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{Prepared, Value};
 
 impl Languages {
     /// The base language: the first code. Every other language starts from a copy of its
@@ -96,10 +97,8 @@ fn root(bytes: &[u8]) -> Result<Value, Box<Diagnostic>> {
     let prepared = Prepared::new(bytes)
         .map_err(|_| malformed("not UTF-8 JSON within the nesting limit".to_owned()))?;
     // of a member written twice the last stands.
-    bedrock_addon_core::json::from_str_jsonc(&bedrock_addon_core::json::last_wins(
-        prepared.as_str(),
-    ))
-    .map_err(|error| malformed(error.kind.to_string()))
+    bedrock_addon_json::from_str_jsonc(&bedrock_addon_json::last_wins(prepared.as_str()))
+        .map_err(|error| malformed(error.kind.to_string()))
 }
 
 /// The codes of `texts/languages.json`: the elements vanilla iterates of the root (an array's, an
@@ -109,9 +108,9 @@ fn root(bytes: &[u8]) -> Result<Value, Box<Diagnostic>> {
 /// An element that is no string is skipped with a warning (L9); vanilla turns it into a code
 /// (`"true"`, `"false"` or `""`) and appends that. A code that is not of the form `xx_YY` is
 /// kept with an info (L8); vanilla checks no form.
-#[derive(facet::Facet, Schema)]
-#[facet(transparent)]
-struct Codes(#[facet(schema::read_with = unique_codes)] Vec<Language>);
+#[derive(Schema)]
+#[json(transparent)]
+struct Codes(#[json(read_with = unique_codes)] Vec<Language>);
 
 // `_findAvailableLanguages`: appended unless an equal string is in the list already.
 fn unique_codes(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<Language>> {
@@ -157,9 +156,9 @@ pub(super) fn read_languages(bytes: &[u8]) -> Result<(Languages, Diagnostics), B
 
 /// The `[code, name]` pairs of `texts/language_names.json`, in order: the elements vanilla
 /// iterates of the root, as for `languages.json`; an element that is no pair is skipped.
-#[derive(facet::Facet, Schema)]
-#[facet(transparent)]
-struct Pairs(#[facet(schema::iterated, schema::drop)] Vec<Pair>);
+#[derive(Schema)]
+#[json(transparent)]
+struct Pairs(#[json(iterated, drop)] Vec<Pair>);
 
 /// One `[code, name]` pair. An element that is no array is skipped, and an array of another
 /// size than two gives its first two elements (a missing one reads as empty); both with a
@@ -167,12 +166,12 @@ struct Pairs(#[facet(schema::iterated, schema::drop)] Vec<Pair>);
 /// value as a string (`asString("")`, [`read_names`]' scalars).
 // Not an array → skipped; size ≠ 2 → `[0]` and `[1]` still used (`vanilla = "handleAssert
 // only"`).
-#[derive(Debug, PartialEq, facet::Facet, Schema)]
-#[facet(
-    schema::wrong_type = codes::NAME_ENTRY_SHAPE_INVALID_TYPE,
-    schema::arity = codes::NAME_ENTRY_SHAPE_INVALID_VALUE
+#[derive(Debug, PartialEq, Schema)]
+#[json(
+    wrong_type = codes::NAME_ENTRY_SHAPE_INVALID_TYPE,
+    arity = codes::NAME_ENTRY_SHAPE_INVALID_VALUE
 )]
-struct Pair(#[facet(default)] String, #[facet(default)] String);
+struct Pair(#[json(default)] String, #[json(default)] String);
 
 /// Reads `texts/language_names.json`: the `[code, name]` pairs in order. An element of a pair is
 /// read as vanilla reads any value as a string (`Json::Value::asString("")`: a bool as its text,
@@ -221,7 +220,7 @@ mod gate_tests {
     use bedrock_addon_core::diagnostic::Code;
 
     /// The finding of a copy that is no JSON, as `(code, span)`.
-    fn refusal(bytes: &[u8]) -> (Code, Option<bedrock_addon_core::diagnostic::Span>) {
+    fn refusal(bytes: &[u8]) -> (Code, Option<bedrock_addon_json::Span>) {
         let finding = root(bytes).unwrap_err();
         (finding.code.clone(), finding.location.span)
     }

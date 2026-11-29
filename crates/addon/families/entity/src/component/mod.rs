@@ -46,10 +46,10 @@ pub mod upgrade;
 
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::CustomComponent;
-use bedrock_addon_core::json::{JsonSlice, Value};
 use bedrock_addon_core::load::{LoadContext, LoadRequirement};
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_derive::Components;
+use bedrock_addon_json::{JsonSlice, Value};
 
 use super::Entity;
 use super::goal;
@@ -76,7 +76,7 @@ fn keep_json(
 /// One entry of an entity's `components` (or of a component group): every component and AI
 /// goal vanilla binds, by its JSON key.
 #[derive(Clone, Debug, PartialEq, Components)]
-#[component(family = Entity, custom = Custom, unknown = Unknown, dynamic = Dynamic, write, typed_table = crate::game_schema::typed_since, versioned = crate::goal::parse_versioned, triggers)]
+#[component(family = Entity, custom = Custom, unknown = Unknown, dynamic = Dynamic, typed_table = crate::game_schema::typed_since, versioned = crate::goal::parse_versioned, triggers)]
 #[non_exhaustive]
 #[allow(
     clippy::large_enum_variant,

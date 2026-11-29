@@ -3,14 +3,13 @@
 
 use super::{JsonFault, MetaError};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::parse::{Options, parse};
-use bedrock_addon_core::json::{
-    MAX_JSON_DEPTH, PrepareError, Prepared, Value, blank_bom, check_depth,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostics, Severity};
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{FromJson, read_document};
 use bedrock_addon_core::versioning::Reading;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Options, parse};
+use bedrock_addon_json::{MAX_JSON_DEPTH, PrepareError, Prepared, Value, blank_bom, check_depth};
 
 /// `T` read from `bytes`, and the same text as a `Value`; the first member no field of `T`
 /// takes is an error.

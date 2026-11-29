@@ -9,7 +9,7 @@
 //!   [`beta_object`], [`write_components`]), generic over the family's description and
 //!   component set.
 //!
-//! Each family keeps its own `Description`, the Facet shells it reads the payload through (see
+//! Each family keeps its own `Description`, the shells it reads the payload through (see
 //! [`shell`] for why they are not here), its component enum and its game rules for the keys of
 //! `components`.
 

@@ -12,7 +12,7 @@ use bedrock_addon::id::BiomeId;
 use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::{Pack, PackOrigin, PackStack, Resource};
 use bedrock_addon::version::{BaseGameVersion, SemVersion};
-use facet_value::Value;
+use bedrock_addon_json::Value;
 
 use super::common::{biome, context, fixture, json, pack, path};
 

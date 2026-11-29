@@ -1,0 +1,15 @@
+{
+    "type": "modal",
+    "title": "Title of this modal form",
+    "content": "Body of this modal form",
+    "button1": {
+        "text": "Ferris is happy!",
+        "image": {
+            "type": "url",
+            "data": "https://rustacean.net/assets/rustacean-flat-happy.png"
+        }
+    },
+    "button2": {
+        "text": "Ferris is gesturing... but where?"
+    }
+}

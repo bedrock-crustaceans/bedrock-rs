@@ -2,15 +2,11 @@
 //! where it happened (`ShapeError.path`), and each type's `check` reports every member kept in
 //! an `extra`, at any depth, as an `UnrecognizedField` warning at its full path.
 
-#![allow(
-    clippy::disallowed_methods,
-    clippy::disallowed_types,
-    reason = "tests read fixtures and call facet-json directly"
-)]
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity, codes};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity, codes};
 use bedrock_addon_core::molang::JsonType;
 use bedrock_addon_core::shared::{EventTrigger, Filter, ShapeError, ShapeErrorKind};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 /// A JSON path from its segments: a number is an index, anything else a key.
 fn path(segments: &[&str]) -> JsonPath {
@@ -26,7 +22,7 @@ fn path(segments: &[&str]) -> JsonPath {
 
 /// The JSON text as a `Value`.
 fn value(json: &str) -> Value {
-    bedrock_addon_core::json::from_str_jsonc(json).unwrap()
+    bedrock_addon_json::from_str_jsonc(json).unwrap()
 }
 
 /// The read error of `T` for `json`.

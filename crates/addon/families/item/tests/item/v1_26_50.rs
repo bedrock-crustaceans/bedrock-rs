@@ -5,10 +5,10 @@
 //! vanilla JSON items that run the step.
 
 use bedrock_addon_core::document::Content;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_family_item::Item;
 use bedrock_addon_family_item::component::{SwingSounds, UseModifiers};
+use bedrock_addon_json::Value;
 
 use super::common::*;
 
@@ -39,11 +39,10 @@ fn version(major: u16, minor: u16, patch: u16) -> FormatVersion {
 /// The written text's `format_version`.
 fn written_version(item: &Item) -> String {
     let text = item.to_json().unwrap();
-    let value: Value = bedrock_addon_core::json::from_str_jsonc(&text).unwrap();
+    let value: Value = bedrock_addon_json::from_str_jsonc(&text).unwrap();
     value.as_object().unwrap()["format_version"]
-        .as_string()
-        .unwrap()
         .as_str()
+        .unwrap()
         .to_owned()
 }
 

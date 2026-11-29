@@ -7,12 +7,13 @@
 //! The files under `fixtures/item/attachable/vanilla/` are copied from the game's sample
 //! resource pack (1.26.50), `resource_pack/attachables/`.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, Disposition, JsonPathSegment, Kind, Severity};
+use bedrock_addon_core::diagnostic::{Diagnostics, Disposition, Kind, Severity};
 use bedrock_addon_core::document::{Content, Placed};
 use bedrock_addon_core::id::AttachableId;
 use bedrock_addon_core::molang::{Molang, pack_molang_version};
 use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, MinEngineVersion};
 use bedrock_addon_family_attachable::{Attachable, Condition, ItemBinding};
+use bedrock_addon_json::JsonPathSegment;
 use bedrock_addon_shared_visual::HeldItemScale;
 
 use super::common::*;
@@ -124,8 +125,8 @@ fn a04_1_26_0_latest() {
     assert!(condition.is_always());
     // Written back, it is the document that was read.
     let written = round_trip(&document, |text| attachable(text, &cx()));
-    let json = |text: &str| -> bedrock_addon_core::json::Value {
-        bedrock_addon_core::json::from_str_jsonc(text).unwrap()
+    let json = |text: &str| -> bedrock_addon_json::Value {
+        bedrock_addon_json::from_str_jsonc(text).unwrap()
     };
     assert_eq!(json(&written), json(&text));
 }

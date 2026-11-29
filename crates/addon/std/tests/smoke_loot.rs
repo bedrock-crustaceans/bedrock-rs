@@ -57,14 +57,7 @@ struct Outcome {
 /// The loot table MCB documents on disk below the pack `dir`: `loot_tables/` and the
 /// `loot_tables` brarchive.
 fn loot_mcb(dir: &Path) -> usize {
-    [
-        dir.join("loot_tables"),
-        dir.join("__brarchive").join("loot_tables.brarchive"),
-    ]
-    .iter()
-    .filter(|path| path.exists())
-    .map(|path| game_files::mcb_on_disk(path).total())
-    .sum()
+    game_files::mcb_in([dir], &["loot_tables"], false).total()
 }
 
 /// The pack folders directly below `dir` (those with a manifest).

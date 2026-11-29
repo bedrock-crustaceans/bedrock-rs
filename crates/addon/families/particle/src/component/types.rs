@@ -1,6 +1,6 @@
 //! The value types several particle components share.
 
-use facet_value::VArray;
+use bedrock_addon_json::Object;
 use indexmap::IndexMap;
 
 use crate::codes;
@@ -10,10 +10,10 @@ use crate::derived::{
 };
 use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::kit::{Node, Read};
 use bedrock_addon_core::molang::{Molang, MolangFields, MolangVisitor, Step};
-use bedrock_addon_core::schema::{self, FromJson, Schema};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema};
+use bedrock_addon_json::UnknownMembers;
 use bedrock_addon_shared_shapes::OneOrMany;
 
 /// The events a component fires: one event name, or a list of them.
@@ -23,8 +23,8 @@ pub type VectorEvents = OneOrMany<String>;
 
 /// A [`VectorEvents`]: an element that is no string is left out with the legacy parser's line.
 pub(crate) fn vector_events(node: &Node<'_>, read: &mut Read<'_>) -> Option<VectorEvents> {
-    if let Some(name) = node.value().as_string() {
-        return Some(VectorEvents::One(name.as_str().to_owned()));
+    if let Some(name) = node.value().as_str() {
+        return Some(VectorEvents::One(name.to_owned()));
     }
     let names = elements(node, read, Some(&codes::EVENT_FIELD), |element, read| {
         string(element, read, Some(&codes::EVENT_ELEMENT))
@@ -56,15 +56,15 @@ pub(crate) fn timeline(
 /// The direction particles leave an emitter shape in.
 ///
 /// JSON: `"inwards"`, `"outwards"`, or an array of three Molang values.
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum EmitterDirection {
     /// Towards the centre of the shape.
-    #[facet(rename = "inwards")]
+    #[json(rename = "inwards")]
     Inwards,
     /// Away from the centre of the shape.
-    #[facet(rename = "outwards")]
+    #[json(rename = "outwards")]
     Outwards,
     /// A direction of its own, `[x, y, z]`.
     Custom([Molang; 3]),
@@ -75,7 +75,7 @@ impl FromJson for EmitterDirection {
         if node.value().is_array() {
             return molang_array_of(node, read, 0.0).map(Self::Custom);
         }
-        match node.value().as_string().map(facet_value::VString::as_str) {
+        match node.value().as_str() {
             Some("inwards") => Some(Self::Inwards),
             Some("outwards") => Some(Self::Outwards),
             Some(_) if !legacy(read) => {
@@ -109,18 +109,18 @@ bedrock_addon_core::impl_schema_leaf!(
 /// The normal of the plane a disc emitter lies in.
 ///
 /// JSON: `"x"`, `"y"`, `"z"`, or an array of three Molang values.
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum PlaneNormal {
     /// The x axis.
-    #[facet(rename = "x")]
+    #[json(rename = "x")]
     X,
     /// The y axis.
-    #[facet(rename = "y")]
+    #[json(rename = "y")]
     Y,
     /// The z axis.
-    #[facet(rename = "z")]
+    #[json(rename = "z")]
     Z,
     /// A normal of its own, `[x, y, z]`.
     Custom([Molang; 3]),
@@ -131,7 +131,7 @@ impl FromJson for PlaneNormal {
         if node.value().is_array() {
             return molang_array_of(node, read, 0.0).map(Self::Custom);
         }
-        match node.value().as_string().map(facet_value::VString::as_str) {
+        match node.value().as_str() {
             Some("x") => Some(Self::X),
             Some("y") => Some(Self::Y),
             Some("z") => Some(Self::Z),
@@ -159,8 +159,8 @@ impl MolangFields for PlaneNormal {
 ///
 /// JSON: an array of four Molang values (red, green, blue, alpha, each 0 to 1), an array of
 /// three (alpha is 1), or a string `"#AARRGGBB"` / `"#RRGGBB"`.
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum ColorExpr {
     /// `[red, green, blue, alpha]`.
@@ -198,8 +198,7 @@ fn hex(text: &str) -> Option<u32> {
 
 impl FromJson for ColorExpr {
     fn from_json(node: &Node<'_>, read: &mut Read<'_>) -> Option<Self> {
-        if let Some(text) = node.value().as_string() {
-            let text = text.as_str();
+        if let Some(text) = node.value().as_str() {
             if hex(text).is_none() {
                 // A 1.20.80 document logs the line and keeps the document; the string stays
                 // as written.
@@ -210,7 +209,7 @@ impl FromJson for ColorExpr {
             }
             return Some(Self::Hex(text.to_owned()));
         }
-        match node.value().as_array().map(VArray::len) {
+        match node.value().as_array().map(Vec::len) {
             Some(4) => molang_array_of(node, read, CHANNEL).map(Self::Rgba),
             Some(3) => molang_array_of(node, read, CHANNEL).map(Self::Rgb),
             Some(_) => {
@@ -240,8 +239,8 @@ impl MolangFields for ColorExpr {
 ///
 /// JSON: an array of colours (evenly spaced from 0 to 1), or an object whose keys are the
 /// positions as decimal strings (`"0.0"`, `"0.5"`).
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum Gradient {
     /// Evenly spaced colours.
@@ -287,7 +286,7 @@ impl FromJson for Gradient {
         let (read_value, written) = match node.value() {
             value if value.is_array() => {
                 let colors = elements(node, read, code, ColorExpr::from_json)?;
-                (Self::List(colors), value.as_array().map_or(0, VArray::len))
+                (Self::List(colors), value.as_array().map_or(0, Vec::len))
             }
             value if value.is_object() => {
                 let colors = entries(node, read, code, |_, entry, read| {
@@ -295,7 +294,7 @@ impl FromJson for Gradient {
                 })?;
                 (
                     Self::Keyed(colors),
-                    value.as_object().map_or(0, facet_value::VObject::len),
+                    value.as_object().map_or(0, Object::len),
                 )
             }
             _ => {
@@ -343,26 +342,26 @@ impl MolangFields for Gradient {
 /// `minecraft:particle_appearance_tinting/color`.
 ///
 /// JSON: `{"gradient": …, "interpolant": …}`, both required.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(schema::unknown = "report", schema::molang = KEPT)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report", molang = KEPT)]
 pub struct ColorGradient {
     /// The colours (JSON `gradient`).
-    #[facet(
+    #[json(
         default = Gradient::List(Vec::new()),
-        schema::read_with = Gradient::from_json,
-        schema::era(LEGACY, missing = codes::GRADIENT),
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        read_with = Gradient::from_json,
+        era(LEGACY, missing = codes::GRADIENT),
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub gradient: Gradient,
     /// Where in the gradient the particle is, 0 to 1 for a list (JSON `interpolant`).
-    #[facet(
+    #[json(
         default = Molang::Const(0.0),
-        schema::era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L0),
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L0),
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub interpolant: Molang,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -370,8 +369,8 @@ pub struct ColorGradient {
 /// that picks from it.
 ///
 /// JSON: a colour ([`ColorExpr`]), or `{"gradient", "interpolant"}`.
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Json, MolangFields)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum TintColor {
     /// One colour.
@@ -391,15 +390,6 @@ impl FromJson for TintColor {
             line(read, node.path(), &codes::INVALID_COLOR);
         }
         read_value
-    }
-}
-
-impl MolangFields for TintColor {
-    fn visit_molang(&mut self, v: &mut MolangVisitor<'_>) {
-        match self {
-            Self::Color(color) => color.visit_molang(v),
-            Self::Gradient(gradient) => gradient.visit_molang(v),
-        }
     }
 }
 

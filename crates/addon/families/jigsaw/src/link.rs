@@ -8,13 +8,14 @@ use super::{
     PoolElement, Processor, ProcessorRule,
 };
 use bedrock_addon_core::diagnostic::{
-    Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Phase, Severity,
+    Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, Phase, Severity,
 };
 use bedrock_addon_core::document::Origin;
 use bedrock_addon_core::id::{
     BlockId, FeatureId, JigsawStructureId, Kind, LootTablePath, ProcessorListId, StructureId,
     TemplatePoolId, kind,
 };
+use bedrock_addon_json::JsonPath;
 
 /// What the jigsaw references resolve against outside the group.
 pub trait Targets {
@@ -163,12 +164,12 @@ fn vanilla_path(at: &JsonPath, payload: &JsonPath) -> String {
     let mut out = String::new();
     for segment in relative.as_ref().unwrap_or(at).segments() {
         match segment {
-            bedrock_addon_core::diagnostic::JsonPathSegment::Index(index) => {
+            bedrock_addon_json::JsonPathSegment::Index(index) => {
                 out.push('[');
                 out.push_str(&index.to_string());
                 out.push(']');
             }
-            bedrock_addon_core::diagnostic::JsonPathSegment::Key(key) => {
+            bedrock_addon_json::JsonPathSegment::Key(key) => {
                 out.push_str(" -> ");
                 out.push_str(key);
             }

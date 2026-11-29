@@ -1,6 +1,7 @@
 //! `rp.ui()` on a stack: the list, merge, modification, reference and global-variable rows
 //! of the fixtures (rules L1–L22).
 
+use bedrock_addon_json::Value;
 use std::fmt::Write as _;
 
 use bedrock_addon::diagnostic::{Severity, codes};
@@ -139,7 +140,7 @@ fn a_finding_about_a_listed_file_is_at_its_element_of_the_list() {
         .diagnostics()
         .find(|d| d.location.json_path.to_string() == "ui_defs/3")
         .unwrap();
-    let mut expected = bedrock_addon::diagnostic::JsonPath::new();
+    let mut expected = bedrock_addon::json::JsonPath::new();
     expected.push("ui_defs");
     expected.push_index(3);
     assert_eq!(finding.location.json_path, expected);
@@ -435,10 +436,7 @@ fn a_base_parse_error_keeps_no_partial_result_deviation() {
 fn m12_texture_pack_index() {
     let stack = check("m12_texture_pack_index");
     let img = control(&stack, "a", "img");
-    assert_eq!(
-        img.get("texture").unwrap().as_string().unwrap().as_str(),
-        "t1"
-    );
+    assert_eq!(img.get("texture").unwrap().as_str().unwrap(), "t1");
     assert_eq!(img.texture(), Some("t2"));
 }
 
@@ -1089,8 +1087,7 @@ fn a_reference_variable_comes_from_the_definition_then_the_globals() {
         ]]);
         let k = control(&stack, "a", "k");
         (
-            k.get("type")
-                .map(|t| t.as_string().unwrap().as_str().to_owned()),
+            k.get("type").map(|t| t.as_str().unwrap().to_owned()),
             findings(&stack).len(),
         )
     };
@@ -1181,7 +1178,13 @@ fn nesting_up_to_the_json_depth_limit_loads_and_deeper_is_no_json() {
     let mut node = control(&stack, ROOT_NAMESPACE, "root").body();
     while let Some(child) = node
         .as_object()
-        .and_then(|o| o.get("controls")?.as_array()?.get(0)?.as_object()?.get("c"))
+        .and_then(|o| {
+            o.get("controls")?
+                .as_array()?
+                .first()?
+                .as_object()?
+                .get("c")
+        })
         .cloned()
     {
         depth += 1;
@@ -1213,8 +1216,8 @@ fn a_reference_names_another_namespace_or_its_own() {
     let type_of = |name: &str| {
         control(&stack, "a", name)
             .get("type")
-            .and_then(|t| t.as_string())
-            .map(|t| t.as_str().to_owned())
+            .and_then(Value::as_str)
+            .map(str::to_owned)
     };
     assert_eq!(type_of("k").as_deref(), Some("label"));
     assert_eq!(type_of("plain").as_deref(), Some("panel"));
@@ -1391,7 +1394,7 @@ fn a_chain_where_every_definition_adds_a_member_loads_in_linear_time_and_memory(
     let body = body.as_object().unwrap();
     assert_eq!(body.len(), GROWING_CHAIN + 1);
     assert_eq!(body.keys().next().unwrap().as_str(), "$m0");
-    assert_eq!(body.keys().last().unwrap().as_str(), "type");
+    assert_eq!(body.keys().next_back().unwrap().as_str(), "type");
 }
 
 #[test]
@@ -1752,7 +1755,13 @@ fn a_merged_file_may_be_exactly_as_deep_as_one_copy_and_no_deeper_deviation() {
         let mut node = control(&stack, ROOT_NAMESPACE, "root").body();
         while let Some(child) = node
             .as_object()
-            .and_then(|o| o.get("controls")?.as_array()?.get(0)?.as_object()?.get("c"))
+            .and_then(|o| {
+                o.get("controls")?
+                    .as_array()?
+                    .first()?
+                    .as_object()?
+                    .get("c")
+            })
             .cloned()
         {
             children += 1;
@@ -1824,7 +1833,13 @@ fn an_overlay_that_nests_the_merged_file_past_the_limit_is_refused_deviation() {
     let mut node = control(&stack, ROOT_NAMESPACE, "root").body();
     while let Some(child) = node
         .as_object()
-        .and_then(|o| o.get("controls")?.as_array()?.get(0)?.as_object()?.get("c"))
+        .and_then(|o| {
+            o.get("controls")?
+                .as_array()?
+                .first()?
+                .as_object()?
+                .get("c")
+        })
         .cloned()
     {
         depth += 1;

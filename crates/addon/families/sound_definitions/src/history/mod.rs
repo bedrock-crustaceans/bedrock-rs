@@ -11,12 +11,11 @@
 use super::SoundDefinitions;
 use super::upgrade::{self, Upgraded};
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::load::LoadContext;
-use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::version::{FormatVersion, SemVersion};
 use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// The struct versions of the chain, oldest first.
 pub const VERSIONS: &[FormatVersion] = &[
@@ -30,9 +29,7 @@ pub const VERSIONS: &[FormatVersion] = &[
 /// `MalformedInput` error at the root: the family's loader reads the text first and
 /// never comes here with one, a caller of a struct's `parse` can.
 fn document(payload: JsonSlice<'_>, cx: &ParseCx<'_>, d: &mut Diagnostics) -> Option<Value> {
-    match bedrock_addon_core::json::from_str_jsonc(&bedrock_addon_core::json::last_wins(
-        payload.text,
-    )) {
+    match bedrock_addon_json::from_str_jsonc(&bedrock_addon_json::last_wins(payload.text)) {
         Ok(document) => Some(document),
         Err(error) => {
             d.push(
@@ -52,12 +49,10 @@ pub mod v1_14_0;
 
 pub mod v1_20_20;
 
+bedrock_addon_core::impl_no_molang!(SoundDefinitions);
+
 impl Versioned for SoundDefinitions {
     const VERSION: FormatVersion = upgrade::V1_26_50;
-}
-
-impl MolangFields for SoundDefinitions {
-    fn visit_molang(&mut self, _: &mut MolangVisitor<'_>) {}
 }
 
 impl VersionStruct for SoundDefinitions {
@@ -154,7 +149,7 @@ impl SoundDefinitionsHistory {
     ///
     /// # Errors
     ///
-    /// Returns [`EncodeError`](bedrock_addon_core::json::EncodeError) when a value has no JSON
+    /// Returns [`EncodeError`](bedrock_addon_json::EncodeError) when a value has no JSON
     /// spelling, such as a non-finite number.
     pub fn to_json(&self) -> Result<String, EncodeError> {
         let document = match self {
@@ -163,6 +158,6 @@ impl SoundDefinitionsHistory {
             Self::V1_20_20(value) => &value.document,
             Self::V1_26_50(value) => &value.to_value()?,
         };
-        bedrock_addon_core::json::to_json(document)
+        bedrock_addon_json::to_text(document)
     }
 }

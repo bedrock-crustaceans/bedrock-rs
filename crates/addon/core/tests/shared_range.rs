@@ -5,8 +5,9 @@
 
 use bedrock_addon_test_support::value as common;
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity, codes};
+use bedrock_addon_core::diagnostic::{Severity, codes};
 use bedrock_addon_core::shared::{FloatRange, IntRange, Range, RangeForm};
+use bedrock_addon_json::JsonPath;
 use common::{compact, read, round_trip};
 
 #[test]

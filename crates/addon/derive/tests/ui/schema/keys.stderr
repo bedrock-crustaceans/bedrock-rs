@@ -1,11 +1,11 @@
-error: `schema::keys` is the rule of a map's member names: an `IndexMap<String, V>` field (or an `Option` of one)
-  --> tests/ui/schema/keys.rs:14:13
+error: `keys` is the rule of a map's member names: an `IndexMap<String, V>` field (or an `Option` of one)
+  --> tests/ui/schema/keys.rs:13:12
    |
-14 |     #[facet(schema::keys = NAMES)]
-   |             ^^^^^^
+13 |     #[json(keys = NAMES)]
+   |            ^^^^
 
-error: a field with `schema::read_with` is read by its function, which reads the names its own way
-  --> tests/ui/schema/keys.rs:16:13
+error: a field with `read_with` is read by its function, which reads the names its own way
+  --> tests/ui/schema/keys.rs:15:12
    |
-16 |     #[facet(schema::keys = NAMES, schema::read_with = names)]
-   |             ^^^^^^
+15 |     #[json(keys = NAMES, read_with = names)]
+   |            ^^^^

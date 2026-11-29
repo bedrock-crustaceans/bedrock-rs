@@ -1,11 +1,10 @@
 use bedrock_addon_core::schema::Schema;
-use facet::Facet;
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Goal {
-    #[facet(default = 1)]
+    #[json(default = 1)]
     priority: Option<i32>,
-    #[facet(default)]
+    #[json(default)]
     speed: Option<f32>,
 }
 

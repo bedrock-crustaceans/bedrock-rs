@@ -26,19 +26,13 @@ use std::path::{Path, PathBuf};
 use bedrock_addon::diagnostic::Severity;
 use bedrock_addon::load::{LoadOptions, StackOptions};
 use bedrock_addon::pack::{PackOrigin, PackRepository};
-use bedrock_addon_std::{DirSource, Driver, Options};
+use bedrock_addon_std::{DirSource, Driver};
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
-use common::world::base_game_world;
+use common::world::{base_game_driver, base_game_world};
 
 const DIRECTORY: &str = "render_controllers";
-
-/// A driver that opens packs as the app's own.
-fn base_game_driver() -> Driver {
-    let mut options = Options::default();
-    options.open.origin = PackOrigin::Package;
-    Driver::new(options).expect("a driver")
-}
 
 /// The `.json` files below `dir`, sub-folders included.
 fn json_files(dir: &Path) -> usize {
@@ -148,19 +142,6 @@ fn assert_loads(
     tally
 }
 
-/// Every directory of a packs directory, sorted.
-fn packs(dir: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    let mut dirs: Vec<PathBuf> = entries
-        .map(|entry| entry.unwrap().path())
-        .filter(|path| path.is_dir())
-        .collect();
-    dirs.sort();
-    dirs
-}
-
 /// The tree of an install: its behaviour and resource packs as one repository.
 fn install(root: &Path, source: &str) -> Tally {
     let mut driver = base_game_driver();
@@ -174,7 +155,7 @@ fn install(root: &Path, source: &str) -> Tally {
         source,
         &driver,
         &repository,
-        &packs(&root.join("resource_packs")),
+        &pack_roots(&root.join("resource_packs")),
     )
 }
 
@@ -255,12 +236,8 @@ fn leaves(
     loaded: &str,
     out: &mut Vec<(String, String, String)>,
 ) {
-    if let Some(text) = value.as_string() {
-        out.push((
-            written.to_owned(),
-            loaded.to_owned(),
-            text.as_str().to_owned(),
-        ));
+    if let Some(text) = value.as_str() {
+        out.push((written.to_owned(), loaded.to_owned(), text.to_owned()));
     } else if let Some(array) = value.as_array() {
         let bones = loaded.ends_with("/materials") || loaded.ends_with("/part_visibility");
         let is_controller_member = loaded.matches('/').count() == 3;

@@ -174,7 +174,7 @@ const ERRORS_AS_READ: &[(&str, &str)] = &[("blocks_json", "refused entries kept 
 /// number stood, written as no member, is the outcome "absent". The rule is a family's by
 /// name: in a family not listed here a `null` that leaves no member and no finding is a
 /// fault, and a family is added with the reader that makes it so. Listed are the
-/// families whose typed structs read their members as `Option`s through facet; the others
+/// families whose typed structs read their members as `Option`s; the others
 /// refuse a `null`, hold it as written (a kept `Value`), or tell of it.
 const NULL_IS_ABSENT: &[&str] = &[
     "atmosphere",
@@ -682,7 +682,7 @@ fn judge(
     }
     let now = match at {
         None => "nothing".to_owned(),
-        Some(at) => bedrock_addon::json::to_json(at)
+        Some(at) => bedrock_addon::json::to_text(at)
             .unwrap_or_else(|error| format!("{error:?}"))
             .chars()
             .take(120)
@@ -1145,7 +1145,7 @@ fn corpus(family: &str) -> Vec<(String, String)> {
             let bytes = std::fs::read(&file).ok()?;
             let text = String::from_utf8(bytes).ok()?;
             let value = parse(text.trim_start_matches('\u{feff}'))?;
-            let plain = bedrock_addon::json::to_json(&value).ok()?;
+            let plain = bedrock_addon::json::to_text(&value).ok()?;
             let path = file.strip_prefix(&pack).ok()?.to_str()?.replace('\\', "/");
             Some((path, plain))
         })
@@ -1266,8 +1266,7 @@ macro_rules! families {
 document_types!(families);
 
 /// The game line of a kept error, by which the written text's load and the read are matched:
-/// only a finding with the game's sentence (`Diagnostic::vanilla`, a legacy code's game text or
-/// a specific code's game sentence) has one; a kept error without it renders only its kind's
+/// only a finding with the game's sentence (`Diagnostic::vanilla`, a code's game sentence) has one; a kept error without it renders only its kind's
 /// word and pairs with nothing.
 fn kept_line(finding: &Diagnostic) -> Option<String> {
     let has_game_text = finding.vanilla().is_some();
@@ -1277,9 +1276,7 @@ fn kept_line(finding: &Diagnostic) -> Option<String> {
 #[cfg(test)]
 mod kept_line_tests {
     use super::kept_line;
-    use bedrock_addon::diagnostic::{
-        Diagnostic, Code, Diagnostics, JsonPath, Location, Phase, Severity, codes,
-    };
+    use bedrock_addon::{diagnostic::{Diagnostic, Code, Diagnostics, Location, Phase, Severity, codes}, json::JsonPath};
 
     fn kept_at(code: Code, key: &str) -> Diagnostic {
         let mut path = JsonPath::new();

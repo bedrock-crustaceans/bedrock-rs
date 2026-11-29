@@ -11,6 +11,7 @@ use bedrock_addon::families::persona::{
 use bedrock_addon::load::LoadContext;
 use bedrock_addon::pack::PackIdVersion;
 use bedrock_addon::storage::PackPath;
+use bedrock_addon_json::Value;
 use bytes::Bytes;
 
 use crate::common::{line, lines, message, only, refused_at};
@@ -551,10 +552,7 @@ fn pm11_a_document_with_the_envelope_is_read_from_its_payload() {
     let meta = value(&pieces);
     assert_eq!(meta.piece_type(), PieceType::Top);
     assert_eq!(
-        meta.envelope
-            .as_ref()
-            .and_then(|v| v.as_string())
-            .map(facet_value::VString::as_str),
+        meta.envelope.as_ref().and_then(Value::as_str),
         Some("1.26.40")
     );
     assert_eq!(only(&pieces).name_key(), "persona.hat.title");

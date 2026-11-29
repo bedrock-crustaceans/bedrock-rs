@@ -1,11 +1,11 @@
-error: an `Option` field keeps absence: facet's `default = ..` would fill `Some(..)` on read and write it back; drop it, and state what absence stands for with `schema::fallback = ..`
- --> tests/ui/schema/default_on_option.rs:6:13
+error: an `Option` field keeps absence: `default = ..` would fill `Some(..)` on read and write it back; drop it, and state what absence stands for with `fallback = ..`
+ --> tests/ui/schema/default_on_option.rs:5:12
   |
-6 |     #[facet(default = 1)]
-  |             ^^^^^^^
+5 |     #[json(default = 1)]
+  |            ^^^^^^^
 
-error: an `Option` field is `None` when absent without facet's `default`: drop it (`schema::fallback = ..` states what absence stands for)
- --> tests/ui/schema/default_on_option.rs:8:13
+error: an `Option` field is `None` when absent without `default`: drop it (`fallback = ..` states what absence stands for)
+ --> tests/ui/schema/default_on_option.rs:7:12
   |
-8 |     #[facet(default)]
-  |             ^^^^^^^
+7 |     #[json(default)]
+  |            ^^^^^^^

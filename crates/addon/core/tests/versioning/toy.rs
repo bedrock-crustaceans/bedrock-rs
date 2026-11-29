@@ -17,18 +17,14 @@
 #![allow(dead_code)]
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity,
-};
-use bedrock_addon_core::document::{ComponentMap, ComponentRef, CustomComponent, Extra};
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::parse::{Options, members_of, parse_slice};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value, from_str_jsonc};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Location, Phase, Severity};
+use bedrock_addon_core::document::{ComponentMap, ComponentRef, CustomComponent};
 use bedrock_addon_core::load::{Experiment, LoadRequirement};
 use bedrock_addon_core::molang::{
     Molang, MolangFieldSpec, MolangFields, MolangVersionSource, MolangVisitor,
 };
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{Json, Schema};
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{
@@ -37,86 +33,90 @@ use bedrock_addon_core::versioning::{
     read_component_map_by, read_payload, write_payload,
 };
 use bedrock_addon_derive::Components;
-use facet::Facet;
+use bedrock_addon_json::Extra;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::parse::{Options, members_of, parse_slice};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value, from_str_jsonc};
 use indexmap::IndexMap;
 
 /// The family marker.
 pub struct Toy;
 
 /// `description`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Description {
-    #[facet(default)]
+    #[json(default)]
     pub identifier: String,
-    #[facet(skip)]
+    #[json(skip)]
     pub extra: Extra,
 }
 
 // ---- components ----
 
 /// `toy:speed`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Speed {
-    #[facet(default)]
+    #[json(default)]
     pub value: f32,
-    #[facet(skip)]
+    #[json(skip)]
     pub extra: Extra,
 }
 
 /// `toy:glow`, which supersedes `toy:old_glow`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Glow {
-    #[facet(default)]
+    #[json(default)]
     pub level: u8,
 }
 
 /// `toy:old_glow`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct OldGlow {
-    #[facet(default)]
+    #[json(default)]
     pub level: u8,
 }
 
 /// `toy:gated`: released 1.2.0, unlocked earlier by Upcoming Creator Features.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Gated {
-    #[facet(default)]
+    #[json(default)]
     pub on: bool,
 }
 
 /// `toy:preview`: never released, needs the Upcoming Creator Features toggle.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Preview {
-    #[facet(default)]
+    #[json(default)]
     pub on: bool,
 }
 
 /// `toy:retired`: deprecated since 1.1.0.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Retired {
-    #[facet(default)]
+    #[json(default)]
     pub on: bool,
 }
 
 /// `toy:secret`: base-game packs only.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Secret {
-    #[facet(default)]
+    #[json(default)]
     pub on: bool,
 }
 
 /// `toy:marker`: inserted by a step; needs a toggle no test turns on, which a synthesized
 /// entry bypasses.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Marker {
-    #[facet(default)]
+    #[json(default)]
     pub on: bool,
 }
 
 /// `toy:fresh`: released 1.2.0 with nothing that unlocks it earlier (an empty `requires`).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Fresh {
-    #[facet(default)]
+    #[json(default)]
     pub on: bool,
 }
 
@@ -125,8 +125,8 @@ const DRAFT: LoadRequirement = LoadRequirement::Experiment(Experiment::TestExper
 
 /// `toy:light`: a component with a Molang field (`#[component(molang)]`), whose version is
 /// the document's.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = light_molang)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang_with = light_molang)]
 pub struct Light {
     pub condition: Option<Molang>,
 }
@@ -138,14 +138,14 @@ fn light_molang(light: &mut Light, visitor: &mut MolangVisitor<'_>) {
 
 /// `toy:needs`: a required member and no `Default`, so a missing `amount` is a missing required
 /// member, not the default.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Needs {
     pub amount: u8,
 }
 
 /// `toy:kept`: a component whose reader logs a content-log error and keeps the component and
 /// the document, as the game's particle reader does with "offset field required!".
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Kept {
     pub offset: Option<f32>,
 }
@@ -170,9 +170,9 @@ fn parse_kept(
 }
 
 /// `toy:legacy`: released 1.2.0, earlier only for the legacy creator feature packs.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Legacy {
-    #[facet(default)]
+    #[json(default)]
     pub on: bool,
 }
 
@@ -250,7 +250,7 @@ fn components(
 
 /// The components as JSON.
 fn write_components(map: &ComponentMap<ToyComponent>) -> Result<Value, EncodeError> {
-    let mut object = facet_value::VObject::new();
+    let mut object = Object::new();
     for entry in map.iter() {
         let (name, json) = match entry {
             ComponentRef::Typed { name, value, .. } => (
@@ -286,7 +286,7 @@ fn write_components(map: &ComponentMap<ToyComponent>) -> Result<Value, EncodeErr
 
 /// Inserts `json` at `key` of a written struct, unless it is an empty object.
 fn with_member(mut value: Value, key: &str, json: Value) -> Value {
-    let empty = json.as_object().is_some_and(facet_value::VObject::is_empty);
+    let empty = json.as_object().is_some_and(Object::is_empty);
     if let Some(object) = value.as_object_mut()
         && !empty
     {
@@ -299,6 +299,7 @@ fn with_member(mut value: Value, key: &str, json: Value) -> Value {
 
 pub mod v1_0_0 {
     use super::*;
+    use bedrock_addon_json::Object;
 
     /// The floor struct. Its components are this era's enum, `Component` (`from_only`: the
     /// types are Latest's, which own their `Component` impls).
@@ -321,24 +322,24 @@ pub mod v1_0_0 {
     }
 
     /// What `Toy` is parsed from: `components` read whole, each read by its row from its slice.
-    #[derive(Facet, Schema)]
+    #[derive(Schema)]
     struct Shell {
         description: Description,
         old_speed: Option<f32>,
         legacy_flag: Option<bool>,
-        #[facet(default)]
+        #[json(default)]
         components: IndexMap<String, Value>,
-        #[facet(skip)]
+        #[json(skip)]
         extra: Extra,
     }
 
     /// What `Toy` is written as.
-    #[derive(Facet)]
+    #[derive(Json)]
     struct Written<'a> {
         description: &'a Description,
         old_speed: Option<f32>,
         legacy_flag: Option<bool>,
-        #[facet(skip)]
+        #[json(skip)]
         extra: Extra,
     }
 
@@ -397,7 +398,7 @@ pub mod v1_0_0 {
                 legacy_flag: self.legacy_flag,
                 extra: Extra::default(),
             })?;
-            let mut components = facet_value::VObject::new();
+            let mut components = Object::new();
             for (key, component) in &self.components {
                 let json = match component {
                     Component::Speed(c) => write_payload(c)?,
@@ -468,26 +469,26 @@ pub mod v1_1_0 {
     }
 
     /// What `Toy` is parsed from: `components` read whole, then as a component map.
-    #[derive(Facet, Schema)]
+    #[derive(Schema)]
     struct Shell {
         description: Description,
         speed: Option<f32>,
         color: Option<String>,
         note: Option<String>,
-        #[facet(default)]
+        #[json(default)]
         components: IndexMap<String, Value>,
-        #[facet(skip)]
+        #[json(skip)]
         extra: Extra,
     }
 
     /// What `Toy` is written as.
-    #[derive(Facet)]
+    #[derive(Json)]
     struct Written<'a> {
         description: &'a Description,
         speed: Option<f32>,
         color: &'a str,
         note: Option<&'a str>,
-        #[facet(skip)]
+        #[json(skip)]
         extra: Extra,
     }
 
@@ -560,24 +561,24 @@ pub fn shout_color(color: &str) -> String {
 }
 
 /// `movement`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Movement {
-    #[facet(default)]
+    #[json(default)]
     pub speed: f32,
 }
 
 /// `__deprecated`: the side-car of `note`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Sidecar {
     pub note: Option<String>,
 }
 
 /// `limits`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Limits {
-    #[facet(default)]
+    #[json(default)]
     pub min: i32,
-    #[facet(default)]
+    #[json(default)]
     pub max: i32,
 }
 
@@ -599,35 +600,35 @@ pub struct Toy120 {
 }
 
 /// What `Toy120` is parsed from.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Shell120 {
     description: Description,
     movement: Option<Movement>,
     color: Option<String>,
     legacy: Option<bool>,
     marker: Option<bool>,
-    #[facet(rename = "__deprecated")]
+    #[json(rename = "__deprecated")]
     deprecated: Option<Sidecar>,
     limits: Option<Limits>,
     condition: Option<Molang>,
-    #[facet(default)]
+    #[json(default)]
     components: IndexMap<String, Value>,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 
 /// What `Toy120` is written as.
-#[derive(Facet)]
+#[derive(Json)]
 struct Written120<'a> {
     description: &'a Description,
     movement: Option<&'a Movement>,
     color: &'a str,
     legacy: Option<bool>,
     marker: Option<bool>,
-    #[facet(rename = "__deprecated")]
+    #[json(rename = "__deprecated")]
     deprecated: Option<&'a Sidecar>,
     limits: Option<&'a Limits>,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 
@@ -686,12 +687,12 @@ impl MolangFields for Toy120 {
 }
 
 /// The beta struct.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ToyBeta {
-    #[facet(default)]
+    #[json(default)]
     pub description: Description,
     pub beta_only: Option<bool>,
-    #[facet(skip)]
+    #[json(skip)]
     pub extra: Extra,
 }
 

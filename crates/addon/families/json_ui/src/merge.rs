@@ -9,7 +9,7 @@ use indexmap::IndexMap;
 use super::value::{element_name, first_key, member, short_name, sorted_members, string_or_empty};
 use super::{UiPackError, UiPackErrorKind};
 use bedrock_addon_core::diagnostic::Severity;
-use bedrock_addon_core::json::{MAX_JSON_DEPTH, Value};
+use bedrock_addon_json::{MAX_JSON_DEPTH, Value};
 
 /// One pack's copy of a file, lowest priority first in a file's stack.
 #[derive(Debug)]
@@ -452,11 +452,11 @@ impl Pass<'_> {
                 .collect()
         };
         // A string `control_name` is a name condition and `where` is then not read.
-        let (condition, array_name) = match get("control_name").and_then(Value::as_string) {
+        let (condition, array_name) = match get("control_name").and_then(Value::as_str) {
             Some(name) => {
                 let array = string_or_empty(get("array_name"));
                 let array = if array.is_empty() { "controls" } else { array };
-                (Condition::Name(name.as_str()), array)
+                (Condition::Name(name), array)
             }
             None => (
                 get("where").map_or(Condition::None, Condition::Where),
@@ -497,8 +497,8 @@ impl Pass<'_> {
             return;
         };
         let other = if operation.needs_target() {
-            let target = match get("target_control").and_then(Value::as_string) {
-                Some(name) => Condition::Name(name.as_str()),
+            let target = match get("target_control").and_then(Value::as_str) {
+                Some(name) => Condition::Name(name),
                 None => get("target").map_or(Condition::None, Condition::Where),
             };
             match self.find(edit, &target, key, operation) {
@@ -673,7 +673,7 @@ impl ArrayEdit {
         if self.original.is_empty() && self.slots.is_empty() {
             return None;
         }
-        let mut rebuilt = facet_value::VArray::new();
+        let mut rebuilt = Vec::new();
         for slot in self.slots {
             match slot {
                 Slot::Original(index) => rebuilt.push(std::mem::take(&mut self.original[index])),
@@ -687,7 +687,7 @@ impl ArrayEdit {
                 },
             }
         }
-        Some(rebuilt.into_value())
+        Some(Value::Array(rebuilt))
     }
 }
 

@@ -1,14 +1,14 @@
 //! Format 1.26.0: the struct and the step to 1.26.10.
-
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::versioning::ops::empty_object;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx, Versioned};
-use facet_value::VObject;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 use super::Payload;
 use super::ops::{Told, finding, overwrite, same, section_b, sections};
-use bedrock_addon_core::diagnostic::{Code, JsonPath};
+use bedrock_addon_core::diagnostic::Code;
+use bedrock_addon_json::JsonPath;
 
 /// An entity document as written in format 1.26.0 (up to the next struct's version): its
 /// payload as written.
@@ -54,7 +54,7 @@ impl LegacyStep<1, 26, 0> for Payload {
                     if !pushable.is_object() {
                         misread.push(section.at.child("minecraft:pushable"));
                     }
-                    for key in pushable.as_object().into_iter().flat_map(VObject::keys) {
+                    for key in pushable.as_object().into_iter().flat_map(Object::keys) {
                         let key = key.as_str();
                         if !["is_pushable", "is_pushable_by_piston"].contains(&key) {
                             told.unknown(section.at.with(&["minecraft:pushable", key]));

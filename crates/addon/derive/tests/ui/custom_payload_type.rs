@@ -1,6 +1,7 @@
 use bedrock_addon_derive::Components;
 
 struct Toy;
+#[derive(bedrock_addon_derive::Json)]
 struct Friction(f32);
 struct Glint(bool);
 
@@ -11,7 +12,7 @@ fn parse() {}
 enum ToyComponentV1 {
     Friction(Friction),
     Custom(String),
-    Unknown(bedrock_addon_core::json::Value),
+    Unknown(bedrock_addon_json::Value),
 }
 
 fn main() {}

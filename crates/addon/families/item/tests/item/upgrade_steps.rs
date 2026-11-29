@@ -1,11 +1,10 @@
 //! Steps of the item chain run on hand-built inputs through the step runner: the legacy format
 //! carried unchanged, the digger's side-car copy and the sound events' canonical names.
-
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::versioning::testing::{Checks, Run, StepOutput, step_output};
 use bedrock_addon_core::versioning::{Upgrade, VersionStruct};
 use bedrock_addon_family_item::history;
-use facet_value::VObject;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 use super::common::allowlisted;
 use bedrock_addon_test_support::json::strict as json;
@@ -42,7 +41,7 @@ fn the_legacy_format_is_carried_to_the_next_struct_without_components() {
     let out = run::<history::v1_10_0::Item>(&input);
     let components = at(&out.payload, "components").expect("no components");
     assert!(
-        components.as_object().is_some_and(VObject::is_empty),
+        components.as_object().is_some_and(Object::is_empty),
         "the components are not empty: {components:?}"
     );
     assert!(

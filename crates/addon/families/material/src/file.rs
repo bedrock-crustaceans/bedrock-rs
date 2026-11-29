@@ -2,13 +2,12 @@
 
 use std::fmt;
 
-use facet::Facet;
 use indexmap::IndexMap;
 
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::{Json, Schema};
 use bedrock_addon_core::version::SemVersion;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{EncodeError, Value, Writer};
 
 /// One `.material` file (`materials/entity.material`): named materials, each of which may
 /// inherit from another of the same file.
@@ -193,51 +192,51 @@ impl<T> Listed<T> {
 }
 
 /// One face of the stencil test (`frontFace`, `backFace`).
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(rename_all = "camelCase", schema::unknown_with = super::read::face_unknown)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(rename_all = "camelCase", unknown_with = super::read::face_unknown)]
 pub struct StencilFace {
     /// `stencilFunc`: a comparison function ([`COMPARISON_FUNCS`](super::COMPARISON_FUNCS));
     /// `Always` when nothing sets it.
-    #[facet(schema::or_kept = "told", schema::read_with = super::read::comparison)]
+    #[json(or_kept = "told", read_with = super::read::comparison)]
     pub stencil_func: Option<String>,
     /// `stencilFailOp`: a stencil operation ([`STENCIL_OPS`](super::STENCIL_OPS)); `Keep` when
     /// nothing sets it.
-    #[facet(schema::or_kept = "told", schema::read_with = super::read::stencil_op)]
+    #[json(or_kept = "told", read_with = super::read::stencil_op)]
     pub stencil_fail_op: Option<String>,
     /// `stencilDepthFailOp`; `Keep` when nothing sets it.
-    #[facet(schema::or_kept = "told", schema::read_with = super::read::stencil_op)]
+    #[json(or_kept = "told", read_with = super::read::stencil_op)]
     pub stencil_depth_fail_op: Option<String>,
     /// `stencilPassOp`; `Keep` when nothing sets it.
-    #[facet(schema::or_kept = "told", schema::read_with = super::read::stencil_op)]
+    #[json(or_kept = "told", read_with = super::read::stencil_op)]
     pub stencil_pass_op: Option<String>,
     /// The members the client does not read (vanilla's own `stencilPass` among them).
     pub extra: UnknownMembers,
 }
 
 /// One entry of `samplerStates`: what it sets on the sampler slot `samplerIndex`.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(
     rename_all = "camelCase",
-    schema::unknown_with = super::read::sampler_unknown,
-    schema::after_read = super::read::sampler_rules
+    unknown_with = super::read::sampler_unknown,
+    after_read = super::read::sampler_rules
 )]
 pub struct SamplerState {
     /// `samplerIndex`: the slot, below [`SAMPLER_SLOTS`](super::SAMPLER_SLOTS). The client
     /// skips an entry without one.
-    #[facet(schema::or_kept = "told", schema::read_with = super::read::unsigned)]
+    #[json(or_kept = "told", read_with = super::read::unsigned)]
     pub sampler_index: Option<u32>,
     /// `textureFilter` ([`TEXTURE_FILTERS`](super::TEXTURE_FILTERS)).
-    #[facet(schema::or_kept = "told", schema::read_beside = super::read::texture_filter)]
+    #[json(or_kept = "told", read_beside = super::read::texture_filter)]
     pub texture_filter: Option<String>,
     /// `textureWrap` ([`TEXTURE_WRAPS`](super::TEXTURE_WRAPS)), applied to all three axes.
-    #[facet(schema::or_kept = "told", schema::read_beside = super::read::texture_wrap)]
+    #[json(or_kept = "told", read_beside = super::read::texture_wrap)]
     pub texture_wrap: Option<String>,
     /// `shaderStage` ([`SHADER_STAGES`](super::SHADER_STAGES)); not read in a legacy material.
-    #[facet(schema::or_kept = "told", schema::read_beside = super::read::shader_stage)]
+    #[json(or_kept = "told", read_beside = super::read::shader_stage)]
     pub shader_stage: Option<String>,
     /// `comparisonFunc` ([`COMPARISON_FUNCS`](super::COMPARISON_FUNCS)); not read in a legacy
     /// material.
-    #[facet(schema::or_kept = "told", schema::read_beside = super::read::sampler_comparison)]
+    #[json(or_kept = "told", read_beside = super::read::sampler_comparison)]
     pub comparison_func: Option<String>,
     /// The members the client does not read.
     pub extra: UnknownMembers,
@@ -247,7 +246,8 @@ pub struct SamplerState {
 /// which takes a boolean or a number and reads a number as "not zero"; vanilla's own
 /// `ui.material` writes `0`. The spelling is kept so that the file is written back as it was
 /// written; [`is_on`](Self::is_on) is what the client reads.
-#[derive(Clone, Copy, Debug, PartialEq, Facet)]
+#[derive(Clone, Copy, Debug, PartialEq, Json)]
+#[json(write_with = write_override)]
 #[repr(u8)]
 pub enum StencilRefOverride {
     /// Written as `true` or `false`.
@@ -266,6 +266,28 @@ impl StencilRefOverride {
     }
 }
 
+/// A flag as a boolean, a number as an integer where it is whole and as a real elsewhere
+/// (`ui.material` writes `0`), the zero of the file with its sign.
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "the signature of a `write_with` function"
+)]
+fn write_override(value: &StencilRefOverride, w: &mut Writer) -> Result<(), EncodeError> {
+    match *value {
+        StencilRefOverride::Flag(on) => w.bool(on),
+        // 2^53: below it every whole double is an exact integer.
+        #[allow(clippy::cast_possible_truncation, reason = "whole and below 2^53")]
+        StencilRefOverride::Number(number)
+            if number.fract() == 0.0
+                && number.abs() < 9_007_199_254_740_992.0
+                && !(number == 0.0 && number.is_sign_negative()) =>
+        {
+            w.i64(number as i64)
+        }
+        StencilRefOverride::Number(number) => w.f64(number),
+    }
+}
+
 impl From<bool> for StencilRefOverride {
     fn from(on: bool) -> Self {
         Self::Flag(on)
@@ -273,11 +295,11 @@ impl From<bool> for StencilRefOverride {
 }
 
 /// One entry of `vertexFields`.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(unknown = "silent")]
 pub struct VertexField {
     /// `field` ([`VERTEX_FIELDS`](super::VERTEX_FIELDS)); an entry without one adds `Position`.
-    #[facet(schema::or_kept = "told", schema::read_with = super::read::vertex_field)]
+    #[json(or_kept = "told", read_with = super::read::vertex_field)]
     pub field: Option<String>,
     /// The members the client does not read.
     pub extra: UnknownMembers,

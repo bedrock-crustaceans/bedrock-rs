@@ -1,7 +1,7 @@
 //! The default biome of a dimension (`minecraft:default_biome.biome`, from format
 //! 1.26.50).
 
-use crate::diagnostic::{JsonPath, Severity};
+use crate::{json::JsonPath, diagnostic::Severity};
 use crate::pack::link::prelude::*;
 
 /// A default biome that is no biome of the stack and none of the game's is an

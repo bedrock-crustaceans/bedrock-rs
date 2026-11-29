@@ -7,12 +7,11 @@ use crate::derived::{KEPT, L0, L1, LEGACY, STRICT, legacy, line, refuse, unread,
 use crate::read::defaults;
 use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Node, Read};
 use bedrock_addon_core::molang::Molang;
-use bedrock_addon_core::schema::{self, FromJson, Schema};
-use facet::Facet;
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema};
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 
 /// A Molang field that is 0 when the document does not write it.
 const ZERO: Molang = Molang::Const(0.0);
@@ -24,16 +23,16 @@ const ZEROS: [Molang; 2] = [ZERO, ZERO];
 const ONES: [Molang; 2] = [ONE, ONE];
 
 /// How a billboard's facing direction is chosen (`direction.mode`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Json)]
 #[non_exhaustive]
 #[repr(u8)]
 pub enum DirectionMode {
     /// The direction the particle moves in (JSON `"derive_from_velocity"`).
     #[default]
-    #[facet(rename = "derive_from_velocity")]
+    #[json(rename = "derive_from_velocity")]
     DeriveFromVelocity,
     /// `custom_direction` (JSON `"custom"`).
-    #[facet(rename = "custom")]
+    #[json(rename = "custom")]
     Custom,
 }
 
@@ -42,7 +41,7 @@ bedrock_addon_core::impl_schema_leaf!(DirectionMode);
 
 impl FromJson for DirectionMode {
     fn from_json(node: &Node<'_>, read: &mut Read<'_>) -> Option<Self> {
-        match node.value().as_string().map(facet_value::VString::as_str) {
+        match node.value().as_str() {
             Some("derive_from_velocity") => Some(Self::DeriveFromVelocity),
             Some("custom") => Some(Self::Custom),
             Some(_) if !legacy(read) => {
@@ -59,29 +58,29 @@ impl FromJson for DirectionMode {
 
 /// `minecraft:particle_appearance_billboard/direction`: the direction a billboard that
 /// faces a direction uses.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(
-    schema::unknown = "report",
-    schema::molang = KEPT,
-    schema::after_read = direction
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(
+    unknown = "report",
+    molang = KEPT,
+    after_read = direction
 )]
 pub struct DirectionSettings {
     /// Where the direction comes from (JSON `mode`, required from format 1.20.80).
-    #[facet(
+    #[json(
         default,
-        schema::read_with = DirectionMode::from_json,
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        read_with = DirectionMode::from_json,
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub mode: DirectionMode,
     /// The direction of mode `custom` (JSON `custom_direction`; default `[0, 0, 0]`).
-    #[facet(schema::era(LEGACY, molang = L0))]
+    #[json(era(LEGACY, molang = L0))]
     pub custom_direction: Option<[Molang; 3]>,
     /// Below this speed the particle keeps its last direction (JSON
     /// `min_speed_threshold`; default 0, and 0.01 in a document below format 1.20.80,
     /// which the upgrade writes out).
     pub min_speed_threshold: Option<f32>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -98,40 +97,40 @@ fn direction(settings: &mut DirectionSettings, node: &Node<'_>, read: &mut Read<
 }
 
 /// `uv/flipbook`: an animation that steps through frames of the texture.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "report", schema::molang = KEPT)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report", molang = KEPT)]
 pub struct Flipbook {
     /// The first frame's corner (JSON `base_UV`, required).
-    #[facet(
+    #[json(
         rename = "base_UV",
         default = ZEROS,
-        schema::era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L0),
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L0),
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub base_uv: [Molang; 2],
     /// A frame's size (JSON `size_UV`; default `[1, 1]`).
-    #[facet(rename = "size_UV")]
+    #[json(rename = "size_UV")]
     pub size_uv: Option<[f32; 2]>,
     /// The step from one frame to the next (JSON `step_UV`; default `[0, 0]`).
-    #[facet(rename = "step_UV")]
+    #[json(rename = "step_UV")]
     pub step_uv: Option<[f32; 2]>,
     /// Frames per second (JSON `frames_per_second`; default 0).
     pub frames_per_second: Option<f32>,
     /// The number of frames (JSON `max_frame`, required).
-    #[facet(
+    #[json(
         default = ONE,
-        schema::era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L1),
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L1),
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub max_frame: Molang,
     /// The animation takes the particle's whole life (JSON `stretch_to_lifetime`;
     /// default `false`).
     pub stretch_to_lifetime: Option<bool>,
     /// The animation starts again after the last frame (JSON `loop`; default `false`).
-    #[facet(rename = "loop")]
+    #[json(rename = "loop")]
     pub looping: Option<bool>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -145,11 +144,11 @@ defaults!(Flipbook {
 
 /// `minecraft:particle_appearance_billboard/uv`: the part of the texture a particle
 /// shows.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(
-    schema::unknown = "report",
-    schema::molang = KEPT,
-    schema::after_read = uv
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(
+    unknown = "report",
+    molang = KEPT,
+    after_read = uv
 )]
 pub struct Uv {
     /// The width the UVs are given in (JSON `texture_width`; default 1).
@@ -157,17 +156,17 @@ pub struct Uv {
     /// The height the UVs are given in (JSON `texture_height`; default 1).
     pub texture_height: Option<i32>,
     /// The corner of the area (JSON `uv`; default `[0, 0]`). Not used with a flipbook.
-    #[facet(schema::era(LEGACY, molang = L0))]
+    #[json(era(LEGACY, molang = L0))]
     pub uv: Option<[Molang; 2]>,
     /// The size of the area (JSON `uv_size`; default `[1, 1]`). Not used with a
     /// flipbook.
-    #[facet(schema::era(LEGACY, molang = L1))]
+    #[json(era(LEGACY, molang = L1))]
     pub uv_size: Option<[Molang; 2]>,
     /// A frame animation (JSON `flipbook`).
-    #[facet(schema::era(LEGACY, wrong_type = codes::BAD_FLIPBOOK))]
+    #[json(era(LEGACY, wrong_type = codes::BAD_FLIPBOOK))]
     pub flipbook: Option<Flipbook>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -211,18 +210,18 @@ fn uv(uv: &mut Uv, node: &Node<'_>, read: &mut Read<'_>) {
 }
 
 /// `minecraft:particle_appearance_billboard`: the particle is a flat quad.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(
-    schema::unknown = "report",
-    schema::molang = KEPT,
-    schema::after_read = billboard
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(
+    unknown = "report",
+    molang = KEPT,
+    after_read = billboard
 )]
 pub struct ParticleAppearanceBillboard {
     /// The quad's half width and half height (JSON `size`, required).
-    #[facet(
+    #[json(
         default = ONES,
-        schema::era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L1),
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L1),
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub size: [Molang; 2],
     /// How the quad faces the camera (JSON `facing_camera_mode`): `rotate_xyz`,
@@ -233,13 +232,13 @@ pub struct ParticleAppearanceBillboard {
     /// writes out.
     pub facing_camera_mode: Option<String>,
     /// The direction for the modes that face one (JSON `direction`).
-    #[facet(schema::era(LEGACY, wrong_type = codes::DIRECTION_NOT_OBJECT))]
+    #[json(era(LEGACY, wrong_type = codes::DIRECTION_NOT_OBJECT))]
     pub direction: Option<DirectionSettings>,
     /// The part of the texture shown (JSON `uv`).
-    #[facet(schema::era(LEGACY, wrong_type = codes::BAD_UV))]
+    #[json(era(LEGACY, wrong_type = codes::BAD_UV))]
     pub uv: Option<Uv>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -257,8 +256,8 @@ fn billboard(billboard: &mut ParticleAppearanceBillboard, node: &Node<'_>, read:
     let failed = direction.as_object().is_none_or(|settings| {
         settings
             .get("mode")
-            .and_then(Value::as_string)
-            .is_some_and(|mode| mode.as_str() == "custom")
+            .and_then(Value::as_str)
+            .is_some_and(|mode| mode == "custom")
             && settings.get("custom_direction").is_none()
     });
     if !failed {
@@ -280,29 +279,29 @@ fn billboard(billboard: &mut ParticleAppearanceBillboard, node: &Node<'_>, read:
 const WHITE: TintColor = TintColor::Color(ColorExpr::Rgba([ONE, ONE, ONE, ONE]));
 
 /// `minecraft:particle_appearance_tinting`: the particle's colour.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "report")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report")]
 pub struct ParticleAppearanceTinting {
     /// The colour, or a gradient (JSON `color`, required from format 1.20.80; white in
     /// an older document that does not write it).
-    #[facet(
+    #[json(
         default = WHITE,
-        schema::read_with = TintColor::from_json,
-        schema::era(LEGACY, missing = codes::NO_COLOR),
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        read_with = TintColor::from_json,
+        era(LEGACY, missing = codes::NO_COLOR),
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub color: TintColor,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
 /// `minecraft:particle_appearance_lighting`: the particle is lit by the world. It has no
 /// members.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "report")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report")]
 pub struct ParticleAppearanceLighting {
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }

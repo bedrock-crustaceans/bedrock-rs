@@ -23,13 +23,15 @@ use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
 
 use bedrock_addon_core::diagnostic::{
-    Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Severity, builders,
+    Diagnostic, DiagnosticDetail, Diagnostics, Severity, builders,
 };
 use bedrock_addon_core::document::{
     Content, Document, JsonContent, Origin, Placed, Rejected, unversioned,
 };
-use bedrock_addon_core::json::{EncodeError, Value, WriteStyle, write_json};
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, Value, WriteStyle, write_text};
 use read::read_json;
 
 pub use types::{Skin, SkinPack};
@@ -73,7 +75,7 @@ impl Content for SkinPack {
     }
 
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        write_json(&self.to_value()?, out, style)
+        write_text(&self.to_value()?, out, style, Writing::REAL)
     }
 }
 
@@ -102,7 +104,7 @@ fn parse_placed(
     }
     let mut diagnostics = Diagnostics::default();
     // A number no double holds is read as the largest finite one, with a warning.
-    bedrock_addon_core::json::clamp_non_finite_warned(
+    bedrock_addon_core::read::clamp_non_finite_warned(
         &mut root,
         None,
         &JsonPath::new(),

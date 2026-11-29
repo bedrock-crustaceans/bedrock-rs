@@ -10,9 +10,10 @@ use std::collections::HashMap;
 use bytes::Bytes;
 use indexmap::IndexMap;
 
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, JsonPathSegment, Span};
-use bedrock_addon_core::json::parse::{Options, SpanNode, parse_slice};
-use bedrock_addon_core::json::{JsonSlice, Winner, strip_bom};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics};
+use bedrock_addon_json::parse::{Options, SpanNode, parse_slice};
+use bedrock_addon_json::{JsonPath, JsonPathSegment, Span};
+use bedrock_addon_json::{JsonSlice, Winner, strip_bom};
 
 /// The spans of the values `paths` name in the text of one file, each `None` when a step of
 /// its path is not in the text. Offsets count from the start of the file, a byte-order mark

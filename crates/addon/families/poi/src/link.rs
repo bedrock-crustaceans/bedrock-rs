@@ -3,8 +3,9 @@
 
 use super::Poi;
 use super::codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, Phase};
 use bedrock_addon_core::id::{BlockId, Kind, kind};
+use bedrock_addon_json::JsonPath;
 
 /// What the POI references resolve against outside the group.
 pub trait Targets {

@@ -55,7 +55,7 @@ pub(crate) struct Member<'r> {
     /// The document that holds the descriptor.
     pub(crate) origin: &'r Origin,
     /// The descriptor's path in the file.
-    pub(crate) path: &'r bedrock_addon_core::diagnostic::JsonPath,
+    pub(crate) path: &'r bedrock_addon_json::JsonPath,
     /// The severity of the rule's row for a name nothing defines (where the game's validator
     /// does not hold the reference; see [`Self::validator`]).
     pub(crate) severity: Severity,

@@ -4,9 +4,8 @@
 use std::collections::HashSet;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostics, JsonPath, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostics, Severity};
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_core::document::{ComponentMap, Origin};
 use bedrock_addon_core::id::ItemId;
 use bedrock_addon_core::pack_identity::PackSide;

@@ -1,8 +1,9 @@
 //! Test JSON, read by the parser: [`json`] as the game reads a pack file (comments allowed),
-//! [`strict`] as plain JSON (a comment is an error).
+//! [`strict`] as plain JSON (a comment is an error); [`compact_text`] writes a value back on one
+//! line.
 
-use bedrock_addon_core::json::parse::{Options, parse};
-use bedrock_addon_core::json::{Value, from_str_jsonc};
+use bedrock_addon_json::parse::{Options, parse};
+use bedrock_addon_json::{Value, from_str_jsonc};
 
 /// `text` read as a JSON value by `from_str_jsonc`; panics with the text and the
 /// error when it is no JSON.
@@ -19,6 +20,19 @@ pub fn strict(text: &str) -> Value {
         Ok(parsed) => parsed.value,
         Err(fault) => panic!("{text}: {fault}"),
     }
+}
+
+/// `value` written on one line by the crate's writer.
+pub fn compact_text<T: bedrock_addon_json::ToJson>(
+    value: &T,
+) -> Result<String, bedrock_addon_json::EncodeError> {
+    let mut out = Vec::new();
+    let style = bedrock_addon_json::WriteStyle {
+        indent: bedrock_addon_json::Indent::Compact,
+        trailing_newline: false,
+    };
+    bedrock_addon_json::write_text(value, &mut out, style, bedrock_addon_json::Writing::REAL)?;
+    Ok(String::from_utf8(out).unwrap_or_default())
 }
 
 #[cfg(test)]
@@ -38,5 +52,11 @@ mod tests {
             json(r#"{"a": 1}"#),
             "json reads past the comment"
         );
+    }
+
+    #[test]
+    fn compact_text_writes_one_line() {
+        let value = json("{\n  \"a\": [1, 2]\n}");
+        assert_eq!(compact_text(&value).unwrap(), r#"{"a":[1,2]}"#);
     }
 }

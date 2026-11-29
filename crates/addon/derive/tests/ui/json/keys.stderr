@@ -1,0 +1,83 @@
+error: `skip` is a field's key: put it on the field it is about
+  --> tests/ui/json/keys.rs:11:8
+   |
+11 | #[json(skip, colour = "red")]
+   |        ^^^^
+
+error: `colour` is not a key of `#[json(..)]`
+  --> tests/ui/json/keys.rs:11:14
+   |
+11 | #[json(skip, colour = "red")]
+   |              ^^^^^^
+
+error: `opaque` is not a key of `#[json(..)]`
+  --> tests/ui/json/keys.rs:13:12
+   |
+13 |     #[json(opaque, schema::min = 0)]
+   |            ^^^^^^
+
+error: write the key as `min`: the derive reads no other path to it
+  --> tests/ui/json/keys.rs:13:20
+   |
+13 |     #[json(opaque, schema::min = 0)]
+   |                    ^^^^^^
+
+error: `flatten` takes no value
+  --> tests/ui/json/keys.rs:15:12
+   |
+15 |     #[json(flatten = true, rename = name)]
+   |            ^^^^^^^
+
+error: `rename` takes a string literal, as in `rename = ".."`
+  --> tests/ui/json/keys.rs:15:28
+   |
+15 |     #[json(flatten = true, rename = name)]
+   |                            ^^^^^^
+
+error: `transparent` is a struct's or an enum's key: put it on the type it is about
+  --> tests/ui/json/keys.rs:17:12
+   |
+17 |     #[json(transparent, rename_all = "camelCase")]
+   |            ^^^^^^^^^^^
+
+error: `rename_all` names the members of a type or a variant: put it on the type or the variant
+  --> tests/ui/json/keys.rs:17:25
+   |
+17 |     #[json(transparent, rename_all = "camelCase")]
+   |                         ^^^^^^^^^^
+
+error: `#[json(..)]` takes a list of keys, as in `#[json(rename = "a", min = 0)]`
+  --> tests/ui/json/keys.rs:23:7
+   |
+23 |     #[json]
+   |       ^^^^
+
+error: `via` and `write_with` both say how the value is written: keep one
+  --> tests/ui/json/keys.rs:19:26
+   |
+19 |     #[json(via = String, write_with = hand)]
+   |                          ^^^^^^^^^^
+
+error: `omit_empty` and `skip_write_if` both say when the member is left out: keep one
+  --> tests/ui/json/keys.rs:21:12
+   |
+21 |     #[json(omit_empty, skip_write_if = Vec::is_empty)]
+   |            ^^^^^^^^^^
+
+error: `rename` names a field or a variant: a type has no JSON name
+  --> tests/ui/json/keys.rs:28:8
+   |
+28 | #[json(rename = "kind")]
+   |        ^^^^^^
+
+error: `skip` is a field's key: put it on the field it is about
+  --> tests/ui/json/keys.rs:30:12
+   |
+30 |     #[json(skip, via = String)]
+   |            ^^^^
+
+error: `via` is a field's or a type's key: a variant takes none
+  --> tests/ui/json/keys.rs:30:18
+   |
+30 |     #[json(skip, via = String)]
+   |                  ^^^

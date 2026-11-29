@@ -1,22 +1,18 @@
 //! `Merged<T, L>`: a value folded from every pack's copy with the family's
 //! merge strategy, the winning origin per entry and the layers top-first.
 
-#![allow(
-    clippy::disallowed_methods,
-    clippy::disallowed_types,
-    reason = "tests read fixtures and call facet-json directly"
-)]
 use bedrock_addon_core::__private::Sealed;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity, codes,
+    Code, Diagnostic, Diagnostics, Location, Phase, Severity, codes,
 };
 use bedrock_addon_core::document::{
     Document, Merge, Merged, Origin, RawLayer, Rejected, VersionInfo,
 };
-use bedrock_addon_core::pack_identity::{PackIdVersion, PackPath, PackRef, PackSide, PackType};
-use bedrock_addon_core::version::{FormatVersion, SemVersion};
+use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide, PackType};
+use bedrock_addon_core::version::FormatVersion;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_test_support::stack_pack;
 use indexmap::IndexMap;
-use uuid::Uuid;
 
 /// A toy merged file: a translation table, later packs overriding keys.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -31,15 +27,7 @@ impl Merge for Lang {
 }
 
 fn pack(index: usize) -> PackRef {
-    PackRef::new(
-        index,
-        PackIdVersion::new(
-            Uuid::from_u128(index as u128 + 1),
-            SemVersion::new(1, 0, 0),
-            PackType::Resource,
-        ),
-        format!("pack {index}"),
-    )
+    stack_pack(index, PackType::Resource)
 }
 
 fn origin(pack_index: usize) -> Origin {
@@ -172,7 +160,7 @@ fn a_strategy_can_release_an_entry_and_report() {
 
 #[test]
 fn raw_layers_merge_before_parsing() {
-    let json = |text: &str| bedrock_addon_core::json::from_str_jsonc(text).unwrap();
+    let json = |text: &str| bedrock_addon_json::from_str_jsonc(text).unwrap();
     let walk = vec![
         Ok(RawLayer::new(origin(1), json(r#"{"a": "1a"}"#))),
         Ok(RawLayer::new(origin(0), json(r#"{"b": "0b"}"#))),

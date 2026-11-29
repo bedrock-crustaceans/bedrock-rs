@@ -11,7 +11,7 @@
     reason = "the two arms are the two outcomes of a read: the value, or the line about it"
 )]
 
-use facet_value::VObject;
+use bedrock_addon_json::Object;
 use indexmap::IndexMap;
 
 use crate::component::{
@@ -29,20 +29,20 @@ use crate::{BasicRenderParameters, Curve, Description, EventNode, codes};
 #[cfg(feature = "molang")]
 use bedrock_addon_core::diagnostic::Location;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, CodeDef, Diagnostic, Diagnostics, JsonPath, Phase, Severity,
-};
-use bedrock_addon_core::document::{Component as _, ComponentMap, UnknownMembers};
+use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostic, Diagnostics, Phase, Severity};
+use bedrock_addon_core::document::{Component as _, ComponentMap};
 use bedrock_addon_core::id::ParticleId;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::molang::{
     Molang, MolangFieldMut, MolangFields, MolangSource, MolangVisitor, RawVersion, SourceForm,
     Step, visit_fields,
 };
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::UnknownRule;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// A particle effect of a format below 1.20.80, as the legacy parser leaves it.
 ///
@@ -134,8 +134,8 @@ fn render_string(
             lacking(read, &at, missing);
             (String::new(), true)
         }
-        Some(value) => match value.as_string() {
-            Some(text) => (text.as_str().to_owned(), false),
+        Some(value) => match value.as_str() {
+            Some(text) => (text.to_owned(), false),
             None => {
                 line(read, &at, not_string);
                 (String::new(), stops)
@@ -162,7 +162,7 @@ impl ParticleEffect {
             refused(read, &at_description, &codes::NO_DESCRIPTION);
             return None;
         };
-        let Some(identifier) = member(description, "identifier").and_then(Value::as_string) else {
+        let Some(identifier) = member(description, "identifier").and_then(Value::as_str) else {
             refused(
                 read,
                 &at_description.child("identifier"),
@@ -202,7 +202,7 @@ impl ParticleEffect {
         let known = |key: &str| matches!(key, "identifier" | "basic_render_parameters");
         passed_over(description, &at_description, known, read);
         let description = Description {
-            identifier: ParticleId::parse(identifier.as_str().to_owned()),
+            identifier: ParticleId::parse(identifier.to_owned()),
             basic_render_parameters: BasicRenderParameters {
                 material,
                 texture,
@@ -320,7 +320,7 @@ impl ParticleEffect {
     /// The payload object.
     fn payload(&self) -> Result<Value, EncodeError> {
         let at = JsonPath::new().child(PAYLOAD_KEY).child("components");
-        let mut components = VObject::new();
+        let mut components = Object::new();
         for (key, entry) in &self.components {
             let json = match entry {
                 Component::Typed(component) => write_component(component, true, &at.child(key))?,

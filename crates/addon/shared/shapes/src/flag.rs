@@ -1,19 +1,18 @@
 //! [`TrueOnly`]: a member whose one allowed value is `true`.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::json::kit::{Expected, Node, Read};
-use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
-use bedrock_addon_core::schema::{FromJson, SchemaCx, SchemaFields};
-use facet::Facet;
+use bedrock_addon_core::molang::MolangFields;
+use bedrock_addon_core::read::{Expected, Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, SchemaCx, SchemaFields};
 
 /// The one value a true-only member may have: `true`. A member whose absence is false holds an
 /// `Option<TrueOnly>`, so a `false` cannot be built, and writing gives back `true` or nothing.
 ///
-/// JSON (facet's read, for a family that reads it through facet): `true`; `false` is refused
+/// JSON: `true`; `false` is refused
 /// ([`NotTrue`]). The derived read takes a bool, and tells a `false` as the game's schema node
 /// tells a bool outside its allowed-value set `{true}`: `"Value 'false' not allowed"`, an error.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet)]
-#[facet(opaque, proxy = bool)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Json, MolangFields)]
+#[json(via = bool)]
 pub struct TrueOnly;
 
 /// A `false` where only `true` may be written.
@@ -52,11 +51,6 @@ impl FromJson for TrueOnly {
         }
         Some(Self)
     }
-}
-
-// A flag holds no Molang, no bound and no trigger.
-impl MolangFields for TrueOnly {
-    fn visit_molang(&mut self, _: &mut MolangVisitor<'_>) {}
 }
 
 impl SchemaFields for TrueOnly {

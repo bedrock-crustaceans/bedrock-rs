@@ -2,7 +2,6 @@
 //! legacy document converts to), and the Molang walk of the document.
 
 use crate::codes;
-use facet::Facet;
 use indexmap::IndexMap;
 
 use super::component::{
@@ -13,24 +12,25 @@ use super::history::{BlockFamily, BlockHistory};
 use super::{Block, Description, Permutation};
 use bedrock_addon_core::diagnostic::cereal;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Severity};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity};
 use bedrock_addon_core::document::{ComponentMap, Document, Origin, Rejected};
 use bedrock_addon_core::id::syntax::split_namespace;
-use bedrock_addon_core::json::Prepared;
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::{JsonSlice, Value};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::molang::{
     BLOCK_STATE_QUERIES, EmptyRule, Molang, MolangFailure, MolangFieldSpec, MolangFields,
     MolangVersion, MolangVersionSource, MolangVisitor, OpsRule, ReaderKind,
 };
-use bedrock_addon_core::schema::{self, FromJson, Schema, read_document};
+use bedrock_addon_core::read::{Node, Profile, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema, read_document};
 use bedrock_addon_core::version::FormatVersionInput;
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{
     ConvertMode, DocumentRead, Family, Identity, KeyGate, Loaded, ParseCx, Parsed, Scalars, finish,
     parse_as_written, read_component_map_by, read_payload_with,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Prepared;
+use bedrock_addon_json::{JsonSlice, Value};
 
 /// The first version vanilla reads with the cereal document.
 pub(crate) const CEREAL: FormatVersion = known::V1_26_20;
@@ -40,32 +40,32 @@ pub(crate) const NEWEST: FormatVersion = known::V1_26_60;
 pub(crate) const CONDITION_STRICT: FormatVersion = FormatVersion::new(1, 19, 70);
 
 /// What a payload is read into.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Shell {
     description: Description,
-    #[facet(opaque, default, schema::read_with = base_section)]
+    #[json(default, read_with = base_section, write_with = bedrock_addon_json::refused)]
     components: Section,
-    #[facet(default)]
+    #[json(default)]
     permutations: Vec<PermutationShell>,
-    #[facet(default, schema::read_with = ours::<DeprecatedComponents>)]
+    #[json(default, read_with = ours::<DeprecatedComponents>)]
     deprecated: DeprecatedComponents,
-    #[facet(default, schema::read_with = handlers)]
+    #[json(default, read_with = handlers)]
     deprecated_event_handlers: IndexMap<String, DeprecatedDefinitionEvent>,
-    #[facet(opaque, default)]
+    #[json(default)]
     events: Events,
-    #[facet(default, schema::read_with = ordered)]
+    #[json(default, read_with = ordered)]
     ordered_v1_custom_components: Vec<String>,
 }
 
 /// What a permutation is read into.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct PermutationShell {
     condition: Molang,
-    #[facet(opaque, default, schema::read_with = permutation_section)]
+    #[json(default, read_with = permutation_section, write_with = bedrock_addon_json::refused)]
     components: Section,
-    #[facet(default, schema::read_with = ours::<DeprecatedComponents>)]
+    #[json(default, read_with = ours::<DeprecatedComponents>)]
     deprecated: DeprecatedComponents,
-    #[facet(default, schema::read_with = ordered)]
+    #[json(default, read_with = ordered)]
     ordered_v1_custom_components: Vec<String>,
 }
 
@@ -83,8 +83,8 @@ bedrock_addon_core::impl_schema_leaf!(Section);
 
 /// `events`, deprecated by name in the cereal document: the game checks that before it reads the
 /// value and then skips it, so any value is held, `null` included, and told by what it is.
-#[derive(Default, Facet)]
-#[facet(opaque)]
+#[derive(Default, Json)]
+#[json(write_with = bedrock_addon_json::refused)]
 struct Events;
 
 impl FromJson for Events {
@@ -564,12 +564,12 @@ fn identifier_of(value: &BlockHistory) -> String {
 
 /// `identifier` of a legacy description.
 fn legacy_identifier(
-    description: &indexmap::IndexMap<String, bedrock_addon_core::json::Value>,
+    description: &indexmap::IndexMap<String, bedrock_addon_json::Value>,
 ) -> String {
     description
         .get("identifier")
-        .and_then(|v| v.as_string())
-        .map_or_default(|s| s.as_str().to_owned())
+        .and_then(|v| v.as_str())
+        .map_or_default(std::borrow::ToOwned::to_owned)
 }
 
 /// The finding of an unreadable file.

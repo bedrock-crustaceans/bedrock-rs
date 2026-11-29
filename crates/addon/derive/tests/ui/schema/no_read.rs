@@ -1,8 +1,7 @@
 use bedrock_addon_core::schema::Schema;
-use facet::Facet;
 
-/// A type with a check and a Molang walk, and no read.
-#[derive(Facet)]
+/// A type with a check, a Molang walk and a writer, and no read.
+#[derive(bedrock_addon_derive::Json)]
 struct Unread {
     v: u8,
 }
@@ -10,7 +9,7 @@ struct Unread {
 bedrock_addon_core::impl_schema_leaf!(Unread);
 bedrock_addon_core::impl_no_molang!(Unread);
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Holder {
     inner: Option<Unread>,
     plain: Unread,

@@ -3,13 +3,13 @@
 
 use bedrock_addon_test_support::value as common;
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-use bedrock_addon_core::schema::{self, Schema, SchemaCx};
+use bedrock_addon_core::diagnostic::Diagnostics;
+use bedrock_addon_core::schema::{Schema, SchemaCx};
 use bedrock_addon_core::shared::EventTrigger;
 use bedrock_addon_core::versioning::Reading;
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_shared_shapes::OneOrMany;
 use common::round_trip;
-use facet::Facet;
 
 #[test]
 fn the_one_form_and_the_array_form_are_kept() {
@@ -32,13 +32,13 @@ fn the_one_form_and_the_array_form_are_kept() {
     assert_eq!(OneOrMany::One(3).into_iter().sum::<i32>(), 3);
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Bounded {
-    #[facet(schema::max = 1)]
+    #[json(max = 1)]
     level: i32,
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Holder {
     entries: OneOrMany<Bounded>,
     on_hit: Option<OneOrMany<EventTrigger>>,
@@ -101,11 +101,11 @@ fn one_or_many_reads_as_a_slice_and_converts_from_a_vec() {
 
 #[test]
 fn the_reader_takes_an_array_as_the_many_form_and_any_other_value_as_the_one() {
-    use bedrock_addon_core::json::from_str_jsonc;
-    use bedrock_addon_core::json::kit::{Node, Read};
+    use bedrock_addon_core::read::{Node, Read};
     use bedrock_addon_core::schema::FromJson;
+    use bedrock_addon_json::from_str_jsonc;
     let read = |text: &str| {
-        let json: bedrock_addon_core::json::Value = from_str_jsonc(text).unwrap();
+        let json: bedrock_addon_json::Value = from_str_jsonc(text).unwrap();
         let mut found = Diagnostics::default();
         let mut read = Read::new(Reading::DOCUMENT, &mut found);
         let value = OneOrMany::<String>::from_json(&Node::new(&json, JsonPath::new()), &mut read);

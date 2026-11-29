@@ -10,7 +10,8 @@ use std::sync::Arc;
 
 use super::codes;
 use super::{BlockPositionData, Contents, Layout, Palette, Structure, TickQueueEntry, text};
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, DiagnosticDetail, Diagnostics};
+use bedrock_addon_json::JsonPath;
 
 /// A step's result: the value, or the finding that ends the load (boxed: one per file).
 type Step<T> = Result<T, Box<Diagnostic>>;

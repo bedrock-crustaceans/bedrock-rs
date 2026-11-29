@@ -1072,11 +1072,12 @@ fn a_stamped_quantity_error_names_the_bound_and_the_kind() {
 fn the_legacy_reader_rejects_a_root_that_is_no_object() {
     // Reached through the struct's own parse (the loader's envelope probe rejects such a
     // document first, except `null`, which is the "must containt" error above).
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::json::JsonSlice;
+    use bedrock_addon_core::diagnostic::Diagnostics;
     use bedrock_addon_core::version::FormatVersionInput;
     use bedrock_addon_core::versioning::{ParseCx, VersionStruct};
     use bedrock_addon_family_trade::history::v0;
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::JsonSlice;
     let load = super::common::cx();
     let cx = ParseCx {
         load: &load,

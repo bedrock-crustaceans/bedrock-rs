@@ -1,7 +1,7 @@
 //! Format 1.26.0: `liquid_detection.detection_rules[].use_liquid_clipping`. Its step is the
 //! conversion to the 1.26.20 document.
-
 use crate::codes;
+use bedrock_addon_json::Object;
 use indexmap::IndexMap;
 
 use super::legacy::{BlockPayload, component_path, string, to_object};
@@ -10,16 +10,18 @@ use super::v1_20_10::FULL_BLOCK;
 use crate::component::BlockComponent;
 use crate::read::parse_document;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase, Severity};
-use bedrock_addon_core::document::{ComponentRef, Unknown};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase, Severity};
+use bedrock_addon_core::document::ComponentRef;
 use bedrock_addon_core::id::BlockId;
-use bedrock_addon_core::json::{JsonSlice, Value};
 use bedrock_addon_core::load::LoadRequirement;
 use bedrock_addon_core::molang::{
     Admission, Molang, MolangFieldMut, MolangVersion, RawVersion, visit_fields,
 };
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, known};
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, ParseCx, UpgradeCx};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Unknown;
+use bedrock_addon_json::{JsonSlice, Value};
 
 /// A block document of `[1.26.0, 1.26.20)`.
 pub type Block = Legacy<BlockPayload, 1, 26, 0>;
@@ -289,7 +291,7 @@ pub(crate) fn synthesize_chest_obstruction(block: &mut BlockPayload) {
         let cube = get("minecraft:unit_cube").is_some();
         let full = get("minecraft:geometry").and_then(geometry_identifier) == Some(FULL_BLOCK);
         let opaque = is_opaque(get("minecraft:material_instances"));
-        let mut object = facet_value::VObject::new();
+        let mut object = Object::new();
         object.insert(
             "obstruction_rule",
             if cube && opaque && full {
@@ -382,13 +384,13 @@ fn queued_ticking(value: &Value, at: &JsonPath, d: &mut Diagnostics) -> Value {
     let Some(object) = value.as_object() else {
         return value.clone();
     };
-    let mut out = facet_value::VObject::new();
+    let mut out = Object::new();
     let range = object.get("interval_range");
     if range.is_some_and(|range| !range.is_array()) {
         super::legacy::misread(&at.with(&["interval_range"]), d);
     }
     if let Some(range) = range.and_then(Value::as_array) {
-        if let Some(min) = range.get(0) {
+        if let Some(min) = range.first() {
             out.insert("min_ticks", min.clone());
         }
         if let Some(max) = range.get(1) {
@@ -436,10 +438,7 @@ fn convert_tags(map: &mut IndexMap<String, Value>, section: Option<usize>, d: &m
     // The tag is the key; the game does not read the value. A value that is
     // no empty object is noted, so that nothing an author wrote goes without a word.
     for (key, value) in map.iter().filter(|(key, _)| key.starts_with("tag:")) {
-        if !value
-            .as_object()
-            .is_some_and(facet_value::VObject::is_empty)
-        {
+        if !value.as_object().is_some_and(Object::is_empty) {
             d.push(
                 Diagnostic::of(&core_codes::INVALID_TYPE)
                     .severity(Severity::Info)
@@ -457,15 +456,15 @@ fn convert_tags(map: &mut IndexMap<String, Value>, section: Option<usize>, d: &m
     }
     // The names the list has; an element that is no string is no name, left out alone and
     // told where it is, so that the tags of the keys are not lost with it.
-    let mut list = facet_value::VArray::new();
+    let mut list = Vec::new();
     if let Some(had) = map.get("minecraft:tags").and_then(Value::as_array) {
         let at = component_path(section, "minecraft:tags");
         for name in super::legacy::strings_told(had, &at, d) {
-            list.push(name);
+            list.push(Value::from(name));
         }
     }
     for tag in tags {
-        list.push(tag);
+        list.push(Value::from(tag));
     }
     if map.contains_key("minecraft:tags") {
         map.insert("minecraft:tags".to_owned(), list.into());
@@ -534,11 +533,11 @@ fn strings_where_expected(node: &Value) -> bool {
 /// members; every other member is one response (the crate's own rule: the game converts them by reflection). The
 /// move of every member that changes its place or name is recorded.
 fn event_node(node: &Value, from: &JsonPath, to: &JsonPath, d: &mut Diagnostics) -> Value {
-    let mut out = facet_value::VObject::new();
+    let mut out = Object::new();
     let Some(object) = node.as_object() else {
         return out.into();
     };
-    let mut responses = facet_value::VArray::new();
+    let mut responses = Vec::new();
     for (key, value) in object {
         let key = key.as_str();
         match key {
@@ -548,7 +547,7 @@ fn event_node(node: &Value, from: &JsonPath, to: &JsonPath, d: &mut Diagnostics)
             // A trigger is an event name or `{event, target, condition}`.
             "trigger" => match string(value) {
                 Some(event) => {
-                    let mut trigger = facet_value::VObject::new();
+                    let mut trigger = Object::new();
                     trigger.insert("event", event);
                     out.insert("trigger", trigger);
                     d.moved(from.with(&[key]), to.with(&[key, "event"]));
@@ -562,7 +561,7 @@ fn event_node(node: &Value, from: &JsonPath, to: &JsonPath, d: &mut Diagnostics)
                 d.moved(from.with(&[key]), to.with(&["probability"]));
             }
             "sequence" | "randomize" => {
-                let mut children = facet_value::VArray::new();
+                let mut children = Vec::new();
                 for (index, node) in value.as_array().into_iter().flatten().enumerate() {
                     let (mut from, mut to) = (from.with(&[key]), to.with(&[key]));
                     from.push_index(index);
@@ -576,9 +575,9 @@ fn event_node(node: &Value, from: &JsonPath, to: &JsonPath, d: &mut Diagnostics)
                 place.push_index(responses.len());
                 place.push(key);
                 d.moved(from.with(&[key]), place);
-                let mut response = facet_value::VObject::new();
+                let mut response = Object::new();
                 response.insert(key, value.clone());
-                responses.push(response);
+                responses.push(Value::from(response));
             }
         }
     }
@@ -599,12 +598,12 @@ fn payload(
     unknown: &mut Unknown,
 ) -> Value {
     let at = JsonPath::new().with(&["minecraft:block"]);
-    let mut object = facet_value::VObject::new();
+    let mut object = Object::new();
     object.insert("description", to_object(&block.description));
     object.insert("components", to_object(&block.components));
-    let mut permutations = facet_value::VArray::new();
+    let mut permutations = Vec::new();
     for (index, permutation) in block.permutations.iter().enumerate() {
-        let mut p = facet_value::VObject::new();
+        let mut p = Object::new();
         if let Some(condition) = &permutation.condition {
             p.insert("condition", condition.clone());
         }
@@ -623,7 +622,7 @@ fn payload(
         for (key, value) in unknown.take_all(&permutation_at) {
             p.insert(&*key, value);
         }
-        permutations.push(p);
+        permutations.push(Value::from(p));
     }
     if !permutations.is_empty() {
         object.insert("permutations", permutations);
@@ -660,7 +659,7 @@ fn convert(
         .and_then(string)
         .unwrap_or_default()
         .to_owned();
-    let text = match bedrock_addon_core::json::to_json(payload) {
+    let text = match bedrock_addon_json::to_text(payload) {
         Ok(text) => text,
         // The writer refuses the payload (a number that is not finite, a value with no JSON
         // form). No file is known to reach this: the text is read with every number no double
@@ -672,7 +671,7 @@ fn convert(
         Err(error) => {
             let mut place = JsonPath::new().with(&["minecraft:block"]);
             // Any other refusal the writer may come to have is said at the payload.
-            if let bedrock_addon_core::json::EncodeError::NotRepresentable { at, .. } = &error {
+            if let bedrock_addon_json::EncodeError::NotRepresentable { at, .. } = &error {
                 place.append(at);
             }
             cx.diagnostics.push(
@@ -822,11 +821,11 @@ mod tests {
     }
 
     fn payload_with(friction: Value) -> Value {
-        let mut components = facet_value::VObject::new();
+        let mut components = Object::new();
         components.insert("minecraft:friction", friction);
-        let mut description = facet_value::VObject::new();
+        let mut description = Object::new();
         description.insert("identifier", Value::from("demo:x"));
-        let mut payload = facet_value::VObject::new();
+        let mut payload = Object::new();
         payload.insert("description", description);
         payload.insert("components", components);
         payload.into()

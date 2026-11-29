@@ -1,8 +1,8 @@
 //! Format versions from 1.14.0 up to 1.20.20.
 
 use super::{
-    Diagnostics, EncodeError, FormatVersion, JsonSlice, MolangFields, MolangVisitor, ParseCx,
-    Upgrade, UpgradeCx, Upgraded, Value, VersionStruct, Versioned, document, upgrade, v1_20_20,
+    Diagnostics, EncodeError, FormatVersion, JsonSlice, ParseCx, Upgrade, UpgradeCx, Upgraded,
+    Value, VersionStruct, Versioned, document, upgrade, v1_20_20,
 };
 
 /// The envelope `{ format_version, sound_definitions }`, with integer distances still
@@ -13,12 +13,10 @@ pub struct SoundDefinitions {
     pub document: Value,
 }
 
+bedrock_addon_core::impl_no_molang!(SoundDefinitions);
+
 impl Versioned for SoundDefinitions {
     const VERSION: FormatVersion = FormatVersion::new(1, 14, 0);
-}
-
-impl MolangFields for SoundDefinitions {
-    fn visit_molang(&mut self, _: &mut MolangVisitor<'_>) {}
 }
 
 impl VersionStruct for SoundDefinitions {

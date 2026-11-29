@@ -1,12 +1,11 @@
 //! Writing [`FeatureRule`]: the payload (the envelope is core's `write_envelope`).
-
 use super::read::parse_rule;
 use super::{FLOOR, FeatureRule};
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{ParseCx, VersionStruct, Versioned, write_payload};
-use facet_value::VObject;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 impl Versioned for FeatureRule {
     const VERSION: FormatVersion = FLOOR;
@@ -18,7 +17,7 @@ impl VersionStruct for FeatureRule {
     }
 
     fn write(&self) -> Result<Value, EncodeError> {
-        let mut object = VObject::new();
+        let mut object = Object::new();
         object.insert("description", write_payload(&self.description)?);
         object.insert("conditions", write_payload(&self.conditions)?);
         if let Some(params) = &self.distribution {

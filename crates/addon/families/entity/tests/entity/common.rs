@@ -5,11 +5,11 @@ use std::path::PathBuf;
 
 use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
 use bedrock_addon_core::document::{Content, Document};
-use bedrock_addon_core::json::{JsonSlice, Value};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::versioning::{LoadOutcome, Loaded, load};
 use bedrock_addon_family_entity::Entity;
+use bedrock_addon_json::{JsonSlice, Value};
 
 #[allow(unused_imports, reason = "each test file uses part of the helpers")]
 pub use bedrock_addon_test_support::{json, with_code};

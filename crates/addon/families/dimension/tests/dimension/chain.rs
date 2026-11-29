@@ -1,7 +1,6 @@
 //! The dimension chain: the step from 1.18.0, the chain's versions and the history path.
 
 use bedrock_addon_core::document::{Content, JsonDocument};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::FormatVersion;
@@ -9,6 +8,7 @@ use bedrock_addon_core::versioning::testing::{Checks, Run, step_output};
 use bedrock_addon_core::versioning::{VersionChain, VersionStruct};
 use bedrock_addon_family_dimension::Dimension;
 use bedrock_addon_family_dimension::history::{self, DimensionHistory};
+use bedrock_addon_json::Value;
 
 use super::common::*;
 
@@ -20,18 +20,16 @@ fn at<'a>(value: &'a Value, path: &str) -> Option<&'a Value> {
 
 /// `base` with `minecraft:dimension_bounds` `{min, max}`.
 fn with_bounds(base: &Value, min: i32, max: i32) -> Value {
-    let text = bedrock_addon_core::json::to_facet_json(base)
-        .unwrap()
-        .replace(
-            r#""components":{"#,
-            &format!(r#""components":{{"minecraft:dimension_bounds":{{"min":{min},"max":{max}}},"#),
-        );
-    bedrock_addon_core::json::from_str_jsonc(&text).unwrap()
+    let text = bedrock_addon_json::compact_text(base).unwrap().replace(
+        r#""components":{"#,
+        &format!(r#""components":{{"minecraft:dimension_bounds":{{"min":{min},"max":{max}}},"#),
+    );
+    bedrock_addon_json::from_str_jsonc(&text).unwrap()
 }
 
 /// The whole document the step reads: the dimension of `bounds`, if any.
 fn overworld_input(bounds: Option<(i32, i32)>) -> Value {
-    let base: Value = bedrock_addon_core::json::from_str_jsonc(
+    let base: Value = bedrock_addon_json::from_str_jsonc(
         r#"{"format_version": "1.21.60", "minecraft:dimension": {"description": {"identifier": "minecraft:overworld"}, "components": {"minecraft:generation": {"generator_type": "void"}}}}"#,
     )
     .unwrap();
@@ -57,7 +55,7 @@ fn height_of(bounds: Option<(i32, i32)>) -> Option<(i64, i64)> {
         &out.payload,
         "minecraft:dimension/components/minecraft:dimension_height",
     )?;
-    let member = |key| at(height, key).and_then(|v| v.as_number()?.to_i64());
+    let member = |key| at(height, key).and_then(|v| v.as_number()?.as_i64());
     Some((member("min_y")?, member("height_range")?))
 }
 
@@ -177,4 +175,22 @@ fn bounds_of_the_file_that_become_no_height_are_noted_as_dropped() {
         none
     );
     assert_eq!(told("minecraft:nether", "1.18.0", ""), none);
+}
+
+/// A 1.18.0 document written as the older struct holds it, in its own format version, bounds
+/// and all.
+#[test]
+fn the_older_struct_writes_its_own_document() {
+    let text = r#"{"format_version":"1.18.0","minecraft:dimension":{"description":{"identifier":"minecraft:overworld"},"components":{"minecraft:dimension_bounds":{"min":-64,"max":320},"minecraft:generation":{"generator_type":"void"}}}}"#;
+    let document = <Dimension as JsonDocument>::parse_as_written(
+        &PackPath::from_static("dimensions/test.json"),
+        text.as_bytes(),
+        &LoadContext::detached(),
+    )
+    .expect("the document reads");
+    let DimensionHistory::V1_18_0(older) = document.value() else {
+        panic!("1.18.0 reads as the older struct");
+    };
+    let written = bedrock_addon_json::compact_text(&older.write().unwrap()).unwrap();
+    assert_eq!(written.trim_end(), text);
 }

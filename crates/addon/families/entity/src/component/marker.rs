@@ -5,7 +5,6 @@
 //! 1.26.50. The game binds each of them without members.
 
 use bedrock_addon_core::schema::Schema;
-use facet::Facet;
 
 use super::parse::Typed;
 
@@ -14,7 +13,7 @@ macro_rules! markers {
     ($( $(#[$doc:meta])* $name:ident = $key:literal; )*) => {$(
         $(#[$doc])*
         #[doc(alias = $key)]
-        #[derive(Clone, Debug, PartialEq, Facet, Schema)]
+        #[derive(Clone, Debug, PartialEq, Schema)]
         pub struct $name {}
 
         impl Typed for $name {}

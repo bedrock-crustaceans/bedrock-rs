@@ -13,35 +13,13 @@ use bedrock_addon::id::FunctionPath;
 use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::{Behavior, OpenOptions, Pack, PackOrigin, PackStack};
 use bedrock_addon::storage::PackPath;
+use bedrock_addon_test_support::files_below;
 
 /// The directory of fixture `name`.
 pub fn fixture_dir(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/function/function")
         .join(name)
-}
-
-/// Every file below `dir`, as `(path relative to dir, bytes)`, sorted.
-fn files_below(dir: &Path) -> Vec<(String, Vec<u8>)> {
-    fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) {
-        for entry in std::fs::read_dir(dir).unwrap() {
-            let path = entry.unwrap().path();
-            if path.is_dir() {
-                walk(root, &path, out);
-            } else {
-                let relative = path
-                    .strip_prefix(root)
-                    .unwrap()
-                    .to_string_lossy()
-                    .replace('\\', "/");
-                out.push((relative, std::fs::read(&path).unwrap()));
-            }
-        }
-    }
-    let mut out = Vec::new();
-    walk(dir, dir, &mut out);
-    out.sort();
-    out
 }
 
 /// The pack in the directory `dir`.

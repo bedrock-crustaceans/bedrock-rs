@@ -1,15 +1,16 @@
 //! Writing [`Block`]: the payload, and the document with its envelope.
-
 use super::component::write_components;
 use super::history::BlockFamily;
 use super::read::{CEREAL, NEWEST, parse_block};
 use super::{Block, Permutation};
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath};
-use bedrock_addon_core::document::{Unknown, UnknownMembers};
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{
-    EncodeError, JsonSlice, Unrepresentable, Value, WriteStyle, merge_unknown, write_json,
-};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics};
+use bedrock_addon_core::document::merge_unknown;
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value, WriteStyle, write_text};
+use bedrock_addon_json::{Unknown, UnknownMembers};
 
 /// A written document and the findings of the unknown members it left out.
 type Written = (Value, Vec<Diagnostic>);
@@ -31,11 +32,11 @@ impl VersionStruct for Block {
     }
 
     fn write(&self) -> Result<Value, EncodeError> {
-        let mut object = facet_value::VObject::new();
+        let mut object = Object::new();
         object.insert("description", write_payload(&self.description)?);
         object.insert("components", write_components(&self.components)?);
         if !self.permutations.is_empty() {
-            let mut permutations = facet_value::VArray::new();
+            let mut permutations = Vec::new();
             for permutation in &self.permutations {
                 permutations.push(permutation.write()?);
             }
@@ -108,7 +109,7 @@ fn legacy_boxes(components: Option<&mut Value>, at: &JsonPath) -> Result<(), Enc
     let Some(boxes) = collision.as_array() else {
         return Ok(());
     };
-    let mut written = facet_value::VArray::new();
+    let mut written = Vec::new();
     for (index, b) in boxes.iter().enumerate() {
         let mut found = Diagnostics::default();
         let read = {
@@ -122,17 +123,14 @@ fn legacy_boxes(components: Option<&mut Value>, at: &JsonPath) -> Result<(), Enc
         .ok_or_else(|| {
             // The box the writer holds has no reading of its own: named where it is.
             let at = at.child("minecraft:collision_box").index(index);
-            EncodeError::NotRepresentable {
-                at,
-                what: Unrepresentable::Unsupported,
-            }
+            EncodeError::unsupported(at)
         })?;
         if !read.has_min_max() {
             written.push(b.clone());
             continue;
         }
         let (origin, size) = read.legacy_origin_size();
-        let mut object = facet_value::VObject::new();
+        let mut object = Object::new();
         object.insert("origin", write_payload(&origin)?);
         object.insert("size", write_payload(&size)?);
         // The box's unknown members, as written.
@@ -141,7 +139,7 @@ fn legacy_boxes(components: Option<&mut Value>, at: &JsonPath) -> Result<(), Enc
                 object.insert(key.as_str(), value.clone());
             }
         }
-        written.push(object);
+        written.push(Value::from(object));
     }
     *collision = if written.len() == 1 {
         written.into_iter().next().unwrap_or(Value::NULL)
@@ -154,12 +152,10 @@ fn legacy_boxes(components: Option<&mut Value>, at: &JsonPath) -> Result<(), Enc
 impl Permutation {
     /// The permutation as JSON.
     fn write(&self) -> Result<Value, EncodeError> {
-        let mut object = facet_value::VObject::new();
-        let condition =
-            molang::write(&self.condition).map_err(|what| EncodeError::NotRepresentable {
-                at: bedrock_addon_core::diagnostic::JsonPath::new(),
-                what,
-            })?;
+        let mut object = Object::new();
+        let condition = molang::write(&self.condition).map_err(|what| {
+            EncodeError::not_representable(bedrock_addon_json::JsonPath::new(), what)
+        })?;
         object.insert("condition", condition);
         object.insert("components", write_components(&self.components)?);
         if !self.deprecated.is_empty() {
@@ -211,10 +207,7 @@ impl Block {
             if let Some(document) = self.legacy_document(unknown)? {
                 return Ok(document);
             }
-            return Err(EncodeError::NotRepresentable {
-                at: member,
-                what: Unrepresentable::Unsupported,
-            });
+            return Err(EncodeError::unsupported(member));
         }
         if let Some(broken) = super::validate::refused_by_newest(self, &at).first() {
             if let Some(document) = self.at_own_version(unknown)? {
@@ -227,10 +220,7 @@ impl Block {
                 .iter()
                 .find(|(of_block, _)| of_block == broken)
                 .map_or(broken, |(_, of_file)| of_file);
-            return Err(EncodeError::NotRepresentable {
-                at: in_file.clone(),
-                what: Unrepresentable::Unsupported,
-            });
+            return Err(EncodeError::unsupported(in_file.clone()));
         }
         let mut document = write_envelope::<BlockFamily>(
             self.written_version(),
@@ -250,10 +240,7 @@ impl Block {
             {
                 return Ok(legacy);
             }
-            return Err(EncodeError::NotRepresentable {
-                at: unread,
-                what: Unrepresentable::Unsupported,
-            });
+            return Err(EncodeError::unsupported(unread));
         }
         Ok((document, told))
     }
@@ -374,13 +361,13 @@ impl Block {
         }
         // Not `write_envelope`: below 1.26.20 the family reads the raw text
         // (`EnvelopeCheck::From`), where it writes the payload alone.
-        let mut object = facet_value::VObject::new();
+        let mut object = Object::new();
         object.insert("format_version", version.to_string());
         object.insert("minecraft:block", payload);
         let mut document = Value::from(object);
         let told = merge_unknown(&mut document, unknown);
         let mut text = Vec::new();
-        write_json(&document, &mut text, WriteStyle::default())?;
+        write_text(&document, &mut text, WriteStyle::default(), Writing::REAL)?;
         let Ok(text) = std::str::from_utf8(&text) else {
             return Ok(None);
         };
@@ -415,7 +402,7 @@ const V1_LIST_DEPRECATED: FormatVersion = known::V1_21_90;
 /// The crate's own members of a payload written in the 1.26.20 shape, in the shapes the legacy
 /// reader of `version` takes: the inverse of the 1.21.60 step's list conversion
 /// (below 1.21.90) and of the 1.26.0 step's side-car and events.
-fn legacy_shapes(payload: &mut facet_value::VObject, version: FormatVersion) {
+fn legacy_shapes(payload: &mut Object, version: FormatVersion) {
     let list = payload.remove("ordered_v1_custom_components");
     let sidecar = payload.remove("deprecated");
     if let Some(components) = payload.get_mut("components").and_then(Value::as_object_mut) {
@@ -440,7 +427,7 @@ fn legacy_shapes(payload: &mut facet_value::VObject, version: FormatVersion) {
         }
     }
     if let Some(handlers) = payload.remove("deprecated_event_handlers") {
-        let mut events = facet_value::VObject::new();
+        let mut events = Object::new();
         for (name, node) in handlers.as_object().into_iter().flatten() {
             events.insert(name.as_str(), legacy_event(node));
         }
@@ -453,7 +440,7 @@ fn legacy_shapes(payload: &mut facet_value::VObject, version: FormatVersion) {
 /// no such form stays as the crate's own member it is: the reading back then differs, and the
 /// block is not written at that version.
 fn legacy_components(
-    components: &mut facet_value::VObject,
+    components: &mut Object,
     sidecar: Option<&Value>,
     list: Option<&Value>,
     version: FormatVersion,
@@ -462,20 +449,18 @@ fn legacy_components(
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
-        .filter_map(|name| name.as_string().map(|name| name.as_str().to_owned()))
+        .filter_map(|name| name.as_str().map(str::to_owned))
         .collect();
-    let mut rebuilt = facet_value::VObject::new();
+    let mut rebuilt = Object::new();
     let mut listed = false;
     for (key, value) in components.iter() {
-        let empty = value
-            .as_object()
-            .is_some_and(facet_value::VObject::is_empty);
+        let empty = value.as_object().is_some_and(Object::is_empty);
         if version < V1_LIST_DEPRECATED && empty && names.iter().any(|n| n == key.as_str()) {
             if !listed {
                 listed = true;
-                let mut array = facet_value::VArray::new();
+                let mut array = Vec::new();
                 for name in &names {
-                    array.push(name.as_str());
+                    array.push(Value::from(name.as_str()));
                 }
                 rebuilt.insert("minecraft:custom_components", array);
             }
@@ -487,7 +472,7 @@ fn legacy_components(
         for (name, value) in sidecar {
             let value = match name.as_str() {
                 // The side-car says the section was a unit cube; the component is empty.
-                "unit_cube" => facet_value::VObject::new().into(),
+                "unit_cube" => Object::new().into(),
                 "queued_ticking" => legacy_queued_ticking(value),
                 _ => value.clone(),
             };
@@ -502,11 +487,9 @@ fn legacy_queued_ticking(value: &Value) -> Value {
     let Some(object) = value.as_object() else {
         return value.clone();
     };
-    let mut out = facet_value::VObject::new();
+    let mut out = Object::new();
     if let (Some(min), Some(max)) = (object.get("min_ticks"), object.get("max_ticks")) {
-        let mut range = facet_value::VArray::new();
-        range.push(min.clone());
-        range.push(max.clone());
+        let range = vec![min.clone(), max.clone()];
         out.insert("interval_range", range);
     }
     for (key, value) in object {
@@ -523,14 +506,14 @@ fn legacy_event(node: &Value) -> Value {
     let Some(object) = node.as_object() else {
         return node.clone();
     };
-    let mut out = facet_value::VObject::new();
+    let mut out = Object::new();
     for (key, value) in object {
         match key.as_str() {
             "probability" => {
                 out.insert("weight", value.clone());
             }
             "sequence" | "randomize" => {
-                let mut children = facet_value::VArray::new();
+                let mut children = Vec::new();
                 for child in value.as_array().into_iter().flatten() {
                     children.push(legacy_event(child));
                 }
@@ -557,7 +540,7 @@ fn legacy_event(node: &Value) -> Value {
 /// the reader reads every member.
 fn unread_by_cereal(document: &Value) -> Result<Option<JsonPath>, EncodeError> {
     let mut text = Vec::new();
-    write_json(document, &mut text, WriteStyle::default())?;
+    write_text(document, &mut text, WriteStyle::default(), Writing::REAL)?;
     let Ok(text) = std::str::from_utf8(&text) else {
         return Ok(None);
     };

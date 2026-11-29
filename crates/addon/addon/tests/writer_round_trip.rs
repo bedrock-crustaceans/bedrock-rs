@@ -44,7 +44,7 @@ mod rows;
 use std::any::Any;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Debug;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use bedrock_addon::diagnostic::Diagnostics;
@@ -58,6 +58,7 @@ use bedrock_addon::pack::{
 };
 use bedrock_addon::storage::PackPath;
 use bedrock_addon::version::{ENGINE_VERSION, MinEngineVersion};
+use bedrock_addon_test_support::files_below;
 use bytes::Bytes;
 
 /// Whether every content feature is compiled in: the checks over the whole fixture stack
@@ -261,7 +262,7 @@ pub fn carry<T: Content + Debug + PartialEq>(file: &Carry<'_>, writer: &mut Pack
 
 /// Whether two values `carry::<T>` gave are equal, their documents' unknown members too.
 pub fn same<T: PartialEq + 'static>(a: &dyn Any, b: &dyn Any) -> bool {
-    type Carried<T> = (bedrock_addon::document::Unknown, T);
+    type Carried<T> = (bedrock_addon::json::Unknown, T);
     match (
         a.downcast_ref::<Carried<T>>(),
         b.downcast_ref::<Carried<T>>(),
@@ -307,29 +308,6 @@ pub enum AsWritten {
 }
 
 // ---- the fixture packs ----------------------------------------------------------------------
-
-/// Every file below `dir`, as `(path relative to dir, bytes)`, sorted.
-fn files_below(dir: &Path) -> Vec<(String, Vec<u8>)> {
-    fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) {
-        for entry in std::fs::read_dir(dir).unwrap() {
-            let path = entry.unwrap().path();
-            if path.is_dir() {
-                walk(root, &path, out);
-            } else {
-                let relative = path
-                    .strip_prefix(root)
-                    .unwrap()
-                    .to_string_lossy()
-                    .replace('\\', "/");
-                out.push((relative, std::fs::read(&path).unwrap()));
-            }
-        }
-    }
-    let mut out = Vec::new();
-    walk(dir, dir, &mut out);
-    out.sort();
-    out
-}
 
 /// The `determinism/` fragments of every family, sorted by path, then this suite's own.
 fn fragments() -> Vec<PathBuf> {
@@ -796,8 +774,8 @@ fn tokens(text: &[u8]) -> Result<Vec<String>, String> {
                 walk(element, out);
             }
             out.push("]".to_owned());
-        } else if let Some(text) = value.as_string() {
-            out.push(format!("s:{}", text.as_str()));
+        } else if let Some(text) = value.as_str() {
+            out.push(format!("s:{text}"));
         } else if let Some(number) = value.as_number() {
             // An integer and a real are different tokens (`1` and `1.0`).
             out.push(format!("n:{number:?}"));

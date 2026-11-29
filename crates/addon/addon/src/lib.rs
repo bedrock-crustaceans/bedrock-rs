@@ -14,7 +14,7 @@
 //! on the calling thread or a rayon pool, and writes packs to disk.
 //!
 //! A host that runs jobs on threads of its own needs no stack that grows with a file. JSON
-//! nesting is capped at 128 levels ([`json::MAX_JSON_DEPTH`]; a deeper file is refused with a
+//! nesting is capped at 128 levels ([`bedrock_addon_json::MAX_JSON_DEPTH`]; a deeper file is refused with a
 //! finding), and a read or a write that goes a call deeper for each level runs on a stack
 //! made for it, on the same thread, where the thread is short of one: a document within the
 //! limit never overflows a thread with one megabyte of stack, in a debug build too.
@@ -130,9 +130,11 @@ pub use bedrock_addon_core::document;
 #[doc(inline)]
 pub use bedrock_addon_core::id;
 #[doc(inline)]
-pub use bedrock_addon_core::json;
-#[doc(inline)]
 pub use bedrock_addon_core::molang;
+#[doc(hidden)]
+pub use bedrock_addon_core::read;
+#[doc(inline)]
+pub use bedrock_addon_json as json;
 // The pack manifest, its own crate.
 #[doc(inline)]
 pub use bedrock_addon_manifest as manifest;

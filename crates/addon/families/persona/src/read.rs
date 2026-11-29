@@ -1,10 +1,10 @@
 //! Reading the family's JSON files: the root as the game's reader takes it, then the structs of
-//! the model read themselves (`#[derive(Facet, Schema)]`, every failure told), with the family's
+//! the model read themselves (`#[derive(Schema)]`, every failure told), with the family's
 //! own findings where the game would skip, default or convert in silence.
 //!
 //! The model holds a member only in the JSON type the game's reader expects. A member of
 //! another type is reported (`InvalidType`) and kept as written in the struct's `extra`
-//! (`schema::or_kept`).
+//! (`or_kept`).
 //!
 //! A meta file is read as the 1.26.40+ reader reads it: as a Minecraft document (`null` is a
 //! member of the wrong type) parsed by one strict slice, in which an unknown member is an
@@ -20,17 +20,14 @@ use super::{
     PieceStoreInfo, PieceType, TextureSource, TintColor, TintColorOrString, Written,
 };
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Severity,
-};
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::kit::{Expected, Node, Read};
-use bedrock_addon_core::json::{
-    JsonSlice, MAX_JSON_DEPTH, Value, check_depth, last_wins, strip_bom,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, DiagnosticDetail, Diagnostics, Severity};
+use bedrock_addon_core::read::{Expected, Node, Read};
 use bedrock_addon_core::schema::{FromJson, read_document};
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, known};
 use bedrock_addon_core::versioning::{MemberFailure, Reading};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{JsonSlice, MAX_JSON_DEPTH, Value, check_depth, last_wins, strip_bom};
 
 /// The payload key of a meta file written as a Minecraft document.
 pub(super) const ENVELOPE: &str = "minecraft:persona_piece_meta";
@@ -65,10 +62,10 @@ pub(super) fn read_root(bytes: &[u8], findings: &mut Vec<Diagnostic>) -> Result<
     })?;
     let text = std::str::from_utf8(stripped)?;
     // Of a member written twice the last stands, as in jsoncpp's map.
-    let mut root = bedrock_addon_core::json::from_str_jsonc(&last_wins(text))
+    let mut root = bedrock_addon_json::from_str_jsonc(&last_wins(text))
         .map_err(|error| RootError::Json(error.kind.to_string()))?;
     if let Some(mut found) =
-        bedrock_addon_core::json::trailing_content_finding(JsonSlice::new(text))
+        bedrock_addon_core::read::trailing_content_finding(JsonSlice::new(text))
     {
         // The span counts from the start of the file, the byte-order mark included.
         if let Some(span) = &mut found.location.span {
@@ -82,7 +79,7 @@ pub(super) fn read_root(bytes: &[u8], findings: &mut Vec<Diagnostic>) -> Result<
     // one could not be written back: it is held as the largest finite double of its sign,
     // with an information of the crate's own (the game's reader holds the infinity in
     // silence).
-    for clamped in bedrock_addon_core::json::clamp_non_finite(&mut root, None) {
+    for clamped in bedrock_addon_core::read::clamp_non_finite(&mut root, None) {
         findings.push(
             Diagnostic::of(&core_codes::INVALID_VALUE)
                 .severity(Severity::Info)
@@ -133,11 +130,11 @@ impl FromJson for HexColor {
     const EXPECTED: Option<Expected> = Some(Expected::String);
 
     fn from_json(node: &Node<'_>, read: &mut Read<'_>) -> Option<Self> {
-        let Some(text) = node.value().as_string() else {
+        let Some(text) = node.value().as_str() else {
             read.wrong_type(node);
             return None;
         };
-        let color = Self(text.as_str().to_owned());
+        let color = Self(text.to_owned());
         if !color.as_str().is_empty() && !color.is_well_formed() {
             // The game reads what is there and logs nothing: an information of the
             // crate's own.
@@ -165,15 +162,15 @@ impl FromJson for FaceFlag {
     const EXPECTED: Option<Expected> = Some(Expected::String);
 
     fn from_json(node: &Node<'_>, read: &mut Read<'_>) -> Option<Self> {
-        let Some(text) = node.value().as_string() else {
+        let Some(text) = node.value().as_str() else {
             read.wrong_type(node);
             return None;
         };
-        Some(Self::Text(text.as_str().to_owned()))
+        Some(Self::Text(text.to_owned()))
     }
 }
 
-/// A list of entries (`schema::read_with` of `texture_sources`, `geometry_sources` and
+/// A list of entries (`read_with` of `texture_sources`, `geometry_sources` and
 /// `animation_sources`): an entry that is no object leaves the whole list unread with that one
 /// finding, and the findings of the entries read before it are dropped. The entries after it
 /// are not read.
@@ -198,7 +195,7 @@ pub(super) fn entries<T: FromJson>(node: &Node<'_>, read: &mut Read<'_>) -> Opti
 }
 
 /// A string, or `null`, which the client's own JSON code takes for absent: not read, in silence
-/// (`schema::read_with` of the store-info members, which keep the `null` as written).
+/// (`read_with` of the store-info members, which keep the `null` as written).
 pub(super) fn text_or_absent(node: &Node<'_>, read: &mut Read<'_>) -> Option<String> {
     if node.value().is_null() {
         return None;
@@ -213,7 +210,7 @@ fn no_texture(node: &Node<'_>, read: &mut Read<'_>) {
 }
 
 /// `texture` is required; an empty one is a texture the builder skips, reading nothing else of
-/// the entry (`schema::after_read` of [`TextureSource`]).
+/// the entry (`after_read` of [`TextureSource`]).
 pub(super) fn texture_rules(source: &mut TextureSource, node: &Node<'_>, read: &mut Read<'_>) {
     if source.texture.as_deref() == Some("") {
         no_texture(node, read);
@@ -221,7 +218,7 @@ pub(super) fn texture_rules(source: &mut TextureSource, node: &Node<'_>, read: &
 }
 
 /// The same skip, for an entry that gives the texture builder something: every vanilla geometry
-/// source names no texture and loses nothing by being skipped (`schema::after_read` of
+/// source names no texture and loses nothing by being skipped (`after_read` of
 /// [`GeometrySource`]).
 pub(super) fn geometry_rules(source: &mut GeometrySource, node: &Node<'_>, read: &mut Read<'_>) {
     let unread = written_in(&source.extra, "texture");
@@ -233,7 +230,7 @@ pub(super) fn geometry_rules(source: &mut GeometrySource, node: &Node<'_>, read:
 }
 
 /// Which piece types take which `side`, and which members only an emote plays
-/// (`schema::after_read` of [`PieceMetadata`]). A type that is no arm or leg gets the game's
+/// (`after_read` of [`PieceMetadata`]). A type that is no arm or leg gets the game's
 /// text, an arm or leg with a side it does not take is skipped in silence.
 pub(super) fn meta_rules(meta: &mut PieceMetadata, node: &Node<'_>, read: &mut Read<'_>) {
     let piece_type = meta.piece_type();
@@ -273,7 +270,7 @@ pub(super) fn meta_rules(meta: &mut PieceMetadata, node: &Node<'_>, read: &mut R
 
 /// The object blanks what it does not set. The game reads the member as "" without a line (it
 /// has no text for `piece_store_name` or `piece_thumbnail`): an information of the crate's own
-/// (`schema::after_read` of [`PieceStoreInfo`]).
+/// (`after_read` of [`PieceStoreInfo`]).
 pub(super) fn store_rules(store: &mut PieceStoreInfo, node: &Node<'_>, read: &mut Read<'_>) {
     for (key, set) in [
         ("piece_store_name", store.piece_store_name.is_some()),
@@ -302,13 +299,13 @@ pub(super) fn as_int(value: Option<&Value>, default: i32) -> i32 {
         return 0;
     };
     if number.is_float() {
-        return saturating(number.to_f64_lossy());
+        return saturating(number.as_f64());
     }
-    match (number.to_i64(), number.to_u64()) {
+    match (number.as_i64(), number.as_u64()) {
         (Some(wide), _) => low_word(wide.to_le_bytes()),
         (None, Some(wide)) => low_word(wide.to_le_bytes()),
         // Past 64 bits the game's reader holds a real.
-        (None, None) => saturating(number.to_f64_lossy()),
+        (None, None) => saturating(number.as_f64()),
     }
 }
 
@@ -372,9 +369,9 @@ fn meta_file(root: &Value, read: &mut Read<'_>) -> PieceMetadata {
         let code = Code::from(&core_codes::MALFORMED_FORMAT_VERSION);
         return refuse(read, code, at_version);
     };
-    let written = version.as_string().map_or_else(
+    let written = version.as_str().map_or_else(
         || input.version.map_or_default(|v| v.to_string()),
-        |text| text.as_str().to_owned(),
+        std::borrow::ToOwned::to_owned,
     );
     let unsupported = |written: &str| core_codes::NO_PARSER_FOR_VERSION.with([written]);
     let below = input

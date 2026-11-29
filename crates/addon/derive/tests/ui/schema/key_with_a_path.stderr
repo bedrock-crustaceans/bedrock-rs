@@ -1,11 +1,11 @@
-error: write the key as `schema::min`: the derive reads no other path to it
- --> tests/ui/schema/key_with_a_path.rs:8:13
+error: write the key as `min`: the derive reads no other path to it
+ --> tests/ui/schema/key_with_a_path.rs:7:12
   |
-8 |     #[facet(crate::schema::min = 1)]
-  |             ^^^^^
+7 |     #[json(schema::min = 1)]
+  |            ^^^^^^
 
-error: write the key as `schema::molang`: the derive reads no other path to it
-  --> tests/ui/schema/key_with_a_path.rs:15:9
+error: write the key as `molang`: the derive reads no other path to it
+  --> tests/ui/schema/key_with_a_path.rs:14:8
    |
-15 | #[facet(bedrock_addon_core::schema::molang = bedrock_addon_core::molang::NONE)]
-   |         ^^^^^^^^^^^^^^^^^^
+14 | #[json(bedrock_addon_core::schema::molang = bedrock_addon_core::molang::NONE)]
+   |        ^^^^^^^^^^^^^^^^^^

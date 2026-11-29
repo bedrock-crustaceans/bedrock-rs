@@ -20,10 +20,9 @@ mod stack;
 mod tests;
 
 use bedrock_addon_core::id::ItemId;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::{self, Json, Schema};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_shared_shapes::CreativeCategory;
-use facet::Facet;
 
 // The checkers the link pass calls (`pack::link::content`).
 #[allow(unused_imports, reason = "the link pass reads them")]
@@ -38,17 +37,16 @@ pub(crate) const V1_21_60: FormatVersion = FormatVersion::new(1, 21, 60);
 
 // The newest struct version (`v1_26_50::CraftingCatalogDocument::VERSION`), the
 // `format_version` of vanilla's own 1.26.50 catalogue.
-use bedrock_addon_core::json::Prepared;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 pub(crate) use bedrock_addon_core::version::known::V1_26_50;
+use bedrock_addon_json::Prepared;
 
 use crate::history::CatalogHistory;
 use crate::read::parse_catalog;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Severity, builders};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity, builders};
 use bedrock_addon_core::document::{Document, JsonDocument, JsonPlaced, Origin, Rejected};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::load::DocumentSource;
 use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersionInput};
 use bedrock_addon_core::versioning::{
@@ -56,6 +54,8 @@ use bedrock_addon_core::versioning::{
     Parsed, Reading, Selection, StructIndex, VersionStruct, Versioned, finish, parse_as_written,
     select,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// The path of the one file a behaviour pack's catalogue is read from.
 pub(crate) const PATH: &str = "item_catalog/crafting_item_catalog.json";
@@ -67,7 +67,7 @@ pub(crate) const PATH: &str = "item_catalog/crafting_item_catalog.json";
 /// [{"category_name": "construction", "groups": [{"group_identifier": {"name": "ns:group",
 /// "icon": "ns:item"}, "items": ["ns:item", {"name": "ns:other:1"}]}]}]}}`. Every
 /// `format_version` from 1.21.60 to the engine version reads the same members.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 #[doc(alias = "crafting_item_catalog")]
 #[doc(alias = "minecraft:crafting_items_catalog")]
 pub struct CraftingCatalog {
@@ -77,11 +77,11 @@ pub struct CraftingCatalog {
 }
 
 /// The groups one entry of `categories` adds to a creative category.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Category {
     /// The category the groups go to (JSON `category_name`, required); an unknown name is an
     /// `InvalidValue` that stays fatal under either slice.
-    #[facet(schema::invalid = bedrock_addon_core::diagnostic::codes::INVALID_VALUE)]
+    #[json(invalid = bedrock_addon_core::diagnostic::codes::INVALID_VALUE)]
     pub category_name: CategoryName,
     /// The groups added to it, in order (JSON `groups`, required).
     pub groups: Vec<Group>,
@@ -90,8 +90,8 @@ pub struct Category {
 /// One of the four creative categories a catalogue can add to; a pack cannot add, rename or
 /// reorder them. The JSON names are lower-case and compared with case; the game binds the name
 /// as a string, so a value of another JSON type is a wrong type.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Facet, Schema)]
-#[facet(rename_all = "snake_case", schema::string_only, schema::order = "game")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Schema)]
+#[json(rename_all = "snake_case", string_only, order = "game")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum CategoryName {
@@ -130,7 +130,7 @@ impl CategoryName {
 
 /// A group of items in a category: collapsible under a name and an icon when it has a
 /// `group_identifier`, else a run of loose items.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct Group {
     /// The group's name and icon (JSON `group_identifier`); without it the items are added
     /// as loose items.
@@ -140,12 +140,12 @@ pub struct Group {
 }
 
 /// The name and icon of a collapsible group.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct GroupIdentifier {
     /// The group's name (JSON `name`, required): `namespace:name`, which is also the
     /// localisation key the creative menu shows it by. A group of the same name in the same
     /// category, in this or a lower pack, is the same group; names compare byte for byte.
-    #[facet(schema::read_with = read::group_name)]
+    #[json(read_with = read::group_name)]
     pub name: String,
     /// The item or block that represents the group (JSON `icon`). A group keeps the icon of
     /// its first definition.
@@ -157,8 +157,8 @@ pub struct GroupIdentifier {
 /// JSON: `"ns:item"`, `"ns:item:1"` (with an aux value) or `{"name": "ns:item"}`. Both forms
 /// read to the same value; it is written as the string (its `proxy`, the name).
 /// Two items are equal when their names are written the same, the aux value included.
-#[derive(Clone, Debug, Facet)]
-#[facet(proxy = ItemId)]
+#[derive(Clone, Debug, Json)]
+#[json(via = ItemId)]
 pub struct CatalogItem {
     /// The item (JSON `name`, or the string itself): `namespace:name`, optionally followed
     /// by `:aux`. The namespace is required.

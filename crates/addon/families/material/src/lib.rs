@@ -48,21 +48,22 @@ pub use values::{
 use std::collections::{HashMap, HashSet};
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Kind, Phase, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Kind, Phase, Severity};
 use bedrock_addon_core::document::{
-    Content, Document, Merged, Origin, Placed, RawLayer, Rejected, UnknownMembers, unversioned,
+    Content, Document, Merged, Origin, Placed, RawLayer, Rejected, unversioned,
 };
 use bedrock_addon_core::id::MaterialId;
-use bedrock_addon_core::json::{EncodeError, Value, WriteStyle, write_json};
 use bedrock_addon_core::load::Reported;
 use bedrock_addon_core::load::{
     Accept, AppDataPlace, CollectionLoader, LoadContext, StackCx, Walk, WalkFile,
 };
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, Value, WriteStyle, write_text};
 use bytes::Bytes;
-use facet_value::VObject;
 use indexmap::IndexMap;
 
 use file::base_name;
@@ -242,7 +243,7 @@ impl Content for MaterialFile {
     /// member hidden in `extra` that a reader would take, variants nested deeper than the
     /// loader reads.
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        write_json(&file_json(self)?, out, style)
+        write_text(&file_json(self)?, out, style, Writing::REAL)
     }
 }
 
@@ -280,7 +281,7 @@ impl Content for MaterialList {
     /// Writes the list as an array of entries. Refused with `NotRepresentable` when an entry
     /// would read back differently (a member hidden in its `extra` that the reader takes).
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        write_json(&list_json(self)?, out, style)
+        write_text(&list_json(self)?, out, style, Writing::REAL)
     }
 }
 
@@ -545,12 +546,7 @@ fn merge_file(path: &PackPath, sources: &[&FileCopy], before: Diagnostics) -> Me
             continue;
         };
         layers.push(layer.clone());
-        for key in unwrapped
-            .map
-            .as_object()
-            .into_iter()
-            .flat_map(VObject::keys)
-        {
+        for key in unwrapped.map.as_object().into_iter().flat_map(Object::keys) {
             named.insert(base_name(key.as_str()), index);
         }
         let mut rekeyed = Vec::new();

@@ -20,10 +20,11 @@ use std::path::{Path, PathBuf};
 use bedrock_addon::diagnostic::{Severity, codes};
 use bedrock_addon::load::{Experiment, Experiments, LoadOptions, StackOptions};
 use bedrock_addon::pack::{Pack, PackOrigin, PackRepository, PackType};
-use bedrock_addon_std::{DirSource, Driver, Options};
+use bedrock_addon_std::{DirSource, Driver};
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
-use common::world::base_game_world;
+use common::world::{base_game_driver, base_game_world};
 
 /// The directories the POI walk reads: types from `poi/blocks`, tags from `poi/tags`, no
 /// sub-folder.
@@ -43,21 +44,7 @@ struct Outcome {
 /// The MCB documents on disk below the pack roots `roots`: the POI directories and their
 /// brarchives.
 fn poi_mcb(roots: &[PathBuf]) -> game_files::McbCount {
-    roots
-        .iter()
-        .flat_map(|root| {
-            DIRECTORIES.iter().flat_map(move |directory| {
-                [
-                    root.join(directory),
-                    root.join("__brarchive").join(directory),
-                    root.join("__brarchive")
-                        .join(format!("{directory}.brarchive")),
-                ]
-            })
-        })
-        .filter(|path| path.exists())
-        .map(|path| game_files::mcb_on_disk(&path))
-        .sum()
+    game_files::mcb_in(roots, &DIRECTORIES, true)
 }
 
 /// The POI files on disk below the pack roots `roots` (loose files directly in a POI
@@ -80,15 +67,6 @@ fn poi_files(roots: &[PathBuf]) -> usize {
         .filter(|path| path.is_dir())
         .map(|path| count(&path))
         .sum()
-}
-
-/// The pack folders directly below `dir`.
-fn pack_roots(dir: &Path) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect());
-    roots.retain(|path| path.is_dir());
-    roots.sort();
-    roots
 }
 
 /// The world options, with or without the `poi` experiment.
@@ -198,13 +176,6 @@ fn report(source: &str, outcome: &Outcome, roots: &[PathBuf]) {
             outcome.findings
         );
     }
-}
-
-/// A driver whose packs are base-game packs.
-fn base_game_driver() -> Driver {
-    let mut options = Options::default();
-    options.open.origin = PackOrigin::Package;
-    Driver::new(options).expect("a driver")
 }
 
 /// Copies the directory `from` to `to`, recursively.

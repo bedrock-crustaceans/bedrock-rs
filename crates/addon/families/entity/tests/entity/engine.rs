@@ -143,14 +143,14 @@ fn the_engine_s_experimental_field_template_names_an_unknown_component() {
 /// `pushable_by_block` / `pushable_by_entity`. Each loads without a warning and round-trips.
 #[test]
 fn the_pushable_upgrade_tests_documents() {
-    use bedrock_addon_core::json::Value;
+    use bedrock_addon_json::Value;
     for (n, pushable) in [(1, true), (2, false), (3, true), (4, true)] {
         let name = format!("pushable_upgrade-asm-{n}.json");
         let text = fixture(&format!("engine/{name}"));
         loads_and_round_trips(&name, &text);
         let (entity, _) = stable(&text, &cx());
         let written: Value =
-            bedrock_addon_core::json::from_str_jsonc(&entity.to_json().unwrap()).unwrap();
+            bedrock_addon_json::from_str_jsonc(&entity.to_json().unwrap()).unwrap();
         let components = written
             .as_object()
             .and_then(|root| root.get("minecraft:entity"))

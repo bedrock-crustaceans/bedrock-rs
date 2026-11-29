@@ -1,9 +1,8 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
 // A string enum has no members, so no unknown ones.
-#[derive(Facet, Schema)]
-#[facet(schema::unknown = "keep")]
+#[derive(Schema)]
+#[json(unknown = "keep")]
 #[repr(u8)]
 enum Slot {
     Head,

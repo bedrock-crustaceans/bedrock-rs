@@ -4,11 +4,12 @@
 
 use crate::codes;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity, Span};
-use bedrock_addon_core::json::Winner;
-use bedrock_addon_core::json::kit::{Node, Read};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::read_document;
 use bedrock_addon_core::versioning::{NullHandling, Reading};
+use bedrock_addon_json::Winner;
+use bedrock_addon_json::{JsonPath, Span};
 
 use super::read::{Sink, with_root};
 use super::{COMMANDS_FILE, CommandsConfig, UnreadableFile};
@@ -97,8 +98,8 @@ fn bad_level(root: &Node<'_>, found: &mut Diagnostics, file: &str) {
         .value()
         .as_object()
         .and_then(|object| object.get(DEFAULT_PERMISSION_LEVEL))
-        .and_then(|value| value.as_string())
-        .map(|name| name.as_str().to_owned());
+        .and_then(|value| value.as_str())
+        .map(std::borrow::ToOwned::to_owned);
     let Some(name) = name else {
         return;
     };

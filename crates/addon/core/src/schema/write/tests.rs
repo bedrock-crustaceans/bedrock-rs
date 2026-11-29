@@ -1,40 +1,50 @@
 //! Unit tests of the generic writer: one per rule of the module's list, each the JSON a hand
 //! writer of the families builds for the same value.
 
-use facet::Facet;
 use indexmap::IndexMap;
 
 use super::{Writing, write_value, write_value_with};
-use crate::diagnostic::JsonPath;
-use crate::document::{Extra, UnknownMembers};
 use crate::id::{ItemId, kind};
-use crate::json::{EncodeError, Unrepresentable, Value, from_str_jsonc, to_facet_json};
 use crate::molang::Molang;
+use crate::schema::Json;
 use crate::version::FormatVersion;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, Unrepresentable, Value, compact_text, from_str_jsonc};
+use bedrock_addon_json::{Extra, UnknownMembers};
 
 /// `value` written, on one line.
-fn written<'f, T: Facet<'f>>(value: &T) -> String {
-    to_facet_json(&write_value(value).unwrap()).unwrap()
+fn written<T: bedrock_addon_json::ToJson>(value: &T) -> String {
+    compact_text(&write_value(value).unwrap()).unwrap()
 }
 
 /// The text of `value` in the crate's document style: the number tokens as a file has them.
-fn text<'f, T: Facet<'f>>(value: &T, writing: Writing) -> String {
+fn text<T: bedrock_addon_json::ToJson>(value: &T, writing: Writing) -> String {
     let value = write_value_with(value, writing).unwrap();
     let mut out = Vec::new();
-    crate::json::write_json(&value, &mut out, crate::json::WriteStyle::default()).unwrap();
+    bedrock_addon_json::write_text(
+        &value,
+        &mut out,
+        bedrock_addon_json::WriteStyle::default(),
+        bedrock_addon_json::Writing::REAL,
+    )
+    .unwrap();
     String::from_utf8(out).unwrap().split_whitespace().collect()
 }
 
-#[derive(Facet, Default)]
-#[facet(rename_all = "snake_case")]
+#[derive(Default, Json)]
+#[json(rename_all = "snake_case")]
+#[allow(
+    dead_code,
+    reason = "the skipped fields exist to be left out of the writing"
+)]
 struct Members {
     first_name: Option<String>,
-    #[facet(rename = "Count")]
+    #[json(rename = "Count")]
     count: i32,
     absent: Option<bool>,
-    #[facet(skip)]
+    #[json(skip)]
     hidden: bool,
-    #[facet(skip)]
+    #[json(skip)]
     marker: Extra,
     extra: UnknownMembers,
 }
@@ -67,7 +77,7 @@ fn kept_unknown_members_come_after_the_members_and_a_typed_member_stands() {
     );
 }
 
-#[derive(Facet)]
+#[derive(Json)]
 struct Floats {
     whole: f32,
     tenth: f32,
@@ -98,7 +108,7 @@ fn under_whole_a_whole_float_is_an_integer_and_the_negative_zero_a_real() {
     );
 }
 
-#[derive(Facet)]
+#[derive(Json)]
 struct Deep {
     list: Vec<Floats>,
 }
@@ -119,23 +129,23 @@ fn a_float_that_is_not_finite_is_refused_at_its_path() {
 }
 
 #[allow(dead_code, reason = "the fields are written, never read")]
-#[derive(Facet)]
-#[facet(tag = "type")]
+#[derive(Json)]
+#[json(tag = "type")]
 #[repr(u8)]
 enum Kind {
-    #[facet(rename = "item")]
+    #[json(rename = "item")]
     Item {
         name: Option<String>,
         functions: Option<Vec<i32>>,
     },
-    #[facet(rename = "empty")]
+    #[json(rename = "empty")]
     Empty,
 }
 
-#[derive(Facet)]
+#[derive(Json)]
 struct Entry {
     weight: Option<i32>,
-    #[facet(flatten)]
+    #[json(flatten)]
     kind: Kind,
     pools: Option<Vec<i32>>,
 }
@@ -168,16 +178,16 @@ fn a_tagged_enum_is_an_object_with_its_tag_first() {
 }
 
 #[allow(dead_code, reason = "the fields are written, never read")]
-#[derive(Facet)]
-#[facet(untagged)]
+#[derive(Json)]
+#[json(untagged)]
 #[repr(u8)]
 enum OneOrList {
     One(String),
     List(Vec<String>),
 }
 
-#[derive(Facet)]
-#[facet(rename_all = "snake_case")]
+#[derive(Json)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 enum Name {
     FirstOne,
@@ -186,7 +196,7 @@ enum Name {
 }
 
 #[allow(dead_code, reason = "the fields are written, never read")]
-#[derive(Facet)]
+#[derive(Json)]
 #[repr(u8)]
 enum External {
     Plain,
@@ -202,14 +212,14 @@ fn an_untagged_enum_is_its_value_and_a_unit_one_its_name() {
     assert_eq!(written(&External::Wrapped(3)), r#"{"Wrapped":3}"#);
 }
 
-#[derive(Facet)]
-#[facet(transparent)]
+#[derive(Json)]
+#[json(transparent)]
 struct Text(String);
 
-#[derive(Facet)]
+#[derive(Json)]
 struct Pair(i32, bool);
 
-#[derive(Facet)]
+#[derive(Json)]
 struct Leaves {
     text: Text,
     pair: Pair,
@@ -244,20 +254,20 @@ fn leaves_are_written_through_their_proxies_and_their_own_forms() {
     );
 }
 
-#[derive(Facet)]
+#[derive(Json)]
 struct Inner {
     b: i32,
     extra: UnknownMembers,
 }
 
-#[derive(Facet)]
+#[derive(Json)]
 struct Outer {
     a: i32,
-    #[facet(flatten)]
+    #[json(flatten)]
     inner: Inner,
-    #[facet(skip_serializing_if = Vec::is_empty)]
+    #[json(omit_empty)]
     empty: Vec<i32>,
-    #[facet(skip_serializing_if = Vec::is_empty)]
+    #[json(omit_empty)]
     full: Vec<i32>,
     c: Option<Box<Outer>>,
 }
@@ -289,14 +299,17 @@ fn a_flattened_struct_writes_in_place_and_skip_serializing_if_is_honoured() {
 }
 
 /// `value` written by `writing`: the path and kind of its refusal.
-fn refused<'f, T: Facet<'f>>(value: &T, writing: Writing) -> (String, Unrepresentable) {
+fn refused<T: bedrock_addon_json::ToJson>(
+    value: &T,
+    writing: Writing,
+) -> (String, Unrepresentable) {
     match write_value_with(value, writing) {
         Err(EncodeError::NotRepresentable { at, what }) => (at.to_string(), what),
         other => panic!("written: {other:?}"),
     }
 }
 
-#[derive(Facet, Default)]
+#[derive(Default, Json)]
 struct Strict {
     rate: Option<Molang>,
     nested: Option<Box<Strict>>,
@@ -306,7 +319,7 @@ struct Strict {
 #[test]
 fn a_writing_for_a_strict_reader_refuses_an_unknown_member_and_a_molang_bool_at_its_path() {
     let strict = Writing::REAL
-        .unknown(super::Unknowns::Refused)
+        .unknown(bedrock_addon_json::Unknowns::Refused)
         .refusing_molang_bools();
     let mut extra = UnknownMembers::default();
     extra.insert("later".to_owned(), Value::from(1_i64));
@@ -341,7 +354,7 @@ fn a_writing_for_a_strict_reader_refuses_an_unknown_member_and_a_molang_bool_at_
 
 #[test]
 fn a_writing_may_refuse_an_unknown_member_named_like_a_member_and_write_the_others() {
-    let named_known = Writing::REAL.unknown(super::Unknowns::NoneNamedKnown);
+    let named_known = Writing::REAL.unknown(bedrock_addon_json::Unknowns::NoneNamedKnown);
     let mut extra = UnknownMembers::default();
     extra.insert("z".to_owned(), Value::from(1_i64));
     let value = Members {

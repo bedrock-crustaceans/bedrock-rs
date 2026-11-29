@@ -6,12 +6,12 @@ use std::fmt::Debug;
 
 use bedrock_addon_core::document::{Content, JsonDocument};
 use bedrock_addon_core::id::{BlockId, PoiTagId, PoiTypeId};
-use bedrock_addon_core::json::{Value, WriteStyle};
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::Single;
 use bedrock_addon_family_poi::history::{upgrade_tag, upgrade_type};
 use bedrock_addon_family_poi::{PoiTag, PoiType};
+use bedrock_addon_json::{Value, WriteStyle};
 
 use super::common::{block_document, context, fixture, loads, tag_of};
 
@@ -38,15 +38,12 @@ fn round_trip<T: Content + Debug + PartialEq>(rest: &str) -> String {
 
 /// The keys of the object `key` of the written document `text`, in order.
 fn payload_keys(text: &str, key: &str) -> Vec<String> {
-    let json: Value =
-        bedrock_addon_core::json::from_str_jsonc(text).expect("the written text is JSON");
+    let json: Value = bedrock_addon_json::from_str_jsonc(text).expect("the written text is JSON");
     let root = json.as_object().expect("an object");
     let root_keys: Vec<&str> = root.iter().map(|(k, _)| k.as_str()).collect();
     assert_eq!(root_keys, ["format_version", key], "the envelope");
     assert_eq!(
-        root.get("format_version")
-            .and_then(Value::as_string)
-            .map(std::ops::Deref::deref),
+        root.get("format_version").and_then(Value::as_str),
         Some("1.26.40")
     );
     root.get(key)

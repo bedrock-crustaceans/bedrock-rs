@@ -1,11 +1,11 @@
 //! Where in the file a member of the loaded block is: the moves the upgrade recorded stay with
 //! the document's findings once they are put in its pack and file, for the link pass.
 
-use bedrock_addon_core::diagnostic::JsonPath;
 use bedrock_addon_core::document::Content;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_family_block::Block;
+use bedrock_addon_json::JsonPath;
 
 #[test]
 fn a_moved_member_is_where_the_file_has_it() {

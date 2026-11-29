@@ -49,14 +49,14 @@ pub fn load_at(
 /// Loads `json` as `feature_rules/<name>.json`, where `<name>` is the part of the document's
 /// identifier after its last `:` (so the file-name check passes).
 pub fn load(json: &str, cx: &LoadContext) -> Result<Document<FeatureRule>, Rejected> {
-    let value: bedrock_addon_core::json::Value =
-        bedrock_addon_core::json::from_str_jsonc(json).unwrap_or_default();
+    let value: bedrock_addon_json::Value =
+        bedrock_addon_json::from_str_jsonc(json).unwrap_or_default();
     let identifier = value
         .as_object()
         .and_then(|o| o.get("minecraft:feature_rules"))
         .and_then(|p| p.as_object()?.get("description"))
         .and_then(|d| d.as_object()?.get("identifier"))
-        .and_then(|i| i.as_string().map(|s| s.as_str().to_owned()))
+        .and_then(|i| i.as_str().map(str::to_owned))
         .unwrap_or_else(|| "test".to_owned());
     let name = identifier.rsplit(':').next().unwrap_or("test");
     let path = PackPath::new(&format!("feature_rules/{name}.json")).unwrap();

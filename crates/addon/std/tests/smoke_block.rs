@@ -12,15 +12,16 @@ mod common;
 
 use bedrock_addon::diagnostic::codes as core_codes;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use bedrock_addon::diagnostic::Severity;
 use bedrock_addon::load::{LoadOptions, StackOptions};
 use bedrock_addon::pack::{Pack, PackOrigin, PackRepository};
-use bedrock_addon_std::{DirSource, Driver, Options};
+use bedrock_addon_std::{DirSource, Driver};
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
-use common::world::base_game_world;
+use common::world::{base_game_driver, base_game_world};
 
 /// What a load found: blocks loaded, rejected files, MCB documents, error-level findings.
 struct Outcome {
@@ -37,26 +38,7 @@ struct Outcome {
 /// The block MCB documents on disk below the pack roots `roots` (`blocks/` and the `blocks`
 /// brarchive), counted with the game-files helper.
 fn block_mcb(roots: &[PathBuf]) -> game_files::McbCount {
-    roots
-        .iter()
-        .flat_map(|root| {
-            [
-                root.join("blocks"),
-                root.join("__brarchive").join("blocks.brarchive"),
-            ]
-        })
-        .filter(|path| path.exists())
-        .map(|path| game_files::mcb_on_disk(&path))
-        .sum()
-}
-
-/// The pack folders directly below `dir`.
-fn pack_roots(dir: &Path) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect());
-    roots.retain(|path| path.is_dir());
-    roots.sort();
-    roots
+    game_files::mcb_in(roots, &["blocks"], false)
 }
 
 /// Loads the behaviour stack of `repository` with `driver` and collects the block findings; an
@@ -138,13 +120,6 @@ fn report(source: &str, outcome: &Outcome, strict: bool, warnings: &[(&str, usiz
         assert!(outcome.errors.is_empty(), "{source}: {:#?}", outcome.errors);
     }
     game_files::assert_warnings(source, &outcome.warnings_by_code, warnings);
-}
-
-/// A driver whose packs are base-game packs.
-fn base_game_driver() -> Driver {
-    let mut options = Options::default();
-    options.open.origin = PackOrigin::Package;
-    Driver::new(options).expect("a driver")
 }
 
 #[test]
@@ -240,8 +215,7 @@ fn molang_pairs_block_conditions_load_with_their_text_and_version() {
     let blocks = stacks.behavior.blocks();
     let member =
         |value: &Value, key: &str| -> Option<Value> { value.as_object()?.get(key).cloned() };
-    let text =
-        |value: Option<Value>| value.and_then(|v| v.as_string().map(|s| s.as_str().to_owned()));
+    let text = |value: Option<Value>| value.and_then(|v| v.as_str().map(str::to_owned));
     let mut checked = 0;
     for pair in &member(&pairs, "pairs")
         .and_then(|p| p.as_array().cloned())
@@ -258,7 +232,7 @@ fn molang_pairs_block_conditions_load_with_their_text_and_version() {
             let file = text(member(occurrence, "file")).unwrap_or_default();
             let pointer = text(member(occurrence, "pointer")).unwrap_or_default();
             let version = member(occurrence, "version_effective")
-                .and_then(|v| v.as_number()?.to_i64())
+                .and_then(|v| v.as_i64())
                 .expect("a version");
             let index: usize = pointer
                 .strip_prefix("/minecraft:block/permutations/")

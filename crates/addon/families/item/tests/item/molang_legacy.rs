@@ -1,6 +1,5 @@
 //! The legacy members' Molang: event and trigger conditions and `shoot`
 //! responses, kept as JSON, are compiled with the item's other fields.
-
 use super::common::*;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 
@@ -20,7 +19,7 @@ fn with_events(events: &str, components: &str) -> String {
 #[test]
 fn a_legacy_expression_beyond_f32_is_written_as_authored_deviation() {
     use bedrock_addon_core::diagnostic::{Code, Severity};
-    use bedrock_addon_core::json::Value;
+    use bedrock_addon_json::Value;
 
     // The document with `@` where the number stands, the members down to the number from the
     // item, and whether the strict reader reads it.
@@ -88,7 +87,7 @@ fn a_legacy_expression_beyond_f32_is_written_as_authored_deviation() {
             // authored, and reads back so.
             let written = written_at_1_26_0(&document.to_json());
             let read = |text: &str| {
-                let root: Value = bedrock_addon_core::json::from_str_jsonc(text).unwrap();
+                let root: Value = bedrock_addon_json::from_str_jsonc(text).unwrap();
                 let mut value = root
                     .as_object()
                     .and_then(|root| root.get("minecraft:item"))
@@ -101,7 +100,7 @@ fn a_legacy_expression_beyond_f32_is_written_as_authored_deviation() {
                     }
                     .unwrap_or_else(|| panic!("{case}: no {member} in\n{text}"));
                 }
-                value.as_number().map(facet_value::VNumber::to_f64_lossy)
+                value.as_f64()
             };
             assert_eq!(read(&written), Some(number), "{case}\n{written}");
             assert!(!written.contains("3.4028235e38"), "{case}\n{written}");
@@ -451,7 +450,7 @@ mod compiled {
             "kept errors: the item loads"
         );
         let events = document.events.as_ref().unwrap().as_object().unwrap();
-        let empty = |event: &bedrock_addon_core::json::Value| event.as_object().unwrap().is_empty();
+        let empty = |event: &bedrock_addon_json::Value| event.as_object().unwrap().is_empty();
         let fire = events.get("demo:fire").expect("the event stays registered");
         assert!(empty(fire), "the leaf event is inert, all responses gone");
         let other = events.get("demo:other").unwrap().as_object().unwrap();

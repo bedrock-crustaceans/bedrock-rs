@@ -1,19 +1,18 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Range {
-    #[facet(schema::min = "zero")]
+    #[json(min = "zero")]
     a: f32,
-    #[facet(schema::min = a + 1.0)]
+    #[json(min = a + 1.0)]
     b: f32,
-    #[facet(schema::max = c)]
+    #[json(max = c)]
     c: f32,
-    #[facet(schema::below = missing)]
+    #[json(below = missing)]
     d: f32,
-    #[facet(schema::min = 0.0, schema::above = 1.0)]
+    #[json(min = 0.0, above = 1.0)]
     e: f32,
-    #[facet(schema::max = 1.0, schema::max = 2.0)]
+    #[json(max = 1.0, max = 2.0)]
     f: f32,
 }
 

@@ -15,9 +15,10 @@
 use bedrock_addon_core::diagnostic::builders;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, JsonPath, Location, Phase, ReferenceHint, Severity,
+    Code, Diagnostic, DiagnosticDetail, Location, Phase, ReferenceHint, Severity,
 };
 use bedrock_addon_core::document::Origin;
+use bedrock_addon_json::JsonPath;
 
 use super::kinds;
 

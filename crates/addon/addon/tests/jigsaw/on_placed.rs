@@ -78,8 +78,8 @@ fn on_placed_null_or_not_a_string_rejects_the_structure() {
             .filter(|f| f.code.id() != "jigsaw/structure_failed")
             .map(|f| (f.code.id().to_owned(), f.location.json_path.to_string()))
             .collect();
-        // An array is reported at its first element, as facet places a wrong type below a
-        // string member (the error is the member's).
+        // An array is reported at its first element (a wrong type below a string member is the
+        // member's error).
         assert_eq!(at.len(), 1, "{value}: {at:?}");
         assert_eq!(at[0].0, "core/invalid_type", "{value}");
         assert!(

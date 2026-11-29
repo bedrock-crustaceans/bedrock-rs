@@ -1,7 +1,8 @@
 //! The entry point and the sink: what `StackSet::link` promises whatever the rules are.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, JsonPath, Location, Phase, Severity};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Location, Phase, Severity};
+use bedrock_addon_json::JsonPath;
 
 use super::support::{empty_set, set};
 use crate::pack::link::{Findings, LinkCx, LinkOptions, link_with_rules};

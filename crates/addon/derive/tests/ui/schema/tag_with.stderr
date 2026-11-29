@@ -1,11 +1,11 @@
-error: `schema::tag_with` names the variant of a tagged enum with data: put it on one
- --> tests/ui/schema/tag_with.rs:5:9
+error: `tag_with` names the variant of a tagged enum with data: put it on one
+ --> tests/ui/schema/tag_with.rs:4:8
   |
-5 | #[facet(schema::tag_with = name_of)]
-  |         ^^^^^^
+4 | #[json(tag_with = name_of)]
+  |        ^^^^^^^^
 
-error: `schema::tag_with` names the variant of an internally tagged enum (`tag = ".."`), or of an externally tagged one flattened into a struct, whose every variant holds a value: a unit variant is named by its string
-  --> tests/ui/schema/tag_with.rs:11:9
+error: `tag_with` names the variant of an internally tagged enum (`tag = ".."`), or of an externally tagged one flattened into a struct, whose every variant holds a value: a unit variant is named by its string
+  --> tests/ui/schema/tag_with.rs:10:8
    |
-11 | #[facet(schema::tag_with = name_of)]
-   |         ^^^^^^
+10 | #[json(tag_with = name_of)]
+   |        ^^^^^^^^

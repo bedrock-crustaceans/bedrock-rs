@@ -3,8 +3,9 @@
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Class, Code, CodeDef, Diagnostic, Diagnostics, JsonPath, Kind, Location, Phase, Severity,
+    Class, Code, CodeDef, Diagnostic, Diagnostics, Kind, Location, Phase, Severity,
 };
+use bedrock_addon_json::JsonPath;
 
 fn at() -> JsonPath {
     JsonPath::of_keys(["a", "b"])

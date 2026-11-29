@@ -3,20 +3,19 @@
 //! under each of the tree's rule sets (the animation loaders', the render controller's,
 //! geometry's strict and lenient ones). The findings (code, text, severity, path, span, in
 //! order), the respelled members and the value are pinned in `schema_read_tree.pins`: what the
-//! node-tree walker the read replaced (`json::node_tree`) told and read for each, the same in
-//! every line when the walker was deleted. `BEDROCK_DOOR_PINS=<dir>` writes the pin file the
+//! read tells and reads for each. `BEDROCK_TREE_PINS=<dir>` writes the pin file the
 //! reader makes to `<dir>/schema_read_tree.pins`; a cell with no pinned block fails.
 
 use std::fmt::Write as _;
 
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Severity, Span};
-use bedrock_addon_core::json::kit::{Lossy as KitLossy, Names as KitNames, Node, Profile, Read};
-use bedrock_addon_core::json::kit::{MemberOrder, Recovery, Texts};
-use bedrock_addon_core::json::parse::{Options, parse};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity};
 use bedrock_addon_core::molang::Molang;
-use bedrock_addon_core::schema::{self, KeyPattern, Keys, Schema, read_document};
+use bedrock_addon_core::read::{Lossy as KitLossy, Names as KitNames, Node, Profile, Read};
+use bedrock_addon_core::read::{MemberOrder, Recovery, Texts};
+use bedrock_addon_core::schema::{KeyPattern, Keys, Schema, read_document};
 use bedrock_addon_core::versioning::{BeyondWidth, MemberFailure, NullHandling, Reading, Scalars};
-use facet::Facet;
+use bedrock_addon_json::parse::{Options, parse};
+use bedrock_addon_json::{JsonPath, Span};
 use indexmap::IndexMap;
 
 const ANIMATIONS: Keys = Keys::new(KeyPattern::Prefixed {
@@ -35,33 +34,33 @@ const TIMES: Keys = Keys::new(KeyPattern::Custom {
     regex: "[0-9.]+",
 });
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Root {
     format_version: String,
-    #[facet(schema::keys = ANIMATIONS)]
+    #[json(keys = ANIMATIONS)]
     animations: IndexMap<String, Anim>,
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Anim {
     r#loop: Option<bool>,
     length: Option<f32>,
     blend: Option<Molang>,
-    #[facet(schema::keys = BONES)]
+    #[json(keys = BONES)]
     bones: Option<IndexMap<String, Bone>>,
     items: Option<Vec<Item>>,
     tag: Option<String>,
 }
 
-#[derive(Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Debug, Default, PartialEq, Schema)]
 struct Bone {
     name: String,
     scale: Option<f32>,
-    #[facet(schema::keys = TIMES)]
+    #[json(keys = TIMES)]
     frames: Option<IndexMap<String, f32>>,
 }
 
-#[derive(Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Debug, Default, PartialEq, Schema)]
 struct Item {
     a: f32,
     b: Option<bool>,
@@ -243,11 +242,11 @@ fn pinned_blocks() -> Vec<(&'static str, &'static str)> {
 }
 
 /// Every cell is held to its pinned block, and a cell with no pinned block fails. Set
-/// `BEDROCK_DOOR_PINS=<dir>` to write the whole pin file the reader makes to
+/// `BEDROCK_TREE_PINS=<dir>` to write the whole pin file the reader makes to
 /// `<dir>/schema_read_tree.pins` instead (copy it over `tests/schema_read_tree.pins` once each
 /// difference is one the reader makes on purpose).
 #[test]
-fn the_derived_read_of_a_tree_tells_what_the_walker_told() {
+fn the_derived_read_of_a_tree_tells_what_its_pins_hold() {
     let cells: Vec<String> = configs()
         .iter()
         .flat_map(|config| {
@@ -256,7 +255,7 @@ fn the_derived_read_of_a_tree_tells_what_the_walker_told() {
                 .map(|text| render(&derived(config, text), config.name, text))
         })
         .collect();
-    if let Ok(dir) = std::env::var("BEDROCK_DOOR_PINS") {
+    if let Ok(dir) = std::env::var("BEDROCK_TREE_PINS") {
         std::fs::write(
             std::path::Path::new(&dir).join("schema_read_tree.pins"),
             cells.concat(),

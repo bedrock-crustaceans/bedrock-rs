@@ -1,13 +1,12 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Gated {
-    #[facet(schema::since_format = "1.21")]
+    #[json(since_format = "1.21")]
     a: Option<i32>,
-    #[facet(schema::since_engine = "1.+2.0")]
+    #[json(since_engine = "1.+2.0")]
     b: Option<i32>,
-    #[facet(schema::since_format = SINCE)]
+    #[json(since_format = SINCE)]
     c: Option<i32>,
 }
 

@@ -14,11 +14,11 @@ mod table;
 
 use std::borrow::Cow;
 
-use bedrock_addon_core::diagnostic::JsonPath;
 use bedrock_addon_core::document::{ComponentMap, ComponentRef};
 use bedrock_addon_core::id::{BlockId, EntityId};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::versioning::Family;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::{BlockDescriptor, ItemDescriptor, ItemDescriptorForm};
 
 use crate::Entity;
@@ -214,10 +214,7 @@ const SHAREABLES: &str = "minecraft:shareables";
 
 /// The name a member holds: its string, unless it is empty.
 fn name(value: &Value) -> Option<&str> {
-    value
-        .as_string()
-        .map(facet_value::VString::as_str)
-        .filter(|name| !name.is_empty())
+    value.as_str().filter(|name| !name.is_empty())
 }
 
 /// What the member `value` at `at` of `component`, named by `row` of a table of `kind`, names:
@@ -240,10 +237,10 @@ fn read<'v>(
     let reference = match kind {
         ReferenceKind::Block if table::BLOCK_NAMES.contains(row) => {
             // What is no string there, the load has refused.
-            let Some(text) = value.as_string() else {
+            let Some(text) = value.as_str() else {
                 return;
             };
-            Reference::BlockName(BlockId::parse(text.as_str()))
+            Reference::BlockName(BlockId::parse(text))
         }
         ReferenceKind::Block => Reference::Block(BlockDescriptor::from(value.clone())),
         ReferenceKind::BlockAsItem => Reference::BlockAsItem(ItemDescriptor::from(value.clone())),
@@ -278,10 +275,7 @@ fn read<'v>(
             }
         }
         ReferenceKind::Item => {
-            if value
-                .as_string()
-                .is_some_and(|text| text.as_str().is_empty())
-            {
+            if value.as_str().is_some_and(str::is_empty) {
                 return;
             }
             let descriptor = ItemDescriptor::from(value.clone());

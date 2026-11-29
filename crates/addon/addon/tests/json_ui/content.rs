@@ -271,5 +271,5 @@ fn the_determinism_fragment_loads_clean() {
 
 /// `text` as the writer lays JSON out: what a write-back that changes nothing gives.
 fn json_text(text: &str) -> String {
-    bedrock_addon::json::to_json(&json(text)).unwrap()
+    bedrock_addon::json::to_text(&json(text)).unwrap()
 }

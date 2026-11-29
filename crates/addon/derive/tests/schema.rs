@@ -1,45 +1,43 @@
 //! Expansion tests for `#[derive(Schema)]`: the plan's `Boss`, `BreakDoor`, `EquipmentSlot`
 //! and `Friction`, and toys for each attribute. A test checks what the derive emits (rows,
 //! `check` under the slice's rule, the Molang walk, the trigger members, `Default`, the
-//! getters, a string enum's names) and that the JSON names it emits are the ones facet's own
-//! `Shape` carries.
+//! getters, a string enum's names) and the JSON names it emits.
 
 use bedrock_addon_core::diagnostic::cereal::NumericRange;
-use bedrock_addon_core::diagnostic::{Code, Diagnostics, JsonPath, Severity, codes};
+use bedrock_addon_core::diagnostic::{Code, Diagnostics, Severity, codes};
 use bedrock_addon_core::molang::{
     Molang, MolangFieldSpec, MolangVersionSource, visit_fields_under,
 };
-use bedrock_addon_core::schema::{
-    self, Bound, BoundOp, FieldKind, FieldRow, Limit, Lit, Schema, SchemaCx, UnknownRule,
-};
+use bedrock_addon_core::schema::{Facts, Schema, SchemaCx, UnknownRule};
 use bedrock_addon_core::shared::EventTrigger;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{MemberFailure, Reading};
-use facet::{Facet, Shape, Type, UserType};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::descriptor::{Constraints, Described, Field, Kind, Presence};
 use indexmap::IndexMap;
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Color {
     pub r: u8,
     pub g: u8,
     pub b: u8,
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Boss {
-    #[facet(default = 55)]
+    #[json(default = 55)]
     pub hud_range: i32,
-    #[facet(default = true)]
+    #[json(default = true)]
     pub should_darken_sky: bool,
-    #[facet(default = 2.0, schema::min = 0.0)]
+    #[json(default = 2.0, min = 0.0)]
     pub radius: f32,
     pub on_x: Option<EventTrigger>,
     pub cond: Option<Molang>,
     pub color: Color,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 pub enum EquipmentSlot {
     Head,
@@ -49,19 +47,28 @@ pub enum EquipmentSlot {
     MainHand,
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct BreakDoor {
-    #[facet(schema::fallback = 0)]
+    #[json(fallback = 0)]
     pub priority: Option<i32>,
     pub control_flags: Option<Vec<String>>,
-    #[facet(schema::fallback = 1.0, schema::min = 0.0)]
+    #[json(fallback = 1.0, min = 0.0)]
     pub speed: Option<f32>,
     pub slot: Option<EquipmentSlot>,
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(transparent)]
-pub struct Friction(#[facet(default = 0.4, schema::min = 0.0, schema::max = 0.9)] pub f32);
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(transparent)]
+pub struct Friction(#[json(default = 0.4, min = 0.0, max = 0.9)] pub f32);
+
+/// The fields of `T` a document can carry, in declaration order: its `skip` fields left out.
+fn rows<T: Described>() -> Vec<&'static Field> {
+    T::DESCRIPTOR
+        .fields()
+        .iter()
+        .filter(|field| !(field.skip_read && field.skip_write))
+        .collect()
+}
 
 fn check<T: Schema>(value: &mut T, failure: MemberFailure) -> (Diagnostics, bool) {
     let mut out = Diagnostics::default();
@@ -92,49 +99,58 @@ fn boss() -> Boss {
 }
 
 #[test]
-fn boss_rows_state_each_fields_kind_default_and_bound() {
-    let rows = Boss::FIELDS;
-    let names: Vec<(&str, FieldKind)> = rows.iter().map(|r| (r.json, r.kind)).collect();
+fn boss_rows_state_each_fields_presence_default_and_bound() {
+    let rows = rows::<Boss>();
+    let names: Vec<(&str, Presence)> = rows.iter().map(|r| (r.name, r.presence)).collect();
     assert_eq!(
         names,
         [
-            ("hud_range", FieldKind::Filled),
-            ("should_darken_sky", FieldKind::Filled),
-            ("radius", FieldKind::Filled),
-            ("on_x", FieldKind::Optional),
-            ("cond", FieldKind::Optional),
-            ("color", FieldKind::Required),
+            ("hud_range", Presence::Default),
+            ("should_darken_sky", Presence::Default),
+            ("radius", Presence::Default),
+            ("on_x", Presence::Optional),
+            ("cond", Presence::Optional),
+            ("color", Presence::Required),
         ]
     );
-    assert_eq!(rows[0].default, Some(Lit::Int(55)));
-    assert_eq!(rows[1].default, Some(Lit::Bool(true)));
+    assert_eq!(rows[0].default, Some("55"));
+    assert_eq!(rows[1].default, Some("true"));
+    assert_eq!(rows[2].default, Some("2.0"));
     assert_eq!(
-        rows[2],
-        FieldRow {
-            default: Some(Lit::Float(2.0)),
-            bounds: &[Bound {
-                op: BoundOp::Min,
-                limit: Limit::Num(0.0)
-            }],
-            ..FieldRow::plain("radius", "radius", "f32", FieldKind::Filled)
+        rows[2].constraints,
+        Constraints {
+            min: Some(0.0),
+            ..Constraints::NONE
         }
     );
-    assert_eq!(rows[5].ty, "Color");
+    assert!(rows[5].descriptor().name.ends_with("::Color"));
 }
 
 #[test]
-fn a_rows_type_is_printed_as_rust_writes_it() {
-    let types: Vec<&str> = BreakDoor::FIELDS.iter().map(|r| r.ty).collect();
-    assert_eq!(
-        types,
-        [
-            "Option<i32>",
-            "Option<Vec<String>>",
-            "Option<f32>",
-            "Option<EquipmentSlot>"
-        ]
-    );
-    assert_eq!(Outer::FIELDS[1].ty, "IndexMap<String, Inner>");
+fn a_rows_type_is_linked_as_its_descriptor() {
+    let kinds: Vec<_> = rows::<BreakDoor>()
+        .iter()
+        .map(|r| match r.descriptor().kind {
+            Kind::Option(inner) => match inner().kind {
+                Kind::List(element) => format!("list of {}", element().name),
+                _ => inner().name.to_owned(),
+            },
+            _ => r.descriptor().name.to_owned(),
+        })
+        .collect();
+    let [priority, tags, speed, slot] = &kinds[..] else {
+        panic!("four rows: {kinds:?}");
+    };
+    assert_eq!(priority, "i32");
+    assert_eq!(tags, "list of alloc::string::String");
+    assert_eq!(speed, "f32");
+    assert!(slot.ends_with("::EquipmentSlot"), "{slot}");
+    let map = rows::<Outer>()[1].descriptor();
+    assert!(matches!(map.kind, Kind::Map { .. }), "{}", map.name);
+    let Kind::Map { value, .. } = map.kind else {
+        unreachable!()
+    };
+    assert!(value().name.ends_with("::Inner"));
 }
 
 #[test]
@@ -155,7 +171,7 @@ fn a_broken_bound_fails_the_owner_under_refuse_and_resets_with_an_information_un
     };
     let (out, failed) = check(&mut told, MemberFailure::DefaultAndTell);
     assert!(!failed);
-    assert_eq!(told.radius, 2.0, "the field's facet default");
+    assert_eq!(told.radius, 2.0, "the field's default");
     assert_eq!(paths(&out), [("radius".to_owned(), Severity::Info)]);
 
     let mut fine = boss();
@@ -181,10 +197,10 @@ fn an_event_trigger_field_is_a_trigger_member() {
 }
 
 /// A struct that is an event trigger itself (an entity's `on_hurt` component).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::trigger)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(trigger)]
 struct OnHurt {
-    #[facet(default = String::new())]
+    #[json(default = String::new())]
     event: String,
     on_x: Option<EventTrigger>,
 }
@@ -198,11 +214,11 @@ fn a_struct_marked_trigger_is_its_own_trigger_member_before_its_fields() {
 }
 
 /// A text and a range with fallbacks: their getters lend the text and resolve the ends.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Sounded {
-    #[facet(schema::fallback = "attack.strong")]
+    #[json(fallback = "attack.strong")]
     pub sound: Option<String>,
-    #[facet(schema::fallback = (2.0, 6.0))]
+    #[json(fallback = (2.0, 6.0))]
     pub cooldown: Option<bedrock_addon_core::shared::FloatRange>,
 }
 
@@ -248,8 +264,8 @@ fn a_struct_with_no_required_field_gets_default_and_getters_answer_the_fallback(
         ..door
     };
     assert_eq!((set.priority(), set.speed()), (3, 0.5));
-    assert_eq!(BreakDoor::FIELDS[0].fallback, Some(Lit::Int(0)));
-    assert_eq!(BreakDoor::FIELDS[0].kind, FieldKind::Optional);
+    assert_eq!(rows::<BreakDoor>()[0].constraints.fallback, Some("0"));
+    assert_eq!(rows::<BreakDoor>()[0].presence, Presence::Optional);
 }
 
 #[test]
@@ -287,95 +303,70 @@ fn a_string_enum_names_its_values_through_rename_all() {
         error.to_string(),
         "expected one of: head, chest, legs, feet, main_hand, found `tail`"
     );
-    let shape: Vec<&str> = match EquipmentSlot::SHAPE.ty {
-        Type::User(UserType::Enum(e)) => e
-            .variants
-            .iter()
-            .map(facet::Variant::effective_name)
-            .collect(),
-        _ => panic!("an enum"),
-    };
-    assert_eq!(shape, EquipmentSlot::NAMES, "facet's names");
 }
 
 #[test]
 fn a_transparent_newtype_checks_at_its_owners_path() {
     assert_eq!(Friction::default(), Friction(0.4));
-    assert_eq!(Friction::FIELDS[0].json, "");
+    let Kind::Struct(shape) = Friction::DESCRIPTOR.kind else {
+        panic!("a struct");
+    };
+    assert!(shape.transparent);
+    assert_eq!(Friction::DESCRIPTOR.constraints.max, Some(0.9));
     let mut high = Friction(1.5);
     let (out, _) = check(&mut high, MemberFailure::DefaultAndTell);
     assert_eq!(high, Friction(0.4));
     assert_eq!(paths(&out), [(String::new(), Severity::Info)]);
 }
 
-fn shape_names(shape: &'static Shape) -> Vec<&'static str> {
-    match shape.ty {
-        Type::User(UserType::Struct(st)) => st
-            .fields
-            .iter()
-            .filter(|f| !f.flags.contains(facet::FieldFlags::SKIP))
-            .map(facet::Field::effective_name)
-            .collect(),
-        _ => panic!("a struct"),
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(rename_all = "camelCase", schema::unknown = "report")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(rename_all = "camelCase", unknown = "report")]
 pub struct Renamed {
-    #[facet(default = 1)]
+    #[json(default = 1)]
     pub hud_range: i32,
-    #[facet(
-        rename = "Other",
-        schema::since_format = "1.21.60",
-        schema::unknown = "keep"
-    )]
+    #[json(rename = "Other", since_format = "1.21.60", unknown = "keep")]
     pub other_value: Option<i32>,
-    #[facet(skip)]
+    #[json(skip)]
     pub side: u8,
-    #[facet(schema::since_engine = "1.20.0")]
+    #[json(since_engine = "1.20.0")]
     pub r#type: Option<String>,
 }
 
 #[test]
-fn the_json_names_are_facets_and_the_stored_keys_are_rows() {
-    let rows: Vec<&str> = Renamed::FIELDS.iter().map(|r| r.json).collect();
-    assert_eq!(rows, shape_names(Renamed::SHAPE));
-    assert_eq!(rows, ["hudRange", "Other", "type"]);
+fn the_json_names_follow_rename_all_and_the_stored_keys_are_rows() {
+    let rows = rows::<Renamed>();
+    let names: Vec<&str> = rows.iter().map(|r| r.name).collect();
+    assert_eq!(names, ["hudRange", "Other", "type"]);
+    let other = Facts::of(rows[1].ext);
+    assert_eq!(other.since_format, Some(FormatVersion::new(1, 21, 60)));
+    assert_eq!(other.unknown, Some(UnknownRule::Keep));
     assert_eq!(
-        Renamed::FIELDS[1].since_format,
-        Some(FormatVersion::new(1, 21, 60))
-    );
-    assert_eq!(Renamed::FIELDS[1].unknown, Some(UnknownRule::Keep));
-    assert_eq!(
-        Renamed::FIELDS[2].since_engine,
+        Facts::of(rows[2].ext).engines.since,
         Some(FormatVersion::new(1, 20, 0))
     );
     let renamed = Renamed::default();
     assert_eq!((renamed.hud_range, renamed.side), (1, 0));
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Span {
-    #[facet(default = 0.0)]
+    #[json(default = 0.0)]
     pub low: f32,
-    #[facet(default = 1.0, schema::min = low)]
+    #[json(default = 1.0, min = low)]
     pub high: f32,
-    #[facet(schema::fallback = 2, schema::above = floor)]
+    #[json(fallback = 2, above = floor)]
     pub top: Option<i32>,
-    #[facet(schema::fallback = 1)]
+    #[json(fallback = 1)]
     pub floor: Option<i32>,
 }
 
 #[test]
 fn a_cross_field_bound_compares_with_the_other_member_and_falls_back_to_it() {
     assert_eq!(
-        Span::FIELDS[1].bounds,
-        [Bound {
-            op: BoundOp::Min,
-            limit: Limit::Field("low")
-        }]
+        Facts::of(rows::<Span>()[1].ext).field_bounds,
+        [("min", "low")]
     );
+    assert_eq!(rows::<Span>()[1].constraints, Constraints::NONE);
     let mut span = Span {
         low: 3.0,
         high: 1.0,
@@ -398,21 +389,21 @@ fn a_cross_field_bound_compares_with_the_other_member_and_falls_back_to_it() {
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Inner {
-    #[facet(default = 0, schema::max = 9)]
+    #[json(default = 0, max = 9)]
     pub x: i32,
     pub on_y: Option<EventTrigger>,
-    #[facet(schema::foreign_event)]
+    #[json(foreign_event)]
     pub on_spawn: Option<EventTrigger>,
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Outer {
     pub list: Vec<Inner>,
     pub by_name: IndexMap<String, Inner>,
     pub events: Option<Vec<EventTrigger>>,
-    #[facet(flatten)]
+    #[json(flatten)]
     pub shared: Inner,
 }
 
@@ -439,22 +430,21 @@ fn check_and_triggers_walk_into_lists_maps_and_flattened_fields() {
         .map(|d| d.location.json_path.to_string())
         .collect();
     assert_eq!(at, ["list/1/x", "by_name/a/x", "x"]);
-    assert_eq!(Outer::FIELDS[3].json, "");
-    assert!(Outer::FIELDS[3].flatten);
+    assert!(rows::<Outer>()[3].flatten);
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Gated {
-    #[cfg_attr(all(), facet(schema::min = 0))]
+    #[cfg_attr(all(), json(min = 0))]
     pub on: Option<i32>,
-    #[cfg_attr(any(), facet(schema::min = 0))]
+    #[cfg_attr(any(), json(min = 0))]
     pub off: Option<i32>,
 }
 
 #[test]
 fn a_cfg_attr_key_counts_only_when_its_condition_holds() {
-    assert_eq!(Gated::FIELDS[0].bounds.len(), 1);
-    assert!(Gated::FIELDS[1].bounds.is_empty());
+    assert_eq!(rows::<Gated>()[0].constraints.min, Some(0.0));
+    assert_eq!(rows::<Gated>()[1].constraints.min, None);
 }
 
 const TAGS: MolangFieldSpec = MolangFieldSpec::DEFAULT.tags();
@@ -465,11 +455,11 @@ fn walk_tags(tags: &mut [Molang], visitor: &mut bedrock_addon_core::molang::Mola
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Specs {
-    #[facet(schema::molang = TAGS)]
+    #[json(molang = TAGS)]
     pub tagged: Option<Molang>,
-    #[facet(schema::molang_with = walk_tags)]
+    #[json(molang_with = walk_tags)]
     pub tags: Vec<Molang>,
     pub boss: Option<Boss>,
 }
@@ -507,9 +497,9 @@ fn walk_walked(walked: &mut Walked, visitor: &mut bedrock_addon_core::molang::Mo
     }
 }
 
-/// A struct whose Molang walk is its own (`schema::molang_with` on the struct).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = walk_walked)]
+/// A struct whose Molang walk is its own (`molang_with` on the struct).
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang_with = walk_walked)]
 pub struct Walked {
     pub tagged: Option<Molang>,
     pub held: Option<Molang>,
@@ -534,12 +524,6 @@ fn a_struct_s_own_molang_walk_replaces_the_walk_over_its_fields() {
 }
 
 #[test]
-fn the_namespace_resolves_through_core() {
-    // `schema` is used by the attributes above; this keeps the import named.
-    let _ = schema::BoundOp::Min;
-}
-
-#[test]
 fn a_field_with_two_bounds_is_one_range_and_one_finding_with_no_text_by_default() {
     let mut high = Friction(1.5);
     let (out, failed) = check(&mut high, MemberFailure::Refuse);
@@ -555,9 +539,9 @@ fn a_field_with_two_bounds_is_one_range_and_one_finding_with_no_text_by_default(
     assert_eq!(codes, [&range.code()], "the game's range text, both sides");
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Exclusive {
-    #[facet(default = 0.5, schema::above = 0.0, schema::below = 1.0)]
+    #[json(default = 0.5, above = 0.0, below = 1.0)]
     pub chance: f64,
 }
 
@@ -594,11 +578,11 @@ fn nan_fails_every_bound() {
 /// The plan's `[0, other]` shape: `value` is at least 0 and at most `limit`, which stands for 10
 /// where the document has none. `value` comes first, so the order of the checks is not the
 /// order of the fields.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Window {
-    #[facet(default = 0, schema::min = 0, schema::max = limit)]
+    #[json(default = 0, min = 0, max = limit)]
     pub value: i32,
-    #[facet(schema::fallback = 10, schema::min = 0)]
+    #[json(fallback = 10, min = 0)]
     pub limit: Option<i32>,
 }
 
@@ -651,9 +635,9 @@ fn a_cross_field_bound_runs_after_the_other_members_own_check() {
     assert_eq!(paths(&out), [("limit".to_owned(), Severity::Info)]);
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Needs {
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub count: i32,
 }
 
@@ -666,18 +650,18 @@ fn a_required_field_with_nothing_to_reset_to_fails_its_owner_even_under_default_
     assert_eq!(paths(&out), [("count".to_owned(), Severity::Info)]);
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Holders {
     pub boxed: Box<Inner>,
-    pub hashed: std::collections::HashMap<String, Inner>,
+    pub indexed: IndexMap<String, Inner>,
     pub sorted: std::collections::BTreeMap<String, Inner>,
 }
 
 #[test]
-fn check_and_triggers_walk_into_boxes_and_std_maps() {
+fn check_and_triggers_walk_into_boxes_and_maps() {
     assert_eq!(
         Holders::triggers(),
-        ["boxed.on_y", "hashed.*.on_y", "sorted.*.on_y"]
+        ["boxed.on_y", "indexed.*.on_y", "sorted.*.on_y"]
     );
     let inner = |x| Inner {
         x,
@@ -686,7 +670,7 @@ fn check_and_triggers_walk_into_boxes_and_std_maps() {
     };
     let mut holders = Holders {
         boxed: Box::new(inner(10)),
-        hashed: [("h".to_owned(), inner(11))].into(),
+        indexed: [("h".to_owned(), inner(11))].into(),
         sorted: [("s".to_owned(), inner(12))].into(),
     };
     let (out, _) = check(&mut holders, MemberFailure::Refuse);
@@ -694,10 +678,10 @@ fn check_and_triggers_walk_into_boxes_and_std_maps() {
         .iter()
         .map(|d| d.location.json_path.to_string())
         .collect();
-    assert_eq!(at, ["boxed/x", "hashed/h/x", "sorted/s/x"]);
+    assert_eq!(at, ["boxed/x", "indexed/h/x", "sorted/s/x"]);
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Placed {
     pub block: bedrock_addon_core::id::BlockId,
     pub corners: [Inner; 2],
@@ -731,7 +715,7 @@ fn check_and_triggers_walk_into_fixed_arrays_past_identifiers_and_shared_values(
     assert_eq!(at, ["corners/1/x"]);
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Shared {
     pub filter: Option<bedrock_addon_core::shared::Filter>,
     pub block: bedrock_addon_shared_shapes::BlockSpecifier,
@@ -764,7 +748,7 @@ fn filters_block_specifiers_and_ranges_are_leaves_of_the_walk() {
 
 /// The core value types the families hold in their typed structs, each walked by the derive
 /// without a family's own impl.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct CoreValues {
     pub item: bedrock_addon_shared_shapes::ItemDescriptor,
     pub items: Option<Vec<bedrock_addon_shared_shapes::ItemDescriptor>>,
@@ -803,8 +787,7 @@ const CORE_VALUES: &str = r#"{
 }"#;
 
 fn core_values() -> CoreValues {
-    let value =
-        bedrock_addon_core::json::from_str_jsonc(CORE_VALUES).expect("the document is JSON");
+    let value = bedrock_addon_json::from_str_jsonc(CORE_VALUES).expect("the document is JSON");
     bedrock_addon_core::schema::read_value(&value).expect("the document reads")
 }
 
@@ -845,18 +828,13 @@ fn item_descriptor_tags_and_named_conditions_are_molang_fields_under_the_default
 }
 
 /// Dimension's height: a range and a multiple of 16.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Height {
-    #[facet(
-        default = 256,
-        schema::min = 16,
-        schema::max = 1024,
-        schema::multiple_of = 16
-    )]
+    #[json(default = 256, min = 16, max = 1024, multiple_of = 16)]
     pub height_range: i32,
-    #[facet(schema::multiple_of = 16)]
+    #[json(multiple_of = 16)]
     pub min_y: Option<i32>,
-    #[facet(schema::multiple_of = 0.5)]
+    #[json(multiple_of = 0.5)]
     pub scale: Option<f32>,
 }
 
@@ -881,9 +859,9 @@ fn check_worded<T: Schema>(value: &mut T, failure: MemberFailure) -> (Diagnostic
 }
 
 /// A step `f64` holds only near: `0.1`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Tenths {
-    #[facet(schema::multiple_of = 0.1)]
+    #[json(multiple_of = 0.1)]
     pub x: f64,
 }
 
@@ -901,10 +879,11 @@ fn a_step_f64_holds_only_near_tells_a_decimal_multiple_of_it() {
 
 #[test]
 fn multiple_of_is_a_row_fact_and_a_value_off_the_step_is_one_finding() {
-    assert_eq!(Height::FIELDS[0].multiple_of, Some(16.0));
-    assert_eq!(Height::FIELDS[1].multiple_of, Some(16.0));
-    assert_eq!(Height::FIELDS[2].multiple_of, Some(0.5));
-    assert_eq!(Boss::FIELDS[2].multiple_of, None);
+    let step = |rows: &[&Field], at: usize| rows[at].constraints.multiple_of;
+    assert_eq!(step(&rows::<Height>(), 0), Some(16.0));
+    assert_eq!(step(&rows::<Height>(), 1), Some(16.0));
+    assert_eq!(step(&rows::<Height>(), 2), Some(0.5));
+    assert_eq!(step(&rows::<Boss>(), 2), None);
     let (out, failed) = check(&mut height(256, Some(-64)), MemberFailure::Refuse);
     assert!(out.is_empty() && !failed, "{out:?}");
 
@@ -961,20 +940,20 @@ fn a_value_off_the_step_resets_as_a_broken_bound_does_under_default_and_tell() {
 
 /// Block's `minecraft:destructible_by_explosion` in the shape of an untagged enum: a bool, a
 /// bare number, an object, and a unit read as its name.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 #[allow(clippy::large_enum_variant, reason = "a toy, built a few times")]
 pub enum Explosion {
     Enabled(bool),
-    Resistance(#[facet(schema::min = 0.0)] f32),
+    Resistance(#[json(min = 0.0)] f32),
     Params {
-        #[facet(default = 0.0, schema::min = 0.0)]
+        #[json(default = 0.0, min = 0.0)]
         explosion_resistance: f32,
-        #[facet(rename = "on_boom")]
+        #[json(rename = "on_boom")]
         on_explode: Option<EventTrigger>,
         cond: Option<Molang>,
-        #[facet(schema::fallback = 1, schema::min = 1)]
+        #[json(fallback = 1, min = 1)]
         count: Option<i32>,
         inner: Option<Inner>,
     },
@@ -1045,8 +1024,8 @@ fn an_untagged_enum_lists_every_variants_triggers_and_walks_the_active_ones_mola
 }
 
 /// Two untagged arms that share a trigger member list it once.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 #[allow(clippy::large_enum_variant, reason = "a toy, built a few times")]
 pub enum Either {
@@ -1061,8 +1040,8 @@ fn a_trigger_two_arms_share_is_one_member() {
 }
 
 /// Block's horizontal direction: the game's order is not the declaration's.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Facet, Schema)]
-#[facet(rename_all = "snake_case", schema::order = "game")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Schema)]
+#[json(rename_all = "snake_case", order = "game")]
 #[repr(u8)]
 pub enum Direction {
     North,
@@ -1097,13 +1076,13 @@ fn a_string_enum_in_the_games_order_keeps_its_own_all() {
     assert_eq!(Direction::West.to_string(), "west");
 }
 
-/// `schema::molang` on fields whose types walk Molang of their own: the spec is the nested
+/// `molang` on fields whose types walk Molang of their own: the spec is the nested
 /// walk's default, for every field below that has none of its own.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct NestedSpecs {
-    #[facet(schema::molang = TAGS)]
+    #[json(molang = TAGS)]
     pub item: Option<bedrock_addon_shared_shapes::ItemDescriptor>,
-    #[facet(schema::molang = TAGS)]
+    #[json(molang = TAGS)]
     pub tagged_boss: Option<Boss>,
     pub boss: Option<Boss>,
 }
@@ -1111,7 +1090,7 @@ pub struct NestedSpecs {
 #[test]
 fn molang_on_a_nested_walk_sets_that_walks_default_spec() {
     let mut nested: NestedSpecs = bedrock_addon_core::schema::read_value(
-        &bedrock_addon_core::json::from_str_jsonc(r#"{"item": {"tags": "q.any_tag('a')"}}"#)
+        &bedrock_addon_json::from_str_jsonc(r#"{"item": {"tags": "q.any_tag('a')"}}"#)
             .expect("the document is JSON"),
     )
     .expect("the document reads");
@@ -1136,22 +1115,22 @@ fn molang_on_a_nested_walk_sets_that_walks_default_spec() {
     );
 }
 
-/// `schema::molang` on a struct: the default spec of the walk below it, for the fields of its
+/// `molang` on a struct: the default spec of the walk below it, for the fields of its
 /// own and of the structs it holds, unless one of them states another.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = TAGS)]
 pub struct RootSpec {
     pub item: Option<bedrock_addon_shared_shapes::ItemDescriptor>,
     pub boss: Option<Boss>,
     pub plain: Option<Molang>,
-    #[facet(schema::molang = MolangFieldSpec::KEPT)]
+    #[json(molang = MolangFieldSpec::KEPT)]
     pub kept: Option<Molang>,
 }
 
 #[test]
 fn molang_on_a_struct_is_the_default_spec_of_the_walk_below_it() {
     let mut root: RootSpec = bedrock_addon_core::schema::read_value(
-        &bedrock_addon_core::json::from_str_jsonc(r#"{"item": {"tags": "q.any_tag('a')"}}"#)
+        &bedrock_addon_json::from_str_jsonc(r#"{"item": {"tags": "q.any_tag('a')"}}"#)
             .expect("the document is JSON"),
     )
     .expect("the document reads");
@@ -1179,11 +1158,11 @@ fn molang_on_a_struct_is_the_default_spec_of_the_walk_below_it() {
 }
 
 /// A bound on a fixed array or a list is the bound of each element.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Offsets {
-    #[facet(schema::min = -64.0, schema::max = 64.0)]
+    #[json(min = -64.0, max = 64.0)]
     pub view: Option<[f32; 2]>,
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub counts: Vec<i32>,
 }
 
@@ -1224,11 +1203,11 @@ fn a_bound_on_an_array_or_a_list_is_the_bound_of_each_element_and_tells_the_firs
 }
 
 /// A limit written as a double is compared, and worded, as the double it is.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Yaw {
-    #[facet(schema::min = -180.0, schema::max = 179.9_f64)]
+    #[json(min = -180.0, max = 179.9_f64)]
     pub least: Option<f32>,
-    #[facet(schema::min = -180.0, schema::max = 179.9)]
+    #[json(min = -180.0, max = 179.9)]
     pub plain: Option<f32>,
 }
 
@@ -1259,12 +1238,12 @@ fn a_limit_with_the_f64_suffix_is_compared_and_worded_as_a_double() {
 /// The emitted read names its locals apart from the family's own items: a read function named
 /// `read` and a default from a function named `tag` are the family's, not the read's.
 mod hygiene {
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::json::kit::{Node, Read};
-    use bedrock_addon_core::json::{Value, from_str_jsonc};
-    use bedrock_addon_core::schema::{self, FromJson, Schema};
+    use bedrock_addon_core::diagnostic::Diagnostics;
+    use bedrock_addon_core::read::{Node, Read};
+    use bedrock_addon_core::schema::{FromJson, Schema};
     use bedrock_addon_core::versioning::Reading;
-    use facet::Facet;
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::{Value, from_str_jsonc};
 
     /// A level, read doubled.
     fn read(node: &Node<'_>, read: &mut Read<'_>) -> Option<u8> {
@@ -1275,11 +1254,11 @@ mod hygiene {
         9
     }
 
-    #[derive(Debug, PartialEq, Facet, Schema)]
+    #[derive(Debug, PartialEq, Schema)]
     struct Shadowed {
-        #[facet(schema::read_with = read)]
+        #[json(read_with = read)]
         level: u8,
-        #[facet(default = tag())]
+        #[json(default = tag())]
         key: u8,
         member: Option<u8>,
     }
@@ -1301,23 +1280,23 @@ mod hygiene {
     }
 }
 
-/// A member kept whole as `Value`, which holds a `null`, read by a `schema::read_with` fn: the fn
+/// A member kept whole as `Value`, which holds a `null`, read by a `read_with` fn: the fn
 /// never sees a `null`, the null rule refuses it as it does every other member's.
 mod null_of_a_kept_value {
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::json::kit::{Node, Read};
-    use bedrock_addon_core::json::{Value, from_str_jsonc};
-    use bedrock_addon_core::schema::{self, FromJson, Schema};
+    use bedrock_addon_core::diagnostic::Diagnostics;
+    use bedrock_addon_core::read::{Node, Read};
+    use bedrock_addon_core::schema::{FromJson, Schema};
     use bedrock_addon_core::versioning::{NullHandling, Reading};
-    use facet::Facet;
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::{Value, from_str_jsonc};
 
     fn whole(node: &Node<'_>, read: &mut Read<'_>) -> Option<Value> {
         Value::from_json(node, read)
     }
 
-    #[derive(Debug, PartialEq, Facet, Schema)]
+    #[derive(Debug, PartialEq, Schema)]
     struct Notes {
-        #[facet(schema::read_with = whole)]
+        #[json(read_with = whole)]
         refused: Option<Value>,
         held: Option<Value>,
     }
@@ -1355,15 +1334,15 @@ mod null_of_a_kept_value {
 // ---- the validate stage: since_engine, the older tree's wording, length, hooks -----------------
 
 use bedrock_addon_core::diagnostic::Phase;
-use bedrock_addon_core::json::kit::{Node, Read};
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::{Bounded, End, FromJson, TreeWording};
 use bedrock_addon_core::shared::IntRange;
+use bedrock_addon_json::{Descriptor, EncodeError, ToJson, Writer};
 
 /// An integer that keeps whether it was written as a real (`2.0`): a wrapper a bound sees
 /// through.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Facet)]
-#[facet(opaque)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Counted(pub i32, pub bool);
 
 impl Bounded for Counted {
@@ -1380,21 +1359,37 @@ impl FromJson for Counted {
     }
 }
 
+/// Written as its number.
+impl ToJson for Counted {
+    fn write_to(&self, w: &mut Writer) -> Result<(), EncodeError> {
+        w.i64(self.0.into())
+    }
+}
+
+/// A leaf: it reads and writes itself.
+impl Described for Counted {
+    const DESCRIPTOR: &'static Descriptor = &Descriptor {
+        name: "Counted",
+        type_id: std::any::TypeId::of::<Self>,
+        ..Descriptor::EMPTY
+    };
+}
+
 bedrock_addon_core::impl_schema_leaf!(Counted);
 bedrock_addon_core::impl_no_molang!(Counted);
 
 /// What the game's older schema tree bounds: a wrapped integer, a range, a list.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TreeBounds {
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub count: Counted,
-    #[facet(schema::min = 0, schema::max = 4)]
+    #[json(min = 0, max = 4)]
     pub span: Option<IntRange>,
-    #[facet(schema::min_len = 1, schema::max_len = 2)]
+    #[json(min_len = 1, max_len = 2)]
     pub items: Option<Vec<i32>>,
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub steps: Option<Vec<Counted>>,
-    #[facet(schema::min = 0.0, schema::max = 1.0)]
+    #[json(min = 0.0, max = 1.0)]
     pub chance: Option<f32>,
 }
 
@@ -1565,28 +1560,31 @@ fn a_list_of_the_wrong_length_is_one_finding_at_the_field() {
 
 #[test]
 fn the_rows_state_the_length_bounds() {
-    let items = TreeBounds::FIELDS[2];
-    assert_eq!((items.min_len, items.max_len), (Some(1), Some(2)));
-    assert_eq!(
-        (TreeBounds::FIELDS[0].min_len, TreeBounds::FIELDS[0].max_len),
-        (None, None)
-    );
+    let rows = rows::<TreeBounds>();
+    let lengths = |at: usize| (rows[at].constraints.min_len, rows[at].constraints.max_len);
+    assert_eq!(lengths(2), (Some(1), Some(2)));
+    assert_eq!(lengths(0), (None, None));
 }
 
 /// Members that say which parts of the game read them, and with what getter.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ReadByParts {
-    #[facet(schema::read_by = "sprite text", schema::getter = "array_or_string")]
+    #[json(read_by = "sprite text", getter = "array_or_string")]
     pub color: Option<i32>,
-    #[facet(schema::getter = "bool")]
+    #[json(getter = "bool")]
     pub visible: Option<bool>,
     pub layer: Option<i32>,
 }
 
 #[test]
 fn the_rows_name_the_parts_that_read_a_member_and_its_getter() {
-    let rows = ReadByParts::FIELDS;
-    let read: Vec<(&[&str], Option<&str>)> = rows.iter().map(|r| (r.read_by, r.getter)).collect();
+    let read: Vec<(&[&str], Option<&str>)> = rows::<ReadByParts>()
+        .iter()
+        .map(|r| {
+            let facts = Facts::of(r.ext);
+            (facts.read_by, facts.getter)
+        })
+        .collect();
     assert_eq!(
         read,
         [
@@ -1594,20 +1592,20 @@ fn the_rows_name_the_parts_that_read_a_member_and_its_getter() {
             (&[][..], Some("bool")),
             (&[][..], None),
         ],
-        "the rows carry `schema::read_by` and `schema::getter`"
+        "the rows carry `read_by` and `getter`"
     );
 }
 
 /// A member the engine may not have yet, and a hook across the fields and one in place of the
 /// walk.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::rule = ends_in_order)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(rule = ends_in_order)]
 pub struct EngineGated {
-    #[facet(schema::since_engine = "1.26.20")]
+    #[json(since_engine = "1.26.20")]
     pub fresh: Option<bool>,
-    #[facet(schema::min = 1, schema::since_engine = "1.26.30")]
+    #[json(min = 1, since_engine = "1.26.30")]
     pub newer: Option<Counted>,
-    #[facet(schema::check_with = loose)]
+    #[json(check_with = loose)]
     pub inner: Option<TreeBounds>,
     pub low: i32,
     pub high: i32,
@@ -1716,11 +1714,11 @@ fn a_member_newer_than_the_engine_is_not_valid_here() {
 }
 
 /// A member the engine no longer has, from 1.26.45 on.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct EngineRetired {
-    #[facet(schema::until_engine = "1.26.45")]
+    #[json(until_engine = "1.26.45")]
     pub old: Option<bool>,
-    #[facet(schema::since_engine = "1.26.20", schema::until_engine = "1.26.60")]
+    #[json(since_engine = "1.26.20", until_engine = "1.26.60")]
     pub between: Option<bool>,
 }
 
@@ -1747,7 +1745,7 @@ fn told_on(engine: FormatVersion, value: &mut EngineRetired) -> Vec<(String, Str
 #[test]
 fn a_member_the_engine_no_longer_has_is_not_valid_here() {
     assert_eq!(
-        EngineRetired::FIELDS[0].until_engine,
+        Facts::of(rows::<EngineRetired>()[0].ext).engines.until,
         Some(FormatVersion::new(1, 26, 45))
     );
     let both = || EngineRetired {
@@ -1770,29 +1768,26 @@ fn a_member_the_engine_no_longer_has_is_not_valid_here() {
     assert!(check(&mut both(), MemberFailure::Refuse).0.is_empty());
 }
 
-/// The engines of a variant, stored in the `Shape` for the code that names it.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(tag = "kind")]
+/// The engines of a variant, linked from its descriptor for the code that names it.
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(tag = "kind")]
 #[repr(u8)]
 pub enum Retiring {
-    #[facet(rename = "old", schema::until_engine = "1.26.45")]
+    #[json(rename = "old", until_engine = "1.26.45")]
     Old { size: Option<i32> },
-    #[facet(rename = "new", schema::since_engine = "1.26.45")]
+    #[json(rename = "new", since_engine = "1.26.45")]
     New { size: Option<i32> },
-    #[facet(rename = "always")]
+    #[json(rename = "always")]
     Always,
 }
 
 #[test]
-fn a_variant_s_engines_are_read_back_from_the_shape() {
+fn a_variant_s_engines_are_read_back_from_the_descriptor() {
     use bedrock_addon_core::schema::VersionRange;
-    let Type::User(UserType::Enum(en)) = Retiring::SHAPE.ty else {
-        panic!("an enum");
-    };
-    let windows: Vec<VersionRange> = en
-        .variants
+    let windows: Vec<VersionRange> = Retiring::DESCRIPTOR
+        .variants()
         .iter()
-        .map(|variant| VersionRange::engines(variant.attributes))
+        .map(|variant| Facts::of(variant.ext).engines)
         .collect();
     let v = FormatVersion::new(1, 26, 45);
     assert_eq!(
@@ -1824,7 +1819,7 @@ fn a_variant_s_engines_are_read_back_from_the_shape() {
 /// or no longer has, is an unknown member.
 #[test]
 fn a_read_by_engine_takes_a_member_outside_its_engines_as_unknown() {
-    use bedrock_addon_core::json::{Value, from_str_jsonc};
+    use bedrock_addon_json::{Value, from_str_jsonc};
     let json: Value = from_str_jsonc(r#"{"old": true, "between": false}"#).unwrap();
     let read_on = |engine: Option<FormatVersion>| {
         let mut found = Diagnostics::default();
@@ -1944,39 +1939,16 @@ fn leaves_with_findings_of_their_own_are_told_only_where_the_family_opts_in() {
 
 // ---- the derive on a generic type -------------------------------------------------------------
 
-/// A generic type with keys of every kind: a marker, a string, a number, a field name.
-#[derive(Facet)]
-pub struct Keyed<T> {
-    #[facet(schema::since_format = "1.20.0", schema::min = 1)]
-    pub a: Option<u8>,
-    #[facet(schema::required, schema::unknown = "keep")]
-    pub b: Option<u8>,
-    pub data: T,
-}
-
-/// facet routes the keys of a generic type through arms the grammar's macro writes for few kinds
-/// of key, and its fallback for the others resolves to facet's own macro: every key but a
-/// few was "unknown attribute" on a generic type until core's `schema::__attr` took the marker off.
-#[test]
-fn a_key_of_every_kind_is_the_grammars_on_a_generic_type() {
-    let Type::User(UserType::Struct(st)) = <Keyed<u8>>::SHAPE.ty else {
-        panic!("a struct");
-    };
-    let has = |field: usize, key: &str| st.fields[field].has_attr(Some("schema"), key);
-    assert!(has(0, "since_format") && has(0, "min"));
-    assert!(has(1, "required") && has(1, "unknown"));
-}
-
 /// `{"weight", "data"}`, the weight bound to 1 or more.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Weighted<T> {
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub weight: u32,
     pub data: T,
 }
 
 /// A value and the triggers a list of it holds.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Slots<T> {
     pub on_fill: Option<EventTrigger>,
     pub items: Vec<T>,
@@ -1984,48 +1956,48 @@ pub struct Slots<T> {
 }
 
 /// A struct nothing is required of, so it has a `Default`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Maybe<T> {
     pub value: Option<T>,
 }
 
 /// A transparent newtype around its parameter.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(transparent)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(transparent)]
 pub struct Wrapped<T>(pub T);
 
 /// A name and whatever else the parameter reads from the same object.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Beside<T> {
     pub name: String,
-    #[facet(flatten)]
+    #[json(flatten)]
     pub rest: T,
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum OneOf<A, B> {
     Left(A),
     Right(B),
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(tag = "kind")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(tag = "kind")]
 #[repr(u8)]
 pub enum Tagged<T> {
-    #[facet(rename = "one")]
+    #[json(rename = "one")]
     One { value: T },
-    #[facet(rename = "none")]
+    #[json(rename = "none")]
     None,
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 #[repr(u8)]
 pub enum External<T> {
-    #[facet(rename = "wrap")]
+    #[json(rename = "wrap")]
     Wrap(T),
-    #[facet(rename = "plain")]
+    #[json(rename = "plain")]
     Plain,
 }
 
@@ -2034,11 +2006,12 @@ pub enum External<T> {
 /// `MolangFields` for the Molang walk).
 mod generics {
     use super::{Beside, External, Maybe, OneOf, Slots, Tagged, Weighted, Wrapped};
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::json::kit::{Node, Read};
-    use bedrock_addon_core::json::{Value, from_str_jsonc};
+    use bedrock_addon_core::diagnostic::Diagnostics;
+    use bedrock_addon_core::read::{Node, Read};
     use bedrock_addon_core::schema::{FromJson, Schema, SchemaCx};
     use bedrock_addon_core::versioning::Reading;
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::{Value, from_str_jsonc};
 
     fn read<T: FromJson>(text: &str) -> (Option<T>, Diagnostics) {
         let json: Value = from_str_jsonc(text).unwrap();
@@ -2186,41 +2159,41 @@ mod generics {
 // ---- a value that names no variant: the enum's own code ---------------------------------------
 
 /// An internally tagged enum that tells a tag naming no variant as an enum value.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(tag = "type", schema::invalid = codes::INVALID_ENUM_VALUE)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(tag = "type", invalid = codes::INVALID_ENUM_VALUE)]
 #[repr(u8)]
 pub enum Coded {
-    #[facet(rename = "dot")]
+    #[json(rename = "dot")]
     Dot,
-    #[facet(rename = "box")]
+    #[json(rename = "box")]
     Box { size: u8 },
 }
 
 /// The same enum without the key: the reader's wrong type.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(tag = "type")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(tag = "type")]
 #[repr(u8)]
 pub enum Uncoded {
-    #[facet(rename = "dot")]
+    #[json(rename = "dot")]
     Dot,
-    #[facet(rename = "box")]
+    #[json(rename = "box")]
     Box { size: u8 },
 }
 
 /// An externally tagged enum that tells every value naming no variant as an enum value.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::invalid = codes::INVALID_ENUM_VALUE)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(invalid = codes::INVALID_ENUM_VALUE)]
 #[repr(u8)]
 pub enum Vertical {
-    #[facet(rename = "absolute")]
+    #[json(rename = "absolute")]
     Absolute(i32),
-    #[facet(rename = "above_bedrock")]
+    #[json(rename = "above_bedrock")]
     AboveBedrock(i32),
 }
 
 /// An untagged enum that tells a whole number no arm takes as an invalid value.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(untagged, schema::invalid = codes::INVALID_VALUE)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged, invalid = codes::INVALID_VALUE)]
 #[repr(u8)]
 pub enum Amount {
     Exact(u32),
@@ -2228,12 +2201,12 @@ pub enum Amount {
 }
 
 /// A document that needs its anchor: a `null` there is no `Option`'s.
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 pub struct Anchored {
     anchor: Vertical,
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 pub struct Holds {
     keyed: Option<Coded>,
     keyed_list: Option<Vec<Coded>>,
@@ -2245,11 +2218,12 @@ pub struct Holds {
 
 mod invalid {
     use super::{Anchored, Holds};
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::json::kit::{Node, Read};
-    use bedrock_addon_core::json::{Value, from_str_jsonc};
+    use bedrock_addon_core::diagnostic::Diagnostics;
+    use bedrock_addon_core::read::{Node, Read};
     use bedrock_addon_core::schema::FromJson;
     use bedrock_addon_core::versioning::{Reading, Scalars};
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::{Value, from_str_jsonc};
 
     /// What `text` read as a `T` under `reading` tells, `code path`.
     fn told_as<T: FromJson>(reading: Reading, text: &str) -> Vec<String> {
@@ -2292,7 +2266,7 @@ mod invalid {
     }
 
     #[test]
-    fn the_code_of_a_list_element_is_told_at_the_list_as_the_door_tells_it() {
+    fn the_code_of_a_list_element_is_told_at_the_list_as_the_read_tells_it() {
         assert_eq!(
             document(r#"{"keyed_list": [{"type": "dot"}, {"type": "ring"}]}"#),
             ["core/invalid_enum_value keyed_list"]
@@ -2350,31 +2324,32 @@ mod invalid {
 
 // ---- the unknown members of a map's values ----------------------------------------------------
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Entry {
     level: Option<u8>,
 }
 
 /// A transparent newtype of a map whose field says `keep`: the word is for the map it holds.
-#[derive(Debug, PartialEq, Facet, Schema)]
-#[facet(transparent)]
-pub struct KeptRegistry(#[facet(schema::unknown = "keep")] IndexMap<String, Entry>);
+#[derive(Debug, PartialEq, Schema)]
+#[json(transparent)]
+pub struct KeptRegistry(#[json(unknown = "keep")] IndexMap<String, Entry>);
 
 /// Two maps of the same structs: one says `keep`, the other nothing.
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 pub struct Registry {
-    #[facet(schema::unknown = "keep")]
+    #[json(unknown = "keep")]
     kept: Option<IndexMap<String, Entry>>,
     told: Option<IndexMap<String, Entry>>,
 }
 
 mod map_values {
     use super::Registry;
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::json::kit::{Node, Read};
-    use bedrock_addon_core::json::{Value, from_str_jsonc};
+    use bedrock_addon_core::diagnostic::Diagnostics;
+    use bedrock_addon_core::read::{Node, Read};
     use bedrock_addon_core::schema::FromJson;
     use bedrock_addon_core::versioning::Reading;
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::{Value, from_str_jsonc};
 
     /// `(findings, kept members)` of `text` read as a `Registry`.
     fn read(text: &str) -> (Vec<String>, Vec<String>) {
@@ -2443,14 +2418,14 @@ fn negative() -> bedrock_addon_core::diagnostic::Code {
 
 /// A priority: 0 to 100, a value below 0 told as its own line and the game keeping a value of 1
 /// or more.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Priorities {
-    #[facet(schema::min = 0, schema::max = 100, schema::low_code = negative())]
+    #[json(min = 0, max = 100, low_code = negative())]
     pub each: Option<IndexMap<String, i32>>,
-    #[facet(schema::min = 0, schema::max = 100, schema::low_code = negative(), schema::fallback = 1)]
+    #[json(min = 0, max = 100, low_code = negative(), fallback = 1)]
     pub default: Option<i32>,
     /// Below 1, told as a kept error.
-    #[facet(schema::below = 1.0, schema::high_code = negative(), schema::kept)]
+    #[json(below = 1.0, high_code = negative(), kept)]
     pub ratio: Option<f32>,
 }
 
@@ -2464,9 +2439,10 @@ fn priorities() -> Priorities {
 
 mod bound_rules {
     use super::{Priorities, priorities};
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
+    use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
     use bedrock_addon_core::schema::{Schema, SchemaCx};
     use bedrock_addon_core::versioning::{MemberFailure, Reading};
+    use bedrock_addon_json::JsonPath;
     use indexmap::IndexMap;
 
     fn told(value: &mut Priorities, failure: MemberFailure) -> Vec<String> {
@@ -2556,20 +2532,21 @@ mod bound_rules {
 
 // ---- a negative number given to an unsigned member ---------------------------------------------
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Quota {
-    #[facet(schema::negative = codes::INVALID_VALUE)]
+    #[json(negative = codes::INVALID_VALUE)]
     min: Option<u32>,
     max: Option<u32>,
 }
 
 mod negative {
     use super::Quota;
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::json::kit::{Node, Read};
-    use bedrock_addon_core::json::{Value, from_str_jsonc};
+    use bedrock_addon_core::diagnostic::Diagnostics;
+    use bedrock_addon_core::read::{Node, Read};
     use bedrock_addon_core::schema::FromJson;
     use bedrock_addon_core::versioning::{Reading, Scalars};
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::{Value, from_str_jsonc};
 
     fn told(reading: Reading, text: &str) -> Vec<String> {
         let json: Value = from_str_jsonc(text).unwrap();
@@ -2608,7 +2585,7 @@ mod negative {
 }
 
 /// A struct holding pairs: the derive walks a pair's two elements, each a nested type's check.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Pairs {
     pub list: Vec<(Color, Color)>,
 }

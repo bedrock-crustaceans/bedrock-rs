@@ -4,7 +4,7 @@
 
 use super::SkinPack;
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::json::{EncodeError, Value};
+use bedrock_addon_json::{EncodeError, Value};
 
 impl SkinPack {
     /// The file as it is written: the root as the author wrote it while the fields are still
@@ -35,7 +35,7 @@ mod tests {
     #[test]
     fn a_kept_root_is_left_out_of_equality() {
         let text = r#"{"serialize_name": "p", "localization_name": "p", "skins": [5]}"#;
-        let root = bedrock_addon_core::json::from_str_jsonc(text).expect("JSON");
+        let root = bedrock_addon_json::from_str_jsonc(text).expect("JSON");
         let loaded = SkinPack::from_value(&root, &mut Diagnostics::default());
         assert_eq!(*loaded.written, Some(root.clone()));
         let built = SkinPack {
@@ -66,7 +66,7 @@ mod tests {
                 r#"{{ "serialize_name": "p", "localization_name": "p", "skins": [{}, 5] }}"#,
                 skins.join(",")
             );
-            let root = bedrock_addon_core::json::from_str_jsonc(&text).expect("JSON");
+            let root = bedrock_addon_json::from_str_jsonc(&text).expect("JSON");
             let pack = SkinPack::from_value(&root, &mut Diagnostics::default());
             assert!(pack.written.is_some(), "the root is not kept");
             pack

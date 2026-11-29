@@ -14,13 +14,12 @@ mod validate;
 
 use indexmap::IndexMap;
 
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Diagnostic, Phase};
 use bedrock_addon_core::document::{
     CombineRule, Contribution, Definition, Document, JsonDocument, JsonPlaced, NoBeta, Origin,
     Registry, RegistryBuilder, Rejected,
 };
 use bedrock_addon_core::id::{SoundEventName, kind};
-use bedrock_addon_core::json::Prepared;
 use bedrock_addon_core::load::DocumentSource;
 use bedrock_addon_core::load::{
     self, Accept, CollectionLoader, FileCopy, LoadContext, StackCx, Walk,
@@ -32,6 +31,8 @@ use bedrock_addon_core::versioning::{
     NoComponents, Reading, Single, StructIndex, ValidateCx, parse_document,
     parse_document_as_written,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Prepared;
 
 pub use types::{
     DurationInfo, DurationMode, MusicInfo, SoundDuration, SoundMetadata, SoundMetadataFile,
@@ -105,7 +106,7 @@ fn with_last_wins<R>(bytes: &[u8], read: impl FnOnce(&[u8]) -> R) -> R {
     // A leading byte-order mark is blanked, not cut, so every span is an offset into the file
     // as written.
     match Prepared::new(bytes) {
-        Ok(prepared) => read(bedrock_addon_core::json::last_wins(prepared.as_str()).as_bytes()),
+        Ok(prepared) => read(bedrock_addon_json::last_wins(prepared.as_str()).as_bytes()),
         Err(_) => read(bytes),
     }
 }
@@ -247,8 +248,8 @@ mod tests {
     use super::validate::{namespace_code, no_whitespace};
     use super::*;
     use bedrock_addon_core::diagnostic::Severity;
-    use bedrock_addon_core::json::NullRule;
     use bedrock_addon_core::load::DocumentSource;
+    use bedrock_addon_core::read::NullRule;
     use bedrock_addon_core::version::FormatVersionInput;
     use bedrock_addon_core::versioning::{InputKind, Selection, StructIndex, VersionChain, select};
 
@@ -362,8 +363,8 @@ mod tests {
     #[test]
     fn a_definition_holds_the_unknown_members_under_it() {
         use bedrock_addon_core::document::Content;
-        use bedrock_addon_core::json::Value;
         use bedrock_addon_core::load::LoadOptions;
+        use bedrock_addon_json::Value;
         let text = r#"{"format_version": "1.26.60", "minecraft:server_sound_definitions": [
             {"sound_event_name": "demo:x", "duration_info": {"mode": "real_time", "seconds": 1}},
             {"sound_event_name": "demo:y", "duration_info": {"mode": "game_time", "seconds": 2}}

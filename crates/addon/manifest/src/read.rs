@@ -3,14 +3,13 @@
 //! (capabilities, `product_type`, the engine bounds), and the version texts.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity, Span,
-};
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Node, Read};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Location, Phase, Severity};
 use bedrock_addon_core::pack_identity::{PackPath, PackType};
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::{ElementFailure, FromJson, read_list};
 use bedrock_addon_core::version::{ENGINE_VERSION, SemVersion};
+use bedrock_addon_json::Value;
+use bedrock_addon_json::{JsonPath, Span};
 use uuid::Uuid;
 
 use super::capability::{CapabilityCx, CapabilityRegistry, CapabilityValidation};
@@ -236,7 +235,7 @@ pub(super) fn member<'v>(value: &'v Value, key: &str) -> Option<&'v Value> {
 
 /// The text of a string value.
 pub(super) fn text(value: &Value) -> Option<&str> {
-    value.as_string().map(facet_value::VString::as_str)
+    value.as_str()
 }
 
 /// Vanilla's array form of a version, as jsoncpp reads it: exactly three elements, each

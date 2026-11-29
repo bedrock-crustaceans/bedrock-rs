@@ -3,12 +3,13 @@
 
 use std::collections::BTreeMap;
 
-use bedrock_addon_core::diagnostic::{Diagnostics, Severity, Span};
-use bedrock_addon_core::json::EncodeError;
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
 use bedrock_addon_family_server_config::{
     AutoAttach, ContentLogLevel, PROPERTIES_LINE_MAX, PropertyLine, ScriptProperties,
     ServerProperties,
 };
+use bedrock_addon_json::EncodeError;
+use bedrock_addon_json::Span;
 
 use crate::common::{check_properties, seen};
 use bedrock_addon_test_support::corpus;

@@ -6,13 +6,14 @@ use super::component::{BlockComponent, DeprecatedComponents, DeprecatedDefinitio
 use super::read::CEREAL;
 use super::states::implied_states;
 use super::{StateValues, Traits};
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
+use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::ComponentMap;
 use bedrock_addon_core::id::BlockId;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::molang::{Molang, MolangSource, MolangVersion};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::FormatVersion;
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_shared_shapes::MenuCategory;
 
 /// A custom block (`minecraft:block`), at the newest format version.
@@ -47,14 +48,11 @@ pub struct Block {
     /// member of the file)`. The write's refusal names the file's member, so the author sees where to fix it. Not a
     /// JSON member; empty for every block that is written.
     #[doc(hidden)]
-    pub(crate) refused_at: Vec<(
-        bedrock_addon_core::diagnostic::JsonPath,
-        bedrock_addon_core::diagnostic::JsonPath,
-    )>,
+    pub(crate) refused_at: Vec<(bedrock_addon_json::JsonPath, bedrock_addon_json::JsonPath)>,
 }
 
 /// `minecraft:block/description`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Description {
     /// The block's identifier, `namespace:name`, never in the `minecraft` namespace outside the
     /// base game (JSON `identifier`).
@@ -62,10 +60,10 @@ pub struct Description {
     /// Where the block appears in the creative menu (JSON `menu_category`).
     pub menu_category: Option<MenuCategory>,
     /// The block's own states and their values (JSON `states`).
-    #[facet(default, skip_serializing_if = IndexMap::is_empty)]
+    #[json(default, omit_empty)]
     pub states: IndexMap<String, StateValues>,
     /// Traits, each of which adds states of its own (JSON `traits`).
-    #[facet(default, skip_serializing_if = Traits::is_empty)]
+    #[json(default, omit_empty)]
     pub traits: Traits,
     /// Engine data of base-game blocks (JSON `internal_vanilla_data`; base-game packs only,
     /// an unknown member elsewhere).
@@ -73,16 +71,16 @@ pub struct Description {
 }
 
 /// `description.internal_vanilla_data`: what the engine needs of a base-game block.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct VanillaBlockData {
     /// The legacy numeric block id (JSON `block_id`).
     pub block_id: Option<i32>,
     /// The block material (JSON `material`).
     pub material: Option<MaterialType>,
     /// The archetype, one entry keyed by its name, as written (JSON `block_archetype`).
-    pub block_archetype: Option<IndexMap<String, bedrock_addon_core::json::Value>>,
+    pub block_archetype: Option<IndexMap<String, bedrock_addon_json::Value>>,
     /// JSON `translucency`, `0..=1`.
-    #[facet(schema::min = 0.0, schema::max = 1.0)]
+    #[json(min = 0.0, max = 1.0)]
     pub translucency: Option<f32>,
     /// JSON `can_dampen_vibrations`.
     pub can_dampen_vibrations: Option<bool>,
@@ -125,8 +123,8 @@ pub struct Permutation {
 }
 
 /// A block's material (ids 0..=25), `internal_vanilla_data.material`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, facet::Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(missing_docs, reason = "each variant is its JSON spelling")]

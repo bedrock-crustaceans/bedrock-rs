@@ -119,7 +119,7 @@ fn a10_without_the_list_the_step_only_stamps_the_version() {
 /// object, and the upgrade's steps see it as they see a member of a parse.
 #[test]
 fn upgrade_keeps_the_unknown_members_of_the_document_as_written() {
-    use bedrock_addon_core::diagnostic::JsonPath;
+    use bedrock_addon_json::JsonPath;
     let before = fixture(FAMILY, "a10_wand.before.json");
     let path = PackPath::from_static(PATH);
     let mut written = loaded(Attachable::parse_as_written(
@@ -131,7 +131,7 @@ fn upgrade_keeps_the_unknown_members_of_the_document_as_written() {
     written.unknown_mut().put(
         &description,
         "zz_description",
-        bedrock_addon_core::json::Value::from(1i64),
+        bedrock_addon_json::Value::from(1i64),
     );
     let expected = written.unknown().clone();
     let upgraded = loaded(history::upgrade(written, &cx()));

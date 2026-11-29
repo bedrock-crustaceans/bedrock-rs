@@ -14,13 +14,13 @@
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Code, Diagnostic, Severity};
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Members, Node, Read};
 use bedrock_addon_core::pack_identity::{PackScope, PackType};
+use bedrock_addon_core::read::{Members, Node, Read};
 use bedrock_addon_core::schema::{self, ElementFailure, FromJson, Schema, read_list};
 use bedrock_addon_core::version::{BaseGameVersion, MinEngineVersion, SemVersion};
-use facet::Facet;
+use bedrock_addon_json::Number;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 use indexmap::IndexMap;
 use uuid::Uuid;
 
@@ -37,49 +37,49 @@ use super::{
 pub(super) const NO_NAME: &str = "manifestvalidation.noname";
 
 /// A format-1 or format-2 manifest, its members in the parser's order.
-#[derive(Facet, Schema)]
-#[facet(schema::unknown = "silent", schema::after_read = duplicate_uuids)]
+#[derive(Schema)]
+#[json(unknown = "silent", after_read = duplicate_uuids)]
 pub(super) struct Document12 {
     /// Read by the routing.
-    #[facet(schema::read_with = schema::read_later)]
+    #[json(read_with = schema::read_later)]
     format_version: Option<bool>,
     /// An error here ends the read.
-    #[facet(
-        opaque,
-        schema::scope,
-        schema::read_with = modules,
-        schema::absent_with = modules_absent
+    #[json(
+        write_with = bedrock_addon_json::refused,
+        scope,
+        read_with = modules,
+        absent_with = modules_absent
     )]
     modules: Option<Vec<Module>>,
     /// A header that is not read ends the read.
-    #[facet(
-        schema::scope,
-        schema::read_with = header,
-        schema::absent_with = header_absent
+    #[json(
+        scope,
+        read_with = header,
+        absent_with = header_absent
     )]
     header: Option<Header12>,
-    #[facet(opaque, default, schema::read_with = dependencies)]
+    #[json(write_with = bedrock_addon_json::refused, default, read_with = dependencies)]
     dependencies: Dependencies,
-    #[facet(schema::read_with = metadata)]
+    #[json(read_with = metadata)]
     metadata: Option<Metadata0>,
-    #[facet(opaque, default, schema::read_with = settings)]
+    #[json(write_with = bedrock_addon_json::refused, default, read_with = settings)]
     settings: Vec<Setting>,
-    #[facet(opaque, default, schema::read_with = subpacks)]
+    #[json(write_with = bedrock_addon_json::refused, default, read_with = subpacks)]
     subpacks: Vec<Subpack>,
-    #[facet(opaque, default, schema::read_with = capabilities)]
+    #[json(write_with = bedrock_addon_json::refused, default, read_with = capabilities)]
     capabilities: Vec<Capability>,
     has_education_metadata: Option<bool>,
     extra: UnknownMembers,
 }
 
 /// A format-0 manifest: the header holds the modules and the metadata.
-#[derive(Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Schema)]
+#[json(unknown = "silent")]
 pub(super) struct Document0 {
     /// Read by the routing.
-    #[facet(schema::read_with = schema::read_later)]
+    #[json(read_with = schema::read_later)]
     format_version: Option<bool>,
-    #[facet(opaque, schema::read_with = header_v0, schema::absent_with = header_absent)]
+    #[json(write_with = bedrock_addon_json::refused, read_with = header_v0, absent_with = header_absent)]
     header: Option<Read0>,
     extra: UnknownMembers,
 }
@@ -87,66 +87,64 @@ pub(super) struct Document0 {
 /// A format-1 or format-2 header, its members in the parser's order; the members whose rules
 /// follow the pack type, and `pack_optimization_version`, are read after the others
 /// (`after_read`), once the header has its UUID and version.
-#[derive(Clone, Facet, Schema)]
-#[facet(schema::unknown = "silent", schema::after_read = header_rest)]
+#[derive(Clone, Schema)]
+#[json(unknown = "silent", after_read = header_rest)]
 pub(super) struct Header12 {
-    #[facet(opaque, schema::required, schema::read_with = header_uuid)]
+    #[json(write_with = bedrock_addon_json::refused, required, read_with = header_uuid)]
     uuid: Option<Uuid>,
-    #[facet(schema::read_with = name, schema::absent_with = name_absent)]
+    #[json(read_with = name, absent_with = name_absent)]
     name: Option<String>,
     description: Option<String>,
     platform_locked: Option<bool>,
     allow_random_seed: Option<bool>,
     pack_scope: Option<String>,
-    #[facet(opaque, schema::required, schema::read_with = header_version)]
+    #[json(write_with = bedrock_addon_json::refused, required, read_with = header_version)]
     version: Option<SemVersion>,
     // Read after the others, into `rest`.
-    #[facet(schema::read_with = schema::read_later)]
+    #[json(read_with = schema::read_later)]
     pack_optimization_version: Option<Value>,
-    #[facet(schema::read_with = schema::read_later)]
+    #[json(read_with = schema::read_later)]
     min_engine_version: Option<Value>,
-    #[facet(schema::read_with = schema::read_later)]
+    #[json(read_with = schema::read_later)]
     base_game_version: Option<Value>,
-    #[facet(schema::read_with = schema::read_later)]
+    #[json(read_with = schema::read_later)]
     lock_template_options: Option<Value>,
-    #[facet(skip, opaque)]
+    #[json(skip)]
     rest: Rest,
     extra: UnknownMembers,
 }
 
 /// A format-0 header, its members in the parser's order: `pack_id` and `packs_version` for
 /// `uuid` and `version`, the modules and the metadata inside it (read by `header_v0`).
-#[derive(Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Schema)]
+#[json(unknown = "silent")]
 struct Header0 {
-    #[facet(opaque, schema::required, schema::read_with = header_uuid)]
+    #[json(write_with = bedrock_addon_json::refused, required, read_with = header_uuid)]
     pack_id: Option<Uuid>,
-    #[facet(schema::read_with = name, schema::absent_with = name_absent)]
+    #[json(read_with = name, absent_with = name_absent)]
     name: Option<String>,
     description: Option<String>,
     platform_locked: Option<bool>,
     allow_random_seed: Option<bool>,
     pack_scope: Option<String>,
-    #[facet(
-        opaque,
-        schema::read_with = header_version,
-        schema::absent_with = packs_version_absent
+    #[json(
+        write_with = bedrock_addon_json::refused,
+        read_with = header_version,
+        absent_with = packs_version_absent
     )]
     packs_version: Option<SemVersion>,
-    // Read after the others, into `rest`.
-    #[facet(schema::read_with = schema::read_later)]
+    // Read by `header_v0` once the modules are read.
+    #[json(read_with = schema::read_later)]
     pack_optimization_version: Option<Value>,
-    #[facet(schema::read_with = schema::read_later)]
+    #[json(read_with = schema::read_later)]
     min_engine_version: Option<Value>,
-    #[facet(schema::read_with = schema::read_later)]
+    #[json(read_with = schema::read_later)]
     base_game_version: Option<Value>,
-    #[facet(schema::read_with = schema::read_later)]
+    #[json(read_with = schema::read_later)]
     lock_template_options: Option<Value>,
-    #[facet(skip, opaque)]
-    rest: Rest,
-    #[facet(schema::read_with = schema::read_later)]
+    #[json(read_with = schema::read_later)]
     modules: Option<bool>,
-    #[facet(schema::read_with = schema::read_later)]
+    #[json(read_with = schema::read_later)]
     metadata: Option<bool>,
     extra: UnknownMembers,
 }
@@ -162,58 +160,58 @@ struct Rest {
 }
 
 /// One `modules[]` element; the UUID and the version are read strictly in every format.
-#[derive(Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Schema)]
+#[json(unknown = "silent")]
 struct Module0 {
-    #[facet(opaque, schema::required, schema::read_with = strict_uuid)]
+    #[json(write_with = bedrock_addon_json::refused, required, read_with = strict_uuid)]
     uuid: Option<Uuid>,
-    #[facet(opaque, schema::required, schema::read_with = strict_version)]
+    #[json(write_with = bedrock_addon_json::refused, required, read_with = strict_version)]
     version: Option<SemVersion>,
     description: Option<String>,
     language: Option<String>,
     entry: Option<String>,
     /// An absent or invalid type is told as one; format 0 reads `resources` for it.
-    #[facet(
+    #[json(
         rename = "type",
-        opaque,
-        schema::read_with = module_type,
-        schema::absent_with = module_type_absent
+        write_with = bedrock_addon_json::refused,
+        read_with = module_type,
+        absent_with = module_type_absent
     )]
     module_type: Option<ModuleType>,
     extra: UnknownMembers,
 }
 
 /// A pack dependency: an element whose `module_name` is absent or `null`.
-#[derive(Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Schema)]
+#[json(unknown = "silent")]
 struct PackDependency0 {
-    #[facet(opaque, schema::required, schema::read_with = strict_uuid)]
+    #[json(write_with = bedrock_addon_json::refused, required, read_with = strict_uuid)]
     uuid: Option<Uuid>,
-    #[facet(opaque, schema::required, schema::read_with = strict_version)]
+    #[json(write_with = bedrock_addon_json::refused, required, read_with = strict_version)]
     version: Option<SemVersion>,
     /// The members the parser reads past, which this element keeps none of (dropped).
     dropped: UnknownMembers,
 }
 
 /// A native script-module dependency. The legacy parser reads no `optional`.
-#[derive(Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Schema)]
+#[json(unknown = "silent")]
 struct NativeDependency0 {
-    #[facet(schema::scope, schema::read_with = non_empty)]
+    #[json(scope, read_with = non_empty)]
     module_name: String,
-    #[facet(opaque, schema::required, schema::read_with = native_version)]
+    #[json(write_with = bedrock_addon_json::refused, required, read_with = native_version)]
     version: Option<NativeModuleVersion>,
     /// The members the parser reads past, which this element keeps none of (dropped).
     dropped: UnknownMembers,
 }
 
 /// One `subpacks[]` element's names; the element's hook reads its tier.
-#[derive(Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Schema)]
+#[json(unknown = "silent")]
 struct SubpackNames {
-    #[facet(schema::required, schema::read_with = non_empty)]
+    #[json(required, read_with = non_empty)]
     folder_name: Option<String>,
-    #[facet(schema::required, schema::read_with = non_empty)]
+    #[json(required, read_with = non_empty)]
     name: Option<String>,
     /// The members the parser reads past, which this element keeps none of (dropped).
     dropped: UnknownMembers,
@@ -221,17 +219,17 @@ struct SubpackNames {
 
 /// The `metadata` object. The legacy parser reads no `authors`, and no other member, which
 /// `Metadata` has no place for (`after_read`).
-#[derive(Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "silent", schema::after_read = members_not_kept)]
+#[derive(Debug, PartialEq, Schema)]
+#[json(unknown = "silent", after_read = members_not_kept)]
 struct Metadata0 {
     url: Option<String>,
     license: Option<String>,
-    #[facet(schema::read_with = product_type)]
+    #[json(read_with = product_type)]
     product_type: Option<String>,
-    #[facet(schema::read_with = authors)]
+    #[json(read_with = authors)]
     authors: Option<Vec<String>>,
     /// The versions kept, as written (a string or the array form).
-    #[facet(schema::read_with = generated_with)]
+    #[json(read_with = generated_with)]
     generated_with: Option<IndexMap<String, Vec<Value>>>,
     /// The members the parser reads past, which this element keeps none of (dropped).
     dropped: UnknownMembers,
@@ -441,8 +439,8 @@ fn module_type_absent(object: &Node<'_>, read: &mut Read<'_>) -> Option<ModuleTy
 /// A module type that is none: `packupgradewarning.invalidpacktype` in format 0, substituted by
 /// `resources`; an error naming the member as a pointer otherwise.
 fn invalid_module_type(
-    path: &bedrock_addon_core::diagnostic::JsonPath,
-    span: Option<bedrock_addon_core::diagnostic::Span>,
+    path: &bedrock_addon_json::JsonPath,
+    span: Option<bedrock_addon_json::Span>,
     read: &mut Read<'_>,
 ) -> Option<ModuleType> {
     let (code, severity) = if upgraded(read) {
@@ -531,7 +529,7 @@ fn strict_version(node: &Node<'_>, read: &mut Read<'_>) -> Option<SemVersion> {
 /// Format 0's absent `packs_version`: 0.0.0, with a warning.
 #[allow(
     clippy::unnecessary_wraps,
-    reason = "the signature `schema::absent_with` calls"
+    reason = "the signature `absent_with` calls"
 )]
 fn packs_version_absent(object: &Node<'_>, read: &mut Read<'_>) -> Option<SemVersion> {
     let mut finding = lacking(object, "packs_version", &core_codes::MISSING_PROPERTY);
@@ -544,8 +542,8 @@ fn packs_version_absent(object: &Node<'_>, read: &mut Read<'_>) -> Option<SemVer
 /// manifest substitutes what it cannot read (a bad string: 1.0.0, another value: 0.0.0) with a
 /// warning; its errors name the member as a pointer.
 fn version(node: &Node<'_>, read: &mut Read<'_>, upgraded: bool) -> Option<SemVersion> {
-    if let Some(raw) = node.value().as_string() {
-        return match strict_version_text(raw.as_str()) {
+    if let Some(raw) = node.value().as_str() {
+        return match strict_version_text(raw) {
             Some(version) => Some(version),
             None if upgraded => {
                 read.push(at(
@@ -594,7 +592,7 @@ pub(super) fn version_array(node: &Node<'_>, read: &mut Read<'_>) -> Option<SemV
         let value = element.value();
         let fraction = value
             .as_number()
-            .is_some_and(|number| number.to_f64_lossy().fract() != 0.0);
+            .is_some_and(|number| number.as_f64().fract() != 0.0);
         if value.is_null() || value.as_bool().is_some() {
             read.push(at(&element, &core_codes::INVALID_TYPE, Severity::Info));
         } else if fraction {
@@ -662,8 +660,8 @@ fn pack_optimization_version(
 ) -> Option<RelaxedSemVersion> {
     let node = members.get("pack_optimization_version")?;
     node.value()
-        .as_string()
-        .and_then(|text| RelaxedSemVersion::from_text(text.as_str()))
+        .as_str()
+        .and_then(RelaxedSemVersion::from_text)
         .or_else(|| version_array(&node, read).map(RelaxedSemVersion::new))
 }
 
@@ -786,7 +784,7 @@ fn base_game_version(
         }
         return None;
     };
-    let parsed = match node.value().as_string().map(facet_value::VString::as_str) {
+    let parsed = match node.value().as_str() {
         Some("*") => Some(BaseGameVersion::ANY),
         Some(raw) => strict_version_text(raw).map(BaseGameVersion::new),
         None => version_array(&node, read).map(BaseGameVersion::new),
@@ -1011,7 +1009,7 @@ fn native_version(node: &Node<'_>, read: &mut Read<'_>) -> Option<NativeModuleVe
         // The element is left out by its `module_name`'s failure, told already.
         return Some(NativeModuleVersion::LatestAlpha);
     }
-    match node.value().as_string().map(facet_value::VString::as_str) {
+    match node.value().as_str() {
         Some("alpha") => Some(NativeModuleVersion::LatestAlpha),
         Some("beta") => Some(NativeModuleVersion::LatestBeta),
         Some("internal") => Some(NativeModuleVersion::LatestInternal),
@@ -1051,7 +1049,7 @@ fn authors(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<String>> {
     let authors = node.value().as_array().and_then(|list| {
         list.as_slice()
             .iter()
-            .map(|author| author.as_string().map(|text| text.as_str().to_owned()))
+            .map(|author| author.as_str().map(str::to_owned))
             .collect::<Option<Vec<_>>>()
     });
     if authors.is_none() {
@@ -1071,8 +1069,8 @@ fn generated_with(node: &Node<'_>, read: &mut Read<'_>) -> Option<IndexMap<Strin
         let kept = read_list(&versions, read, ElementFailure::Drop, |version, read| {
             let read_as = version
                 .value()
-                .as_string()
-                .and_then(|text| RelaxedSemVersion::from_text(text.as_str()))
+                .as_str()
+                .and_then(RelaxedSemVersion::from_text)
                 .or_else(|| version_array(version, read).map(RelaxedSemVersion::new));
             if read_as.is_none() {
                 read.push(at(
@@ -1093,8 +1091,8 @@ fn generated_with(node: &Node<'_>, read: &mut Read<'_>) -> Option<IndexMap<Strin
 /// A version of `generated_with` as kept: the text as spelled, or the array form in full.
 fn relaxed_version(version: &Value) -> Option<RelaxedSemVersion> {
     version
-        .as_string()
-        .and_then(|text| RelaxedSemVersion::from_text(text.as_str()))
+        .as_str()
+        .and_then(RelaxedSemVersion::from_text)
         .or_else(|| super::read::version_array(version).map(RelaxedSemVersion::new))
 }
 
@@ -1149,7 +1147,7 @@ fn memory_tier(members: &Members<'_>, read: &mut Read<'_>) -> MemoryTier {
             .value()
             .as_number()
             .filter(|number| number.is_integer())
-            .and_then(facet_value::VNumber::to_i64)?;
+            .and_then(Number::as_i64)?;
         Some((node, number))
     };
     // A legacy `memory_tier` is a memory size and picks the highest tier whose threshold it
@@ -1189,13 +1187,13 @@ fn memory_tier(members: &Members<'_>, read: &mut Read<'_>) -> MemoryTier {
 /// coercion and truncation is linted by the crate. 3 and above (after truncation) is an error and
 /// nothing is read.
 pub(super) fn format_version(root: &Value, sink: &mut super::read::Sink<'_>) -> Option<u8> {
-    let at = bedrock_addon_core::diagnostic::JsonPath::of_keys(["format_version"]);
+    let at = bedrock_addon_json::JsonPath::of_keys(["format_version"]);
     let Some(value) = super::read::member(root, "format_version").filter(|v| !v.is_null()) else {
         return Some(0);
     };
     let as_int: i64 = if let Some(number) = value.as_number() {
         if number.is_integer() {
-            number.to_i64().unwrap_or(0)
+            number.as_i64().unwrap_or(0)
         } else {
             // The coercion is parse semantics; the lint is the crate's own.
             sink.note(Code::from(&core_codes::WRONG_TYPE_PROPERTY), &at);
@@ -1203,7 +1201,7 @@ pub(super) fn format_version(root: &Value, sink: &mut super::read::Sink<'_>) -> 
                 clippy::cast_possible_truncation,
                 reason = "jsoncpp `asInt` truncates a real toward zero"
             )]
-            let truncated = number.to_f64_lossy().trunc() as i64;
+            let truncated = number.as_f64().trunc() as i64;
             truncated
         }
     } else if let Some(flag) = value.as_bool() {

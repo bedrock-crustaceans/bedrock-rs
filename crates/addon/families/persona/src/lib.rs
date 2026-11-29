@@ -17,10 +17,10 @@
 //! and the file is rejected. A file that loads is written back as it was read: the fields of
 //! the structs here hold what a file says, the methods beside them what the game takes it for.
 //!
-//! The structs read themselves (`#[derive(Facet, Schema)]`, one reading per file kind in `read`):
-//! a member of another JSON type is told and kept as written in `extra` (`schema::or_kept`),
+//! The structs read themselves (`#[derive(Schema)]`, one reading per file kind in `read`):
+//! a member of another JSON type is told and kept as written in `extra` (`or_kept`),
 //! and what stays hand-written is the `format_version` envelope of a meta file, the leaf readers
-//! of the name sets and colours, and the rules across members (`schema::after_read`).
+//! of the name sets and colours, and the rules across members (`after_read`).
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
@@ -37,9 +37,10 @@ mod write;
 mod tests;
 
 use bedrock_addon_core::document::{Content, Document, Rejected, unversioned};
-use bedrock_addon_core::json::{EncodeError, WriteStyle, write_json};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, WriteStyle, write_text};
 use load::{meta_not_parsed, parse_file, store_info_not_parsed};
 use read::{read_meta, read_store_info};
 
@@ -80,7 +81,7 @@ impl Content for PieceMetadata {
     }
 
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        write_json(&self.to_value()?, out, style)
+        write_text(&self.to_value()?, out, style, Writing::REAL)
     }
 }
 
@@ -104,7 +105,7 @@ impl Content for PieceStoreInfo {
     }
 
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        write_json(&self.to_value()?, out, style)
+        write_text(&self.to_value()?, out, style, Writing::REAL)
     }
 }
 

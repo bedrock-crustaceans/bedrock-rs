@@ -5,7 +5,7 @@ use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::id::{JigsawStructureId, TemplatePoolId};
 use bedrock_addon_core::load::LoadContext;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::shared::Filter;
 
 /// A jigsaw structure: a group of structure templates placed together during world generation,
@@ -14,7 +14,7 @@ use bedrock_addon_core::shared::Filter;
 /// JSON: `{"format_version": "1.21.20", "minecraft:jigsaw": {"description", "step",
 /// "start_pool", "max_depth", "start_height", …}}`. Members with a vanilla default are `None`
 /// when the document leaves them out; the accessor of the same name gives the default.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 #[doc(alias = "minecraft:jigsaw")]
 #[doc(alias = "JigsawStructureDefinition")]
 pub struct JigsawStructure {
@@ -36,7 +36,7 @@ pub struct JigsawStructure {
     /// token for it and binds callbacks in code.
     pub on_placed: Option<String>,
     /// The maximum recursion depth, 0 to 20 (JSON `max_depth`).
-    #[facet(schema::max = 20)]
+    #[json(max = 20)]
     pub max_depth: u8,
     /// The height the start pool begins at (JSON `start_height`).
     pub start_height: HeightProvider,
@@ -57,15 +57,15 @@ pub struct JigsawStructure {
 }
 
 /// `minecraft:jigsaw/description`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct StructureDescription {
     /// The structure's identifier, `namespace:name` (JSON `identifier`).
     pub identifier: JigsawStructureId,
 }
 
 /// The world-generation phase a structure is generated in (`step`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, facet::Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum GenerationStep {
@@ -94,8 +94,8 @@ pub enum GenerationStep {
 }
 
 /// How the terrain adapts to a jigsaw structure (`terrain_adaptation`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, facet::Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum TerrainAdaptation {
@@ -113,8 +113,8 @@ pub enum TerrainAdaptation {
 }
 
 /// The heightmap a start height is relative to (`heightmap_projection`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, facet::Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum HeightmapProjection {
@@ -128,8 +128,8 @@ pub enum HeightmapProjection {
 }
 
 /// What happens to waterloggable blocks that overlap existing liquid (`liquid_settings`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, facet::Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum LiquidSettings {
@@ -144,12 +144,12 @@ pub enum LiquidSettings {
 ///
 /// JSON: `{"type": "constant", "value": anchor}` or `{"type": "uniform", "min": anchor, "max":
 /// anchor}`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(tag = "type", schema::invalid = core_codes::INVALID_ENUM_VALUE)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(tag = "type", invalid = core_codes::INVALID_ENUM_VALUE)]
 #[repr(u8)]
 pub enum HeightProvider {
     /// Uniformly between `min` and `max` (JSON `uniform`).
-    #[facet(rename = "uniform")]
+    #[json(rename = "uniform")]
     Uniform {
         /// The lowest height (JSON `min`).
         min: VerticalAnchor,
@@ -157,7 +157,7 @@ pub enum HeightProvider {
         max: VerticalAnchor,
     },
     /// Always `value` (JSON `constant`).
-    #[facet(rename = "constant")]
+    #[json(rename = "constant")]
     Constant {
         /// The height (JSON `value`).
         value: VerticalAnchor,
@@ -165,28 +165,28 @@ pub enum HeightProvider {
 }
 
 /// A height as an offset from an anchor: an object with exactly one member.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, facet::Facet, Schema)]
-#[facet(schema::invalid = core_codes::INVALID_ENUM_VALUE)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(invalid = core_codes::INVALID_ENUM_VALUE)]
 #[repr(u8)]
 pub enum VerticalAnchor {
     /// An absolute height (JSON `{"absolute": n}`).
-    #[facet(rename = "absolute")]
+    #[json(rename = "absolute")]
     Absolute(i16),
     /// Blocks above the bottom of the world (JSON `{"above_bottom": n}`).
-    #[facet(rename = "above_bottom")]
+    #[json(rename = "above_bottom")]
     AboveBottom(i16),
     /// Blocks below the top of the world (JSON `{"below_top": n}`).
-    #[facet(rename = "below_top")]
+    #[json(rename = "below_top")]
     BelowTop(i16),
     /// Blocks from sea level (JSON `{"from_sea": n}`).
-    #[facet(rename = "from_sea")]
+    #[json(rename = "from_sea")]
     FromSea(i16),
 }
 
 /// Padding at the top and bottom of the world (`dimension_padding`): one number for both, or
 /// `{"top", "bottom"}` (each default 0).
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(untagged, schema::invalid = core_codes::INVALID_VALUE)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged, invalid = core_codes::INVALID_VALUE)]
 #[repr(u8)]
 pub enum DimensionPadding {
     /// The same padding at the top and the bottom (JSON a number).
@@ -196,10 +196,8 @@ pub enum DimensionPadding {
     // `an_untagged_struct_variant_writes_a_none_field_as_null`.
     Range {
         /// Blocks kept free at the top (JSON `top`, default 0).
-        #[facet(skip_serializing_if = Option::is_none)]
         top: Option<u32>,
         /// Blocks kept free at the bottom (JSON `bottom`, default 0).
-        #[facet(skip_serializing_if = Option::is_none)]
         bottom: Option<u32>,
     },
 }
@@ -208,29 +206,29 @@ pub enum DimensionPadding {
 ///
 /// JSON: a number (the horizontal distance, 1 to 128) or `{"horizontal", "vertical"?}`
 /// (`vertical` 1 or more, default no limit).
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum MaxDistanceFromCenter {
     /// The horizontal distance only, 1 to 128 (JSON a number).
-    Horizontal(#[facet(schema::min = 1, schema::max = 128)] i32),
+    Horizontal(#[json(min = 1, max = 128)] i32),
     /// Both distances (JSON an object).
     Object {
         /// The distance on the horizontal plane, 1 to 128 (JSON `horizontal`).
-        #[facet(schema::min = 1, schema::max = 128)]
+        #[json(min = 1, max = 128)]
         horizontal: i32,
         /// The distance on the vertical axis, 1 or more (JSON `vertical`, default no limit).
         // The writer spells a variant's `None` as `null` (core's
         // `an_untagged_struct_variant_writes_a_none_field_as_null`), so the pair stays.
-        #[facet(skip_serializing_if = Option::is_none, schema::min = 1)]
+        #[json(min = 1)]
         vertical: Option<i32>,
     },
 }
 
 /// A pool alias (`pool_aliases[]`): which template pool stands in for an alias name. Vanilla
 /// binds no `type` member; the alternative is the first whose required members are present.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum PoolAlias {
     /// One pool (JSON `{"alias", "target"}`).
@@ -255,8 +253,8 @@ pub enum PoolAlias {
 }
 
 /// An alias inside a `random_group` alias: direct or random, never a group.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum GroupedPoolAlias {
     /// One pool (JSON `{"alias", "target"}`).
@@ -276,7 +274,7 @@ pub enum GroupedPoolAlias {
 }
 
 /// A weighted item (`{"weight", "data"}`), both members required.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Weighted<T> {
     /// The item's weight (JSON `weight`).
     pub weight: u32,

@@ -1,28 +1,29 @@
-//! The skip-field convention: a `#[facet(skip)]` field is never read, so a member named like it
+//! The skip-field convention: a `#[json(skip)]` field is never read, so a member named like it
 //! is an unknown member like any other: told (the family's `UnrecognizedField`), kept in the
 //! document's table for a struct marked with `extra: Extra` and written back.
 
+use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-use bedrock_addon_core::document::Extra;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::parse::{Options, parse};
-use bedrock_addon_core::json::{Value, from_str_jsonc, write_json_with};
+use bedrock_addon_core::document::write_json_with;
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::{Schema, read_document};
 use bedrock_addon_core::versioning::Reading;
-use facet::Facet;
+use bedrock_addon_json::Extra;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Options, parse};
+use bedrock_addon_json::{Value, from_str_jsonc};
 use indexmap::IndexMap;
 
 /// A struct whose skipped fields follow the convention.
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Marked {
-    #[facet(default)]
+    #[json(default)]
     level: u8,
-    #[facet(skip)]
+    #[json(skip)]
     converted: bool,
-    #[facet(skip)]
+    #[json(skip)]
     side: IndexMap<String, Value>,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 
@@ -51,14 +52,16 @@ fn a_member_named_like_a_skipped_field_is_an_unknown_member_kept_and_written_bac
     let root = JsonPath::new();
     assert_eq!(table.get(&root, "converted"), Some(&Value::from(true)));
     assert_eq!(table.get(&root, "extra"), Some(&value(r#"{"a": 2}"#)));
-    let mut written = Vec::new();
-    write_json_with(
-        &marked,
-        table,
-        &mut written,
-        bedrock_addon_core::json::WriteStyle::default(),
-    )
-    .unwrap();
-    let written = String::from_utf8(written).unwrap();
+    let written = {
+        let mut written = Vec::new();
+        write_json_with(
+            &marked,
+            table,
+            &mut written,
+            bedrock_addon_json::WriteStyle::default(),
+        )
+        .unwrap();
+        String::from_utf8(written).unwrap()
+    };
     assert_eq!(value(&written), value(TEXT), "{written}");
 }

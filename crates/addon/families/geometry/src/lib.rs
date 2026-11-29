@@ -31,15 +31,16 @@ mod tests;
 use std::collections::HashMap;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPathSegment};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics};
 use bedrock_addon_core::document::{
     CombineRule, Content, Contribution, Definition, Document, NoBeta, Notice, Origin, Placed,
     Registry, RegistryBuilder, Rejected, VersionInfo,
 };
 use bedrock_addon_core::id::{GeometryId, kind};
-use bedrock_addon_core::json::{EncodeError, WriteStyle};
 use bedrock_addon_core::load::{Accept, CollectionLoader, LoadContext, StackCx, Walk, WalkFile};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
+use bedrock_addon_json::JsonPathSegment;
+use bedrock_addon_json::{EncodeError, WriteStyle};
 use history::GeometryHistory;
 use inherit::inherit;
 use read::{
@@ -66,7 +67,12 @@ impl Content for GeometryFile {
     }
 
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        bedrock_addon_core::json::write_json(&self.to_value()?, out, style)
+        bedrock_addon_json::write_text(
+            &self.to_value()?,
+            out,
+            style,
+            bedrock_addon_json::Writing::REAL,
+        )
     }
 }
 

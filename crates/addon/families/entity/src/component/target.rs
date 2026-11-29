@@ -4,28 +4,26 @@
 //! `wither_target_highest_damage` is typed from 1.26.30 and derived from the goal of the same
 //! name; every name of the target goal is deprecated and `entity_types` is bound again. Types and
 //! defaults follow the game's 1.26.30 schema and the 1.21.120 mob descriptor.
-
-use bedrock_addon_core::diagnostic::JsonPath;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::shared::Filter;
-use facet::Facet;
-use facet_value::VObject;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
 
 use super::parse::{ComponentCheck, Typed, drop_deprecated};
 
 /// `minecraft:wither_target_highest_damage`: the wither targets the entity that dealt it the
 /// most damage.
 #[doc(alias = "minecraft:wither_target_highest_damage")]
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct WitherTargetHighestDamage {
     /// `priority`: the goal priority, lower runs first; at least 0, default 0.
-    #[facet(default = 0_i32, schema::min = 0)]
+    #[json(default = 0_i32, min = 0)]
     pub priority: i32,
     /// `control_flags`: the controls the goal takes while it runs.
-    #[facet(default)]
+    #[json(default)]
     pub control_flags: Vec<ControlFlag>,
     /// `entity_types`: the entities it may target.
-    #[facet(default = EntityTypes::default())]
+    #[json(default = EntityTypes::default())]
     pub entity_types: EntityTypes,
 }
 
@@ -40,7 +38,7 @@ const DEPRECATED_TARGET_GOAL_NAMES: [&str; 6] = [
 ];
 
 impl Typed for WitherTargetHighestDamage {
-    fn prepare(json: &mut VObject, cx: &mut ComponentCheck<'_>) -> bool {
+    fn prepare(json: &mut Object, cx: &mut ComponentCheck<'_>) -> bool {
         drop_deprecated(json, &DEPRECATED_TARGET_GOAL_NAMES, cx)
     }
 
@@ -53,22 +51,22 @@ impl Typed for WitherTargetHighestDamage {
 
 /// A goal's control flag: what the goal takes control of while it runs.
 ///
-/// The names of [`goal::ControlFlag`](crate::goal::ControlFlag), but read by facet's enum: a
+/// The names of [`goal::ControlFlag`](crate::goal::ControlFlag), but read as a plain enum: a
 /// strict read tells an unknown name as `InvalidEnumValue` at the list (or at the element
 /// before it), where the goal's tells `InvalidType` at the element; `tests/entity/descriptors.rs`
 /// pins both.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum ControlFlag {
     /// Movement (JSON `move`).
-    #[facet(rename = "move")]
+    #[json(rename = "move")]
     Move,
     /// Looking (JSON `look`).
-    #[facet(rename = "look")]
+    #[json(rename = "look")]
     Look,
     /// Jumping (JSON `jump`).
-    #[facet(rename = "jump")]
+    #[json(rename = "jump")]
     Jump,
 }
 
@@ -77,11 +75,7 @@ pub type EntityTypes = crate::EntityTypesOf<MobDescriptor>;
 
 impl EntityTypes {
     /// The findings of every descriptor's filters, under `at`.
-    pub(crate) fn check(
-        &self,
-        at: &bedrock_addon_core::diagnostic::JsonPath,
-        cx: &mut ComponentCheck<'_>,
-    ) {
+    pub(crate) fn check(&self, at: &bedrock_addon_json::JsonPath, cx: &mut ComponentCheck<'_>) {
         match self {
             Self::Many(list) => {
                 for (i, one) in list.iter().enumerate() {
@@ -101,48 +95,48 @@ impl EntityTypes {
 /// read drops the whole descriptor); the goal's is an `f32`, the type the game's schema gives
 /// the goal member. No capture has the member inside a descriptor (`zombie_nautilus.json` has
 /// it as a `nearest_attackable_target` member, `17`). `tests/entity/descriptors.rs` pins both.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MobDescriptor {
     /// `check_if_outnumbered`: only when the entity is outnumbered; default `false`.
-    #[facet(default = false)]
+    #[json(default = false)]
     pub check_if_outnumbered: bool,
     /// `cooldown`: seconds before the goal may pick this type again; default 0.
-    #[facet(default = 0_i32)]
+    #[json(default = 0_i32)]
     pub cooldown: i32,
     /// `filters`: which entities match; absent means all.
     pub filters: Option<Filter>,
     /// `max_dist`: the largest distance to a matching entity; default 16.
-    #[facet(default = 16.0_f32)]
+    #[json(default = 16.0_f32)]
     pub max_dist: f32,
     /// `max_flee`: the distance fled from a matching entity; default 10.
-    #[facet(default = 10.0_f32)]
+    #[json(default = 10.0_f32)]
     pub max_flee: f32,
     /// `max_height`: the largest height difference; −1 (the default) is no limit.
-    #[facet(default = -1.0_f32)]
+    #[json(default = -1.0_f32)]
     pub max_height: f32,
     /// `must_see`: the entity must be seen; absent means the goal's own setting.
     pub must_see: Option<bool>,
     /// `must_see_forget_duration`: seconds an unseen entity is still targeted; default 3.
-    #[facet(default = 3_i32)]
+    #[json(default = 3_i32)]
     pub must_see_forget_duration: i32,
     /// `priority`: the order among the descriptors; default 0.
-    #[facet(default = 0_i32)]
+    #[json(default = 0_i32)]
     pub priority: i32,
     /// `reevaluate_description`: the descriptor is checked again while the goal runs; default
     /// `false`.
-    #[facet(default = false)]
+    #[json(default = false)]
     pub reevaluate_description: bool,
     /// `sprint_speed_multiplier`: the speed multiplier while sprinting; default 1.
-    #[facet(default = 1.0_f32)]
+    #[json(default = 1.0_f32)]
     pub sprint_speed_multiplier: f32,
     /// `walk_speed_multiplier`: the speed multiplier while walking; default 1.
-    #[facet(default = 1.0_f32)]
+    #[json(default = 1.0_f32)]
     pub walk_speed_multiplier: f32,
 }
 
 impl MobDescriptor {
     /// The findings of the descriptor's filters, under `at`.
-    fn check(&self, at: &bedrock_addon_core::diagnostic::JsonPath, cx: &mut ComponentCheck<'_>) {
+    fn check(&self, at: &bedrock_addon_json::JsonPath, cx: &mut ComponentCheck<'_>) {
         if let Some(filters) = &self.filters {
             cx.extend(filters.check(&at.child("filters"), cx.unknown()));
         }

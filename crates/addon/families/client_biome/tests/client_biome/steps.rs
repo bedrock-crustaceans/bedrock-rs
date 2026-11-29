@@ -7,7 +7,7 @@ use bedrock_addon_core::versioning::testing::{Checks, Run, StepOutput, step_outp
 use bedrock_addon_family_client_biome::history::{
     v1_21_40, v1_21_70, v1_21_90, v1_21_100, v1_21_110, v1_21_120,
 };
-use facet_value::Value;
+use bedrock_addon_json::Value;
 
 use super::common::{biome, json};
 
@@ -55,7 +55,7 @@ fn output_identifier(output: &StepOutput) -> Option<String> {
         .get("description")?
         .as_object()?
         .get("identifier")?;
-    Some(identifier.as_string()?.as_str().to_owned())
+    Some(identifier.as_str()?.to_owned())
 }
 
 #[test]

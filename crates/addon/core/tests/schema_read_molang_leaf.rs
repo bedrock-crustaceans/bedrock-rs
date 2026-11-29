@@ -2,24 +2,21 @@
 //! (particle's legacy parser and its 1.20.80 reader) reads every `Molang` and `[Molang; N]`
 //! member of its derived types through its own functions.
 
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, codes};
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::{JsonSlice, parse};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, codes};
 use bedrock_addon_core::molang::{Molang, MolangSource, RawVersion};
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{self, MolangLeaf, Schema};
 use bedrock_addon_core::versioning::Reading;
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{JsonSlice, parse};
 
 /// A string at version 7; anything else no Molang (told, `None`).
 fn one(node: &Node<'_>, read: &mut Read<'_>) -> Option<Molang> {
-    let Some(text) = node.value().as_string() else {
+    let Some(text) = node.value().as_str() else {
         read.wrong_type(node);
         return None;
     };
-    Some(Molang::Expr(MolangSource::string(
-        text.as_str(),
-        RawVersion(7),
-    )))
+    Some(Molang::Expr(MolangSource::string(text, RawVersion(7))))
 }
 
 /// An array of the length, each element by [`one`]; another length is the defaults, with a
@@ -44,7 +41,7 @@ fn array(node: &Node<'_>, read: &mut Read<'_>, len: usize) -> Option<Vec<Molang>
 
 const LEAF: MolangLeaf = MolangLeaf { one, array };
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Emitter {
     rate: Option<Molang>,
     offset: Option<[Molang; 2]>,

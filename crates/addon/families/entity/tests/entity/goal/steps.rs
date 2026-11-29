@@ -202,7 +202,7 @@ fn e34_ranged_attack_range_and_movement_mode() {
     );
     assert!(
         d.unknown()
-            .members_at(&bedrock_addon_core::diagnostic::JsonPath::new())
+            .members_at(&bedrock_addon_json::JsonPath::new())
             .next()
             .is_none(),
         "the old members are taken"
@@ -281,7 +281,7 @@ fn e29b_look_at_goals_take_a_look_time_range() {
     assert_eq!(g.look_time(), (3.0, 4.0));
     assert!(
         d.unknown()
-            .members_at(&bedrock_addon_core::diagnostic::JsonPath::new())
+            .members_at(&bedrock_addon_json::JsonPath::new())
             .next()
             .is_none(),
         "target_distance is gone"
@@ -332,7 +332,7 @@ fn e29c_charge_speed_multiplier_becomes_charge_speed() {
     assert_eq!(g.charge_speed(), 0.5, "copied when charge_speed is absent");
     assert!(
         d.unknown()
-            .members_at(&bedrock_addon_core::diagnostic::JsonPath::new())
+            .members_at(&bedrock_addon_json::JsonPath::new())
             .next()
             .is_none()
     );
@@ -478,7 +478,7 @@ fn e00d_target_when_pushed_keeps_the_quirk_keys_as_unknown_members() {
     assert_eq!(g.percent_chance(), 5.0);
     let types = g.entity_types.expect("entity_types");
     let _ = types;
-    let first = bedrock_addon_core::diagnostic::JsonPath::of_keys(["entity_types"]).index(0);
+    let first = bedrock_addon_json::JsonPath::of_keys(["entity_types"]).index(0);
     assert!(d.unknown().get(&first, "minecraft:filters").is_some());
 }
 

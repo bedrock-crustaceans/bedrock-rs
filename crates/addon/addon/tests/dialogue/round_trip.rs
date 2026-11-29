@@ -9,6 +9,7 @@ use bedrock_addon::families::dialogue::{
 use bedrock_addon::id::DialogueSceneTag;
 use bedrock_addon::json::{Indent, WriteStyle};
 use bedrock_addon::version::SemVersion;
+use bedrock_addon_json::Object;
 
 use crate::common::*;
 
@@ -247,7 +248,7 @@ fn a_file_built_by_hand_writes_and_loads_back_equal() {
 #[test]
 fn an_object_text_with_a_number_json_cannot_spell_is_an_encode_error() {
     use bedrock_addon::json::{EncodeError, Value};
-    let mut object = facet_value::VObject::new();
+    let mut object = Object::new();
     object.insert("x", Value::from(f64::NAN));
     let scene = DialogueScene::new(
         DialogueSceneTag::parse("a"),
@@ -265,7 +266,7 @@ fn an_object_text_with_a_number_json_cannot_spell_is_an_encode_error() {
 
 #[test]
 fn a_known_member_among_the_unknown_ones_never_replaces_the_typed_one() {
-    use bedrock_addon::diagnostic::JsonPath;
+    use bedrock_addon::json::JsonPath;
     use bedrock_addon::json::Value;
     let mut scene = DialogueScene::new(
         DialogueSceneTag::parse("typed"),

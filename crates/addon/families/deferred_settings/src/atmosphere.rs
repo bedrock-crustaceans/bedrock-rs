@@ -2,10 +2,10 @@
 
 use super::read::{self, Range};
 use super::value::{Description, Keyframe, Keyframes, Rgb8};
-use bedrock_addon_core::document::UnknownMembers;
+use super::write;
 use bedrock_addon_core::id::{AtmosphereSettingsId, kind};
-use bedrock_addon_core::schema::{self, FromJson, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::{FromJson, Schema};
+use bedrock_addon_json::UnknownMembers;
 
 // The bounds of each keyframe value.
 const RAYLEIGH: Range = read::range(0.0, 50.0);
@@ -29,7 +29,7 @@ const MIE_START: Range = read::range(0.0, 1.2);
 ///
 /// A 1.26.20 file must have `description`; a 1.21.40 file may leave it out, and then loads
 /// without a name no biome can use ([`AtmosphereSettings::description`] is `None`).
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 #[doc(alias = "minecraft:atmosphere_settings")]
 #[doc(alias = "atmospherics")]
 pub struct AtmosphereSettings {
@@ -39,24 +39,36 @@ pub struct AtmosphereSettings {
     /// Where the horizon colour blends into the zenith colour (JSON `horizon_blend_stops`).
     pub horizon_blend_stops: Option<HorizonBlendStops>,
     /// The strength of Rayleigh scattering, each value 0–50 (JSON `rayleigh_strength`).
-    #[facet(schema::read_with = read::keyframed_in(RAYLEIGH))]
+    #[json(
+        read_with = read::keyframed_in(RAYLEIGH),
+        write_with = write::keyframes_in(RAYLEIGH)
+    )]
     pub rayleigh_strength: Option<Keyframes<f32>>,
     /// The strength of Mie scattering around the sun, each value 0–60 (JSON
     /// `sun_mie_strength`).
-    #[facet(schema::read_with = read::keyframed_in(SUN_MIE))]
+    #[json(
+        read_with = read::keyframed_in(SUN_MIE),
+        write_with = write::keyframes_in(SUN_MIE)
+    )]
     pub sun_mie_strength: Option<Keyframes<f32>>,
     /// The strength of Mie scattering around the moon, each value 0–20 (JSON
     /// `moon_mie_strength`).
-    #[facet(schema::read_with = read::keyframed_in(MOON_MIE))]
+    #[json(
+        read_with = read::keyframed_in(MOON_MIE),
+        write_with = write::keyframes_in(MOON_MIE)
+    )]
     pub moon_mie_strength: Option<Keyframes<f32>>,
     /// The shape of the glare around the sun, each value 0–50 (JSON `sun_glare_shape`).
-    #[facet(schema::read_with = read::keyframed_in(SUN_GLARE))]
+    #[json(
+        read_with = read::keyframed_in(SUN_GLARE),
+        write_with = write::keyframes_in(SUN_GLARE)
+    )]
     pub sun_glare_shape: Option<Keyframes<f32>>,
     /// The colour of the sky overhead (JSON `sky_zenith_color`).
-    #[facet(schema::read_with = read::keyframed(Rgb8::from_json))]
+    #[json(read_with = read::keyframed(Rgb8::from_json), write_with = write::keyframes)]
     pub sky_zenith_color: Option<Keyframes<Rgb8>>,
     /// The colour of the sky at the horizon (JSON `sky_horizon_color`).
-    #[facet(schema::read_with = read::keyframed(Rgb8::from_json))]
+    #[json(read_with = read::keyframed(Rgb8::from_json), write_with = write::keyframes)]
     pub sky_horizon_color: Option<Keyframes<Rgb8>>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
@@ -64,19 +76,31 @@ pub struct AtmosphereSettings {
 
 /// Where the horizon colour blends into the zenith colour (JSON `horizon_blend_stops`); every
 /// member is optional.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct HorizonBlendStops {
     /// Where the blend begins below the horizon, each value 0–1 (JSON `min`).
-    #[facet(schema::read_with = read::keyframed_in(STOP))]
+    #[json(
+        read_with = read::keyframed_in(STOP),
+        write_with = write::keyframes_in(STOP)
+    )]
     pub min: Option<Keyframes<f32>>,
     /// Where the horizon colour begins to fade, each value 0–1 (JSON `start`).
-    #[facet(schema::read_with = read::keyframed_in(STOP))]
+    #[json(
+        read_with = read::keyframed_in(STOP),
+        write_with = write::keyframes_in(STOP)
+    )]
     pub start: Option<Keyframes<f32>>,
     /// Where Mie scattering begins, each value 0–1.2 (JSON `mie_start`).
-    #[facet(schema::read_with = read::keyframed_in(MIE_START))]
+    #[json(
+        read_with = read::keyframed_in(MIE_START),
+        write_with = write::keyframes_in(MIE_START)
+    )]
     pub mie_start: Option<Keyframes<f32>>,
     /// Where the zenith colour is reached, each value 0–1 (JSON `max`).
-    #[facet(schema::read_with = read::keyframed_in(STOP))]
+    #[json(
+        read_with = read::keyframed_in(STOP),
+        write_with = write::keyframes_in(STOP)
+    )]
     pub max: Option<Keyframes<f32>>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
@@ -159,109 +183,24 @@ mod codec {
     //! Reading and writing `minecraft:atmosphere_settings` at both format versions, and the
     //! step between them.
 
-    use super::{
-        AtmosphereSettings, HorizonBlendStops, MIE_START, MOON_MIE, RAYLEIGH, STOP, SUN_GLARE,
-        SUN_MIE,
-    };
+    use super::AtmosphereSettings;
     use crate::history::atmosphere::v1_21_40;
-    use crate::read::{self, Range};
-    use crate::value::Keyframes;
-    use crate::write::{self, Object, Written};
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+    use crate::read;
+    use crate::write::{self, Written};
+    use bedrock_addon_core::diagnostic::Diagnostics;
     use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct};
+    use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
     const KEY: &str = "minecraft:atmosphere_settings";
 
-    /// Writes a keyframed number whose values lie in `range`.
-    fn write_ranged(
-        object: &mut Object,
-        range: Range,
-        key: &str,
-        value: Option<&Keyframes<f32>>,
-    ) -> Written<()> {
-        object.opt(key, value, |frames, at| {
-            write::keyframes(frames, at, |v, at| write::float_in(range, *v, at))
-        })
-    }
-
-    fn write_stops(value: &HorizonBlendStops, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        write_ranged(&mut object, STOP, "min", value.min.as_ref())?;
-        write_ranged(&mut object, STOP, "start", value.start.as_ref())?;
-        write_ranged(
-            &mut object,
-            MIE_START,
-            "mie_start",
-            value.mie_start.as_ref(),
-        )?;
-        write_ranged(&mut object, STOP, "max", value.max.as_ref())?;
-        object.finish(&value.extra, &["min", "start", "mie_start", "max"])
-    }
-
-    /// The members of the payload, the same in both structs.
-    const MEMBERS: &[&str] = &[
-        "description",
-        "horizon_blend_stops",
-        "rayleigh_strength",
-        "sun_mie_strength",
-        "moon_mie_strength",
-        "sun_glare_shape",
-        "sky_zenith_color",
-        "sky_horizon_color",
-    ];
-
     /// The payload; a value without `description` has no 1.26.20 form.
     fn write_settings(value: &AtmosphereSettings, required: bool) -> Written {
-        let mut object = Object::new(&write::payload(KEY));
         if required && value.description.is_none() {
-            return Err(write::refuse(&object.path("description")));
+            return Err(EncodeError::unsupported(
+                write::payload(KEY).child("description"),
+            ));
         }
-        object.opt(
-            "description",
-            value.description.as_ref(),
-            write::description,
-        )?;
-        object.opt(
-            "horizon_blend_stops",
-            value.horizon_blend_stops.as_ref(),
-            write_stops,
-        )?;
-        write_ranged(
-            &mut object,
-            RAYLEIGH,
-            "rayleigh_strength",
-            value.rayleigh_strength.as_ref(),
-        )?;
-        write_ranged(
-            &mut object,
-            SUN_MIE,
-            "sun_mie_strength",
-            value.sun_mie_strength.as_ref(),
-        )?;
-        write_ranged(
-            &mut object,
-            MOON_MIE,
-            "moon_mie_strength",
-            value.moon_mie_strength.as_ref(),
-        )?;
-        write_ranged(
-            &mut object,
-            SUN_GLARE,
-            "sun_glare_shape",
-            value.sun_glare_shape.as_ref(),
-        )?;
-        object.opt(
-            "sky_zenith_color",
-            value.sky_zenith_color.as_ref(),
-            |frames, at| write::keyframes(frames, at, write::rgb),
-        )?;
-        object.opt(
-            "sky_horizon_color",
-            value.sky_horizon_color.as_ref(),
-            |frames, at| write::keyframes(frames, at, write::rgb),
-        )?;
-        object.finish(&value.extra, MEMBERS)
+        write::json(value, KEY)
     }
 
     impl VersionStruct for v1_21_40::AtmosphereSettings {

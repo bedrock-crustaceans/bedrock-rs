@@ -116,7 +116,7 @@ fn infinity_in(value: &Value) -> Option<String> {
     let mut open = vec![(String::new(), value)];
     while let Some((at, value)) = open.pop() {
         if let Some(number) = value.as_number() {
-            if number.is_float() && !number.to_f64_lossy().is_finite() {
+            if number.is_float() && !number.as_f64().is_finite() {
                 return Some(at);
             }
         } else if let Some(array) = value.as_array() {

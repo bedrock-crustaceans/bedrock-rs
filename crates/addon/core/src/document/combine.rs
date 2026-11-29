@@ -5,10 +5,11 @@
 use std::cmp::Ordering;
 use std::fmt;
 
-use super::{Definition, Document, Origin, Rejected, Unknown};
+use super::{Definition, Document, Origin, Rejected};
 use crate::diagnostic::{Code, Diagnostic, Diagnostics, Phase, Severity, codes};
 use crate::id::Id;
 use crate::pack_identity::PackRef;
+use bedrock_addon_json::Unknown;
 
 /// A finding a combine rule raises about one document, with the code and severity the family
 /// chose (`ShadowedDefinition`, `DuplicateIdentifier`, `RenderControllerFallback`, …).
@@ -543,7 +544,7 @@ fn merge_into<T>(
 /// The unknown members of a merged document: those of the base, and over them those of the
 /// document merged into it, each by its path ([`Unknown::absorb`]'s rule).
 fn merged_unknown(mut base: Unknown, upper: Unknown) -> Unknown {
-    base.absorb(&crate::diagnostic::JsonPath::new(), upper);
+    base.absorb(&bedrock_addon_json::JsonPath::new(), upper);
     base
 }
 

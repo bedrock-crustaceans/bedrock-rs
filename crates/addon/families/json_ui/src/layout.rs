@@ -3,7 +3,7 @@
 
 use super::codes;
 use bedrock_addon_core::diagnostic::Code;
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Value;
 
 /// One `+`/`-` joined term of an axis.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -70,10 +70,10 @@ pub(crate) fn parse_axis(value: &Value) -> Result<Vec<Term>, AxisError> {
             unit: Unit::Number,
         }]);
     }
-    let Some(text) = value.as_string() else {
+    let Some(text) = value.as_str() else {
         return Err(AxisError::NotANumber);
     };
-    let text = text.as_str().trim();
+    let text = text.trim();
     if matches!(text, "default" | "fill") {
         return Ok(vec![Term {
             negative: false,

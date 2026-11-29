@@ -23,15 +23,16 @@ mod stack;
 mod types;
 mod write;
 
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics};
 use bedrock_addon_core::document::unversioned::{lone, rejected};
 use bedrock_addon_core::document::{Document, JsonDocument, Origin, Rejected, VersionInfo};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::{
     DocumentRead, Envelope, Family, Identity, Loaded, MissingVersion, NoComponents, Parsed,
-    RangeModel, finish,
+    RangeModel, finish, write_payload,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 pub use types::{LayerKind, LayerValue, Rgb, Rgba, TextureName, TextureSet};
 
@@ -66,7 +67,7 @@ impl Family for TextureSetFamily {
         ..Envelope::DEFAULT
     };
 
-    fn identity(_: bedrock_addon_core::json::JsonSlice<'_>) -> Identity {
+    fn identity(_: bedrock_addon_json::JsonSlice<'_>) -> Identity {
         Identity::default()
     }
 }
@@ -121,7 +122,8 @@ impl TextureSet {
     /// The payload object of the set as JSON, without the envelope.
     #[must_use]
     pub fn to_value(&self) -> Value {
-        write::write_layers(self)
+        // Every channel is clamped and every name is text: the set always has a JSON form.
+        write_payload(self).unwrap_or(Value::NULL)
     }
 }
 
@@ -394,9 +396,9 @@ mod reading_table {
 mod identity {
     //! What the family's documents say about themselves before they are parsed.
 
-    use bedrock_addon_core::json::JsonSlice;
     use bedrock_addon_core::load::LoadContext;
     use bedrock_addon_core::versioning::{Family, Identity, parse_as_written};
+    use bedrock_addon_json::JsonSlice;
 
     /// The family reads no identity from its payload, not even a `description.identifier`
     /// written in it (the default would).

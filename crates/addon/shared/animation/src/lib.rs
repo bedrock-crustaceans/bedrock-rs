@@ -36,7 +36,6 @@ mod type_tests {
 
     #[test]
     fn public_types_implement_debug() {
-        assert_debug::<crate::write::Object>();
         assert_debug::<crate::read::Parsed<()>>();
         assert_debug::<crate::molang::MolangRun<'static>>();
     }

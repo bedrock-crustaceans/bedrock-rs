@@ -7,7 +7,8 @@
 //! reports one with [`Diagnostic::deprecated_member`] or [`Diagnostic::deprecated_enum_value`]
 //! and does not read the value.
 
-use super::{Code, Diagnostic, JsonPath, Location, Phase, Severity, codes};
+use super::{Code, Diagnostic, Location, Phase, Severity, codes};
+use bedrock_addon_json::JsonPath;
 
 /// Vanilla's text for a deprecated enum value.
 pub const ENUM_VALUE_DEPRECATED: &str = "enum value is deprecated";

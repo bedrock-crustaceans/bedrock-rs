@@ -1,6 +1,5 @@
 //! The walk over a document's Molang fields (trait `MolangFields`) and pass 1 over it:
-//! each field's reader check and context version, right after facet produced the version
-//! struct.
+//! each field's reader check and context version, right after the version struct is read.
 
 use indexmap::IndexMap;
 
@@ -9,9 +8,8 @@ use super::{
     Molang, MolangContext, MolangFieldSpec, MolangList, MolangSource, ReprError, settle,
     settle_list,
 };
-use crate::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity, codes,
-};
+use crate::diagnostic::{Code, Diagnostic, Diagnostics, Location, Phase, Severity, codes};
+use bedrock_addon_json::JsonPath;
 
 /// A version struct (or part of one) that holds Molang fields. Implemented next to each struct,
 /// generated where the struct is macro-built: `visit_molang` hands every field to the visitor
@@ -88,7 +86,7 @@ pub struct MolangVisitor<'v> {
     path: JsonPath,
     default_spec: &'v MolangFieldSpec,
     /// The format version of the document walked, for a field whose spec is an era's
-    /// (`schema::era(.., molang = SPEC)`); `None` for a walk in no era.
+    /// (`era(.., molang = SPEC)`); `None` for a walk in no era.
     format: Option<crate::version::FormatVersion>,
     visit: &'v mut dyn FnMut(MolangField<'_>),
 }
@@ -118,7 +116,7 @@ impl MolangVisitor<'_> {
     }
 
     /// The field `step` under the walk's default spec ([`visit_fields_under`]): a
-    /// `#[derive(Schema)]` field with no `schema::molang` key.
+    /// `#[derive(Schema)]` field with no `molang` key.
     pub fn field_default<'s, S: MolangSlot + ?Sized>(
         &mut self,
         step: impl Into<Step<'s>>,
@@ -134,7 +132,7 @@ impl MolangVisitor<'_> {
     }
 
     /// The format version of the document walked ([`visit_fields_at`]), which chooses the spec
-    /// of a field an era states one for (`schema::era(.., molang = SPEC)`); `None` for a walk
+    /// of a field an era states one for (`era(.., molang = SPEC)`); `None` for a walk
     /// in no era.
     pub fn format(&self) -> Option<crate::version::FormatVersion> {
         self.format
@@ -153,7 +151,7 @@ impl MolangVisitor<'_> {
 
     /// The member or element `step`, which holds Molang fields of its own, walked with `spec`
     /// the spec of each field below that has none of its own: a `#[derive(Schema)]` field
-    /// whose `schema::molang` names a nested walk's default.
+    /// whose `molang` names a nested walk's default.
     pub fn nested_under<'s, T: MolangFields + ?Sized>(
         &mut self,
         step: impl Into<Step<'s>>,
@@ -180,7 +178,7 @@ impl MolangVisitor<'_> {
 
     /// Runs `walk` at the current path as a walk of a document of `format`: a hand walk of a
     /// document that holds a part of another era's (particle's legacy components), whose fields
-    /// take the specs that era states (`schema::era(.., molang = SPEC)`).
+    /// take the specs that era states (`era(.., molang = SPEC)`).
     pub fn at_format(
         &mut self,
         format: Option<crate::version::FormatVersion>,
@@ -340,7 +338,7 @@ impl<K: crate::id::Kind> MolangFields for crate::id::Id<K> {
 crate::impl_no_molang!(
     crate::shared::Filter,
     crate::shared::FilterSubject,
-    crate::json::StrictBool,
+    crate::read::StrictBool,
 );
 
 impl<T: crate::shared::RangeEnd> MolangFields for crate::shared::Range<T> {
@@ -414,7 +412,7 @@ pub fn visit_fields_under<T: MolangFields + ?Sized>(
 }
 
 /// [`visit_fields`] of a document of `format`: a field whose spec an era states
-/// (`schema::era(ERA, molang = SPEC)`) takes that era's where `format` is in it.
+/// (`era(ERA, molang = SPEC)`) takes that era's where `format` is in it.
 // hidden: Molang pass machinery of the crate family, outside SemVer
 #[doc(hidden)]
 pub fn visit_fields_at<T: MolangFields + ?Sized>(

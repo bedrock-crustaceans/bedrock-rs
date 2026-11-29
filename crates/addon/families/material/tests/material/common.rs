@@ -127,7 +127,7 @@ pub fn best_of_three(run: impl Fn() -> std::time::Duration) -> std::time::Durati
 /// The JSON value of `text` in a form that compares member for member: object members sorted
 /// by key, numbers by their value.
 pub fn canonical(text: &str) -> String {
-    fn walk(value: &bedrock_addon_core::json::Value, out: &mut String) {
+    fn walk(value: &bedrock_addon_json::Value, out: &mut String) {
         if let Some(object) = value.as_object() {
             let mut members: Vec<_> = object.iter().collect();
             members.sort_by(|a, b| a.0.as_str().cmp(b.0.as_str()));
@@ -146,16 +146,16 @@ pub fn canonical(text: &str) -> String {
             }
             out.push(']');
         } else if let Some(number) = value.as_number() {
-            write!(out, "{}", number.to_f64_lossy()).unwrap();
-        } else if let Some(text) = value.as_string() {
-            write!(out, "{:?}", text.as_str()).unwrap();
+            write!(out, "{}", number.as_f64()).unwrap();
+        } else if let Some(text) = value.as_str() {
+            write!(out, "{text:?}").unwrap();
         } else if let Some(flag) = value.as_bool() {
             out.push_str(&flag.to_string());
         } else {
             out.push_str("null");
         }
     }
-    let value = bedrock_addon_core::json::from_str_jsonc(text).expect("JSON");
+    let value = bedrock_addon_json::from_str_jsonc(text).expect("JSON");
     let mut out = String::new();
     walk(&value, &mut out);
     out
@@ -202,7 +202,7 @@ pub fn rewrites(input: &str, written: &str) -> Result<Rewrites, String> {
 /// [`rewrites`] with the place of each dropped element or member in the input, as a finding
 /// spells a path (`x/defines/1`).
 pub fn rewrites_at(input: &str, written: &str) -> Result<(Rewrites, Vec<String>), String> {
-    use bedrock_addon_core::json::{Value, from_str_jsonc, last_wins};
+    use bedrock_addon_json::{Value, from_str_jsonc, last_wins};
 
     /// The counts with the places of the drops.
     #[derive(Default)]
@@ -262,7 +262,7 @@ pub fn rewrites_at(input: &str, written: &str) -> Result<(Rewrites, Vec<String>)
             };
         }
         if let (Some(a), Some(b)) = (input.as_number(), written.as_number()) {
-            let (a, b) = (a.to_f64_lossy(), b.to_f64_lossy());
+            let (a, b) = (a.as_f64(), b.as_f64());
             // The writer writes the shortest decimal that reads back to the float: the two
             // are the same float, not the same double.
             #[allow(
@@ -283,8 +283,8 @@ pub fn rewrites_at(input: &str, written: &str) -> Result<(Rewrites, Vec<String>)
             }
             return Ok(());
         }
-        let same = match (input.as_string(), written.as_string()) {
-            (Some(a), Some(b)) => a.as_str() == b.as_str(),
+        let same = match (input.as_str(), written.as_str()) {
+            (Some(a), Some(b)) => a == b,
             (None, None) => {
                 (input.is_null() && written.is_null())
                     || (input.as_bool().is_some() && input.as_bool() == written.as_bool())

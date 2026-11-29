@@ -5,18 +5,18 @@ use std::fmt;
 
 use super::read;
 
-use bedrock_addon_core::document::UnknownMembers;
 use bedrock_addon_core::id::{Id, Kind};
-use bedrock_addon_core::json::kit::{Expected, Node, Read};
 use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
-use bedrock_addon_core::schema::{FromJson, SchemaCx, SchemaFields};
-use facet::Facet;
+use bedrock_addon_core::read::{Expected, Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, SchemaCx, SchemaFields};
+use bedrock_addon_json::UnknownMembers;
 
 /// A colour without alpha, each channel 0–255.
 ///
 /// JSON: `[r, g, b]` or `"#RRGGBB"`; written back as the array. An array element outside
 /// 0–255 is read as the nearest bound, as the game does.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Json)]
+#[json(write_with = crate::write::rgb)]
 pub struct Rgb8 {
     /// Red.
     pub red: u8,
@@ -44,7 +44,8 @@ impl Rgb8 {
 ///
 /// JSON: `[r, g, b, a]` or `"#AARRGGBB"` (alpha is the first byte of the hex form); written
 /// back as the array.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Json)]
+#[json(write_with = crate::write::rgba)]
 pub struct Rgba8 {
     /// Red.
     pub red: u8,
@@ -84,7 +85,7 @@ pub use bedrock_addon_shared_shapes::{Keyframe, Keyframes};
 ///
 /// JSON: `[x, y, z]`, or `{"x": …, "y": …, "z": …}` in which a member left out is 0. This is
 /// shapes' type, but the settings read and write it with their own reader and writer, not with
-/// its facet proxy: the reader always gives the array form with no `extra` (an unknown member of
+/// its proxy: the reader always gives the array form with no `extra` (an unknown member of
 /// the object is reported and dropped), and the writer always writes `[x, y, z]`, so a value
 /// built with `form: VecForm::Object` or with `extra` is written as the array and its `extra`
 /// is dropped without a finding. Entity goals read and write the same type through the proxy
@@ -95,8 +96,8 @@ pub use bedrock_addon_shared_shapes::Vec3;
 /// by (JSON `{"identifier": "ns:name"}`; `identifier` is required inside it).
 ///
 /// The game checks neither a namespace nor the characters of the identifier.
-#[derive(Facet)]
-#[facet(opaque)]
+#[derive(Json)]
+#[json(write_with = crate::write::description)]
 pub struct Description<K: Kind> {
     /// The settings' name (JSON `identifier`).
     pub identifier: Id<K>,

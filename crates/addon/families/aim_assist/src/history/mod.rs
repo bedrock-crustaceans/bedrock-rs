@@ -53,7 +53,7 @@ pub fn upgrade(
 ) -> Result<Document<AimAssistPreset>, Rejected> {
     bedrock_addon_core::versioning::chain_file::upgrade::<PresetFamily>(
         document,
-        bedrock_addon_core::diagnostic::JsonPath::new(),
+        bedrock_addon_json::JsonPath::new(),
         cx,
     )
 }

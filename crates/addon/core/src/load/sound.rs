@@ -6,16 +6,16 @@
 use crate::load::{LoadContext, WalkFile};
 
 use crate::diagnostic::builders::syntax;
-use crate::diagnostic::{
-    Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, JsonPathSegment, Phase, Severity, codes,
-};
+use crate::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, Phase, Severity, codes};
 use crate::document::{Origin, RawLayer, Rejected, unversioned};
-use crate::json::{EncodeError, MAX_JSON_DEPTH, Value, WriteStyle, check_depth, write_json};
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, MAX_JSON_DEPTH, Value, WriteStyle, check_depth, write_text};
+use bedrock_addon_json::{JsonPath, JsonPathSegment};
 
-use crate::json::jsoncpp::ReadError;
-use crate::json::kit::{Node, Profile, Read, UnknownAt};
+use crate::read::{Node, Profile, Read, UnknownAt};
 use crate::schema::{FromJson, read_document};
 use crate::versioning::{NullHandling, Reading, Scalars};
+use bedrock_addon_json::jsoncpp::ReadError;
 
 /// One pack's copy of a sound document: its JSON, or why it is none.
 #[derive(Clone, Debug)]
@@ -38,12 +38,14 @@ pub struct SoundCopy {
 /// A [`ReadError`] for nesting past the limit, bytes that are no UTF-8, or text that is no JSON.
 pub fn read_json(bytes: &[u8]) -> Result<Value, ReadError> {
     // The BOM is blanked, not cut, so every offset is an offset into the file as written.
-    let bytes = &*crate::json::blank_bom(bytes);
+    let bytes = &*bedrock_addon_json::blank_bom(bytes);
     // Depth before UTF-8, as the merge reads: a text both too deep and not UTF-8 is
     // `TooDeep` (`json::Prepared` would say `NotUtf8`).
     check_depth(bytes, MAX_JSON_DEPTH)?;
     let text = std::str::from_utf8(bytes)?;
-    Ok(crate::json::from_str_jsonc(&crate::json::last_wins(text))?)
+    Ok(bedrock_addon_json::from_str_jsonc(
+        &bedrock_addon_json::last_wins(text),
+    )?)
 }
 
 /// Moves `found` into `into`, each finding at `origin`'s pack and file.
@@ -140,7 +142,7 @@ pub fn write_document(
     out: &mut Vec<u8>,
     style: WriteStyle,
 ) -> Result<(), EncodeError> {
-    write_json(json, out, style)
+    write_text(json, out, style, Writing::REAL)
 }
 
 /// One pack's copy of the sound document a walked file is: its JSON, or why it is none, and

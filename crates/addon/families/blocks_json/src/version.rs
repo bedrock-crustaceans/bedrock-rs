@@ -2,8 +2,8 @@
 //! client makes of `format_version`, which is not what the member says when it is missing,
 //! unreadable, partial or above the client's ceiling.
 
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::version::{FormatVersion, known};
+use bedrock_addon_json::Value;
 
 /// The version the client reads a `blocks.json` file as when its `format_version` is missing,
 /// unreadable or above [`BLOCKS_JSON_MAX_FORMAT_VERSION`].
@@ -114,7 +114,7 @@ pub(super) fn effective(member: Option<&Value>) -> Outcome {
         Match::Partial(version) => Outcome {
             effective: version,
             log: Some(Log::Invalid {
-                partial: value.as_string().map(|s| s.as_str().to_owned()),
+                partial: value.as_str().map(str::to_owned),
             }),
         },
         Match::None { zeroed } => Outcome {
@@ -134,8 +134,8 @@ pub(super) fn from_json(value: &Value) -> Match {
     if let Some(array) = value.as_array() {
         return from_array(array.as_slice());
     }
-    match value.as_string() {
-        Some(text) => from_string(text.as_str()),
+    match value.as_str() {
+        Some(text) => from_string(text),
         None => Match::None { zeroed: false },
     }
 }
@@ -163,7 +163,7 @@ fn part(value: &Value) -> Option<u16> {
     if let Some(flag) = value.as_bool() {
         return Some(u16::from(flag));
     }
-    let number = value.as_number()?.to_f64_lossy();
+    let number = value.as_number()?.as_f64();
     if !(0.0..65536.0).contains(&number) {
         return None;
     }

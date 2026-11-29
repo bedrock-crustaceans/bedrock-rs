@@ -154,7 +154,7 @@ fn v04_a_lowered_engine_version_refuses_cooldown_type() {
     let cooldown = lowered.components.get::<Cooldown>().unwrap();
     assert_eq!(cooldown.kind, CooldownType::Use);
     let _ = cooldown;
-    let at = bedrock_addon::diagnostic::JsonPath::of_keys([
+    let at = bedrock_addon::json::JsonPath::of_keys([
         "minecraft:item",
         "components",
         "minecraft:cooldown",
@@ -432,11 +432,8 @@ fn v10_unknown_members_are_reported_from_1_20_60() {
         later.diagnostics()
     );
     assert!(loud.components.get::<Fuel>().is_some());
-    let at = bedrock_addon::diagnostic::JsonPath::of_keys([
-        "minecraft:item",
-        "components",
-        "minecraft:fuel",
-    ]);
+    let at =
+        bedrock_addon::json::JsonPath::of_keys(["minecraft:item", "components", "minecraft:fuel"]);
     assert!(loud.unknown().get(&at, "smoke").is_some());
 }
 
@@ -1900,7 +1897,7 @@ fn e1_a_component_of_the_wrong_shape_refuses_the_item_in_every_slice() {
             "{version}: {d:#?}"
         );
     }
-    // A list element that is no string reads as the name facet makes of it (ours: told as
+    // A list element that is no string reads as the name the typed reader made of it (ours: told as
     // an information, the slice's coercion of a number to a string not read).
     let document = loads(
         &item(

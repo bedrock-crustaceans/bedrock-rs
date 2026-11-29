@@ -26,7 +26,7 @@ pub use types::{PoiDescription, PoiTag, PoiTagDescription, PoiType};
 use std::collections::HashSet;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase, Severity};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase, Severity};
 use bedrock_addon_core::document::unversioned::origin_of;
 use bedrock_addon_core::document::{
     CombineRule, Content, Contribution, Document, JsonDefinition, JsonDocument, JsonPlaced, NoBeta,
@@ -34,7 +34,6 @@ use bedrock_addon_core::document::{
 };
 use bedrock_addon_core::id::BlockId;
 use bedrock_addon_core::id::{PoiTagId, PoiTypeId, kind};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Prepared};
 use bedrock_addon_core::load::{self, CollectionLoader, LoadContext, StackCx, Walk, WalkFile};
 use bedrock_addon_core::load::{Experiment, Reported};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
@@ -43,6 +42,8 @@ use bedrock_addon_core::versioning::{
     BelowFloor, DocumentRead, Envelope, Family, InputKind, Loaded, MissingVersion, NoComponents,
     Parsed, Single, ValidateCx, finish_file, parse_as_written, parse_document,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Prepared};
 use history::{PoiTagFamily, PoiTypeFamily};
 use indexmap::IndexMap;
 use read::V1_26_40;

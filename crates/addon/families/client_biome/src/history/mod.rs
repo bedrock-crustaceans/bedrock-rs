@@ -21,17 +21,18 @@ pub mod v1_21_90;
 use super::component::ClientBiomeComponent;
 use super::read::PAYLOAD_KEY;
 use super::{Beta, ClientBiome};
+use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, JsonPath};
 use bedrock_addon_core::document::{
     Component, ComponentMap, ComponentRef, ComponentSet, Document, Rejected,
 };
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{LegacyPayload, ParseCx, UpgradeCx, ops};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 use crate::read::{ComponentEra, Root, read_as, strict};
 use crate::write::{document, object};

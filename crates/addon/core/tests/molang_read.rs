@@ -1,30 +1,31 @@
-//! Reading Molang fields: the reader matrix and facet
+//! Reading Molang fields: the reader matrix and the typed-read
 //! cases of molang `tests/serialised_forms.rs`, copied as a table into
 //! `tests/fixtures/molang/reader_matrix.json`, run three ways that must agree:
 //!
 //! 1. molang's `MolangValueRepr::read` on the `JsonScalar` the row gives;
-//! 2. the crate's `molang::read` on the `facet_value::Value` the crate parses from the row's text;
+//! 2. the crate's `molang::read` on the `bedrock_addon_json::Value` the crate parses from the row's text;
 //! 3. the crate's typed reader reading the field from the text (`Molang`, or
 //!    `Option<MolangList>` for the scalar-or-array reader), then pass 1 (reader check and
-//!    context version), as facet-json's typed read did before it.
+//!    context version).
 //!
 //! Way 2 differs from way 1 in one thing: a number beyond `f32` is the largest finite float, not
 //! the infinity. The typed path is narrower where the crate says so: a number not finite as an
-//! `f32` is rejected under every reader, marked `"facet": "narrower"`.
+//! `f32` is rejected under every reader, marked `"typed": "narrower"`.
 
 use bedrock_addon_core::diagnostic::codes;
 use std::sync::Arc;
 
-use bedrock_addon_core::diagnostic::{Code, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::parse::{Options, parse};
-use bedrock_addon_core::json::{Value, from_str_jsonc};
+use bedrock_addon_core::diagnostic::{Code, Diagnostics, Severity};
 use bedrock_addon_core::molang::{
     self, JsonScalar, JsonType, Molang, MolangList, MolangSource, OtherJson, RawVersion, ReadField,
     ReaderKind, ReprError,
 };
-use bedrock_addon_core::schema::{FromJson, Schema, read_document, read_value};
+use bedrock_addon_core::read::{Node, Profile, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema, read_document, read_value};
 use bedrock_addon_core::versioning::Reading;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Options, parse};
+use bedrock_addon_json::{Value, from_str_jsonc};
 
 const READERS: [(&str, ReaderKind); 5] = [
     ("strict", ReaderKind::StrictVersioned),
@@ -44,7 +45,7 @@ fn reader_matrix() -> Value {
 }
 
 fn text(value: &Value) -> &str {
-    value.as_string().expect("a string").as_str()
+    value.as_str().expect("a string")
 }
 
 fn items(value: &Value) -> Vec<&Value> {
@@ -54,7 +55,7 @@ fn items(value: &Value) -> Vec<&Value> {
 /// A number column: a JSON number, or one of the names JSON cannot hold.
 fn number(value: &Value) -> f64 {
     if let Some(number) = value.as_number() {
-        return number.to_f64_lossy();
+        return number.as_f64();
     }
     match text(value) {
         "-0.0" => -0.0,
@@ -68,10 +69,7 @@ fn number(value: &Value) -> f64 {
 }
 
 fn raw(value: &Value) -> RawVersion {
-    let raw = value
-        .as_number()
-        .and_then(facet_value::VNumber::to_i64)
-        .expect("a version");
+    let raw = value.as_i64().expect("a version");
     RawVersion(i16::try_from(raw).expect("an i16 version"))
 }
 
@@ -144,12 +142,12 @@ fn same(left: &Result<ReadField, ReprError>, right: &Result<ReadField, ReprError
     }
 }
 
-#[derive(facet::Facet, Schema)]
+#[derive(Schema)]
 struct ValueField {
     field: Molang,
 }
 
-#[derive(Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct ListField {
     field: Option<MolangList>,
 }
@@ -186,7 +184,7 @@ fn reader_code(error: &ReprError) -> Code {
 }
 
 /// Path 3 for one reader: the typed field (a member of a struct, as in a version struct) from
-/// the text, then pass 1; `Err` with the code of facet's rejection.
+/// the text, then pass 1; `Err` with the code of the typed read's rejection.
 fn typed(
     json: &str,
     reader: ReaderKind,
@@ -221,11 +219,8 @@ fn the_reader_matrix_agrees_three_ways() {
         let case = text(row.get("case").unwrap());
         let context = raw(row.get("context").unwrap());
         let input = scalar(row.get("scalar").unwrap());
-        let json = row
-            .get("json")
-            .and_then(Value::as_string)
-            .map(facet_value::VString::as_str);
-        let narrower = row.get("facet").is_some_and(|f| text(f) == "narrower");
+        let json = row.get("json").and_then(Value::as_str);
+        let narrower = row.get("typed").is_some_and(|f| text(f) == "narrower");
         let expect = row.get("expect").unwrap().as_object().unwrap();
         for (name, reader) in READERS {
             let want = expected(expect.get(name).unwrap(), reader);
@@ -252,11 +247,12 @@ fn the_reader_matrix_agrees_three_ways() {
                     "{case} [{name}] molang::read: {read_result:?}, want {want:?}"
                 ));
             }
-            let facet = typed(json, reader, context);
+            let typed_read = typed(json, reader, context);
             let invalid_type = Code::from(&codes::INVALID_TYPE);
-            match (&facet, &want) {
-                // facet refuses a number not finite as an `f32` through molang's proxy, which the
-                // crate maps to `InvalidType`; the strict reader on a `Value` says `InvalidValue`.
+            match (&typed_read, &want) {
+                // The typed read refuses a number not finite as an `f32` through molang's proxy,
+                // which the crate maps to `InvalidType`; the strict reader on a `Value` says
+                // `InvalidValue`.
                 (Err(code), Err(ReprError::NumberOutOfRange { .. })) if **code == invalid_type => {}
                 // An object without `expression` or `version` misses a member of molang's
                 // object-form struct (`MissingRequiredField`); on a `Value` it is just not the
@@ -267,16 +263,16 @@ fn the_reader_matrix_agrees_three_ways() {
                 (Err(code), Err(error)) if **code == reader_code(error) => {}
                 (Err(code), Ok(_)) if narrower && **code == invalid_type => {}
                 (Err(code), _) => failures.push(format!(
-                    "{case} [{name}] facet rejects as {code:?}, want {want:?}"
+                    "{case} [{name}] the typed read rejects as {code:?}, want {want:?}"
                 )),
                 (Ok(_), Ok(_)) if narrower => {
                     failures.push(format!(
-                        "{case} [{name}] facet accepts a row marked narrower"
+                        "{case} [{name}] the typed read accepts a row marked narrower"
                     ));
                 }
                 (Ok(got), _) if !same(got, &want) => {
                     failures.push(format!(
-                        "{case} [{name}] facet + pass 1: {got:?}, want {want:?}"
+                        "{case} [{name}] typed read + pass 1: {got:?}, want {want:?}"
                     ));
                 }
                 (Ok(_), _) => {}
@@ -291,7 +287,7 @@ fn the_reader_matrix_agrees_three_ways() {
     );
 }
 
-/// A scalar-or-array field read from a `Value` gives the same list as facet + pass 1.
+/// A scalar-or-array field read from a `Value` gives the same list as the typed read + pass 1.
 #[test]
 fn a_list_read_from_a_value_equals_the_typed_list() {
     for json in [
@@ -361,7 +357,7 @@ fn write_gives_back_the_form_that_was_read() {
             panic!("{json} reads as one value");
         };
         let written = molang::write(&read).unwrap();
-        assert_eq!(written.value_type(), value.value_type(), "{json}");
+        assert_eq!(written.json_type(), value.json_type(), "{json}");
         assert_eq!(
             molang::json_scalar(&written),
             molang::json_scalar(&value),
@@ -385,8 +381,8 @@ fn rewritten(json: &str) -> String {
         panic!("{json} reads as one value");
     };
     assert!(matches!(read, Molang::Const(_)), "{json} is a constant");
-    let by_value = bedrock_addon_core::json::to_json(&molang::write(&read).unwrap()).unwrap();
-    let typed = bedrock_addon_core::json::to_json(&read).unwrap();
+    let by_value = bedrock_addon_json::to_text(&molang::write(&read).unwrap()).unwrap();
+    let typed = bedrock_addon_json::to_text(&read).unwrap();
     assert_eq!(by_value, typed, "{json}: both writers give one text");
     // Whatever the text, it reads back as the same constant.
     let again = from_str_jsonc(typed.trim_end()).unwrap();
@@ -476,7 +472,7 @@ fn every_written_constant_reads_back_as_the_same_f32() {
 
 #[test]
 fn a_non_finite_constant_is_not_written() {
-    use bedrock_addon_core::json::Unrepresentable;
+    use bedrock_addon_json::Unrepresentable;
     assert_eq!(
         molang::write(&Molang::Const(f32::NAN)),
         Err(Unrepresentable::NaN)
@@ -494,7 +490,7 @@ fn a_non_finite_constant_is_not_written() {
 /// The typed write-back through the crate's JSON writer keeps each form too.
 #[test]
 fn the_json_writer_keeps_each_form() {
-    #[derive(facet::Facet)]
+    #[derive(Json)]
     struct Fields {
         number: Molang,
         flag: Molang,
@@ -512,7 +508,7 @@ fn the_json_writer_keeps_each_form() {
             MolangList::One(Molang::Expr(MolangSource::string("v.y", 13))),
         ])),
     };
-    let text = bedrock_addon_core::json::to_json(&fields).unwrap();
+    let text = bedrock_addon_json::to_text(&fields).unwrap();
     let value = from_str_jsonc(&text).unwrap();
     let object = value.as_object().unwrap();
     assert_eq!(
@@ -552,7 +548,7 @@ fn a_number_beyond_f32_is_read_as_the_largest_finite_float() {
         ("3.4028235677973366e38", f32::MAX),
         ("340282366920938463463374607431768211456", f32::MAX),
     ] {
-        let value = bedrock_addon_core::json::from_str(json).unwrap();
+        let value = bedrock_addon_json::from_str(json).unwrap();
         for (name, reader) in READERS {
             let scalar = molang::json_scalar(&value);
             let read = molang::read(&value, reader, context);
@@ -587,7 +583,7 @@ fn a_number_beyond_f32_is_read_as_the_largest_finite_float() {
         "0",
         "-2.5",
     ] {
-        let value = bedrock_addon_core::json::from_str(json).unwrap();
+        let value = bedrock_addon_json::from_str(json).unwrap();
         for (name, reader) in READERS {
             // The strict reader is molang's, unchanged: it refuses the shortest text of the
             // largest float, which as a double is a little above it.
@@ -606,7 +602,7 @@ fn a_number_beyond_f32_is_read_as_the_largest_finite_float() {
         }
     }
     // A list read from a value clamps each element alike, and what was read is written.
-    let value = bedrock_addon_core::json::from_str("[1e39, [-1e999, 2]]").unwrap();
+    let value = bedrock_addon_json::from_str("[1e39, [-1e999, 2]]").unwrap();
     let list = molang::read_list(&value, context).unwrap().unwrap();
     assert_eq!(
         list,

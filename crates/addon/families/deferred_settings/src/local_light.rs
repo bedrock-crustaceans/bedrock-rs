@@ -6,11 +6,10 @@ use super::read;
 use super::value::Rgb8;
 use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::document::UnknownMembers;
 use bedrock_addon_core::id::BlockId;
-use bedrock_addon_core::json::kit::{Expected, Node, Read};
-use bedrock_addon_core::schema::{self, FromJson, Schema, read_entries};
-use facet::Facet;
+use bedrock_addon_core::read::{Expected, Node, Read};
+use bedrock_addon_core::schema::{FromJson, Schema, read_entries};
+use bedrock_addon_json::UnknownMembers;
 use std::collections::HashSet;
 
 /// The local lights of the deferred renderer (`minecraft:local_light_settings`, the one file
@@ -29,7 +28,7 @@ pub struct LocalLightSettings {
 }
 
 /// The light one block gives off.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct LocalLight {
     /// Whether the light is a point light (JSON `light_type`; see
     /// [`LocalLight::light_type`]).
@@ -42,8 +41,8 @@ pub struct LocalLight {
 }
 
 /// The kind of a block's local light.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(schema::string_only, rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(string_only, rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum LightType {
@@ -90,24 +89,12 @@ super::defaults! {
 mod codec {
     //! Reading and writing `minecraft:local_light_settings`.
 
-    use super::{LocalLight, LocalLightSettings};
+    use super::LocalLightSettings;
     use crate::read;
-    use crate::write::{self, Object, Written};
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+    use crate::write;
+    use bedrock_addon_core::diagnostic::Diagnostics;
     use bedrock_addon_core::versioning::{ParseCx, VersionStruct};
-
-    /// The members of one block's entry.
-    const MEMBERS: &[&str] = &["light_type", "light_color"];
-
-    fn write_light(light: &LocalLight, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.opt("light_type", light.light_type.as_ref(), |kind, _| {
-            Ok(Value::from(kind.name()))
-        })?;
-        object.opt("light_color", light.light_color.as_ref(), write::rgb)?;
-        object.finish(&light.extra, MEMBERS)
-    }
+    use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
     impl VersionStruct for LocalLightSettings {
         fn parse(payload: JsonSlice<'_>, cx: &ParseCx<'_>, d: &mut Diagnostics) -> Option<Self> {
@@ -115,14 +102,7 @@ mod codec {
         }
 
         fn write(&self) -> Result<Value, EncodeError> {
-            let mut object = Object::new(&write::payload("minecraft:local_light_settings"));
-            for (block, light) in &self.lights {
-                object.req(block.as_str(), light, write_light)?;
-            }
-            object.finish(
-                &bedrock_addon_core::document::UnknownMembers::default(),
-                &[],
-            )
+            write::json(&self.lights, "minecraft:local_light_settings")
         }
     }
 }

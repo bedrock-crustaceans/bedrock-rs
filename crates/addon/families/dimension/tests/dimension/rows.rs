@@ -362,14 +362,14 @@ fn dim17b_envelope_edges() {
     assert!(
         document
             .unknown()
-            .get(&bedrock_addon_core::diagnostic::JsonPath::new(), "extra")
+            .get(&bedrock_addon_json::JsonPath::new(), "extra")
             .is_some()
     );
 }
 
 #[test]
 fn a_member_named_like_a_skipped_field_is_an_unknown_member() {
-    // facet rc.7 matches a skipped field by its name: `extra`, the one skipped field
+    // A typed reader matches a skipped field by its name: `extra`, the one skipped field
     // of the dimension structs, is an unknown member wherever it is written, and so is a
     // member of no struct.
     let text = dimension(

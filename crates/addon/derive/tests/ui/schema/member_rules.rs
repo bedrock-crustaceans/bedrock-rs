@@ -1,26 +1,25 @@
 use bedrock_addon_core::diagnostic::codes;
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Inner {
     v: Option<u8>,
 }
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Rules {
-    #[facet(schema::finite)]
+    #[json(finite)]
     name: Option<String>,
-    #[facet(schema::missing = codes::INVALID_VALUE)]
+    #[json(missing = codes::INVALID_VALUE)]
     optional: Option<u8>,
-    #[facet(default = 1, schema::missing = codes::INVALID_VALUE)]
+    #[json(default = 1, missing = codes::INVALID_VALUE)]
     defaulted: u8,
-    #[facet(flatten, schema::wrong_type = codes::INVALID_VALUE)]
+    #[json(flatten, wrong_type = codes::INVALID_VALUE)]
     inner: Inner,
 }
 
-#[derive(Facet, Schema)]
-#[facet(schema::string_only)]
+#[derive(Schema)]
+#[json(string_only)]
 struct NotAnEnum {
     v: u8,
 }

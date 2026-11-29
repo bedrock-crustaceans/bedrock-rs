@@ -21,10 +21,10 @@ No type or function is re-exported at the crate root. (One macro is there, hidde
 | --- | --- | --- |
 | `id` | typed identifiers: `Id<K>`, the `Kind` markers and one alias per kind (`BlockId`, `EntityId`, …) | `id` |
 | `version` | pack versions (`SemVersion`), document versions (`FormatVersion`), the engine version (`ENGINE_VERSION`, 1.26.60) | `version` |
-| `diagnostic` | findings as data: `Diagnostic`, `Diagnostics`, `Code` and `CodeDef` (the definitions of `codes`), `Kind`, `Severity`, `PackReport`; `JsonPath`, whose display writes a key as an RFC 6901 token and whose accessors (`of_keys`, `last_key`, `is_key`, `starts_with`, `ends_with`, `index_after`, `strip_prefix`, `segments`) are what code reads; `DiagnosticDetail` (`Reference`, `TriedPaths`, `Note`, and `Molang` with the feature) | `diagnostic` |
+| `diagnostic` | findings as data: `Diagnostic`, `Diagnostics`, `Code` and `CodeDef` (the definitions of `codes`), `Kind`, `Severity`, `PackReport`, `Location` (whose `json_path` is the JSON layer's `JsonPath`); `DiagnosticDetail` (`Reference`, `TriedPaths`, `Note`, and `Molang` with the feature) | `diagnostic` |
 | `document` | a loaded value with its provenance (`Document<T>`), the collections (`Registry`, `Files`, `Merged`; `Registry::all_layers` and `Files::all_layers` list every kept copy), `ComponentMap` | `document` |
 | `load` | what loading depends on: `LoadOptions`, `LoadContext`, experiments, limits and the virtual locations loaders speak in | `load`, beside the loaders |
-| `json` | `Value`; the scalar shape (`ScalarShape`) and its error (`StrictError`, `JsonType`); `MAX_JSON_DEPTH`; the envelope of a versioned document (`RootProbe`, `EnvelopeVersion`, `probe_envelope`, whose signatures name the hidden `JsonSlice` and `EnvelopeError`); `WriteStyle`, `EncodeError`. Hidden from the docs and outside SemVer, for `bedrock_addon`'s own readers: the parser (`json::parse`: `parse`, `parse_slice`, `parse_bytes`, `Fault`), the reader's kit (`json::kit`), `StrictBool`, and the other parse and write helpers, among them `JsonSlice`, `from_str_jsonc` and `to_facet_json` (a `Value` on one line) | `json` |
+| `read` | the reader of a game file's JSON on top of `bedrock_addon_json`: the kit a reader walks a value with (`Node`, `Read`, `Profile`, `Texts`); the scalar rules (`Scalars`, `ScalarShape` and its error `StrictError`, `TokenType`, `judge`); the envelope of a versioned document (`RootProbe`, `EnvelopeVersion`, `probe_envelope`, whose signatures name the JSON layer's `JsonSlice` and the hidden `EnvelopeError`); `FiniteBytes`. Hidden from the docs and outside SemVer, for `bedrock_addon`'s own readers: the fixed-path readers (`read::fixed_path`), `StrictBool`, the clamps of numbers beyond their float and the null rules | hidden: `read` |
 | `molang` | the molang types pack content holds (`Molang`, `MolangSource`, `MolangVersion`); with the `molang` feature, the compile check | `molang` |
 | `shared` | value types several content modules use (descriptors, ranges, filters) | `shared` |
 | `vanilla` | the game's tables of the `bedrock_addon_vanilla` data crate (identifier lists, commands, name lists, level sound events), `GeneratedBuiltIns` over them, and `ActorType` | `vanilla` |
@@ -37,16 +37,11 @@ No type or function is re-exported at the crate root. (One macro is there, hidde
 | --- | --- | --- |
 | `molang` | the load-time Molang compile check (`molang::MolangCheck`), over molang's `compiler`, `stdlib` and `cache` | |
 
-## Dependencies and the build script
+## Dependencies
 
-The parse is iterative, but the typed read, the walk for null members and the writer go by a call per level of nesting, and the crate gives them the stack they need on the thread that runs them: on every target but WebAssembly it depends on [`stacker`](https://crates.io/crates/stacker) for that, called in one file (`src/json/stack.rs`). A document within the nesting limit (`json::MAX_JSON_DEPTH`, 128 levels) is therefore read on a thread with one megabyte of stack, in a debug build too. Two limits come with the dependency:
+The parse is iterative, but the typed read, the walk for null members and the writer go by a call per level of nesting, and the crate gives them the stack they need on the thread that runs them, through the stack switch of [`bedrock_addon_json`](../json) (`stack`, over [`stacker`](https://crates.io/crates/stacker) on every target but WebAssembly). A document within the nesting limit (`bedrock_addon_json::MAX_JSON_DEPTH`, 128 levels) is therefore read on a thread with one megabyte of stack, in a debug build too. That crate's README names the two limits that come with the switch. What a level of each walk of this crate takes is measured by the margin test in `src/read/stack.rs` and by `tests/json_stack.rs`, in the build the tests run in; run them with `--release` for the optimised sizes.
 
-- where the host cannot map the extra stack (an address-space limit such as `RLIMIT_AS`, strict overcommit, a full 32-bit address space), `stacker` panics, so a typed read or a write panics where it would have returned. The stack for a text at the limit is 65 MiB of address space; its pages are taken as they are touched;
-- on a target `stacker` has no stack switch for, the read runs on the stack there is and nothing says so.
-
-On WebAssembly the dependency is not built: a module has the one stack it was linked with, and the embedder sizes it for the typed reads. What a level of each walk takes is measured by the margin test in `src/json/stack.rs` and by `tests/json_stack.rs`, in the build the tests run in; run them with `--release` for the optimised sizes.
-
-`build.rs` reads the profile's `opt-level` and sets the cfg `unoptimised` for a build without optimisation, where a level of a walk takes several times the stack; the crate decides by it when a read may run on the stack there is. It reads nothing else and writes no file.
+`bedrock_addon_json` is the JSON layer under this crate: the value, the parser with spans, the writer and its settings, the path (`JsonPath`, whose display writes a key as an RFC 6901 token) and a document's unknown members (`Unknown`, `Extra`). Core's items name them at their paths there; `document` adds the writers that put a document's unknown members back (`merge_unknown`, `write_json_with`).
 
 ## License
 

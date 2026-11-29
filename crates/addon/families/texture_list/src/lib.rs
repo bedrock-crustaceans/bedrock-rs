@@ -26,10 +26,10 @@ use bedrock_addon_core::document::Document;
 use crate::list::{Element, PackLint};
 use bedrock_addon_core::document::Origin;
 use bedrock_addon_core::document::unversioned;
-use bedrock_addon_core::json::jsoncpp::lenient::read_lenient;
 use bedrock_addon_core::load::{Accept, CollectionLoader, LoadContext, StackCx, Walk, WalkFile};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 use bedrock_addon_core::schema::{Schema, read_value};
+use bedrock_addon_json::jsoncpp::lenient::read_lenient;
 use bedrock_addon_shared_shapes::texture::files::{
     IndexedFile, StackFiles, is_texture_file, listed_files,
 };
@@ -148,10 +148,10 @@ fn parse_walk_file(file: &WalkFile, _: &LoadContext) -> ListFileParsed {
 }
 
 /// A texture set file as the client's scan reads it: the layers of `minecraft:texture_set`.
-#[derive(Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct SetLayers {
     /// JSON `minecraft:texture_set`: each layer by its name.
-    #[facet(rename = "minecraft:texture_set")]
+    #[json(rename = "minecraft:texture_set")]
     layers: Option<IndexMap<String, Element>>,
 }
 

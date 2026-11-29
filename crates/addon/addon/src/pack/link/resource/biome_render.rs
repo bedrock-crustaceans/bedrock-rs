@@ -14,7 +14,7 @@ use bedrock_addon_core::document::{ComponentRef, Merged, Origin, RawLayer};
 
 use super::client_biome_biome::{Claim, Shadowed, claims, is_unknown, path};
 use super::client_biome_biome::{overridden, own_entry};
-use crate::diagnostic::{Diagnostic, JsonPath, Severity, sentence};
+use crate::{diagnostic::{Diagnostic, Severity, sentence}, json::JsonPath};
 use crate::families::biomes_client::{LegacyClientBiome, LegacyClientBiomes};
 use crate::families::client_biome::component::{ClientBiomeComponent, FogAppearance};
 use crate::id::{BiomeId, FogId};
@@ -227,8 +227,8 @@ fn written<'m>(
         let mut at = JsonPath::new();
         at.push("biomes");
         at.push(written_key);
-        let identifier = entry.get("fog_identifier").and_then(Value::as_string);
-        if identifier.is_some_and(|text| same(text.as_str())) {
+        let identifier = entry.get("fog_identifier").and_then(Value::as_str);
+        if identifier.is_some_and(same) {
             at.push("fog_identifier");
             return Some((&layer.origin, at));
         }
@@ -241,8 +241,8 @@ fn written<'m>(
             .iter()
             .position(|element| {
                 element
-                    .as_string()
-                    .is_some_and(|text| text.as_str() == name)
+                    .as_str()
+                    .is_some_and(|text| text == name)
             })?;
         at.push("fog_ids_to_merge");
         at.push_index(index);

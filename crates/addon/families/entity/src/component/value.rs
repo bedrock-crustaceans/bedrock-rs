@@ -1,15 +1,14 @@
 //! Value types several entity components share.
-
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, JsonPath, Severity};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::{Code, Severity};
 use bedrock_addon_core::molang::{
     MolangFieldSpec, MolangVersion, MolangVersionSource, MolangVisitor,
 };
 use bedrock_addon_core::schema::Schema;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::{BlockDescriptor, ItemDescriptor};
-use facet::Facet;
-use facet_value::{VArray, VObject};
 
 use super::parse::ComponentCheck;
 
@@ -73,7 +72,7 @@ impl<T: DescriptorTags> DescriptorTags for Vec<T> {
     }
 }
 
-/// The `schema::molang_with` walk of a field holding descriptors: their `tags` under
+/// The `molang_with` walk of a field holding descriptors: their `tags` under
 /// [`DESCRIPTOR_TAGS`].
 pub(crate) fn descriptor_tags<T: DescriptorTags>(value: &mut T, visitor: &mut MolangVisitor<'_>) {
     value.visit_tags(visitor);
@@ -83,31 +82,31 @@ pub(crate) fn descriptor_tags<T: DescriptorTags>(value: &mut T, visitor: &mut Mo
 /// `slot.weapon.offhand`, `slot.armor.head`, `slot.armor.chest`, `slot.armor.legs`,
 /// `slot.armor.feet` or `slot.armor.body`.
 // The names follow the game's equipment slot schema.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet, Schema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum EquipmentSlot {
     /// The main hand (JSON `slot.weapon.mainhand`).
     #[default]
-    #[facet(rename = "slot.weapon.mainhand")]
+    #[json(rename = "slot.weapon.mainhand")]
     WeaponMainhand,
     /// The off hand (JSON `slot.weapon.offhand`).
-    #[facet(rename = "slot.weapon.offhand")]
+    #[json(rename = "slot.weapon.offhand")]
     WeaponOffhand,
     /// The head armour slot (JSON `slot.armor.head`).
-    #[facet(rename = "slot.armor.head")]
+    #[json(rename = "slot.armor.head")]
     ArmorHead,
     /// The chest armour slot (JSON `slot.armor.chest`).
-    #[facet(rename = "slot.armor.chest")]
+    #[json(rename = "slot.armor.chest")]
     ArmorChest,
     /// The leg armour slot (JSON `slot.armor.legs`).
-    #[facet(rename = "slot.armor.legs")]
+    #[json(rename = "slot.armor.legs")]
     ArmorLegs,
     /// The feet armour slot (JSON `slot.armor.feet`).
-    #[facet(rename = "slot.armor.feet")]
+    #[json(rename = "slot.armor.feet")]
     ArmorFeet,
     /// The body armour slot of a mob (JSON `slot.armor.body`).
-    #[facet(rename = "slot.armor.body")]
+    #[json(rename = "slot.armor.body")]
     ArmorBody,
 }
 
@@ -116,14 +115,14 @@ pub enum EquipmentSlot {
 /// `spell_effects.add_effects[].duration`. JSON: a number or the string `"infinite"`; another
 /// string or any other JSON type is refused.
 // For `attack` and `spell_effects` the default is the float alternative 0.0.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum EffectSeconds {
     /// A number of seconds.
     Seconds(f32),
     /// `infinite`.
-    #[facet(rename = "infinite")]
+    #[json(rename = "infinite")]
     Infinite,
 }
 
@@ -137,8 +136,8 @@ impl Default for EffectSeconds {
 /// constant bound): `healable.items[].effects[].duration`, whose help says it may be `"infinite"`; the
 /// game keeps the text as written. JSON: a number or a string.
 // A float or a string, the default being the float 0.0; "infinite" is kept as a string.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum SecondsOrText {
     /// A number of seconds.
@@ -157,7 +156,7 @@ impl Default for SecondsOrText {
 /// element, with the move recorded: what is told of the element is told of the member the
 /// file has. Returns whether it changed anything.
 pub(crate) fn one_element(
-    json: &mut VObject,
+    json: &mut Object,
     key: &str,
     at: &JsonPath,
     cx: &mut ComponentCheck<'_>,
@@ -169,8 +168,7 @@ pub(crate) fn one_element(
         return false;
     }
     let single = std::mem::replace(member, Value::NULL);
-    let mut list = VArray::new();
-    list.push(single);
+    let list = vec![single];
     *member = list.into();
     let at_member = at.child(key);
     cx.moved(at_member.clone(), at_member.index(0));
@@ -182,7 +180,7 @@ pub(crate) fn one_element(
 /// all three, so the place carries a finding. Returns nothing; changes
 /// nothing.
 pub(crate) fn tell_partial_vector(
-    json: &VObject,
+    json: &Object,
     key: &str,
     at: &JsonPath,
     cx: &mut ComponentCheck<'_>,

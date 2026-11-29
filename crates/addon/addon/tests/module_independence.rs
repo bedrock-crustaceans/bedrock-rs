@@ -13,6 +13,10 @@
 //! The third: the storage crate (`crates/addon/storage/`) depends on core and the container
 //! crates only, never on a family, a shared crate or `bedrock_addon`.
 //!
+//! The fourth: the JSON crate (`crates/addon/json/`) is the bottom of the family: its manifest
+//! names no `bedrock_addon*` crate as a normal dependency but the derive, and that one optional
+//! (its `derive` feature).
+//!
 //! The tests read the crate's own source files, which library code may never do.
 
 use std::fs;
@@ -132,7 +136,7 @@ const SCRIPT_TEST_ITEMS: [&str; 2] = ["ResolvedDependency", "ScriptVersion"];
 const MANIFEST: &str = "bedrock_addon_manifest";
 
 /// Whether the lifted family `family` may depend on the `bedrock_addon*` crate `name`: itself,
-/// core, the derive (six families derive their component tables with it), the manifest crate,
+/// core, the JSON layer, the derive (six families derive their component tables with it), the manifest crate,
 /// the shared crates, support for the families of [`BIOME_JSON_ALLOWANCE`], and script for
 /// `server_config` ([`SCRIPT_ALLOWANCE`]).
 fn family_may_name(family: &str, name: &str) -> bool {
@@ -384,7 +388,7 @@ fn lifted_families_depend_on_no_other_family_and_not_on_bedrock_addon() {
     }
     assert!(
         violations.is_empty(),
-        "a lifted family depends on bedrock_addon_core, bedrock_addon_derive, \
+        "a lifted family depends on bedrock_addon_core, bedrock_addon_json, bedrock_addon_derive, \
          bedrock_addon_manifest, bedrock_addon_test_support (a dev-dependency, for the tests) \
          and the bedrock_addon_shared_* crates only (and biome_json of \
          bedrock_addon_support for the biome_json allowance, and SCRIPT_ITEMS of \
@@ -723,8 +727,14 @@ fn test_support_violations(
             ));
         }
     }
+    let read = |parent: &Path| {
+        sources
+            .iter()
+            .find(|(relative, _)| Path::new(relative) == parent)
+            .map(|(_, source)| source.clone())
+    };
     for (relative, source) in sources {
-        if is_test_file(Path::new(relative)) {
+        if is_test_file(Path::new(relative)) || declared_for_tests_in(Path::new(relative), read) {
             continue;
         }
         // The library part keeps string literals; the name in one is no path.
@@ -749,20 +759,22 @@ fn test_support_violations(
     violations
 }
 
-/// Whether a shared crate may name the `bedrock_addon*` crate `name`: core, the derive (its
-/// tests derive), another shared crate and the tests' helper crate (a dev-dependency that no
+/// Whether a shared crate may name the `bedrock_addon*` crate `name`: core, the JSON layer
+/// below it (`bedrock_addon_json`, the value type), the derive (its tests derive), another
+/// shared crate and the tests' helper crate (a dev-dependency that no
 /// library item names, [`test_support_violations`]), never a family, `bedrock_addon`, the
 /// support crate or the std driver.
 fn shared_may_name(name: &str) -> bool {
-    name == "bedrock_addon_core"
+    below_the_families(name)
         || name == "bedrock_addon_derive"
         || name.starts_with("bedrock_addon_shared_")
         || name == TEST_SUPPORT
 }
 
 /// What a shared crate (`crates/addon/shared/<name>/`) depends on or names that it may not:
-/// a `bedrock_addon*` crate other than core, the derive and the shared crates, in its manifest
-/// (`manifest`) or its sources (`sources`, each with its path below the crate's `src/`).
+/// a `bedrock_addon*` crate other than core, the JSON layer, the derive and the shared crates,
+/// in its manifest (`manifest`) or its sources (`sources`, each with its path below the
+/// crate's `src/`).
 fn shared_violations(name: &str, manifest: &str, sources: &[(String, String)]) -> Vec<String> {
     let mut violations = Vec::new();
     for (line, dependency) in manifest_dependencies(manifest) {
@@ -826,7 +838,7 @@ fn shared_crates_depend_on_core_and_no_family() {
     }
     assert!(
         violations.is_empty(),
-        "a shared crate depends on bedrock_addon_core, bedrock_addon_derive, \
+        "a shared crate depends on bedrock_addon_core, bedrock_addon_json, bedrock_addon_derive, \
          bedrock_addon_test_support (a dev-dependency, for the tests) and the other shared \
          crates only:\n{}",
         violations.join("\n")
@@ -900,6 +912,7 @@ fn test_support_in_library_code_is_refused_and_in_tests_allowed() {
             "use bedrock_addon_test_support::json;\n\
              // bedrock_addon_test_support::lines in a comment\n\
              #[cfg(test)]\nmod tests {\n    use bedrock_addon_test_support::lines;\n}\n\
+             #[cfg(test)]\nmod scalar_tests;\n\
              use bedrock_addon_test_support as helpers;\n\
              const NAME: &str = \"bedrock_addon_test_support\";\n"
                 .to_owned(),
@@ -908,10 +921,14 @@ fn test_support_in_library_code_is_refused_and_in_tests_allowed() {
             "fog/tests.rs".to_owned(),
             "use bedrock_addon_test_support::corpus;\n".to_owned(),
         ),
+        (
+            "scalar_tests.rs".to_owned(),
+            "use bedrock_addon_test_support::scalar_outcome;\n".to_owned(),
+        ),
     ];
     let expected = [
         "fog/src/lib.rs:1 names bedrock_addon_test_support outside its tests",
-        "fog/src/lib.rs:7 names bedrock_addon_test_support outside its tests",
+        "fog/src/lib.rs:9 names bedrock_addon_test_support outside its tests",
     ];
     assert_eq!(lifted_violations("fog", manifest, &sources), expected);
     let manifest = manifest.replace("bedrock_addon_family_fog", "bedrock_addon_shared_shapes");
@@ -921,17 +938,23 @@ fn test_support_in_library_code_is_refused_and_in_tests_allowed() {
     );
 }
 
+/// Core and the JSON layer below it: the add-on crates the manifest and storage crates may
+/// name.
+fn below_the_families(name: &str) -> bool {
+    name == "bedrock_addon_core" || name == "bedrock_addon_json"
+}
+
 /// The directory of the manifest crate: `crates/addon/manifest/`.
 fn manifest_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../manifest")
 }
 
-/// The crates the manifest crate may depend on: core, the facet, `indexmap` and `uuid` crates
-/// core's types are made of, and `md-5` for the stable ids of malformed UUIDs.
-const MANIFEST_MAY_DEPEND_ON: [&str; 6] = [
+/// The crates the manifest crate may depend on: core and the JSON layer below it (the value
+/// type, `bedrock_addon_json`), the `indexmap` and `uuid` crates core's types are made of, and
+/// `md-5` for the stable ids of malformed UUIDs.
+const MANIFEST_MAY_DEPEND_ON: [&str; 5] = [
     "bedrock_addon_core",
-    "facet",
-    "facet-value",
+    "bedrock_addon_json",
     "indexmap",
     "md-5",
     "uuid",
@@ -939,7 +962,8 @@ const MANIFEST_MAY_DEPEND_ON: [&str; 6] = [
 
 /// What the manifest crate depends on or names that it may not: in its manifest
 /// (`manifest`), any crate outside [`MANIFEST_MAY_DEPEND_ON`]; in its sources (`sources`, each
-/// with its path below the crate's `src/`), a `bedrock_addon*` crate other than core.
+/// with its path below the crate's `src/`), a `bedrock_addon*` crate other than core and the
+/// JSON layer.
 fn manifest_violations(manifest: &str, sources: &[(String, String)]) -> Vec<String> {
     let mut violations = Vec::new();
     for (line, dependency) in manifest_dependencies(manifest) {
@@ -958,7 +982,7 @@ fn manifest_violations(manifest: &str, sources: &[(String, String)]) -> Vec<Stri
             let rest = &code[index + "bedrock_addon".len()..];
             let end = rest.find(|c: char| !is_ident(c)).unwrap_or(rest.len());
             let named = format!("bedrock_addon{}", &rest[..end]);
-            if rest[end..].trim_start().starts_with("::") && named != "bedrock_addon_core" {
+            if rest[end..].trim_start().starts_with("::") && !below_the_families(&named) {
                 let line = code[..index].matches('\n').count() + 1;
                 violations.push(format!("manifest/src/{relative}:{line} names {named}::"));
             }
@@ -998,7 +1022,7 @@ fn the_manifest_crate_depends_on_core_only() {
     let violations = manifest_violations(&manifest, &sources);
     assert!(
         violations.is_empty(),
-        "the manifest crate depends on bedrock_addon_core (facet, indexmap, md-5, uuid) only:\n{}",
+        "the manifest crate depends on bedrock_addon_core and bedrock_addon_json (indexmap, md-5, uuid) only:\n{}",
         violations.join("\n")
     );
 }
@@ -1024,22 +1048,93 @@ fn the_manifest_scan_reads_manifests_and_paths() {
     );
 }
 
+/// The directory of the JSON crate: `crates/addon/json/`.
+fn json_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../json")
+}
+
+/// The one `bedrock_addon*` crate the JSON crate may depend on, and only optionally: the derive
+/// its `derive` feature re-exports.
+const JSON_OPTIONAL_DERIVE: &str = "bedrock_addon_derive";
+
+/// What the JSON crate's manifest names that it may not: a `bedrock_addon*` crate in
+/// `[dependencies]` (or a build table) other than [`JSON_OPTIONAL_DERIVE`] with
+/// `optional = true`. Dev-dependencies are the tests' own.
+fn json_violations(manifest: &str) -> Vec<String> {
+    let mut violations = Vec::new();
+    for (line, dependency, kind) in manifest_dependency_tables(manifest) {
+        if !dependency.starts_with("bedrock_addon") || kind == "dev-dependencies" {
+            continue;
+        }
+        let text = manifest.lines().nth(line - 1).unwrap_or_default();
+        let optional_derive =
+            dependency == JSON_OPTIONAL_DERIVE && text.replace(' ', "").contains("optional=true");
+        if !optional_derive {
+            violations.push(format!("json/Cargo.toml:{line} depends on {dependency}"));
+        }
+    }
+    violations
+}
+
+/// The JSON crate sits below core: no add-on crate is its dependency, but the derive behind
+/// the optional `derive` feature, which is how a crate that derives only `Json` reaches the
+/// macro without core.
+#[test]
+fn the_json_crate_depends_on_no_addon_crate_but_the_optional_derive() {
+    let Ok(manifest) = fs::read_to_string(json_dir().join("Cargo.toml")) else {
+        // A crate packaged alone has no sibling to scan.
+        return;
+    };
+    assert!(
+        manifest
+            .lines()
+            .any(|line| line.trim() == "name = \"bedrock_addon_json\""),
+        "json/Cargo.toml is not the package bedrock_addon_json"
+    );
+    let violations = json_violations(&manifest);
+    assert!(
+        violations.is_empty(),
+        "the JSON crate names no bedrock_addon* crate but the optional derive:\n{}",
+        violations.join("\n")
+    );
+}
+
+#[test]
+fn the_json_scan_reads_manifests() {
+    let manifest = "[package]\nname = \"bedrock_addon_json\"\n\n[dependencies]\n\
+        bedrock_addon_derive = { path = \"../derive\", optional = true }\n\
+        bedrock_addon_core = { path = \"../core\" }\nuuid = { workspace = true }\n\n\
+        [dev-dependencies]\nbedrock_addon_core = { path = \"../core\" }\n\n\
+        [target.'cfg(unix)'.dependencies]\nbedrock_addon_shared_shapes = { path = \"x\" }\n";
+    assert_eq!(
+        json_violations(manifest),
+        [
+            "json/Cargo.toml:6 depends on bedrock_addon_core",
+            "json/Cargo.toml:13 depends on bedrock_addon_shared_shapes",
+        ]
+    );
+    let required = "[dependencies]\nbedrock_addon_derive = { path = \"../derive\" }\n";
+    assert_eq!(
+        json_violations(required),
+        ["json/Cargo.toml:2 depends on bedrock_addon_derive"],
+        "the derive must be optional"
+    );
+}
+
 /// The storage crate: `crates/addon/storage/`.
 fn storage_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../storage")
 }
 
 /// What the storage crate may depend on: core, the archive, crypto and JSON crates its
-/// containers are read with, and the value type its tests compare decoded text as. No family,
-/// no shared crate, not `bedrock_addon`.
+/// containers are read with, and the JSON layer whose value type its tests compare decoded
+/// text as. No family, no shared crate, not `bedrock_addon`.
 const STORAGE_MAY_NAME: &[&str] = &[
     "bedrock_addon_core",
     "brarchive",
     "bytes",
     "thiserror",
-    "facet",
-    "facet-json",
-    "facet-value",
+    "bedrock_addon_json",
     "zip",
     "aes",
     "cfb8",
@@ -1048,7 +1143,7 @@ const STORAGE_MAY_NAME: &[&str] = &[
 
 /// What the storage crate depends on or names that it may not: a dependency outside
 /// [`STORAGE_MAY_NAME`] in its manifest (`manifest`), or a `bedrock_addon*` crate other than
-/// core in its sources (`sources`, each with its path below the crate's `src/`).
+/// core and the JSON layer in its sources (`sources`, each with its path below the crate's `src/`).
 fn storage_violations(manifest: &str, sources: &[(String, String)]) -> Vec<String> {
     let mut violations = Vec::new();
     for (line, dependency) in manifest_dependencies(manifest) {
@@ -1065,7 +1160,7 @@ fn storage_violations(manifest: &str, sources: &[(String, String)]) -> Vec<Strin
             let rest = &code[index + "bedrock_addon".len()..];
             let end = rest.find(|c: char| !is_ident(c)).unwrap_or(rest.len());
             let named = format!("bedrock_addon{}", &rest[..end]);
-            if rest[end..].trim_start().starts_with("::") && named != "bedrock_addon_core" {
+            if rest[end..].trim_start().starts_with("::") && !below_the_families(&named) {
                 let line = code[..index].matches('\n').count() + 1;
                 violations.push(format!("storage/src/{relative}:{line} names {named}::"));
             }
@@ -1115,10 +1210,10 @@ fn the_storage_scan_reads_manifests_and_paths() {
     let manifest = "[package]\nname = \"bedrock_addon_storage\"\n\n[dependencies]\n\
         bedrock_addon_core = { path = \"../core\" }\nbedrock_addon_shared_shapes = { path = \"x\" }\n\
         zip = { workspace = true, optional = true }\nserde.workspace = true\n\
-        [dev-dependencies]\nfacet-value = { workspace = true }\nbedrock_addon_family_item = { path = \"y\" }\n";
+        [dev-dependencies]\nbedrock_addon_json = { path = \"../json\" }\nbedrock_addon_family_item = { path = \"y\" }\n";
     let sources = [(
         "mcb.rs".to_owned(),
-        "use bedrock_addon_core::json::Value;\n\
+        "use bedrock_addon_json::Value;\n\
          // bedrock_addon_family_item::Item in a comment\nuse bedrock_addon_family_item::Item;\n\
          fn f() { bedrock_addon::load::x(); }"
             .to_owned(),
@@ -1321,6 +1416,11 @@ fn is_test_file(relative: &Path) -> bool {
 /// (`#[cfg(test)] mod scalar_tests;` in `lib.rs`): a file the crate compiles for its tests
 /// alone, whatever its name.
 fn declared_for_tests(file: &Path) -> bool {
+    declared_for_tests_in(file, |parent| fs::read_to_string(parent).ok())
+}
+
+/// [`declared_for_tests`] with the text of the declaring files given by `read`.
+fn declared_for_tests_in(file: &Path, read: impl Fn(&Path) -> Option<String>) -> bool {
     let (Some(dir), Some(stem)) = (file.parent(), file.file_stem()) else {
         return false;
     };
@@ -1355,7 +1455,7 @@ fn declared_for_tests(file: &Path) -> bool {
         .iter()
         .filter(|parent| parent.as_path() != file)
         .any(|parent| {
-            let Ok(source) = fs::read_to_string(parent) else {
+            let Some(source) = read(parent) else {
                 return false;
             };
             let code = code_of(&source);
@@ -1516,7 +1616,7 @@ fn macro_arguments(code: &str) -> Vec<std::ops::Range<usize>> {
 }
 
 /// The names `code` declares as a `JsonPath`: `name: JsonPath,` or `name: JsonPath }`, the
-/// type by any path (`crate::diagnostic::JsonPath`). A field of a struct or of a variant.
+/// type by any path (`bedrock_addon_json::JsonPath`). A field of a struct or of a variant.
 fn declared_paths(code: &str) -> Vec<&str> {
     const TYPE: &str = "JsonPath";
     let mut names = Vec::new();
@@ -1560,16 +1660,16 @@ fn declared_paths(code: &str) -> Vec<&str> {
 #[test]
 fn library_code_does_not_read_the_text_of_a_finding_s_path() {
     /// The library files that write a path out for a reader, and on how many lines: the
-    /// text of a finding (`Display for Diagnostic`), the texts of five errors that say
-    /// where (`EncodeError::NotRepresentable`, `ShapeError`, `MetaError::UnknownMember`,
-    /// `JsonFault::Shape`, `ContentsJsonError::Shape`) and
+    /// text of a finding (`Display for Diagnostic`), the texts of four errors that say
+    /// where (`ShapeError`, `MetaError::UnknownMember`, `JsonFault::Shape`,
+    /// `ContentsJsonError::Shape`; `EncodeError::NotRepresentable` is the JSON layer's, a
+    /// crate this scan does not read) and
     /// the JSON pointer the legacy manifest reader's messages name a member by
     /// (`ManifestNotSemVer`, `ManifestWrongType`, `ManifestInvalidValue`). They are messages;
     /// nothing reads a key, a prefix or a step back out of them. A line more in one of these
     /// files, or one in any other file, fails.
-    const SHOWN: [(&str, usize); 6] = [
+    const SHOWN: [(&str, usize); 5] = [
         ("core/src/diagnostic/mod.rs", 1),
-        ("core/src/json/mod.rs", 1),
         ("core/src/shared/read.rs", 1),
         ("families/script/src/meta/error.rs", 2),
         ("manifest/src/read.rs", 1),
@@ -1821,7 +1921,7 @@ fn the_scan_for_path_text_knows_the_names_a_file_gives_its_paths() {
 pub enum E {
     #[error(\"unknown member `{at}`\")]
     Unknown {
-        at: crate::diagnostic::JsonPath,
+        at: bedrock_addon_json::JsonPath,
     },
 }";
     assert_eq!(path_text_reads(&library_part(error)), [3]);

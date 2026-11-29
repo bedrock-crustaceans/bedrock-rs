@@ -2,8 +2,6 @@
 //! The fixtures, the exact round trip, the lookups by identifier, the stack
 //! and the deviations.
 
-#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
-
 use bedrock_addon_core::test_cost as cost;
 
 #[path = "structure/common.rs"]

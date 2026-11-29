@@ -5,50 +5,33 @@
 //! dropping a bad entry, family defaults and constraints) is the family's and is not tested
 //! here.
 
-#![allow(
-    clippy::disallowed_methods,
-    clippy::disallowed_types,
-    reason = "tests read fixtures and call facet-json directly"
-)]
 use bedrock_addon_test_support::value as common;
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::shared::{Filter, FilterScalar, FilterSubject};
+use bedrock_addon_json::JsonPath;
 use common::{compact, normalised};
-use facet::Facet;
 
 /// `text` read as `T` by the crate's typed reader (`schema::read_value`); `Err` when it does
 /// not read.
 fn typed<T: bedrock_addon_core::schema::FromJson>(text: &str) -> Result<T, ()> {
-    let value = bedrock_addon_core::json::from_str_jsonc(text).map_err(|_| ())?;
+    let value = bedrock_addon_json::from_str_jsonc(text).map_err(|_| ())?;
     bedrock_addon_core::schema::read_value::<T>(&value).ok_or(())
-}
-
-/// `value` written on one line by the crate's writer.
-#[allow(dead_code, reason = "not every file writes")]
-fn compact_text<'f, T: facet::Facet<'f>>(
-    value: &T,
-) -> Result<String, bedrock_addon_core::json::EncodeError> {
-    let mut out = Vec::new();
-    let style = bedrock_addon_core::json::WriteStyle {
-        indent: bedrock_addon_core::json::Indent::Compact,
-        trailing_newline: false,
-    };
-    bedrock_addon_core::json::write_json(value, &mut out, style)?;
-    Ok(String::from_utf8(out).unwrap_or_default())
 }
 
 /// Reads a fixture the way a family reads its file, and requires the written value to equal the
 /// fixture.
-fn read_fixture<T: for<'a> Facet<'a> + bedrock_addon_core::schema::FromJson>(text: &str) -> T {
+fn read_fixture<T: bedrock_addon_core::schema::FromJson + bedrock_addon_json::ToJson>(
+    text: &str,
+) -> T {
     let value: T = typed(text).expect("the fixture reads");
     assert_eq!(compact(&value), normalised(text), "written form differs");
     value
 }
 
-#[derive(Facet, bedrock_addon_core::schema::Schema)]
+#[derive(bedrock_addon_core::schema::Schema)]
 struct BiomeFilter {
-    #[facet(rename = "minecraft:biome_filter")]
+    #[json(rename = "minecraft:biome_filter")]
     biome_filter: Filter,
 }
 
@@ -70,15 +53,15 @@ fn sg20_biome_filter() {
     );
 }
 
-#[derive(Facet, bedrock_addon_core::schema::Schema)]
+#[derive(bedrock_addon_core::schema::Schema)]
 struct Condition {
     weight: u32,
     mob_event_filter: Option<String>,
-    #[facet(default)]
+    #[json(default)]
     biome_filter: Filter,
 }
 
-#[derive(Facet, bedrock_addon_core::schema::Schema)]
+#[derive(bedrock_addon_core::schema::Schema)]
 struct Conditions {
     conditions: Vec<Condition>,
 }
@@ -139,7 +122,7 @@ fn r01_1_13_0_loads() {
 fn jig04_vanilla_test_inputs() {
     // `biome_filters` defaults to an empty filter group;
     // vanilla files write it as `{AND: null, …}`, which reads as the empty group.
-    #[derive(Facet, bedrock_addon_core::schema::Schema)]
+    #[derive(bedrock_addon_core::schema::Schema)]
     struct Row {
         biome_filters: Filter,
     }

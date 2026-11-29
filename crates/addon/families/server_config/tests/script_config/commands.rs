@@ -1,10 +1,11 @@
 //! `config/commands.json` (fixtures sc33–sc36, sc48; validation C1–C4, C6).
 
-use bedrock_addon_core::diagnostic::{Severity, Span};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_family_server_config::{
     CommandPermissionLevel, CommandsConfig, ScriptConfig, ScriptConfigFiles, UnreadableFile,
 };
+use bedrock_addon_json::Span;
+use bedrock_addon_json::Value;
 use bytes::Bytes;
 
 use crate::common::{check_config, seen};

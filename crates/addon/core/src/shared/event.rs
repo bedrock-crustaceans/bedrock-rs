@@ -1,15 +1,16 @@
 //! `EventTrigger`: an event fired on a subject when a filter passes.
 
-use facet_value::VObject;
+use bedrock_addon_json::Object;
 
 use super::filter::{Filter, FilterSubject};
 use super::read::{self, ROOT, ShapeError, wrong_type};
 use super::unrecognized;
-use crate::diagnostic::{Diagnostics, JsonPath, Severity};
-use crate::document::UnknownMembers;
-use crate::json::Value;
-use crate::json::kit::{Node, Read};
-use crate::schema::{FromJson, from_value_ref};
+use crate::diagnostic::{Diagnostics, Severity};
+use crate::read::{Node, Read};
+use crate::schema::{FromJson, Json, from_value_ref};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 
 /// An event trigger: the game's entity trigger (typed entity components) and the item
 /// side-car `Trigger` (the same object without `filters`).
@@ -19,8 +20,8 @@ use crate::schema::{FromJson, from_value_ref};
 /// `on_interact` of an interaction that needs no event). A legacy `condition` (the game's definition
 /// trigger) and any other member are kept in `extra`; the typed trigger has no condition, and the using family reads it from
 /// there for its diagnostics.
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 #[doc(alias = "trigger")]
 pub struct EventTrigger {
     /// The event to fire (JSON `event`), looked up in the definition of the subject `target`
@@ -67,8 +68,8 @@ impl TryFrom<&Value> for EventTrigger {
     type Error = ShapeError;
 
     fn try_from(value: &Value) -> Result<Self, ShapeError> {
-        if let Some(event) = value.as_string() {
-            return Ok(Self::new(event.as_str()));
+        if let Some(event) = value.as_str() {
+            return Ok(Self::new(event));
         }
         let object = value
             .as_object()
@@ -124,7 +125,7 @@ impl TryFrom<&EventTrigger> for Value {
         {
             return Ok(Value::from(event.as_str()));
         }
-        let mut object = VObject::new();
+        let mut object = Object::new();
         if let Some(event) = &trigger.event {
             object.insert("event", Value::from(event.as_str()));
         }

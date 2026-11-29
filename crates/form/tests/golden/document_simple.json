@@ -1,0 +1,1 @@
+{"type":"form","title":"Title of this simple form","content":"Body of this simple form","buttons":[{"text":"Ferris is happy!","image":{"type":"url","data":"https://rustacean.net/assets/rustacean-flat-happy.png"}},{"text":"Ferris is extra cute!!!","image":{"type":"path","data":"some/special/path"}},{"text":"Ferris is gone..."}]}

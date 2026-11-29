@@ -1,8 +1,8 @@
 //! Texture sets (`<texture>.texture_set.json`): the newest document, its layer values and the
 //! layer kinds.
 
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use crate::write;
+use bedrock_addon_core::schema::{Json, Schema};
 
 /// The name of a layer's image: a path relative to the folder of the texture set, with or
 /// without an image extension. It never starts with `#` (such a string is a hex colour).
@@ -10,7 +10,8 @@ use facet::Facet;
 /// The client loads `<folder of the set>/<name>` from the texture set's own pack: the name as
 /// written first, then with `.tga`, `.png`, `.jpg`, `.jpeg`, `.hdr`, `.ktx`. The value is not
 /// normalised, so `sub/stone` names a file one folder down.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Facet)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Json)]
+#[json(transparent)]
 pub struct TextureName(pub String);
 
 impl TextureName {
@@ -22,7 +23,7 @@ impl TextureName {
 }
 
 /// Three channels of a uniform layer, each 0 to 255 as authored (`[r, g, b]` or `#RRGGBB`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Facet)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Json)]
 pub struct Rgb {
     /// Red; metalness in `metalness_emissive_roughness`.
     pub r: f32,
@@ -34,7 +35,7 @@ pub struct Rgb {
 
 /// Four channels of a uniform layer, each 0 to 255 as authored (`[r, g, b, a]` or
 /// `#AARRGGBB`, alpha first in the hex form).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Facet)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Json)]
 pub struct Rgba {
     /// Red; metalness in `metalness_emissive_roughness_subsurface`.
     pub r: f32,
@@ -60,7 +61,7 @@ impl From<Rgb> for Rgba {
 }
 
 /// The value of a layer that may be uniform: an image, or one colour for the whole texture.
-#[derive(Clone, Debug, PartialEq, Facet)]
+#[derive(Clone, Debug, PartialEq, Json)]
 #[repr(u8)]
 pub enum LayerValue<C> {
     /// A string that does not start with `#`: the layer's image.
@@ -150,24 +151,24 @@ impl LayerKind {
 /// `metalness_emissive_roughness_subsurface`, and at most one of `normal` and `heightmap`.
 #[doc(alias = "texture_set")]
 #[doc(alias = "minecraft:texture_set")]
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TextureSet {
     /// JSON `color`: the base colour, as an image or uniform (alpha is opacity).
-    #[facet(schema::reads_null)]
+    #[json(reads_null, write_with = write::rgba)]
     pub color: Option<LayerValue<Rgba>>,
     /// JSON `normal`: the normal map image.
-    #[facet(schema::reads_null)]
+    #[json(reads_null)]
     pub normal: Option<TextureName>,
     /// JSON `heightmap`: the height map image.
-    #[facet(schema::reads_null)]
+    #[json(reads_null)]
     pub heightmap: Option<TextureName>,
     /// JSON `metalness_emissive_roughness`: the three material channels, as an image or
     /// uniform.
-    #[facet(schema::reads_null)]
+    #[json(reads_null, write_with = write::rgb)]
     pub metalness_emissive_roughness: Option<LayerValue<Rgb>>,
     /// JSON `metalness_emissive_roughness_subsurface`: the four material channels, as an
     /// image or uniform. Format 1.21.30 only.
-    #[facet(schema::reads_null, schema::since_format = "1.21.30")]
+    #[json(reads_null, since_format = "1.21.30", write_with = write::rgba)]
     pub metalness_emissive_roughness_subsurface: Option<LayerValue<Rgba>>,
 }
 

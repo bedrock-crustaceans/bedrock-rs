@@ -4,11 +4,12 @@
 use super::v0::TradeItem;
 use crate::Quantity;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Phase, Severity};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Phase, Severity};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::UpgradeCx;
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 /// A legacy quantity in the newest form: read as a range of two ints (a number
 /// `a..a`, `"a-b"`, `[a, b]` swapped when `b < a`, `{min, max}`), then `min = max(min, 1)` and
@@ -104,8 +105,8 @@ fn parse_range(json: &Value) -> Option<Read> {
             form: Form::Number,
         });
     }
-    if let Some(text) = json.as_string() {
-        let range = text_range(text.as_str());
+    if let Some(text) = json.as_str() {
+        let range = text_range(text);
         let (min, max) = range.unwrap_or((1, 1));
         return Some(Read {
             min,
@@ -117,7 +118,7 @@ fn parse_range(json: &Value) -> Option<Read> {
     }
     if let Some(array) = json.as_array() {
         // `[0]..[1]`, a missing element reading 0.
-        let ((a, a_exact), (b, b_exact)) = (int(array.get(0)), int(array.get(1)));
+        let ((a, a_exact), (b, b_exact)) = (int(array.first()), int(array.get(1)));
         return Some(Read {
             min: a.min(b),
             max: a.max(b),
@@ -173,11 +174,11 @@ fn int(json: Option<&Value>) -> (i64, bool) {
     // number an `i64` holds (−2^63 among them), which would then escape the clamp its
     // neighbours get.
     if !number.is_float()
-        && let Some(n) = number.to_i64()
+        && let Some(n) = number.as_i64()
     {
         return (n, true);
     }
-    let x = number.to_f64_lossy();
+    let x = number.as_f64();
     // Clamped to `i32`, as the game's integer read is: the truncation is the reading.
     #[allow(clippy::cast_possible_truncation)]
     let n = x.clamp(f64::from(i32::MIN), f64::from(i32::MAX)) as i64;
@@ -213,13 +214,13 @@ pub(super) fn material_choices(item: &TradeItem) -> Option<Vec<TradeItem>> {
         function
             .as_object()
             .and_then(|object| object.get("function"))
-            .and_then(Value::as_string)
-            .is_some_and(|name| name.as_str() == TRADER_MATERIAL)
+            .and_then(Value::as_str)
+            .is_some_and(|name| name == TRADER_MATERIAL)
     };
     if !functions.iter().any(is_material) {
         return None;
     }
-    let mut remaining = VArray::new();
+    let mut remaining = Vec::new();
     for function in functions.iter().filter(|f| !is_material(f)) {
         remaining.push(function.clone());
     }
@@ -228,7 +229,7 @@ pub(super) fn material_choices(item: &TradeItem) -> Option<Vec<TradeItem>> {
     let choices = MATERIAL_CHOICES
         .iter()
         .map(|(aux, biomes)| {
-            let mut names = VArray::new();
+            let mut names = Vec::new();
             for biome in *biomes {
                 names.push(Value::from(*biome));
             }
@@ -268,22 +269,15 @@ pub(super) fn biomes_to_filters(item: &mut TradeItem) {
         return;
     };
     let names: Vec<&str> = match biomes.as_array() {
-        Some(list) => list
-            .iter()
-            .filter_map(|v| v.as_string().map(facet_value::VString::as_str))
-            .collect(),
-        None => biomes
-            .as_string()
-            .map(facet_value::VString::as_str)
-            .into_iter()
-            .collect(),
+        Some(list) => list.iter().filter_map(|v| v.as_str()).collect(),
+        None => biomes.as_str().into_iter().collect(),
     };
-    let mut tests = VArray::new();
+    let mut tests = Vec::new();
     for name in names {
         let Some(&(_, variant)) = MARK_VARIANTS.iter().find(|(known, _)| *known == name) else {
             continue;
         };
-        let mut test = VObject::new();
+        let mut test = Object::new();
         test.insert("test", Value::from("is_mark_variant"));
         test.insert("subject", Value::from("self"));
         test.insert("operator", Value::from("="));
@@ -291,7 +285,7 @@ pub(super) fn biomes_to_filters(item: &mut TradeItem) {
         tests.push(Value::from(test));
     }
     if !tests.is_empty() {
-        let mut filters = VObject::new();
+        let mut filters = Object::new();
         filters.insert("any_of", Value::from(tests));
         item.filters = Some(Value::from(filters));
     }
@@ -325,8 +319,8 @@ pub(super) fn tell_lost(item: &TradeItem, expanded: bool, at: &JsonPath, cx: &mu
             };
             let material = object
                 .get("function")
-                .and_then(Value::as_string)
-                .is_some_and(|name| name.as_str() == TRADER_MATERIAL);
+                .and_then(Value::as_str)
+                .is_some_and(|name| name == TRADER_MATERIAL);
             for key in object
                 .keys()
                 .filter(|key| material && key.as_str() != "function")
@@ -364,8 +358,8 @@ pub(super) fn tell_lost(item: &TradeItem, expanded: bool, at: &JsonPath, cx: &mu
         }
         for (index, element) in list.iter().enumerate() {
             let at_element = at_biomes.index(index);
-            match element.as_string() {
-                Some(name) if known(name.as_str()) => any = true,
+            match element.as_str() {
+                Some(name) if known(name) => any = true,
                 Some(_) => cx.diagnostics.push(note(
                     Code::from(&core_codes::INVALID_VALUE),
                     at_element.clone(),
@@ -376,8 +370,8 @@ pub(super) fn tell_lost(item: &TradeItem, expanded: bool, at: &JsonPath, cx: &mu
                 )),
             }
         }
-    } else if let Some(name) = biomes.as_string() {
-        if known(name.as_str()) {
+    } else if let Some(name) = biomes.as_str() {
+        if known(name) {
             any = true;
         } else {
             cx.diagnostics.push(note(
@@ -401,7 +395,7 @@ mod tests {
     use super::*;
 
     fn read(text: &str) -> i64 {
-        let value: Value = bedrock_addon_core::json::from_str_jsonc(text).unwrap();
+        let value: Value = bedrock_addon_json::from_str_jsonc(text).unwrap();
         int(Some(&value)).0
     }
 

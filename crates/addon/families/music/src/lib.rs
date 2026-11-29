@@ -11,29 +11,28 @@
 
 pub mod codes;
 
-use facet::Facet;
 use indexmap::IndexMap;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics};
-use bedrock_addon_core::document::UnknownMembers;
 use bedrock_addon_core::document::unversioned::{lone, version_at};
 use bedrock_addon_core::document::{
     Content, Document, JsonContent, Merge, Merged, Origin, Placed, RawLayer, Rejected,
 };
 use bedrock_addon_core::id::MusicDefinitionId;
-use bedrock_addon_core::json::jsoncpp::fork;
-use bedrock_addon_core::json::kit::write::{self, Object};
-use bedrock_addon_core::json::kit::{Node, Present, Read, Written};
-use bedrock_addon_core::json::{EncodeError, Value, WriteStyle};
 use bedrock_addon_core::load::sound::{
     SoundCopy, layers, located, not_json, parse_copy, path_member, read_json, read_merged,
     readable, write_document,
 };
 use bedrock_addon_core::load::{CollectionLoader, LoadContext, StackCx, Walk};
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
-use bedrock_addon_core::schema::{self, FromJson, Schema};
+use bedrock_addon_core::read::write::{self, Object};
+use bedrock_addon_core::read::{Node, Present, Read, Written};
+use bedrock_addon_core::schema::{FromJson, Schema};
 use bedrock_addon_core::version::ENGINE_VERSION;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::jsoncpp::fork;
+use bedrock_addon_json::{EncodeError, Value, WriteStyle};
 
 /// Game ticks per second, for the delays vanilla stores as ticks.
 const TICKS_PER_SECOND: f32 = 20.0;
@@ -125,37 +124,37 @@ impl MusicDefinitions {
 /// Read as the game reads it: each member coerced as jsoncpp's `asString`, `asFloat` and `asBool`
 /// coerce it, a `null` the default, and the members it does not read kept in
 /// [`extra`](Self::extra) and told as an information.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(schema::after_read = after_read)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(after_read = after_read)]
 #[non_exhaustive]
 pub struct MusicDefinition {
     /// `override_interruptible`: the `name` of each entry, the sound categories this music
     /// may interrupt. An entry that is no object, or has no `name`, is `""`. An object of
     /// entries (read in sorted key order) is kept as written in [`extra`](Self::extra), since
     /// the client's merge recurses into it where it replaces an array whole.
-    #[facet(default, schema::read_with = interruptible)]
+    #[json(default, read_with = interruptible)]
     pub override_interruptible: Vec<String>,
     /// `replace`, as written: a truthy value makes this definition replace the lower packs'
     /// instead of merging into it. Only the merge reads it.
-    #[facet(schema::reads_null, schema::read_with = replace)]
+    #[json(reads_null, read_with = replace)]
     pub replace: Option<Value>,
     /// `event_name`: the sound event that holds the tracks; `""` when absent.
-    #[facet(default)]
+    #[json(default)]
     pub event_name: String,
     /// `min_delay`, in seconds; 0.0 when absent.
-    #[facet(default)]
+    #[json(default)]
     pub min_delay: f32,
     /// `max_delay`, in seconds; 0.0 when absent.
-    #[facet(default)]
+    #[json(default)]
     pub max_delay: f32,
     /// `play_in_order`: play the event's sounds as a playlist; `false` when absent.
-    #[facet(default)]
+    #[json(default)]
     pub play_in_order: bool,
     /// The members the client does not read, and an `override_interruptible` written as an
     /// object, as written.
     pub extra: UnknownMembers,
     /// The members the definition was read with.
-    #[facet(skip)]
+    #[json(skip)]
     pub(crate) read: Present,
 }
 
@@ -439,7 +438,7 @@ mod tests {
     /// every member is set writes exactly the keys of the type's fields.
     #[test]
     fn every_key_the_reader_knows_is_a_member_the_writer_writes() {
-        use facet::{Type, UserType};
+        use bedrock_addon_json::Described;
         let definition = MusicDefinition {
             event_name: "music.game".to_owned(),
             min_delay: 1.0,
@@ -449,14 +448,11 @@ mod tests {
             replace: Some(Value::from(true)),
             ..MusicDefinition::default()
         };
-        let Type::User(UserType::Struct(shape)) = MusicDefinition::SHAPE.ty else {
-            unreachable!("a struct");
-        };
-        let mut read: Vec<&str> = shape
-            .fields
+        let mut read: Vec<&str> = MusicDefinition::DESCRIPTOR
+            .fields()
             .iter()
+            .filter(|field| !matches!(field.rust_name, "extra" | "read"))
             .map(|field| field.name)
-            .filter(|name| !matches!(*name, "extra" | "read"))
             .collect();
         read.sort_unstable();
         let written = definition.to_value().expect("written");

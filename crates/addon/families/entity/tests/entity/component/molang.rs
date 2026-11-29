@@ -2,8 +2,7 @@
 //! compiled, the lenient conversion's reader, the 1.26.0 fold and the
 //! deprecated array names of 1.21.110.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Location, Severity};
-use bedrock_addon_core::json::JsonSlice;
+use bedrock_addon_core::diagnostic::{Diagnostics, Location, Severity};
 use bedrock_addon_core::molang::{
     ExperimentMask, Molang, MolangContext, MolangFields, MolangSource, pass_one,
 };
@@ -12,6 +11,8 @@ use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_family_entity::component::{
     AngerLevel, BlockMovementSlowdownImmunity, EntityComponent, ExperienceReward,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::JsonSlice;
 
 use super::{fixture, has, json, lenient, read_as, round_trip, strict, write};
 

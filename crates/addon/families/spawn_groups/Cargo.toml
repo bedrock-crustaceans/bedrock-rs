@@ -18,4 +18,5 @@ molang = ["bedrock_addon_shared_spawn/molang"]
 
 [dependencies]
 bedrock_addon_core = { path = "../../core" }
+bedrock_addon_json = { path = "../../json" }
 bedrock_addon_shared_spawn = { path = "../../shared/spawn" }

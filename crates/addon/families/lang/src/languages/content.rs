@@ -8,8 +8,9 @@ use crate::SIDES;
 use bedrock_addon_core::document::{
     Content, Document, JsonContent, Merge, Placed, Rejected, unversioned,
 };
-use bedrock_addon_core::json::{EncodeError, WriteStyle, write_json};
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, WriteStyle, write_text};
 
 impl bedrock_addon_core::__private::Sealed for Languages {}
 impl bedrock_addon_core::__private::Sealed for LanguageNames {}
@@ -36,7 +37,7 @@ impl Content for Languages {
 
     /// Writes the codes as a JSON array; the names belong to `language_names.json`.
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        write_json(&codes_json(self), out, style)
+        write_text(&codes_json(self), out, style, Writing::REAL)
     }
 }
 
@@ -64,7 +65,7 @@ impl Content for LanguageNames {
 
     /// Writes the `[code, name]` pairs as a JSON array.
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        write_json(&names_json(self), out, style)
+        write_text(&names_json(self), out, style, Writing::REAL)
     }
 }
 

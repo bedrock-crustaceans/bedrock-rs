@@ -8,12 +8,14 @@ use super::patch::patch_json;
 use super::read::read_atlas;
 use super::types::{AtlasItem, AtlasKind, TextureAtlas, TextureElement, VariationEntry};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Phase};
-use bedrock_addon_core::document::{Merge, Merged, Origin, RawLayer, UnknownMembers, unversioned};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Phase};
+use bedrock_addon_core::document::{Merge, Merged, Origin, RawLayer, unversioned};
 use bedrock_addon_core::id::AtlasKey;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::jsoncpp::lenient::read_lenient;
 use bedrock_addon_core::load::WalkFile;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::jsoncpp::lenient::read_lenient;
 use bedrock_addon_shared_shapes::texture::files::{ATLAS_IMAGE, StackFiles};
 
 impl bedrock_addon_core::__private::Sealed for TextureAtlas {}
@@ -147,7 +149,7 @@ pub(crate) fn merge_atlas(
         }
     }
     // A float member that read a number no double holds has said so: once.
-    bedrock_addon_core::json::drop_spoken_for(&mut diagnostics, &clamp);
+    bedrock_addon_core::read::drop_spoken_for(&mut diagnostics, &clamp);
     let built = atlas.is_some();
     let value = atlas.unwrap_or_else(|| unbuilt(kind));
     (Merged::new(value, origins, layers, diagnostics), built)
@@ -155,7 +157,7 @@ pub(crate) fn merge_atlas(
 
 /// The tile a finding at `path` is about: the member below `texture_data`.
 fn tile_of(path: &JsonPath) -> Option<&str> {
-    use bedrock_addon_core::diagnostic::JsonPathSegment;
+    use bedrock_addon_json::JsonPathSegment;
     let mut segments = path.segments();
     match (segments.next(), segments.next()) {
         (Some(JsonPathSegment::Key("texture_data")), Some(JsonPathSegment::Key(tile))) => {

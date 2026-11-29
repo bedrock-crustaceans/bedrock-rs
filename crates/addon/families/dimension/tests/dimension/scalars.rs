@@ -6,22 +6,9 @@
 
 use std::fmt::Write as _;
 
-use super::common::load;
+use bedrock_addon_test_support::{assert_scalar_table, scalar_outcome, scalar_table};
 
-/// The values each member is read from.
-const VALUES: &[&str] = &[
-    "\"x\"",
-    "\"5\"",
-    "5",
-    "0.5",
-    "-1",
-    "true",
-    "null",
-    "1e39",
-    "18446744073709551616",
-    "[]",
-    "{}",
-];
+use super::common::load;
 
 /// The documents the table reads, `@@` standing for the value.
 const PLACES: &[(&str, &str)] = &[
@@ -67,54 +54,12 @@ const PLACES: &[(&str, &str)] = &[
     ),
 ];
 
-/// `text` on one line: each line trimmed, the lines joined.
-fn compact(text: &str) -> String {
-    text.lines().map(str::trim).collect()
-}
-
-/// One line of the table: what loading `text` gave.
-fn line(text: &str) -> String {
-    let (loaded, diagnostics) = match load(text) {
-        Ok(document) => (
-            format!(
-                "loaded {}",
-                compact(&document.to_json().unwrap_or_default())
-            ),
-            document.diagnostics().clone(),
-        ),
-        Err(rejected) => ("rejected".to_owned(), rejected.diagnostics),
-    };
-    let findings: Vec<String> = diagnostics
-        .iter()
-        .map(|d| {
-            let span = d
-                .location
-                .span
-                .map_or("-".to_owned(), |s| format!("{}+{}", s.offset, s.len));
-            format!(
-                "{} {:?} {} {span}",
-                d.code.id(),
-                d.severity,
-                d.location.json_path
-            )
-        })
-        .collect();
-    format!("{loaded} [{}]", findings.join("; "))
-}
-
 #[test]
 fn every_scalar_member_reads_as_pinned() {
-    let mut table = String::new();
-    for (name, place) in PLACES {
-        for value in VALUES {
-            let _ = writeln!(
-                table,
-                "{name} {value} => {}",
-                line(&place.replace("@@", value))
-            );
-        }
-    }
-    assert!(table == EXPECTED, "--- actual ---\n{table}--- end ---");
+    assert_scalar_table(
+        &scalar_table(PLACES, |text| scalar_outcome(load(text))),
+        EXPECTED,
+    );
 }
 
 /// The table as the strict wrappers read it.
@@ -243,7 +188,7 @@ const NULL_STRUCTS: &[&str] = &[
 fn a_null_struct_member_reads_as_pinned() {
     let mut table = String::new();
     for text in NULL_STRUCTS {
-        let _ = writeln!(table, "{}", line(text));
+        let _ = writeln!(table, "{}", scalar_outcome(load(text)));
     }
     assert!(
         table == NULL_STRUCTS_EXPECTED,

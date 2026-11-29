@@ -1,4 +1,4 @@
-//! The readers of `json` on a small stack: a document nested up to
+//! The readers of `read` on a small stack: a document nested up to
 //! `MAX_JSON_DEPTH` is read on a thread with a megabyte of stack, the stack of a spawned
 //! thread on some hosts, and a level more is the depth error, in a debug build as in any
 //! other; into an untyped value, into raw members and into a typed target, one with an untyped
@@ -7,25 +7,27 @@
 //! A stack that overflows aborts the process, so each case runs in a child process and the
 //! test looks at how it ended.
 
-#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
-
 use std::process::{Command, Stdio};
 
+use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-use bedrock_addon_core::json::kit::{Node, Read as KitRead};
-use bedrock_addon_core::json::parse::{
-    Fault, FaultKind, Options, elements_of, members_of, parse, parse_bytes, parse_slice,
+use bedrock_addon_core::read::{
+    ClampPlan, Width, clamp_non_finite, clamp_tokens, null_members_of_shape, probe_envelope,
 };
-use bedrock_addon_core::json::{
-    ClampPlan, EncodeError, JsonSlice, MAX_JSON_DEPTH, Unrepresentable, UnsafeText, Value, Width,
-    WriteStyle, check_depth, clamp_non_finite, clamp_tokens, from_str, from_str_jsonc, last_wins,
-    last_wins_except, null_members_of_shape, probe_envelope, scan, to_facet_json, to_json,
-    trailing_content, write_json,
-};
+use bedrock_addon_core::read::{Node, Read as KitRead};
 use bedrock_addon_core::schema::{FromJson, Schema, read_document, read_value};
 use bedrock_addon_core::versioning::Reading;
-use facet::Facet;
+use bedrock_addon_json::Described;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::parse::{
+    Fault, FaultKind, Options, elements_of, members_of, parse, parse_bytes, parse_slice,
+};
+use bedrock_addon_json::{
+    EncodeError, JsonSlice, MAX_JSON_DEPTH, Unrepresentable, UnsafeText, Value, WriteStyle,
+    check_depth, compact_text, from_str, from_str_jsonc, last_wins, last_wins_except, scan,
+    to_text, trailing_content, write_text,
+};
 use indexmap::IndexMap;
 
 /// The stack of the thread the cases of the reader run on.
@@ -68,7 +70,7 @@ fn read_of(result: Result<Value, Fault>) -> Read {
     match result {
         Ok(value) => {
             let (depth, bottom) = depth_of(&value);
-            if bottom.as_number().and_then(facet_value::VNumber::to_u64) == Some(7) {
+            if bottom.as_u64() == Some(7) {
                 Read::Value(depth)
             } else {
                 Read::Other(format!("the innermost value is {bottom:?}"))
@@ -88,7 +90,7 @@ fn refusal_of(fault: &Fault) -> Read {
 }
 
 /// A struct with one level of its own above an untyped member.
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Holder {
     raw: Option<Value>,
 }
@@ -233,7 +235,7 @@ const READERS: &[Reader] = &[
     }),
     ("probe_envelope", Gives::Text, |text| {
         match probe_envelope(JsonSlice::new(text)) {
-            Err(bedrock_addon_core::json::EnvelopeError::Syntax(fault)) => refusal_of(&fault),
+            Err(bedrock_addon_core::read::EnvelopeError::Syntax(fault)) => refusal_of(&fault),
             // A root that is no object is the envelope's own refusal.
             Ok(_) | Err(_) => Read::Text,
         }
@@ -273,7 +275,7 @@ const READERS: &[Reader] = &[
                 return Read::Text;
             };
             let _ = clamp_non_finite(&mut value, Some(slice));
-            let _ = null_members_of_shape(Value::SHAPE, &value);
+            let _ = null_members_of_shape(<Value as Described>::DESCRIPTOR, &value);
             let _ = parse_slice(slice, Options::default())
                 .ok()
                 .and_then(|parsed| parsed.spans.at(&JsonPath::new()));
@@ -281,7 +283,7 @@ const READERS: &[Reader] = &[
             if copy != value {
                 return Read::Other("a copy differs".to_owned());
             }
-            match to_json(&value) {
+            match to_text(&value) {
                 Ok(written) => read_of(from_str_jsonc(&written)),
                 Err(error) => Read::Other(format!("{error:?}")),
             }
@@ -355,35 +357,35 @@ const SHAPES: &[Shape] = &[
     }),
 ];
 
-/// A struct with an untyped member: facet reads the member by a call of itself for each
-/// level of it.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+/// A struct with an untyped member: its read goes a level deeper for each
+/// level of the member.
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Sidecar {
     a: Option<Value>,
 }
 
 /// A struct that holds itself in a list: two levels of the text a turn.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Tree {
     a: Option<Vec<Tree>>,
 }
 
 /// A struct that holds itself in a box: one level of the text a turn, and the most stack a
 /// level of the three (an option, a pointer and a struct).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Chain {
     a: Option<Box<Chain>>,
 }
 
 /// A struct that holds itself in a map.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Named {
     a: Option<IndexMap<String, Option<Named>>>,
 }
 
 /// An untagged enum that holds itself in a list and in a struct: a filter's shape.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 enum Either {
     Many(Vec<Either>),
@@ -418,7 +420,7 @@ fn by_document<T: FromJson>(text: &str) -> Result<(T, Diagnostics), Read> {
 /// was written.
 fn through<T>(entry: usize, text: &'static str) -> Result<T, Read>
 where
-    T: FromJson + Facet<'static> + Clone + PartialEq,
+    T: FromJson + Described + bedrock_addon_json::ToJson + Clone + PartialEq,
 {
     let refused = |fault: Fault| refusal_of(&fault);
     let read_as = |text: &str| -> Result<T, Read> {
@@ -431,7 +433,7 @@ where
         2 => {
             let (value, d) = by_document::<T>(text)?;
             let json = from_str_jsonc(text).map_err(refused)?;
-            let _ = null_members_of_shape(T::SHAPE, &json);
+            let _ = null_members_of_shape(T::DESCRIPTOR, &json);
             let unknown = d
                 .iter()
                 .filter(|f| f.is(&core_codes::UNRECOGNIZED_FIELD))
@@ -447,7 +449,7 @@ where
         }
         _ => {
             let value = read_as(text)?;
-            let written = to_json(&value).map_err(|error| Read::Other(format!("{error:?}")))?;
+            let written = to_text(&value).map_err(|error| Read::Other(format!("{error:?}")))?;
             let again = read_as(&written)?;
             if again != value {
                 return Err(Read::Other("the value written reads as another".to_owned()));
@@ -474,7 +476,7 @@ fn typed<T>(
     depth: fn(&T) -> usize,
 ) -> Typed
 where
-    T: FromJson + Facet<'static> + Clone + PartialEq,
+    T: FromJson + Described + bedrock_addon_json::ToJson + Clone + PartialEq,
 {
     let (text, past) = nest(levels, open);
     let text = text.replacen('7', bottom(levels), 1);
@@ -725,7 +727,7 @@ fn check(readers: std::ops::Range<usize>) {
 }
 
 #[test]
-fn the_door_reads_a_value_nested_to_the_limit_on_a_megabyte_of_stack() {
+fn the_read_takes_a_value_nested_to_the_limit_on_a_megabyte_of_stack() {
     check(0..5);
 }
 
@@ -841,9 +843,7 @@ fn chain(levels: usize) -> Chain {
 fn arrays(levels: usize) -> Value {
     let mut value = Value::from(7u64);
     for _ in 0..levels {
-        let mut array = facet_value::VArray::new();
-        array.push(value);
-        value = array.into();
+        value = Value::Array(vec![value]);
     }
     value
 }
@@ -858,7 +858,12 @@ fn a_value_nested_past_the_limit_is_refused_by_the_writer() {
         .spawn(|| {
             for levels in [MAX_JSON_DEPTH + 1, MAX_JSON_DEPTH + 2, 1000] {
                 let mut out = b"kept".to_vec();
-                let refused = write_json(&chain(levels), &mut out, WriteStyle::default());
+                let refused = write_text(
+                    &chain(levels),
+                    &mut out,
+                    WriteStyle::default(),
+                    Writing::REAL,
+                );
                 assert!(
                     matches!(
                         refused,
@@ -870,7 +875,7 @@ fn a_value_nested_past_the_limit_is_refused_by_the_writer() {
                     "a chain of {levels}: {refused:?}"
                 );
                 assert_eq!(out, b"kept");
-                let refused = to_json(&arrays(levels));
+                let refused = to_text(&arrays(levels));
                 assert!(
                     matches!(
                         refused,
@@ -883,12 +888,18 @@ fn a_value_nested_past_the_limit_is_refused_by_the_writer() {
                 );
             }
             let mut out = b"kept".to_vec();
-            write_json(&chain(MAX_JSON_DEPTH), &mut out, WriteStyle::default()).unwrap();
+            write_text(
+                &chain(MAX_JSON_DEPTH),
+                &mut out,
+                WriteStyle::default(),
+                Writing::REAL,
+            )
+            .unwrap();
             let written = std::str::from_utf8(&out).unwrap();
             let text = written.strip_prefix("kept").unwrap();
             assert_eq!(check_depth(text.as_bytes(), MAX_JSON_DEPTH), Ok(()));
             assert!(check_depth(text.as_bytes(), MAX_JSON_DEPTH - 1).is_err());
-            let text = to_json(&arrays(MAX_JSON_DEPTH)).unwrap();
+            let text = to_text(&arrays(MAX_JSON_DEPTH)).unwrap();
             assert_eq!(read_of(from_str_jsonc(&text)), Read::Value(128));
         })
         .unwrap()
@@ -896,16 +907,15 @@ fn a_value_nested_past_the_limit_is_refused_by_the_writer() {
         .unwrap();
 }
 
-/// A `Value` as facet-json spells it is written at the limit and refused past it, at the
-/// array past the limit, on a megabyte of stack: facet-json's writer calls itself for each
-/// level and took the megabyte at some 80.
+/// A `Value` is written at the limit and refused past it, on a megabyte of stack: a writer
+/// that called itself for each level would take the megabyte at some 80.
 #[test]
-fn a_value_is_spelt_by_facet_json_to_the_limit_on_a_megabyte_of_stack() {
+fn a_value_is_spelt_to_the_limit_on_a_megabyte_of_stack() {
     std::thread::Builder::new()
         .stack_size(SMALL_STACK)
         .spawn(|| {
             for levels in [1, 64, MAX_JSON_DEPTH - 1, MAX_JSON_DEPTH] {
-                let text = to_facet_json(&arrays(levels)).unwrap();
+                let text = compact_text(&arrays(levels)).unwrap();
                 assert_eq!(
                     text,
                     format!("{}7{}", "[".repeat(levels), "]".repeat(levels))
@@ -913,10 +923,10 @@ fn a_value_is_spelt_by_facet_json_to_the_limit_on_a_megabyte_of_stack() {
             }
             let (text, _) = nest(MAX_JSON_DEPTH, mixed);
             let value = from_str_jsonc(&text).unwrap();
-            let spelt = to_facet_json(&value).unwrap();
+            let spelt = compact_text(&value).unwrap();
             assert_eq!(spelt, text);
             for levels in [MAX_JSON_DEPTH + 1, MAX_JSON_DEPTH + 2, 1000] {
-                match to_facet_json(&arrays(levels)) {
+                match compact_text(&arrays(levels)) {
                     Err(EncodeError::NotRepresentable { at, what }) => {
                         assert_eq!(what, Unrepresentable::TooDeep, "{levels} arrays");
                         // The array that would be open inside 128 others.
@@ -926,10 +936,10 @@ fn a_value_is_spelt_by_facet_json_to_the_limit_on_a_megabyte_of_stack() {
                 }
             }
             // A scalar has no level, and a wide value is not a deep one.
-            assert_eq!(to_facet_json(&Value::from(7u64)).unwrap(), "7");
+            assert_eq!(compact_text(&Value::from(7u64)).unwrap(), "7");
             let wide = from_str_jsonc(r#"{"a": [1, [2], {"b": []}], "c": {"d": 1.0}}"#);
             assert_eq!(
-                to_facet_json(&wide.unwrap()).unwrap(),
+                compact_text(&wide.unwrap()).unwrap(),
                 r#"{"a":[1,[2],{"b":[]}],"c":{"d":1}}"#
             );
         })

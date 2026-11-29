@@ -354,10 +354,7 @@ fn check_layer_images(source: &str, dir: &Path, stacks: &StackSet) {
 
 #[test]
 fn sample_packs_texture_sets_load_without_errors() {
-    let Some(samples) = game_files::source(game_files::SAMPLE_PACKS) else {
-        game_files::skipped(game_files::SAMPLE_PACKS);
-        return;
-    };
+    let samples = skip!(game_files::SAMPLE_PACKS);
     let on_disk = files_with(&samples.join("resource_pack/textures"), SUFFIX);
     assert_eq!(on_disk, 3130, "the texture sets of the sample packs");
     let stacks = smoke("sample packs", &samples, PackOrigin::Package, &[]);
@@ -396,10 +393,7 @@ fn sample_packs_texture_sets_load_without_errors() {
 
 #[test]
 fn client_install_b_texture_sets_load_without_errors() {
-    let Some(client) = game_files::source(game_files::CLIENT_INSTALL_B) else {
-        game_files::skipped(game_files::CLIENT_INSTALL_B);
-        return;
-    };
+    let client = skip!(game_files::CLIENT_INSTALL_B);
     let dir = client.join("resource_packs");
     assert_eq!(packs_with_sets(&dir), 8, "eight packs ship texture sets");
     smoke("client install B", &dir, PackOrigin::Package, &[]);
@@ -407,10 +401,7 @@ fn client_install_b_texture_sets_load_without_errors() {
 
 #[test]
 fn client_install_a_texture_sets_load_without_errors() {
-    let Some(client) = game_files::source(game_files::CLIENT_INSTALL_A) else {
-        game_files::skipped(game_files::CLIENT_INSTALL_A);
-        return;
-    };
+    let client = skip!(game_files::CLIENT_INSTALL_A);
     // Client install A ships `wolf_collar_baby.texture_set.json` naming
     // `wolf_collar_baby_mers`, an image no pack of that install has (client install B ships it
     // as `wolf_collar_baby_mers.tga`). The client shows the missing texture for it when it loads

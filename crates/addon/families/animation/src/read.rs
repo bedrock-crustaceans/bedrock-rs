@@ -3,19 +3,19 @@
 //! derived read of [`Document`]; what has a syntax of its own (a loop mode, a channel, a
 //! keyframe, a lerp mode) reads by a leaf here.
 
-use facet::Facet;
 use indexmap::IndexMap;
 
 use super::{Animation, AnimationFile, AxisElement, Channel, Keyframe, LerpMode, LoopMode};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Expected, Node, Read};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Severity};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::molang::Molang;
 use bedrock_addon_core::pack_identity::PackType;
+use bedrock_addon_core::read::{Expected, Node, Read};
 use bedrock_addon_core::schema::{self, FromJson, KeyPattern, Keys, Schema, read_each, read_keyed};
 use bedrock_addon_core::version::{ENGINE_VERSION, SemVersion};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_animation::molang::{MolangRun, run};
 use bedrock_addon_shared_animation::read::{Parsed, Written, format_version, input_of, text_of};
 use bedrock_addon_shared_animation::walk::{AXIS, TIME};
@@ -32,11 +32,11 @@ const ANIMATIONS: Keys = Keys::new(KeyPattern::Prefixed {
 .required();
 
 /// An animation file as its schema reads it: the version as written and the animations.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Document {
-    #[facet(schema::read_with = version)]
+    #[json(read_with = version)]
     format_version: Written,
-    #[facet(schema::keys = ANIMATIONS)]
+    #[json(keys = ANIMATIONS)]
     animations: IndexMap<String, Animation>,
 }
 
@@ -47,7 +47,7 @@ fn version(node: &Node<'_>, read: &mut Read<'_>) -> Option<Written> {
 
 /// Reads one animation file (`animations/**/*.json`) of a pack with context `cx`.
 pub(crate) fn parse_file(bytes: &[u8], cx: &LoadContext) -> Parsed<AnimationFile> {
-    let bytes = &*bedrock_addon_core::json::blank_bom(bytes);
+    let bytes = &*bedrock_addon_json::blank_bom(bytes);
     let mut diagnostics = Diagnostics::default();
     let failed = |diagnostics| Parsed {
         value: None,
@@ -132,14 +132,14 @@ impl FromJson for LoopMode {
         if let Some(looping) = value.as_bool() {
             return Some(if looping { Self::Loop } else { Self::Stop });
         }
-        let Some(text) = value.as_string() else {
+        let Some(text) = value.as_str() else {
             read.wrong_accepting(node, "bool, string");
             return None;
         };
-        if text.as_str() == "hold_on_last_frame" {
+        if text == "hold_on_last_frame" {
             return Some(Self::HoldOnLastFrame);
         }
-        let code = core_codes::NOT_ALLOWED_REGEX.with([text.as_str(), "hold_on_last_frame"]);
+        let code = core_codes::NOT_ALLOWED_REGEX.with([text, "hold_on_last_frame"]);
         read.error(node, code);
         None
     }

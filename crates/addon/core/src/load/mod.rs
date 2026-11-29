@@ -42,7 +42,7 @@ pub use place::{ListDepth, Place, ReadRange, RootId};
 /// Run jobs on threads with at least this much stack: the driver's own pool has it.
 ///
 /// No document can overflow a job's stack by its nesting. JSON nesting is capped at 128
-/// levels ([`crate::json::MAX_JSON_DEPTH`]; a deeper file is rejected with a finding), the reads
+/// levels ([`bedrock_addon_json::MAX_JSON_DEPTH`]; a deeper file is rejected with a finding), the reads
 /// and writes of typed values that go a call deeper for each level run on a stack of their own
 /// where the thread is short of one. A world whose files nest to the limit loads on a
 /// thread with one megabyte of stack, in a debug build too
@@ -52,7 +52,7 @@ pub use place::{ListDepth, Place, ReadRange, RootId};
 /// (8 MiB on Linux) are fine, and so is a spawned thread at its default of 2 MiB.
 ///
 /// On WebAssembly a module has one stack, sized when it is linked, and no reader can make
-/// another: size it for the typed reads ([`crate::json::MAX_JSON_DEPTH`]).
+/// another: size it for the typed reads ([`bedrock_addon_json::MAX_JSON_DEPTH`]).
 pub const RECOMMENDED_JOB_STACK: usize = 8 * 1024 * 1024;
 
 /// World-level inputs every document load depends on (vanilla's level settings and toggles).

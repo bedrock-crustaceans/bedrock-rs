@@ -22,10 +22,11 @@ use bedrock_addon::diagnostic::{Diagnostic, Severity, codes};
 use bedrock_addon::load::{LoadOptions, StackOptions};
 use bedrock_addon::pack::{PackOrigin, PackRepository};
 use bedrock_addon::version::{BaseGameVersion, SemVersion};
-use bedrock_addon_std::{Driver, Options};
+use bedrock_addon_std::Driver;
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
-use common::world::base_game_world;
+use common::world::{base_game_driver, base_game_world};
 
 /// What the loads of one source found.
 #[derive(Default)]
@@ -50,15 +51,6 @@ struct Outcome {
     biome_warnings: usize,
     /// The warnings counted by code name.
     warnings_by_code: BTreeMap<&'static str, usize>,
-}
-
-/// The pack folders directly below `dir`.
-fn pack_roots(dir: &Path) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect());
-    roots.retain(|path| path.is_dir());
-    roots.sort();
-    roots
 }
 
 /// The `.json` files directly below `dir`.
@@ -237,13 +229,6 @@ fn report(source: &str, outcome: &Outcome, warnings: &[(&str, usize)]) {
     );
     assert_eq!(outcome.legacy_skipped, outcome.legacy_packs, "{source}");
     game_files::assert_warnings(source, &outcome.warnings_by_code, warnings);
-}
-
-/// A driver whose packs are base-game packs.
-fn base_game_driver() -> Driver {
-    let mut options = Options::default();
-    options.open.origin = PackOrigin::Package;
-    Driver::new(options).expect("a driver")
 }
 
 #[test]

@@ -3,11 +3,12 @@
 //! and the rows of the components only an older format binds.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics};
 use bedrock_addon_core::load::{LoadContext, LoadRequirement};
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::Family;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 use indexmap::IndexMap;
 
 use crate::codes;

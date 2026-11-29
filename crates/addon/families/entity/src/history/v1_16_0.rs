@@ -1,12 +1,11 @@
 //! Format 1.16.0: the struct and the step to 1.16.100.
 
-use bedrock_addon_core::diagnostic::JsonPath;
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
 use bedrock_addon_core::versioning::ops::empty_object;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
-use facet_value::VArray;
+use bedrock_addon_json::JsonPath;
 
 use super::Payload;
 use super::fragments;
@@ -155,7 +154,7 @@ fn rewrites(payload: &mut Payload, cx: &mut UpgradeCx<'_>) {
         {
             const GOAL: &str = "minecraft:behavior.drop_item_for";
             let at = section.at.child(GOAL);
-            let mut range = VArray::new();
+            let mut range = Vec::new();
             for _ in 0..3 {
                 range.push(distance.clone());
             }

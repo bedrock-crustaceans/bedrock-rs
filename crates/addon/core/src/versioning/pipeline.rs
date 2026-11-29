@@ -14,15 +14,17 @@ use super::{
 use crate::diagnostic::builders::syntax;
 use crate::diagnostic::codes as core_codes;
 use crate::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Location, Phase, Severity, Span,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Location, Phase, Severity,
 };
 use crate::document::VersionInfo;
-use crate::json::{EnvelopeVersion, JsonSlice, RootProbe, probe_envelope};
 use crate::load::LoadContext;
 use crate::molang::{MolangContext, MolangFields, not_checked};
 use crate::pack_identity::PackPath;
+use crate::read::{EnvelopeVersion, RootProbe, probe_envelope};
 use crate::vanilla::ActorType;
 use crate::version::{ENGINE_VERSION, FormatVersion, FormatVersionInput, PickedVersion};
+use bedrock_addon_json::JsonSlice;
+use bedrock_addon_json::{JsonPath, Span};
 
 /// The member that holds the version.
 const FORMAT_VERSION: &str = "format_version";
@@ -214,7 +216,8 @@ pub fn parse_as_written<F: Family>(document: JsonSlice<'_>, cx: &LoadContext) ->
     }
     // Of a member written twice the last value stands, whole, at every level; the earlier
     // copies are blanked so offsets stay.
-    let cleaned = crate::json::last_wins_except(document.text, F::ENVELOPE.duplicates_kept_in);
+    let cleaned =
+        bedrock_addon_json::last_wins_except(document.text, F::ENVELOPE.duplicates_kept_in);
     let cleaned = JsonSlice {
         text: &cleaned,
         offset: document.offset,
@@ -225,9 +228,9 @@ pub fn parse_as_written<F: Family>(document: JsonSlice<'_>, cx: &LoadContext) ->
     // Every copy of a member written twice is clamped; the warning is for the copy the
     // family keeps.
     let mut clamped = if F::ENVELOPE.clamps_beyond_double {
-        crate::json::clamp_tokens(
+        crate::read::clamp_tokens(
             cleaned,
-            &crate::json::ClampPlan::doubles().first_kept_in(F::ENVELOPE.duplicates_kept_in),
+            &crate::read::ClampPlan::doubles().first_kept_in(F::ENVELOPE.duplicates_kept_in),
             &JsonPath::new(),
             &mut beyond,
         )
@@ -277,7 +280,7 @@ pub fn parse_as_written<F: Family>(document: JsonSlice<'_>, cx: &LoadContext) ->
 /// error.
 fn read<F: Family>(
     cleaned: JsonSlice<'_>,
-    clamped: Option<&crate::json::ClampedText>,
+    clamped: Option<&crate::read::ClampedText>,
     as_written: &str,
     cx: &LoadContext,
 ) -> (Run, Option<F::History>) {
@@ -304,7 +307,7 @@ fn read<F: Family>(
     // document loads; the author is told what is not read, an information. (A document-input
     // family that parses with RapidJSON refuses such a text earlier, in `rapidjson_refuses`.)
     run.diagnostics
-        .extend(crate::json::trailing_content_finding(document));
+        .extend(crate::read::trailing_content_finding(document));
     (run, value)
 }
 
@@ -316,8 +319,8 @@ fn read<F: Family>(
 fn clamp_floats<F: Family>(
     cleaned: JsonSlice<'_>,
     found: &Diagnostics,
-) -> Option<(crate::json::ClampedText, Diagnostics)> {
-    use crate::json::Width;
+) -> Option<(crate::read::ClampedText, Diagnostics)> {
+    use crate::read::Width;
     let floats: std::collections::HashSet<JsonPath> = found
         .iter()
         .filter(|finding| finding.is(&crate::diagnostic::codes::BEYOND_FLOAT_MEMBER))
@@ -327,12 +330,12 @@ fn clamp_floats<F: Family>(
         return None;
     }
     let mut told = Diagnostics::default();
-    let width = |path: &[crate::diagnostic::JsonPathSegment<'_>]| {
+    let width = |path: &[bedrock_addon_json::JsonPathSegment<'_>]| {
         let mut at = JsonPath::new();
         for segment in path {
             match segment {
-                crate::diagnostic::JsonPathSegment::Key(key) => at.push(key),
-                crate::diagnostic::JsonPathSegment::Index(index) => at.push_index(*index),
+                bedrock_addon_json::JsonPathSegment::Key(key) => at.push(key),
+                bedrock_addon_json::JsonPathSegment::Index(index) => at.push_index(*index),
             }
         }
         if floats.contains(&at) {
@@ -341,9 +344,9 @@ fn clamp_floats<F: Family>(
             F::ENVELOPE.clamps_beyond_double.then_some(Width::Double)
         }
     };
-    let text = crate::json::clamp_tokens(
+    let text = crate::read::clamp_tokens(
         cleaned,
-        &crate::json::ClampPlan::widths(&width).first_kept_in(F::ENVELOPE.duplicates_kept_in),
+        &crate::read::ClampPlan::widths(&width).first_kept_in(F::ENVELOPE.duplicates_kept_in),
         &JsonPath::new(),
         &mut told,
     )?;
@@ -405,7 +408,7 @@ pub fn finish<F: Family>(parsed: Parsed<F>, cx: &LoadContext) -> LoadOutcome<F> 
     diagnostics.name_as_the_file_has_it();
     // A step or a check that speaks of a number the clamp has warned of has the word: the
     // member does not hold "the largest finite double" there.
-    crate::json::drop_spoken_for(&mut diagnostics, &clamp);
+    crate::read::drop_spoken_for(&mut diagnostics, &clamp);
     LoadOutcome {
         value,
         original_version,
@@ -544,7 +547,7 @@ pub fn file_version(document: JsonSlice<'_>) -> Option<FormatVersion> {
 /// the envelope's), for `Family::payload_version` (entity: `minecraft:entity.format_version`).
 /// `None` when absent or unreadable.
 pub fn member_version(payload: JsonSlice<'_>, key: &str) -> Option<FormatVersionInput> {
-    let json = crate::json::from_str_jsonc(payload.text).ok()?;
+    let json = bedrock_addon_json::from_str_jsonc(payload.text).ok()?;
     FormatVersionInput::from_json(json.as_object()?.get(key)?)
 }
 
@@ -568,13 +571,13 @@ pub(super) fn unsupported(written: &str, at: JsonPath) -> Diagnostic {
 
 /// The default identity: `description.identifier` and `description.runtime_identifier`.
 pub(super) fn description_identity(payload: JsonSlice<'_>) -> Identity {
-    let root = crate::json::from_str_jsonc(payload.text).ok();
+    let root = bedrock_addon_json::from_str_jsonc(payload.text).ok();
     let description = root
         .as_ref()
         .and_then(|root| root.as_object()?.get("description"));
     let member = |key: &str| {
         let value = description?.as_object()?.get(key)?;
-        Some(value.as_string()?.as_str().to_owned())
+        Some(value.as_str()?.to_owned())
     };
     Identity {
         identifier: member("identifier"),
@@ -966,10 +969,10 @@ fn size_finding(len: usize, max: usize, told: &mut Diagnostics) -> bool {
 }
 
 /// What `RapidJSON` refuses of a text the envelope probe reads
-/// ([`crate::json::document_json_refusal`]), told as the envelope tells a syntax error. `true`
+/// ([`crate::read::document_json_refusal`]), told as the envelope tells a syntax error. `true`
 /// when refused.
 fn rapidjson_refuses<F: Family>(document: JsonSlice<'_>, told: &mut Diagnostics) -> bool {
-    let Some(mut refusal) = crate::json::document_json_refusal(document) else {
+    let Some(mut refusal) = crate::read::document_json_refusal(document) else {
         return false;
     };
     // A family whose envelope is never checked tells the reader's message alone.
@@ -993,7 +996,7 @@ fn written_text(version: &EnvelopeVersion) -> String {
 
 /// Whether the object `payload` has the member `key` (any value).
 fn has_member(payload: JsonSlice<'_>, key: &str) -> bool {
-    crate::json::from_str_jsonc(payload.text).is_ok_and(|root| {
+    bedrock_addon_json::from_str_jsonc(payload.text).is_ok_and(|root| {
         root.as_object()
             .is_some_and(|members| members.contains_key(key))
     })
@@ -1001,7 +1004,7 @@ fn has_member(payload: JsonSlice<'_>, key: &str) -> bool {
 
 /// An empty document (`EmptyDocument`): nothing but whitespace and comments, or `null`.
 fn is_blank(text: &str) -> bool {
-    let null = |text: &str| crate::json::from_str_jsonc(text).is_ok_and(|v| v.is_null());
+    let null = |text: &str| bedrock_addon_json::from_str_jsonc(text).is_ok_and(|v| v.is_null());
     // A trailing line comment ends at the added newline.
     null(text) || null(&format!("{text}\nnull"))
 }

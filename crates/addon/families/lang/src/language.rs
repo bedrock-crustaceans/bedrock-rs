@@ -3,13 +3,14 @@
 use std::fmt;
 
 use bedrock_addon_core::pack_identity::PackPath;
+use bedrock_addon_core::schema::Json;
 
 /// A language code: an element of `texts/languages.json` and the stem of `texts/<code>.lang`
 /// (`en_US`).
 ///
 /// Vanilla checks no format when it reads a code from a pack, so any text is a code; the form
 /// `xx_YY` is only required of the code a client logs in with ([`Language::is_valid_code`]).
-#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, facet::Facet)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Json)]
 pub struct Language(String);
 
 bedrock_addon_core::impl_schema_leaf!(Language);

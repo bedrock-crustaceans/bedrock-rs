@@ -1,7 +1,7 @@
 //! The pack manifest: legacy (0/1/2) and comprehensive (3) formats parsed into one `Manifest`,
 //! the capability registry, and the script-module parts surfaced as `script::ScriptModule`.
 //!
-//! No I/O, and no dependency but `bedrock_addon_core` (and the facet, `indexmap` and `uuid`
+//! No I/O, and no dependency but `bedrock_addon_core` (and the `indexmap` and `uuid`
 //! crates it shares, and `md-5`). Users reach it as `bedrock_addon::manifest`.
 
 // Submodule declarations and root re-exports.
@@ -27,12 +27,13 @@ pub use relaxed_version::RelaxedSemVersion;
 pub use setting::{DropdownOption, Setting};
 
 use bedrock_addon_core::__private::Sealed;
-use bedrock_addon_core::diagnostic::JsonPath;
-use bedrock_addon_core::document::{Content, Document, Rejected, UnknownMembers};
-use bedrock_addon_core::json::{EncodeError, WriteStyle};
+use bedrock_addon_core::document::{Content, Document, Rejected};
 use bedrock_addon_core::load::{LoadContext, StackPack};
 use bedrock_addon_core::pack_identity::{PackIdVersion, PackPath, PackSide, PackType};
 use bedrock_addon_core::version::{BaseGameVersion, ENGINE_VERSION, MinEngineVersion, SemVersion};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{EncodeError, WriteStyle};
 use indexmap::IndexMap;
 use std::sync::Arc;
 use uuid::Uuid;

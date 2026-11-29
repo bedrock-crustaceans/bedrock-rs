@@ -5,14 +5,14 @@ use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::id::{FeatureId, ProcessorListId, StructureId, TemplatePoolId};
 use bedrock_addon_core::load::LoadContext;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 
 /// A template pool: a weighted list of structure templates (or features) a jigsaw block draws
 /// from (`minecraft:template_pool`, in `worldgen/template_pools/`).
 ///
 /// JSON: `{"format_version": "1.21.20", "minecraft:template_pool": {"description", "elements",
 /// "fallback"?}}`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 #[doc(alias = "minecraft:template_pool")]
 #[doc(alias = "JigsawStructureTemplatePool")]
 pub struct TemplatePool {
@@ -25,46 +25,44 @@ pub struct TemplatePool {
 }
 
 /// `minecraft:template_pool/description`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PoolDescription {
     /// The pool's identifier, `namespace:name` (JSON `identifier`).
     pub identifier: TemplatePoolId,
 }
 
 /// One weighted entry of a template pool (`elements[]`).
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TemplatePoolElement {
     /// What the entry places (JSON `element`).
     pub element: PoolElement,
     /// The entry's weight, 1 to 200 (JSON `weight`, default 1: [`TemplatePoolElement::weight`]).
-    #[facet(schema::fallback = 1, schema::min = 1, schema::max = 200)]
+    #[json(fallback = 1, min = 1, max = 200)]
     pub weight: Option<u8>,
 }
 
 /// What a template pool entry places, by its `element_type`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(tag = "element_type", schema::invalid = core_codes::INVALID_ENUM_VALUE)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(tag = "element_type", invalid = core_codes::INVALID_ENUM_VALUE)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum PoolElement {
     /// Nothing (JSON `minecraft:empty_pool_element`).
-    #[facet(rename = "minecraft:empty_pool_element")]
+    #[json(rename = "minecraft:empty_pool_element")]
     Empty {},
     /// A structure template (JSON `minecraft:single_pool_element`).
-    #[facet(rename = "minecraft:single_pool_element")]
+    #[json(rename = "minecraft:single_pool_element")]
     Single {
         /// The structure file, relative to the pack's `structures/` folder, at most 256 bytes
         /// (JSON `location`).
         location: StructureId,
         /// The processor list applied to the template (JSON `processors`, default `""`: none).
-        #[facet(skip_serializing_if = Option::is_none)]
         processors: Option<ProcessorListId>,
         /// How the template follows the terrain (JSON `projection`, default `rigid`).
-        #[facet(skip_serializing_if = Option::is_none)]
         projection: Option<Projection>,
     },
     /// A feature (JSON `minecraft:feature_pool_element`, engine 1.26.20).
-    #[facet(rename = "minecraft:feature_pool_element")]
+    #[json(rename = "minecraft:feature_pool_element")]
     Feature {
         /// The feature to place (JSON `feature`).
         feature: FeatureId,
@@ -72,8 +70,8 @@ pub enum PoolElement {
 }
 
 /// How a template follows the terrain (`projection`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, facet::Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum Projection {

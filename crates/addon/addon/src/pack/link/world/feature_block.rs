@@ -1,7 +1,7 @@
 //! The blocks a feature names: every block member of a feature, and the `places_block` of a
 //! `single_block_feature` and of a `multi_block_feature`.
 
-use crate::diagnostic::{JsonPath, JsonPathSegment, Severity};
+use crate::{json::{JsonPath, JsonPathSegment}, diagnostic::Severity};
 use crate::document::Document;
 use crate::families::feature::{Feature, Reference};
 use crate::id::BlockId;

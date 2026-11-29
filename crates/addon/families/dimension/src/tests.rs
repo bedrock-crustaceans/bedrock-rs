@@ -30,9 +30,10 @@ fn generator_type_converts_to_its_id() {
 /// the helper is written over core's builder, and must give exactly this.
 #[test]
 fn the_shadowed_definition_note() {
-    use bedrock_addon_core::diagnostic::{Code, Diagnostic, JsonPath, Location, Phase, Severity};
+    use bedrock_addon_core::diagnostic::{Code, Diagnostic, Location, Phase, Severity};
     use bedrock_addon_core::document::Origin;
     use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
+    use bedrock_addon_json::JsonPath;
     let pack = PackRef::app_data();
     let path = PackPath::from_static("font/glyph_E0.json");
     let origin = Origin::new(

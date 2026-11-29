@@ -1,8 +1,7 @@
 //! Format 1.21.70: the struct and the step to 1.21.80.
-
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 use super::Payload;
 use super::ops::{Members, Told, section_b, sections};
@@ -41,9 +40,9 @@ impl LegacyStep<1, 21, 70> for Payload {
 /// B, `leashable`: `on_unleash_interact_only: true` when absent; the root distances move into
 /// a new preset with `spring_type: "bouncy"`, appended to `presets`. Returns whether a
 /// `presets` that is no array (and not `null`) was replaced.
-fn one_preset(leashable: &mut VObject) -> bool {
+fn one_preset(leashable: &mut Object) -> bool {
     leashable.insert_absent("on_unleash_interact_only", true.into());
-    let mut preset = VObject::new();
+    let mut preset = Object::new();
     for key in ["soft_distance", "hard_distance", "max_distance"] {
         if let Some(value) = leashable.remove(key) {
             preset.insert(key, value);
@@ -55,10 +54,10 @@ fn one_preset(leashable: &mut VObject) -> bool {
         replaced = leashable
             .remove("presets")
             .is_some_and(|old| !old.is_null());
-        leashable.insert("presets", VArray::new());
+        leashable.insert("presets", Vec::<Value>::new());
     }
     if let Some(presets) = leashable.get_mut("presets").and_then(|p| p.as_array_mut()) {
-        presets.push(preset);
+        presets.push(Value::from(preset));
     }
     replaced
 }

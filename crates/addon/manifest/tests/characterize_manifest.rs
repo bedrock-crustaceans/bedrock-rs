@@ -12,14 +12,14 @@
 //!
 //! `BEDROCK_ADDON_CHARACTERIZE=write` writes the pin file instead of comparing.
 
-#![allow(clippy::disallowed_methods, clippy::disallowed_types, missing_docs)]
+#![allow(missing_docs)]
 
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use bedrock_addon_core::diagnostic::JsonPathSegment;
 use bedrock_addon_core::document::Document;
 use bedrock_addon_core::pack_identity::PackPath;
+use bedrock_addon_json::JsonPathSegment;
 use bedrock_addon_manifest::{CapabilityRegistry, Manifest};
 
 /// The pin file.
@@ -403,7 +403,7 @@ fn cases() -> Vec<(&'static str, String)> {
 }
 
 /// A path as text and as its segments.
-fn path_text(path: &bedrock_addon_core::diagnostic::JsonPath) -> String {
+fn path_text(path: &bedrock_addon_json::JsonPath) -> String {
     let segments: Vec<String> = path
         .segments()
         .map(|segment| match segment {

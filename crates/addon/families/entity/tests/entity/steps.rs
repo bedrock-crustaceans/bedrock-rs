@@ -4,8 +4,7 @@
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::testing::same_line;
-use bedrock_addon_core::diagnostic::{Code, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::{JsonSlice, Value};
+use bedrock_addon_core::diagnostic::{Code, Diagnostics, Severity};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
@@ -16,6 +15,8 @@ use bedrock_addon_family_entity::codes as entity_codes;
     reason = "one module per struct of the chain"
 )]
 use bedrock_addon_family_entity::history::*;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{JsonSlice, Value};
 
 use bedrock_addon_core::document::Content;
 
@@ -48,7 +49,7 @@ where
 {
     let document = json(before);
     let payload = payload_of(&document);
-    let text = bedrock_addon_core::json::to_json(&payload).unwrap();
+    let text = bedrock_addon_json::to_text(&payload).unwrap();
     let original = run.original.unwrap_or(S::VERSION);
     let mut at = JsonPath::new();
     at.push("minecraft:entity");
@@ -70,8 +71,8 @@ where
         description
             .and_then(|d| d.as_object())
             .and_then(|d| d.get(key))
-            .and_then(Value::as_string)
-            .map(|s| s.as_str().to_owned())
+            .and_then(Value::as_str)
+            .map(std::borrow::ToOwned::to_owned)
     };
     let identifier = member("identifier").unwrap_or_default();
     let runtime = member("runtime_identifier");
@@ -109,7 +110,7 @@ where
         out,
         after,
         "{name}: the step's output\n{}\ndiffers from the fixture",
-        bedrock_addon_core::json::to_json(&out).unwrap()
+        bedrock_addon_json::to_text(&out).unwrap()
     );
     diagnostics
 }
@@ -262,7 +263,7 @@ fn e00d_the_pufferfish_gets_the_puff_state_machine_and_no_mob_family() {
         .unwrap()
         .as_object()
         .unwrap();
-    let names: Vec<&str> = groups.keys().map(facet_value::VString::as_str).collect();
+    let names: Vec<&str> = groups.keys().map(String::as_str).collect();
     assert_eq!(
         names,
         [
@@ -684,7 +685,7 @@ fn e10b_1_19_0_slime_area_attack() {
         .and_then(|p| p.get("component_groups"))
         .and_then(Value::as_object)
         .unwrap();
-    let names: Vec<&str> = groups.keys().map(facet_value::VString::as_str).collect();
+    let names: Vec<&str> = groups.keys().map(String::as_str).collect();
     assert_eq!(names, ["minecraft:slime_small"]);
 }
 
@@ -1142,7 +1143,7 @@ where
         .and_then(Value::as_object_mut)
         .expect("a description");
     identifier.insert("identifier", Value::from("demo:custom"));
-    let text = bedrock_addon_core::json::to_json(&document).unwrap();
+    let text = bedrock_addon_json::to_text(&document).unwrap();
     let (out, found) = run_text::<S>(&text, Run::default(), &cx());
     assert!(found.is_empty(), "{name}_custom: {found:#?}");
     let mut input = payload_of(&document);
@@ -1167,7 +1168,7 @@ where
             out,
             input,
             "{name}_custom: the step changed a custom entity:\n{}",
-            bedrock_addon_core::json::to_json(&out).unwrap()
+            bedrock_addon_json::to_text(&out).unwrap()
         );
     }
 }
@@ -1873,7 +1874,7 @@ fn the_1_26_50_step_inserts_into_groups_and_by_family() {
             .as_object()
             .unwrap()
             .keys()
-            .map(facet_value::VString::as_str)
+            .map(String::as_str)
             .collect::<Vec<_>>(),
         ["minecraft:uses_legacy_ambient_sounds"]
     );

@@ -2,20 +2,21 @@
 //! says what differs between client entities and attachables, and the functions here read and
 //! write the document of every era from it.
 
+use bedrock_addon_json::Object;
 use std::fmt::Debug;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostic, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::kit::Profile;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostic, Diagnostics, Severity};
 use bedrock_addon_core::molang::MolangFields;
+use bedrock_addon_core::read::Profile;
 use bedrock_addon_core::schema::{FromJson, SchemaFields, derive_support};
 use bedrock_addon_core::version::{FormatVersion, SemVersion};
 use bedrock_addon_core::versioning::{
     Envelope, EnvelopeCheck, Family, InputKind, MissingVersion, NullHandling, ParseCx, Reading,
     VersionChain, VersionStruct, write_payload,
 };
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, ToJson, ToJsonMembers, Value};
 
 use crate::history::v1_8_0::ControllerList;
 use crate::history::v1_10_0::FoldedLiterals;
@@ -30,11 +31,12 @@ pub trait Own:
     + Debug
     + PartialEq
     + Default
-    + for<'a> Facet<'a>
     + FromJson
     + derive_support::Fields
     + SchemaFields
     + MolangFields
+    + ToJson
+    + ToJsonMembers
 {
 }
 
@@ -43,11 +45,12 @@ impl<T> Own for T where
         + Debug
         + PartialEq
         + Default
-        + for<'a> Facet<'a>
         + FromJson
         + derive_support::Fields
         + SchemaFields
         + MolangFields
+        + ToJson
+        + ToJsonMembers
 {
 }
 
@@ -68,14 +71,7 @@ pub struct Shadowed {
 /// the version-chain machinery.
 pub trait Visual: Sized + 'static {
     /// The identifier the description names.
-    type Id: Named
-        + Clone
-        + Debug
-        + PartialEq
-        + for<'a> Facet<'a>
-        + FromJson
-        + SchemaFields
-        + MolangFields;
+    type Id: Named + Clone + Debug + PartialEq + FromJson + SchemaFields + MolangFields + ToJson;
     /// The members of the description only this family has.
     type Own: Own;
     /// The document's root: the payload of the family and the twin's, which is not read.
@@ -223,13 +219,13 @@ where
 /// # Errors
 ///
 /// Returns [`EncodeError`] when the description has no JSON form.
-pub fn document<'f, V: Visual, D: Facet<'f>>(
+pub fn document<V: Visual, D: ToJson>(
     version: FormatVersion,
     description: &D,
 ) -> Result<Value, EncodeError> {
-    let mut payload = facet_value::VObject::new();
+    let mut payload = Object::new();
     payload.insert("description", write_payload(description)?);
-    let mut root = facet_value::VObject::new();
+    let mut root = Object::new();
     root.insert("format_version", version.to_string());
     root.insert(V::PAYLOAD, Value::from(payload));
     Ok(root.into())

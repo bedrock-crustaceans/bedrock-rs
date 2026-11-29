@@ -1,24 +1,26 @@
 //! Reading the shared types from a `json::Value` and writing them back.
 //!
-//! Each shared type is a `#[facet(opaque, proxy = json::Value)]`: facet reads the value's JSON
-//! from the text into a `Value` (which keeps every member, the key order and the int/real number
-//! tag) and the type's conversion reads that `Value` by hand. A typed repr cannot do it: facet's
-//! untagged solver ignores unknown keys and coerces scalars, and vanilla's
-//! readers distinguish `"1"`, `1` and `1.0`, keep a rejected entry (`Invalid`) and keep unknown
-//! members for write-back. The unknown-member walk does not descend into a proxied type,
-//! so these conversions keep the unknown members themselves, in the type's `extra`.
+//! Each shared type is a `#[json(opaque, via = json::Value)]`: the read takes the value's
+//! JSON from the text into a `Value` (which keeps every member, the key order and the int/real
+//! number tag) and the type's conversion reads that `Value` by hand. A typed repr cannot do it: an
+//! untagged-enum solver ignores unknown keys and coerces scalars, and vanilla's readers
+//! distinguish `"1"`, `1` and `1.0`, keep a rejected entry (`Invalid`) and keep unknown members for
+//! write-back. The unknown-member walk does not descend into a proxied type, so these conversions
+//! keep the unknown members themselves, in the type's `extra`.
 
+use bedrock_addon_json::Object;
 use molang::json::{MolangSource, SourceForm};
 
-use crate::diagnostic::JsonPath;
-use crate::json::{Indent, Value, ValueExt, WriteStyle, write_json};
 use crate::molang::JsonType;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{Indent, Value, WriteStyle, write_text};
 
 /// Why a shared value's JSON could not be read, or a value could not be written as JSON: what
 /// failed, and where inside the value.
 ///
-/// facet reports a read failure with this text (the path included) at the span of the member
-/// that holds the value; its diagnostic code is `InvalidType`.
+/// A read failure is reported with this text (the path included) at the span of the
+/// member that holds the value; its diagnostic code is `InvalidType`.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub struct ShapeError {
@@ -162,7 +164,7 @@ pub fn wrong_type(member: &'static str, expected: &'static str, found: &Value) -
         member,
         ShapeErrorKind::WrongType {
             expected,
-            found: found.json_type(),
+            found: found.json_type().into(),
         },
     )
 }
@@ -170,8 +172,8 @@ pub fn wrong_type(member: &'static str, expected: &'static str, found: &Value) -
 /// A string member.
 pub(crate) fn string(member: &'static str, value: &Value) -> Result<String, Failure> {
     value
-        .as_string()
-        .map(|s| s.as_str().to_owned())
+        .as_str()
+        .map(str::to_owned)
         .ok_or_else(|| wrong_type(member, "a string", value))
 }
 
@@ -182,7 +184,7 @@ pub(crate) fn string(member: &'static str, value: &Value) -> Result<String, Fail
 pub fn int(member: &'static str, value: &Value) -> Result<i32, Failure> {
     match value.as_number() {
         Some(number) if !number.is_float() => number
-            .to_i64()
+            .as_i64()
             .and_then(|i| i32::try_from(i).ok())
             .ok_or_else(|| fail(member, ShapeErrorKind::OutOfRange)),
         _ => Err(wrong_type(member, "an integer", value)),
@@ -197,7 +199,7 @@ pub fn float(member: &'static str, value: &Value) -> Result<f32, Failure> {
         .as_number()
         .ok_or_else(|| wrong_type(member, "a number", value))?;
     #[allow(clippy::cast_possible_truncation)] // the nearest f32 is the reading
-    let x = number.to_f64_lossy() as f32;
+    let x = number.as_f64() as f32;
     if x.is_finite() {
         Ok(x)
     } else {
@@ -223,17 +225,17 @@ pub fn f32_value(x: f32) -> Result<Value, Failure> {
 // hidden: reader plumbing of the crate family (the game's jsoncpp contract)
 #[doc(hidden)]
 pub fn molang_source(value: &Value) -> Option<MolangSource> {
-    if let Some(text) = value.as_string() {
-        return Some(MolangSource::string_without_context(text.as_str()));
+    if let Some(text) = value.as_str() {
+        return Some(MolangSource::string_without_context(text));
     }
     let object = value.as_object()?;
-    let expression = object.get("expression")?.as_string()?;
+    let expression = object.get("expression")?.as_str()?;
     let version = object.get("version")?.as_number()?;
     if version.is_float() {
         return None;
     }
-    let version = i16::try_from(version.to_i64()?).ok()?;
-    Some(MolangSource::object(expression.as_str(), version))
+    let version = i16::try_from(version.as_i64()?).ok()?;
+    Some(MolangSource::object(expression, version))
 }
 
 /// A Molang member as JSON, in the form it was read.
@@ -242,7 +244,7 @@ pub fn molang_source(value: &Value) -> Option<MolangSource> {
 pub fn molang_value(source: &MolangSource) -> Value {
     match source.form() {
         SourceForm::Object { version } => {
-            let mut object = facet_value::VObject::new();
+            let mut object = Object::new();
             object.insert("expression", Value::from(source.as_str()));
             object.insert("version", Value::from(i64::from(version.0)));
             Value::from(object)
@@ -261,7 +263,7 @@ pub fn compact(value: &Value) -> String {
         trailing_newline: false,
     };
     // A `Value` read from JSON text always has a JSON form.
-    let _ = write_json(value, &mut out, style);
+    let _ = write_text(value, &mut out, style, Writing::REAL);
     String::from_utf8(out).unwrap_or_default()
 }
 
@@ -272,13 +274,13 @@ pub fn jsoncpp_type(value: &Value) -> i32 {
     match value.as_number() {
         // jsoncpp's reader keeps every integer that fits `Int64` as `intValue`.
         Some(n) if n.is_float() => 3,
-        Some(n) if n.to_i64().is_some() => 1,
+        Some(n) if n.as_i64().is_some() => 1,
         Some(_) => 2,
         None => match value.json_type() {
-            JsonType::Null => 0,
-            JsonType::String => 4,
-            JsonType::Bool => 5,
-            JsonType::Array => 6,
+            bedrock_addon_json::JsonType::Null => 0,
+            bedrock_addon_json::JsonType::String => 4,
+            bedrock_addon_json::JsonType::Bool => 5,
+            bedrock_addon_json::JsonType::Array => 6,
             _ => 7,
         },
     }

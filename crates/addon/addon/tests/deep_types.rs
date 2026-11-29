@@ -14,7 +14,7 @@
 use bedrock_addon::families::block::component::DeprecatedDefinitionEvent;
 use bedrock_addon::families::script::meta::TypeDescriptor;
 use bedrock_addon::families::script::meta::model::script::RawTypeDesc;
-use bedrock_addon::json::{MAX_JSON_DEPTH, check_depth, from_str_jsonc, to_json};
+use bedrock_addon::json::{MAX_JSON_DEPTH, check_depth, from_str_jsonc, to_text};
 
 /// The stack of the reading thread: half the default of a spawned thread.
 const SMALL_STACK: usize = 1024 * 1024;
@@ -79,7 +79,7 @@ fn a_type_descriptor_nested_to_the_limit_is_read_lowered_and_written() {
             let text = descriptor(levels);
             let raw: RawTypeDesc = read_as(&text).expect("within the limit");
             TypeDescriptor::lower(&raw).expect("a descriptor of optionals");
-            let written = to_json(&raw).expect("every member has a spelling");
+            let written = to_text(&raw).expect("every member has a spelling");
             let again: RawTypeDesc = read_as(&written).expect("what was written");
             assert!(again == raw, "the descriptor written reads as another");
             let (mut at, mut depth) = (&raw, 1);
@@ -99,7 +99,7 @@ fn a_legacy_event_nested_to_the_limit_is_read_and_written() {
         let depth = on_a_small_stack(move || {
             let text = event(levels);
             let read: DeprecatedDefinitionEvent = read_as(&text).expect("within the limit");
-            let written = to_json(&read).expect("every member has a spelling");
+            let written = to_text(&read).expect("every member has a spelling");
             let again: DeprecatedDefinitionEvent = read_as(&written).expect("what was written");
             assert!(again == read, "the event written reads as another");
             let (mut at, mut depth) = (&read, 1);

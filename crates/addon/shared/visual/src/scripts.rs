@@ -6,7 +6,7 @@ use super::AnimateEntry;
 use crate::read::{conditions, variables};
 use crate::rules::NAMED_SCRIPT;
 use bedrock_addon_core::molang::{Molang, MolangSource};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 
 /// `scripts`: the Molang a client runs for the model, and the animations it plays.
 ///
@@ -18,56 +18,46 @@ use bedrock_addon_core::schema::{self, Schema};
 /// Format versions before 1.26.0 use
 /// [`history::v1_10_0::Scripts`](super::history::v1_10_0::Scripts) and
 /// [`history::v1_8_0::Scripts`](super::history::v1_8_0::Scripts).
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(schema::molang = NAMED_SCRIPT)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = NAMED_SCRIPT)]
 pub struct Scripts {
     /// `variables`: `variable.<name>` → `"public"`, the variables other entities may read.
-    #[facet(schema::read_with = variables, skip_serializing_if = Option::is_none)]
+    #[json(read_with = variables)]
     pub variables: Option<IndexMap<String, String>>,
     /// `initialize`: run once when the entity is created; the strings concatenated with no
     /// separator form one expression.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub initialize: Option<Vec<String>>,
     /// `pre_animation`: run every frame before the animations; concatenated as `initialize`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub pre_animation: Option<Vec<String>>,
     /// `scale`: the model's uniform scale.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub scale: Option<Molang>,
     /// `scaleX`: the model's x scale (the same script as `scalex`).
-    #[facet(rename = "scaleX", skip_serializing_if = Option::is_none)]
+    #[json(rename = "scaleX")]
     pub scale_x: Option<Molang>,
     /// `scalex`: the model's x scale; wins over `scaleX`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub scalex: Option<Molang>,
     /// `scaleY`: the model's y scale (the same script as `scaley`).
-    #[facet(rename = "scaleY", skip_serializing_if = Option::is_none)]
+    #[json(rename = "scaleY")]
     pub scale_y: Option<Molang>,
     /// `scaley`: the model's y scale; wins over `scaleY`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub scaley: Option<Molang>,
     /// `scaleZ`: the model's z scale (the same script as `scalez`).
-    #[facet(rename = "scaleZ", skip_serializing_if = Option::is_none)]
+    #[json(rename = "scaleZ")]
     pub scale_z: Option<Molang>,
     /// `scalez`: the model's z scale; wins over `scaleZ`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub scalez: Option<Molang>,
     /// `parent_setup`: run before the model is attached to its parent.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub parent_setup: Option<Molang>,
     /// `should_update_bones_and_effects_offscreen`: keep animating bones and effects off
     /// screen while non-zero.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub should_update_bones_and_effects_offscreen: Option<Molang>,
     /// `should_update_effects_offscreen`: keep effects running off screen while non-zero.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub should_update_effects_offscreen: Option<Molang>,
     /// `hide_held_items`: hide held items while non-zero, overriding `enable_attachables`.
     /// Accepted from engine 1.26.30.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub hide_held_items: Option<Molang>,
     /// `animate`: the animations and controllers to play, by their `animations` short name.
-    #[facet(schema::read_with = conditions, skip_serializing_if = Option::is_none)]
+    #[json(read_with = conditions)]
     pub animate: Option<Vec<AnimateEntry>>,
 }
 
@@ -117,11 +107,11 @@ pub(super) fn script_source(value: &Molang) -> Option<&MolangSource> {
 #[doc(hidden)]
 #[must_use]
 pub fn is_molang_place(
-    path: &[bedrock_addon_core::diagnostic::JsonPathSegment<'_>],
+    path: &[bedrock_addon_json::JsonPathSegment<'_>],
     statements: bool,
     names_only: bool,
 ) -> bool {
-    use bedrock_addon_core::diagnostic::JsonPathSegment::{Index, Key};
+    use bedrock_addon_json::JsonPathSegment::{Index, Key};
     match path {
         [Key("scripts"), Key(name)] => matches!(
             *name,

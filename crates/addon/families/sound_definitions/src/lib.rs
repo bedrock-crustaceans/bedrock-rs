@@ -27,16 +27,12 @@ mod upgrade;
 
 use crate::upgrade::definition_path;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Diagnostic, Diagnostics, JsonPath, JsonPathSegment, Severity,
-};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity};
 use bedrock_addon_core::document::unversioned::lone;
 use bedrock_addon_core::document::{
     Content, Document, Merge, Merged, Origin, Placed, RawLayer, Rejected, VersionInfo,
 };
 use bedrock_addon_core::id::SoundEventName;
-use bedrock_addon_core::json::jsoncpp::fork;
-use bedrock_addon_core::json::{EncodeError, Value, WriteStyle};
 use bedrock_addon_core::load::sound::{
     SoundCopy, layers, located, not_json, parse_copy, path_member, read_json, readable,
     write_document,
@@ -45,6 +41,9 @@ use bedrock_addon_core::load::{CollectionLoader, LoadContext, StackCx, Walk};
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
 use bedrock_addon_core::version::{ENGINE_VERSION, SemVersion};
 use bedrock_addon_core::versioning::Versioned;
+use bedrock_addon_json::jsoncpp::fork;
+use bedrock_addon_json::{EncodeError, Value, WriteStyle};
+use bedrock_addon_json::{JsonPath, JsonPathSegment};
 pub use definitions::{
     CATEGORIES, ExternalEventParameter, SoundAction, SoundDefinition, SoundDefinitions, SoundEntry,
     SoundEntryForm,

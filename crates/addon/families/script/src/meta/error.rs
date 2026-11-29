@@ -1,8 +1,8 @@
 //! `MetaError`: why a metadata file, a privilege list or a type descriptor was rejected.
 
-use bedrock_addon_core::diagnostic::JsonPath;
-use bedrock_addon_core::json::TooDeep;
-use bedrock_addon_core::json::parse::Fault;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::TooDeep;
+use bedrock_addon_json::parse::Fault;
 
 /// Why the JSON of a metadata file was refused.
 #[derive(Debug, thiserror::Error)]

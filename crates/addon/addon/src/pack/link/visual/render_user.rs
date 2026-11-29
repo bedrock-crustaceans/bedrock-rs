@@ -22,10 +22,11 @@ use bedrock_addon_core::diagnostic::codes as core_codes;
 use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity, sentence};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::{Severity, sentence};
 use bedrock_addon_core::document::Origin;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::parse::Options;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::parse::Options;
 use bedrock_addon_core::molang::MolangSource;
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
 use indexmap::IndexMap;
@@ -125,7 +126,7 @@ pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings, all: &Uses) {
             .entry((origin.pack.index(), origin.path.clone()))
             .or_insert_with(|| {
                 let bytes = cx.bytes(PackSide::Resource, &origin.pack, &origin.path, out)?;
-                let value = bedrock_addon_core::json::parse::parse_bytes(&bytes, Options::default()).ok()?;
+                let value = bedrock_addon_json::parse::parse_bytes(&bytes, Options::default()).ok()?;
                 Some(FileText::new(value))
             });
         let written = Written::new(file.as_ref(), key);
@@ -294,9 +295,7 @@ struct Written<'v> {
 fn member_of<'v>(value: Option<&'v Value>, folded: &str) -> Option<(&'v str, &'v Value)> {
     value?
         .as_object()?
-        .iter()
-        .filter(|(name, _)| name.as_str().eq_ignore_ascii_case(folded))
-        .last()
+        .iter().rfind(|(name, _)| name.as_str().eq_ignore_ascii_case(folded))
         .map(|(name, value)| (name.as_str(), value))
 }
 
@@ -391,8 +390,8 @@ impl<'v> Written<'v> {
                     .flat_map(|object| object.iter());
                 for (bone, value) in members {
                     let named = value
-                        .as_string()
-                        .and_then(|text| plain_reference(text.as_str(), MATERIAL));
+                        .as_str()
+                        .and_then(|text| plain_reference(text, MATERIAL));
                     if let Some(named) = named {
                         let mut path = at.clone();
                         path.push_index(index);

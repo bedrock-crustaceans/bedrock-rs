@@ -1,12 +1,11 @@
 //! Format 1.12.0: the struct and the step to 1.13.0: section A's
 //! 1.13 entity rewrite and section B's trigger reshaping.
-
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::ops::empty_object;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 use super::Payload;
 use super::fragments;
@@ -14,7 +13,7 @@ use super::ops::{
     Members, Removed, Told, components, f32_value, group, has_bits, is, number_of, overwrite,
     removed, section_a, section_b, sections,
 };
-use bedrock_addon_core::diagnostic::JsonPath;
+use bedrock_addon_json::JsonPath;
 
 /// An entity document as written in format 1.12.0 (up to the next struct's version): its
 /// payload as written.
@@ -226,7 +225,7 @@ fn target_when_pushed(components: &mut dyn Members) -> bool {
         replaced = goal
             .remove("entity_types")
             .is_some_and(|old| !old.is_null());
-        goal.insert("entity_types", VArray::new());
+        goal.insert("entity_types", Vec::<Value>::new());
     }
     if let Some(types) = goal.get_mut("entity_types").and_then(|t| t.as_array_mut()) {
         types.push(fragments::iron_golem_target());
@@ -371,8 +370,8 @@ fn turtle_lightning(components: &mut dyn Members, told: &mut Told) {
     let lightning = triggers.as_mut_slice().iter_mut().position(|t| {
         t.as_object()
             .and_then(|t| t.get("cause"))
-            .and_then(|c| c.as_string())
-            .is_some_and(|c| c.as_str() == "lightning")
+            .and_then(|c| c.as_str())
+            .is_some_and(|c| c == "lightning")
     });
     let trigger =
         lightning.and_then(|index| Some((index, triggers.get_mut(index)?.as_object_mut()?)));
@@ -402,8 +401,7 @@ fn normalise_damage_sensor(sensor: &mut Value, at: &JsonPath, told: &mut Told) {
         }
         Some(object) => match object.get("triggers") {
             Some(triggers) if triggers.is_object() => {
-                let mut list = VArray::new();
-                list.push(triggers.clone());
+                let list = vec![triggers.clone()];
                 let mut out = object.clone();
                 out.insert("triggers", list);
                 *sensor = out.into();
@@ -417,8 +415,7 @@ fn normalise_damage_sensor(sensor: &mut Value, at: &JsonPath, told: &mut Told) {
                 return;
             }
             None => {
-                let mut list = VArray::new();
-                list.push(old.clone());
+                let list = vec![old.clone()];
                 told.moved(at.clone(), triggers_at.index(0));
                 list.into()
             }
@@ -428,7 +425,7 @@ fn normalise_damage_sensor(sensor: &mut Value, at: &JsonPath, told: &mut Told) {
             old
         }
     };
-    let mut out = VObject::new();
+    let mut out = Object::new();
     out.insert("triggers", triggers);
     *sensor = out.into();
     wrap_on_damage(sensor, at, told);
@@ -459,9 +456,9 @@ fn wrap_on_damage(sensor: &mut Value, at: &JsonPath, told: &mut Told) {
                     if !own.is_null() {
                         told.wrong_type(on_damage_at.clone());
                     }
-                    VObject::new()
+                    Object::new()
                 }
-                None => VObject::new(),
+                None => Object::new(),
             };
             for key in ["filters", "event"] {
                 if let Some(value) = object.remove(key) {
@@ -470,7 +467,7 @@ fn wrap_on_damage(sensor: &mut Value, at: &JsonPath, told: &mut Told) {
                 }
             }
             let rest = object.clone();
-            let mut rebuilt = VObject::new();
+            let mut rebuilt = Object::new();
             rebuilt.insert("on_damage", on_damage);
             for (key, value) in &rest {
                 rebuilt.insert(key.as_str(), value.clone());
@@ -569,7 +566,7 @@ fn experience_reward(payload: &mut Payload, actor: ActorType) {
 
 /// `minecraft:experience_reward` in `section` when absent.
 fn reward(section: &mut dyn Members, on_bred: Option<&str>, on_death: &str) {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     if let Some(on_bred) = on_bred {
         object.insert("on_bred", on_bred);
     }
@@ -648,23 +645,21 @@ fn pufferfish(payload: &mut Payload, told: &mut Told) {
 /// `{}` and `[]` hold nothing.
 fn holds_something(value: &Value) -> bool {
     !(value.is_null()
-        || value.as_object().is_some_and(VObject::is_empty)
-        || value.as_array().is_some_and(VArray::is_empty))
+        || value.as_object().is_some_and(Object::is_empty)
+        || value.as_array().is_some_and(Vec::is_empty))
 }
 
 /// `type_family.family` gets `"mob"`: appended to an array (even when present); a string `s`
 /// becomes `[s, "mob"]` (vanilla nests a second `type_family`, a bug this crate does not copy).
-fn add_mob_family(family: &mut VObject) {
+fn add_mob_family(family: &mut Object) {
     match family.get_mut("family") {
         Some(list) if list.is_array() => {
             if let Some(list) = list.as_array_mut() {
-                list.push("mob");
+                list.push(Value::from("mob"));
             }
         }
         Some(single) if single.is_string() => {
-            let mut list = VArray::new();
-            list.push(single.clone());
-            list.push("mob");
+            let list = vec![single.clone(), Value::from("mob")];
             *single = list.into();
         }
         _ => {}
@@ -701,7 +696,7 @@ fn section_b_113(payload: &mut Payload, cx: &mut UpgradeCx<'_>) {
             // whatever it held, and a member beside the `value` of one that does is told
             // at the component the file has.
             if wet_true && append_condition(members, fragments::rain_condition()) {
-                for key in wet.as_object().into_iter().flat_map(VObject::keys) {
+                for key in wet.as_object().into_iter().flat_map(Object::keys) {
                     if key.as_str() != "value" {
                         told.unknown(at.child(key.as_str()));
                     }
@@ -724,7 +719,7 @@ fn section_b_113(payload: &mut Payload, cx: &mut UpgradeCx<'_>) {
         if let Some(giveable) = members.get_mut("minecraft:giveable") {
             let at = section.at.child("minecraft:giveable");
             let old = giveable.clone();
-            let mut wrapped = VObject::new();
+            let mut wrapped = Object::new();
             wrapped.insert("triggers", old);
             *giveable = wrapped.into();
             told.moved(at.clone(), at.child("triggers"));
@@ -773,7 +768,7 @@ fn fall_damage(
         Some(object) => {
             // The step reads `value` alone: any other member goes with the component, and
             // is told.
-            for key in object.keys().map(facet_value::VString::as_str) {
+            for key in object.keys().map(String::as_str) {
                 if key != "value" {
                     told.unknown(at.child(key));
                 }
@@ -802,7 +797,7 @@ fn fall_damage(
         if sensor.remove("triggers").is_some_and(|old| !old.is_null()) {
             told.wrong_type(sensor_at.child("triggers"));
         }
-        sensor.insert("triggers", VArray::new());
+        sensor.insert("triggers", Vec::<Value>::new());
     }
     let Some(triggers) = sensor.get_mut("triggers").and_then(|t| t.as_array_mut()) else {
         return;
@@ -810,11 +805,11 @@ fn fall_damage(
     let position = triggers.iter().position(|t| {
         t.as_object()
             .and_then(|t| t.get("cause"))
-            .and_then(|c| c.as_string())
-            .is_some_and(|c| c.as_str() == "fall")
+            .and_then(|c| c.as_str())
+            .is_some_and(|c| c == "fall")
     });
     let index = position.unwrap_or_else(|| {
-        triggers.push(VObject::new());
+        triggers.push(Value::from(Object::new()));
         triggers.len() - 1
     });
     let Some(trigger) = triggers.get_mut(index).and_then(|t| t.as_object_mut()) else {
@@ -861,13 +856,13 @@ fn environment_sensor(sensor: &mut Value, at: &JsonPath, told: &mut Told) {
     let old = std::mem::replace(sensor, Value::NULL);
     told.moved(at.clone(), triggers_at.clone());
     let old = if let Some(items) = old.as_array() {
-        let mut list = VArray::new();
+        let mut list = Vec::new();
         for (index, item) in items.iter().enumerate() {
             let on = item.as_object().and_then(|o| o.get("on_environment"));
             if on.is_some() {
                 // The element becomes its `on_environment`: what else it holds goes, and
                 // is told at the element the file has.
-                for key in item.as_object().into_iter().flat_map(VObject::keys) {
+                for key in item.as_object().into_iter().flat_map(Object::keys) {
                     if key.as_str() != "on_environment" {
                         told.unknown(at.index(index).child(key.as_str()));
                     }
@@ -881,7 +876,7 @@ fn environment_sensor(sensor: &mut Value, at: &JsonPath, told: &mut Told) {
     } else {
         old
     };
-    let mut wrapped = VObject::new();
+    let mut wrapped = Object::new();
     wrapped.insert("triggers", old);
     *sensor = wrapped.into();
 }
@@ -894,13 +889,13 @@ fn interact_113(
     told: &mut Told,
 ) -> Vec<(Option<usize>, &'static str)> {
     let mut lost = Vec::new();
-    let mut move_members = |object: &mut VObject, index: Option<usize>| {
+    let mut move_members = |object: &mut Object, index: Option<usize>| {
         if object.get("on_interact").is_some_and(Value::is_null) {
             object.remove("on_interact");
         }
         let entry_at = index.map_or_else(|| at.clone(), |index| at.index(index));
         let has_on = object.contains_key("on_interact");
-        let mut on = VObject::new();
+        let mut on = Object::new();
         for key in ["event", "target", "filters"] {
             if let Some(value) = object.remove(key) {
                 if has_on {
@@ -925,7 +920,7 @@ fn interact_113(
         move_members(object, None);
     }
     let old = std::mem::replace(interact, Value::NULL);
-    let mut wrapped = VObject::new();
+    let mut wrapped = Object::new();
     wrapped.insert("interactions", old);
     *interact = wrapped.into();
     told.moved(at.clone(), at.child("interactions"));
@@ -934,7 +929,7 @@ fn interact_113(
 /// `scheduler.scheduled_events[]`: each element replaced by its `scheduled_event`; an element
 /// without one is dropped (vanilla writes `null`). Returns the indices of the dropped ones.
 fn scheduler_113(
-    scheduler: &mut VObject,
+    scheduler: &mut Object,
     at: &JsonPath,
     unread: &mut Told,
     told: &mut Told,
@@ -946,7 +941,7 @@ fn scheduler_113(
         return Vec::new();
     };
     let mut dropped = Vec::new();
-    let mut out = VArray::new();
+    let mut out = Vec::new();
     // The moves in the order of the elements: the move to an index is recorded before the
     // move FROM that index, so undoing the one does not undo the other.
     let mut moves = Vec::new();
@@ -955,7 +950,7 @@ fn scheduler_113(
             Some(event) => {
                 // The element becomes its `scheduled_event`: what else it holds goes, and
                 // is told at the element the file has.
-                for key in item.as_object().into_iter().flat_map(VObject::keys) {
+                for key in item.as_object().into_iter().flat_map(Object::keys) {
                     if key.as_str() != "scheduled_event" {
                         unread.unknown(at.index(index).child(key.as_str()));
                     }
@@ -977,7 +972,7 @@ fn scheduler_113(
 }
 /// `spawn_entity`: every entry gets the `rider_count` filter.
 fn spawn_entity_113(spawn: &mut Value, at: &JsonPath, told: &mut Told) {
-    let mut add = |entry: &mut VObject, entry_at: JsonPath| match entry.get_mut("filters") {
+    let mut add = |entry: &mut Object, entry_at: JsonPath| match entry.get_mut("filters") {
         None => {
             entry.insert("filters", fragments::no_riders());
         }
@@ -987,10 +982,8 @@ fn spawn_entity_113(spawn: &mut Value, at: &JsonPath, told: &mut Told) {
             }
         }
         Some(filters) => {
-            let mut all = VArray::new();
-            all.push(filters.clone());
-            all.push(fragments::no_riders());
-            let mut group = VObject::new();
+            let all = vec![filters.clone(), fragments::no_riders()];
+            let mut group = Object::new();
             group.insert("all_of", all);
             *filters = group.into();
             let filters_at = entry_at.child("filters");

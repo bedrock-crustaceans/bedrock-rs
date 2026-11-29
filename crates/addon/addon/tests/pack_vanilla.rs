@@ -130,8 +130,8 @@ fn scan(entries: fs::ReadDir, pack_type: PackType, found: &mut HashMap<(Uuid, Pa
             .and_then(|root| root.get("header"))
             .and_then(Value::as_object)
             .and_then(|header| header.get("uuid"))
-            .and_then(Value::as_string)
-            .and_then(|text| Uuid::parse_str(text.as_str()).ok());
+            .and_then(Value::as_str)
+            .and_then(|text| Uuid::parse_str(text).ok());
         if let Some(uuid) = header_uuid {
             found.insert((uuid, pack_type), entry.path());
         }

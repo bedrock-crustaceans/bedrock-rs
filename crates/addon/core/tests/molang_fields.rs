@@ -3,17 +3,16 @@
 //! and version source. Without the `molang` feature, `not_checked` stands in for the compile pass
 //! not compiling.
 
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostics, JsonPath, Location, Phase, Severity, codes,
-};
-use bedrock_addon_core::json::from_str_jsonc;
+use bedrock_addon_core::diagnostic::{Code, Diagnostics, Location, Phase, Severity, codes};
 use bedrock_addon_core::molang::{
     self, ExperimentMask, Molang, MolangContext, MolangFieldMut, MolangFieldSpec, MolangFields,
     MolangList, MolangSource, MolangVersion, MolangVersionSource, MolangVisitor, RawVersion,
     ReaderKind, SourceForm,
 };
-use bedrock_addon_core::schema::{self, Schema, read_value};
+use bedrock_addon_core::schema::{Schema, read_value};
 use bedrock_addon_core::version::{FormatVersionInput, MinEngineVersion, SemVersion};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::from_str_jsonc;
 use indexmap::IndexMap;
 
 const CONDITION: MolangFieldSpec = MolangFieldSpec::DEFAULT;
@@ -35,8 +34,8 @@ const TAGS: MolangFieldSpec = MolangFieldSpec {
     ..MolangFieldSpec::DEFAULT
 };
 
-#[derive(Debug, facet::Facet, Schema)]
-#[facet(schema::molang_with = toy_event_molang)]
+#[derive(Debug, Schema)]
+#[json(molang_with = toy_event_molang)]
 struct ToyEvent {
     condition: Molang,
 }
@@ -46,15 +45,15 @@ fn toy_event_molang(this: &mut ToyEvent, visitor: &mut MolangVisitor<'_>) {
     visitor.field("condition", &CONDITION, &mut this.condition);
 }
 
-#[derive(Debug, facet::Facet, Schema)]
-#[facet(schema::molang_with = toy_document_molang)]
+#[derive(Debug, Schema)]
+#[json(molang_with = toy_document_molang)]
 struct ToyDocument {
     condition: Molang,
     script: MolangSource,
-    #[facet(default)]
+    #[json(default)]
     weights: Vec<Molang>,
     data: Option<MolangList>,
-    #[facet(default)]
+    #[json(default)]
     events: IndexMap<String, ToyEvent>,
     tags: Option<MolangSource>,
 }
@@ -141,7 +140,7 @@ fn list_sources(list: &MolangList, push: &mut impl FnMut(&MolangSource)) {
 #[test]
 fn pass_one_gives_every_expression_its_fields_version() {
     let mut document = toy(VALID);
-    // facet has no load context: every string form arrives without a version.
+    // The typed read has no load context: every string form arrives without a version.
     assert!(
         raw_versions(&mut document)
             .iter()
@@ -175,9 +174,9 @@ fn pass_one_gives_every_expression_its_fields_version() {
     );
 }
 
-/// A shape facet accepts but the field's reader refuses is `InvalidType` at the field's path, at
-/// error level, in the parse phase: a bool in a strict versioned field, the object form in a
-/// string-only field.
+/// A shape the typed read accepts but the field's reader refuses is `InvalidType` at the field's
+/// path, at error level, in the parse phase: a bool in a strict versioned field, the object form in
+/// a string-only field.
 #[test]
 fn pass_one_reports_a_field_its_reader_refuses() {
     let mut document = toy(r#"{
@@ -227,8 +226,8 @@ fn pass_one_reports_a_field_its_reader_refuses() {
     );
 }
 
-/// `ReprError::NumberOutOfRange` is `InvalidValue`: facet never produces such a constant, but a
-/// value built by hand can hold one.
+/// `ReprError::NumberOutOfRange` is `InvalidValue`: the typed read never produces such a constant,
+/// but a value built by hand can hold one.
 #[test]
 fn a_number_out_of_range_is_invalid_value() {
     let mut document = toy(r#"{"condition": 1, "script": "1"}"#);
@@ -266,8 +265,8 @@ fn not_checked_names_the_number_of_expressions() {
 /// A document whose Molang fields hold only constants needs no check and gets no finding.
 #[test]
 fn not_checked_is_silent_without_expressions() {
-    #[derive(Debug, facet::Facet, Schema)]
-    #[facet(schema::molang_with = only_constants_molang)]
+    #[derive(Debug, Schema)]
+    #[json(molang_with = only_constants_molang)]
     struct OnlyConstants {
         values: Vec<Molang>,
     }

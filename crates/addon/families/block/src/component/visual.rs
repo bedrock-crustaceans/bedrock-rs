@@ -1,21 +1,20 @@
 //! How a block looks: `geometry`, `material_instances`, `transformation`, `item_visual`,
 //! `embedded_visual`, `destruction_particles`, `map_color`.
 
-use facet::Facet;
 use indexmap::IndexMap;
 
 use super::BONE_VISIBILITY;
 use super::types::{Color, RenderMethod, TintMethod, Vec3};
 use bedrock_addon_core::molang::Molang;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 
 /// `minecraft:geometry`: the block's model.
 ///
 /// JSON: a geometry identifier, or `{"identifier", "bone_visibility"?, "culling"?,
 /// "culling_shape"?, "culling_layer"?, "uv_lock"?, "n_way_visual_rotation"?}`. A geometry with
 /// `geometry` also needs `material_instances` (from 1.21.80).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 #[allow(
     clippy::large_enum_variant,
@@ -39,13 +38,13 @@ impl Geometry {
 }
 
 /// The object form of [`Geometry`].
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct GeometryParams {
     /// The geometry identifier (JSON `identifier`).
     pub identifier: String,
     /// Per-bone visibility: a bool or a Molang expression over `query.block_state` (JSON
     /// `bone_visibility`); at most 64 bones.
-    #[facet(schema::molang = BONE_VISIBILITY)]
+    #[json(molang = BONE_VISIBILITY)]
     pub bone_visibility: Option<IndexMap<String, Molang>>,
     /// The culling rules identifier (JSON `culling`).
     pub culling: Option<String>,
@@ -68,8 +67,8 @@ impl GeometryParams {
 }
 
 /// `geometry.uv_lock`: all bones or a list of bone names.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum UvLock {
     /// Every bone.
@@ -79,7 +78,7 @@ pub enum UvLock {
 }
 
 /// `geometry.n_way_visual_rotation`: the state that drives the rotation about each axis.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct NWayVisualRotation {
     /// JSON `x`.
     pub x: Option<String>,
@@ -93,15 +92,13 @@ pub struct NWayVisualRotation {
 ///
 /// JSON: an object of at most 64 instances keyed `*`, a face (`up`, `north`, …) or a name of
 /// the geometry; a string value names another instance of the map.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(transparent)]
-pub struct MaterialInstances(
-    #[facet(schema::unknown = "keep")] pub IndexMap<String, MaterialInstanceEntry>,
-);
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(transparent)]
+pub struct MaterialInstances(#[json(unknown = "keep")] pub IndexMap<String, MaterialInstanceEntry>);
 
 /// One entry of [`MaterialInstances`].
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum MaterialInstanceEntry {
     /// The name of another instance of the same map.
@@ -111,7 +108,7 @@ pub enum MaterialInstanceEntry {
 }
 
 /// A material instance; every member optional.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MaterialInstance {
     /// The `terrain_texture.json` short name (JSON `texture`).
     pub texture: Option<String>,
@@ -120,7 +117,7 @@ pub struct MaterialInstance {
     /// JSON `tint_method`; `none` when absent.
     pub tint_method: Option<TintMethod>,
     /// JSON `ambient_occlusion` (`0..=10`; 1 when absent).
-    #[facet(schema::min = 0.0, schema::max = 10.0)]
+    #[json(min = 0.0, max = 10.0)]
     pub ambient_occlusion: Option<f32>,
     /// JSON `face_dimming`; `true` when absent.
     pub face_dimming: Option<bool>,
@@ -154,7 +151,7 @@ impl MaterialInstances {
 }
 
 /// `minecraft:transformation`: translation, scale and rotation of the model.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Transformation {
     /// JSON `translation`.
     pub translation: Option<Vec3>,
@@ -169,7 +166,7 @@ pub struct Transformation {
 }
 
 /// `minecraft:item_visual`: how the block's item looks (geometry and materials, both required).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ItemVisual {
     /// JSON `geometry`.
     pub geometry: Geometry,
@@ -179,7 +176,7 @@ pub struct ItemVisual {
 
 /// `minecraft:embedded_visual`: how the block looks inside another (a flower pot), geometry and
 /// materials, both required.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct EmbeddedVisual {
     /// JSON `geometry`.
     pub geometry: Geometry,
@@ -188,7 +185,7 @@ pub struct EmbeddedVisual {
 }
 
 /// `minecraft:destruction_particles`: the particles shown while the block breaks.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DestructionParticles {
     /// The texture (JSON `texture`); `""` when absent.
     pub texture: Option<String>,
@@ -202,8 +199,8 @@ pub struct DestructionParticles {
 /// `minecraft:map_color`: the colour on a map.
 ///
 /// JSON: a colour, or `{"color", "tint_method"?}`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum MapColor {
     /// A hex string.
@@ -215,7 +212,7 @@ pub enum MapColor {
 }
 
 /// The object form of [`MapColor`].
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MapColorParams {
     /// JSON `color` (required).
     pub color: Color,

@@ -1,18 +1,17 @@
 use bedrock_addon_core::diagnostic::{Code, codes};
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
 fn low() -> Code {
     Code::from(&codes::INVALID_VALUE)
 }
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct NoBound {
-    #[facet(schema::low_code = low())]
+    #[json(low_code = low())]
     a: Option<u8>,
-    #[facet(schema::max = 5, schema::low_code = low())]
+    #[json(max = 5, low_code = low())]
     b: Option<u8>,
-    #[facet(schema::kept)]
+    #[json(kept)]
     c: Option<u8>,
 }
 

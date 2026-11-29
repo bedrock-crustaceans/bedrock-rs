@@ -7,8 +7,8 @@
 //! system's (chorus).
 //!
 //! A function file is read as text: its command lines are kept raw. `tick.json` is a derived
-//! document (`#[derive(Facet, Schema)]`) read by the kit as vanilla's function manager reads it:
-//! `values` by one `schema::read_with` function over its entries, the game's two texts as the
+//! document (`#[derive(Schema)]`) read by the kit as vanilla's function manager reads it:
+//! `values` by one `read_with` function over its entries, the game's two texts as the
 //! read's `Texts`, the other members kept silently.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
@@ -23,8 +23,8 @@ mod write;
 mod tests;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::document::UnknownMembers;
 use bedrock_addon_core::id::FunctionPath;
+use bedrock_addon_json::UnknownMembers;
 
 use crate::read::{first_word, trimmed};
 use crate::read::{not_found, parse_function, parse_tick};
@@ -34,12 +34,12 @@ use bedrock_addon_core::document::{
     Placed, Registry, RegistryBuilder, Rejected, unversioned,
 };
 use bedrock_addon_core::id::{Kind, kind};
-use bedrock_addon_core::json::{EncodeError, WriteStyle};
 use bedrock_addon_core::load::{
     Accept, CollectionLoader, LoadContext, Registration, StackCx, Walk, WalkFile,
 };
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 use bedrock_addon_core::version::{CURRENT_COMMAND_VERSION, MinEngineVersion};
+use bedrock_addon_json::{EncodeError, WriteStyle};
 pub use grammar::{GrammarRange, grammar_ranges};
 
 /// A function: the command lines of one `.mcfunction` file and the command version they are

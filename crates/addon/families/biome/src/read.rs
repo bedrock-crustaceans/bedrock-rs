@@ -3,21 +3,19 @@
 //! `environment_attributes`. The payload is a derived struct read by `read_payload_with`; its
 //! `components` member is the one hand-written read, the loop over the keys the struct binds.
 
-use facet::Facet;
-
 use super::component::BiomeComponent;
 use super::{BiomeFamily, Description, EnvironmentAttributes};
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Class, Diagnostic, Diagnostics};
 use bedrock_addon_core::document::ComponentMap;
-use bedrock_addon_core::json::JsonSlice;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::schema::{self, FromJson, Schema};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Schema};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
 use bedrock_addon_core::versioning::{
     ConvertMode, KeyGate, ParseCx, read_component_map_by, read_payload_with,
 };
+use bedrock_addon_json::JsonSlice;
 use bedrock_addon_shared_biome_env::{Whole, read_struct};
 
 /// The first version read from the `minecraft:biome` payload alone (below it the whole
@@ -30,26 +28,26 @@ pub(crate) const V1_26_30: FormatVersion = known::V1_26_30;
 
 /// What a payload object holds: the components are those of the struct the read is of
 /// ([`read_as`]).
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 pub(crate) struct Payload {
     pub(crate) description: Description,
-    #[facet(opaque, schema::read_with = components)]
+    #[json(read_with = components, write_with = bedrock_addon_json::refused)]
     pub(crate) components: Components,
 }
 
 /// The beta payload: [`Payload`] and the environment attributes.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 pub(crate) struct BetaPayload {
-    #[facet(flatten)]
+    #[json(flatten)]
     pub(crate) payload: Payload,
     pub(crate) environment_attributes: Option<EnvironmentAttributes>,
 }
 
 /// The root of a document below 1.21.120: one strict struct of two members.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 pub(crate) struct Root {
     pub(crate) format_version: String,
-    #[facet(rename = "minecraft:biome", schema::read_with = read_struct::<Payload>)]
+    #[json(rename = "minecraft:biome", read_with = read_struct::<Payload>)]
     pub(crate) biome: Payload,
 }
 
@@ -76,7 +74,7 @@ pub(crate) fn read_as<T: FromJson>(
 }
 
 /// The `components` object of a struct of the read's version, in file order
-/// (`schema::read_with`). A component the struct binds is read strictly (a failure is an
+/// (`read_with`). A component the struct binds is read strictly (a failure is an
 /// error). Any other key, a component of a later struct (`minecraft:village_type` before
 /// 1.26.0, `minecraft:subsurface_builder` before 1.26.30) included, is an
 /// `UnrecognizedComponent` and dropped, graded by the slice's reading: the family's strict mask
@@ -106,9 +104,9 @@ fn components(node: &Node<'_>, read: &mut Read<'_>) -> Option<Components> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bedrock_addon_core::diagnostic::JsonPath;
     use bedrock_addon_core::document::ComponentRef;
     use bedrock_addon_core::load::LoadContext;
+    use bedrock_addon_json::JsonPath;
 
     /// An unknown component key is told and left out of the map (`client_biome` keeps it as an
     /// unknown entry); the strict mask refuses the document either way, so only this read
@@ -116,11 +114,9 @@ mod tests {
     #[test]
     fn an_unknown_component_key_is_dropped_from_the_map() {
         let text = r#"{"demo:nothing": {"a": 1}, "minecraft:tags": {"tags": ["x"]}}"#;
-        let parsed = bedrock_addon_core::json::parse::parse(
-            text,
-            bedrock_addon_core::json::parse::Options::default(),
-        )
-        .expect("an object");
+        let parsed =
+            bedrock_addon_json::parse::parse(text, bedrock_addon_json::parse::Options::default())
+                .expect("an object");
         let at = JsonPath::of_keys(["minecraft:biome", "components"]);
         let load = LoadContext::detached();
         let mut d = Diagnostics::default();

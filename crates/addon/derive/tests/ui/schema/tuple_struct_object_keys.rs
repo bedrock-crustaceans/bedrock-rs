@@ -1,6 +1,5 @@
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::schema::{self, Schema, UnknownRule};
-use facet::Facet;
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{Schema, UnknownRule};
 
 fn rule(_: &mut Pair, _: &Node<'_>, _: &mut Read<'_>) {}
 fn guard(_: &Node<'_>, _: &mut Read<'_>) -> bool {
@@ -13,19 +12,19 @@ fn absent(_: &Node<'_>, _: &mut Read<'_>) -> Option<i32> {
     None
 }
 
-#[derive(Facet, Schema)]
-#[facet(schema::after_members = rule, schema::guard = guard, schema::quiet = "a")]
-#[facet(schema::unknown = "silent", schema::unknown_with = unknown)]
+#[derive(Schema)]
+#[json(after_members = rule, guard = guard, quiet = "a")]
+#[json(unknown = "silent", unknown_with = unknown)]
 struct Pair(i32, i32);
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Fields(
-    #[facet(schema::guard = guard)] i32,
-    #[facet(schema::ends)] i32,
-    #[facet(schema::scope)] i32,
-    #[facet(schema::if_kind)] Option<i32>,
-    #[facet(schema::reads_absent)] Option<i32>,
-    #[facet(schema::absent_with = absent)] Option<i32>,
+    #[json(guard = guard)] i32,
+    #[json(ends)] i32,
+    #[json(scope)] i32,
+    #[json(if_kind)] Option<i32>,
+    #[json(reads_absent)] Option<i32>,
+    #[json(absent_with = absent)] Option<i32>,
 );
 
 fn main() {}

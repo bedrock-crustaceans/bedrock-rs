@@ -10,10 +10,10 @@ pub mod v1_8_0;
 
 use super::AnimationControllerFile;
 use bedrock_addon_core::document::{Document, Rejected};
-use bedrock_addon_core::json::{EncodeError, WriteStyle};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
+use bedrock_addon_json::{EncodeError, WriteStyle};
 
 /// A controller file parsed by the struct its `format_version` selects, not upgraded.
 // Hand-written: waits on the `Family` skeleton (not yet adopted by this family).
@@ -39,15 +39,25 @@ impl AnimationControllerHistory {
     ///
     /// # Errors
     ///
-    /// Returns [`EncodeError`](bedrock_addon_core::json::EncodeError) when a value has no JSON
+    /// Returns [`EncodeError`](bedrock_addon_json::EncodeError) when a value has no JSON
     /// spelling, such as a non-finite number.
     pub fn to_json(&self) -> Result<String, EncodeError> {
         let mut out = Vec::new();
-        let value = match self {
-            Self::V1_8_0(file) => file.to_value(),
-            Self::V1_10_0(file) => file.to_value(),
+        let style = WriteStyle::default();
+        match self {
+            Self::V1_8_0(file) => bedrock_addon_json::write_text(
+                file,
+                &mut out,
+                style,
+                bedrock_addon_json::Writing::REAL,
+            ),
+            Self::V1_10_0(file) => bedrock_addon_json::write_text(
+                file,
+                &mut out,
+                style,
+                bedrock_addon_json::Writing::REAL,
+            ),
         }?;
-        bedrock_addon_core::json::write_json(&value, &mut out, WriteStyle::default())?;
         Ok(String::from_utf8(out).unwrap_or_default())
     }
 }

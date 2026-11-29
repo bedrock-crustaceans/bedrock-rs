@@ -4,7 +4,7 @@
 use bedrock_addon_core::document::{
     Component, ComponentMap, ComponentRef, ComponentSet, CustomComponent,
 };
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Value;
 use bedrock_addon_test_support::json::strict as json;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -286,10 +286,10 @@ fn remove_named_drops_any_entry_kind_and_keeps_the_order() {
 /// no typed Molang.
 #[test]
 fn a_map_forwards_the_molang_walk_to_its_typed_components() {
-    use bedrock_addon_core::diagnostic::JsonPath;
     use bedrock_addon_core::molang::{
         Molang, MolangFieldSpec, MolangFields, MolangVisitor, visit_fields,
     };
+    use bedrock_addon_json::JsonPath;
 
     /// A component with one Molang field.
     #[derive(Clone, Debug, PartialEq)]
@@ -378,7 +378,7 @@ fn a_custom_component_defaults_to_an_unnamed_keyed_one_with_null_parameters() {
         glow,
         CustomComponent {
             name: "demo:glow".to_owned(),
-            parameters: bedrock_addon_core::json::Value::NULL,
+            parameters: bedrock_addon_json::Value::NULL,
             from_v1_list: false,
         }
     );

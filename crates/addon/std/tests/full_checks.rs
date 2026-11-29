@@ -29,7 +29,6 @@ mod pairs;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use bedrock_addon::diagnostic::{Diagnostic, JsonPath, Severity};
 use bedrock_addon::document::Content;
 use bedrock_addon::families::entity::Entity;
 use bedrock_addon::json::Value;
@@ -37,16 +36,14 @@ use bedrock_addon::load::{Collection, CollectionSet, LoadOptions, StackOptions};
 use bedrock_addon::pack::{PackOrigin, PackRepository, PackStack, PackType, StackSet, WorldPacks};
 use bedrock_addon::shared::Filter;
 use bedrock_addon::version::{BaseGameVersion, SemVersion};
-use bedrock_addon_std::{DirSource, Driver, Options, read_app_data};
+use bedrock_addon::{
+    diagnostic::{Diagnostic, Severity},
+    json::JsonPath,
+};
+use bedrock_addon_std::{DirSource, read_app_data};
 
 use common::game_files;
-
-/// A driver that opens packs as the app's own.
-fn base_game_driver() -> Driver {
-    let mut options = Options::default();
-    options.open.origin = PackOrigin::Package;
-    Driver::new(options).expect("a driver")
-}
+use common::world::base_game_driver;
 
 /// The pack folders directly below `dir` (those with a manifest), sorted.
 fn packs_in(dir: &Path) -> Vec<PathBuf> {
@@ -105,8 +102,8 @@ impl Filters {
 /// (in the four families a member of that name is a filter test's and nothing else's).
 fn tests_of(document: &Value, into: &mut BTreeMap<String, usize>) {
     if let Some(object) = document.as_object() {
-        if let Some(name) = object.get("test").and_then(Value::as_string) {
-            *into.entry(name.as_str().to_owned()).or_insert(0) += 1;
+        if let Some(name) = object.get("test").and_then(Value::as_str) {
+            *into.entry(name.to_owned()).or_insert(0) += 1;
         }
         for (_, member) in object {
             tests_of(member, into);
@@ -506,7 +503,7 @@ fn occurrences_by_family(pairs: &Path) -> BTreeMap<(String, String), usize> {
         let occurrences = pair.as_object().unwrap().get("occurrences").unwrap();
         for occurrence in occurrences.as_array().unwrap() {
             let o = occurrence.as_object().unwrap();
-            let field = |key: &str| o.get(key).unwrap().as_string().unwrap().as_str().to_owned();
+            let field = |key: &str| o.get(key).unwrap().as_str().unwrap().to_owned();
             *families
                 .entry((field("pack_type"), field("family")))
                 .or_insert(0) += 1;
@@ -747,9 +744,9 @@ fn strings_of(
     into: &mut pairs::Members,
 ) {
     let length = pointer.len();
-    if let Some(text) = value.as_string() {
+    if let Some(text) = value.as_str() {
         into.entry(pointer.clone())
-            .or_insert_with(|| (text.as_str().to_owned(), Some(version)));
+            .or_insert_with(|| (text.to_owned(), Some(version)));
     } else if let Some(object) = value.as_object() {
         for (key, member) in object {
             pointer.push('/');

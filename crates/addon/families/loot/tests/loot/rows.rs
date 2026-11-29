@@ -3,7 +3,7 @@
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Code, Severity};
-use bedrock_addon_core::document::{Content, UnknownMembers};
+use bedrock_addon_core::document::Content;
 use bedrock_addon_core::id::{EntityId, ItemId, LootTablePath};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_family_loot::{
@@ -11,7 +11,7 @@ use bedrock_addon_family_loot::{
     ItemData, ItemDataKind, LootCondition, LootFunction, LootTable, Pool, RandomValueBounds,
     SpecificEnchant,
 };
-use facet_value::VString;
+use bedrock_addon_json::UnknownMembers;
 
 use super::common::{
     at_least, cx, cx_at, findings, fixture, load, load_fixture, load_in, path, table_path, text,
@@ -386,11 +386,7 @@ fn lt23_keys_vanilla_does_not_read_are_kept_and_reported_at_info() {
     );
     assert_eq!(without_extra(table.value().clone()), *plain.value());
     assert_eq!(
-        table
-            .extra
-            .get("type")
-            .and_then(|v| v.as_string())
-            .map(VString::as_str),
+        table.extra.get("type").and_then(|v| v.as_str()),
         Some("minecraft:chest")
     );
     let found = findings(&table);

@@ -2,8 +2,7 @@
 //! (reviewers mutate each rule; a test here fails for each mutation).
 
 use bedrock_addon_core::diagnostic::{Diagnostic, Kind, Severity};
-use bedrock_addon_core::document::{Content, Document, UnknownMembers};
-use bedrock_addon_core::json::{EncodeError, Unrepresentable};
+use bedrock_addon_core::document::{Content, Document};
 use bedrock_addon_core::load::{Experiment, LoadContext};
 use bedrock_addon_core::shared::RangeForm;
 use bedrock_addon_family_loot::{
@@ -11,6 +10,8 @@ use bedrock_addon_family_loot::{
     ItemColor, ItemData, ItemDataKind, LootCondition, LootFunction, LootTable, Pool,
     RandomValueBounds, SpecificEnchant, StewEffect, ToolEnchantment,
 };
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{EncodeError, Unrepresentable};
 
 use super::common::{cx, cx_at, findings, load, load_in, path, table_path, text};
 

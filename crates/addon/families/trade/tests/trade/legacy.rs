@@ -3,9 +3,9 @@
 
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::JsonDocument;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_family_trade::{Tier, TradeTable};
+use bedrock_addon_json::Value;
 
 use super::common::{doc, fixture, found_at, loads, rejects, trade};
 
@@ -140,9 +140,8 @@ fn t02_legacy_functions_and_filters_move_to_the_deprecated_side_cars() {
         (None, None)
     );
     assert!(item.legacy_functions.is_some() && item.legacy_filters.is_some());
-    let written: Value =
-        bedrock_addon_core::json::from_str_jsonc(&document.to_json().unwrap()).unwrap();
-    let expected: Value = bedrock_addon_core::json::from_str_jsonc(
+    let written: Value = bedrock_addon_json::from_str_jsonc(&document.to_json().unwrap()).unwrap();
+    let expected: Value = bedrock_addon_json::from_str_jsonc(
         r#"{"format_version":"1.20.30","tiers":[{"total_exp_required":0,"groups":[{"num_to_select":-1,"trades":[{
             "wants":[{"quantity":20,"item":"minecraft:wheat",
                 "functions":[{"function":"set_data","data":0}],

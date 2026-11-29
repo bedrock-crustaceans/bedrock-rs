@@ -12,7 +12,7 @@
 //! readings say what is told: a member of a range that the range does not read is told in every
 //! slice (`Reading::range_members`). What stays hand code is what the game's own readers do by
 //! hand, each beside its type: the jsoncpp accessors of the legacy item format of 1.10
-//! (`history::v1_10_0`: its key set is derived, each member read by `schema::read_with` through
+//! (`history::v1_10_0`: its key set is derived, each member read by `read_with` through
 //! the accessor the game's hand-written parser reads it with, every finding an information; the
 //! effect lists read as that parser asks for their members), the legacy reading of a
 //! component-based document's keys (`legacy::read_legacy`, a rule over the values of the
@@ -57,23 +57,24 @@ pub use read::loaded_identifier;
 pub use types::{BETA, Beta, Item, ItemDescription, MenuCategoryPresence, ModernItem};
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath, Phase, Severity};
+use bedrock_addon_core::diagnostic::{Diagnostic, Phase, Severity};
 use bedrock_addon_core::document::{
     CombineRule, Content, Contribution, Definition, Document, JsonDefinition, JsonDocument,
     JsonPlaced, Origin, Registry, RegistryBuilder, Rejected, default_path,
 };
 use bedrock_addon_core::id::{ItemId, kind};
-use bedrock_addon_core::json::kit::Read;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value, WriteStyle};
 use bedrock_addon_core::load::{
     self, Accept, CollectionLoader, DocumentSource, LoadContext, StackCx, Walk,
 };
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
+use bedrock_addon_core::read::Read;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, known};
 use bedrock_addon_core::versioning::{
     self, BetaPermission, ComponentTable, DocumentRead, Envelope, EnvelopeCheck, Family, InputKind,
     Loaded, MissingVersion, RangeMembers, Reading, StructIndex, ValidateCx,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value, WriteStyle};
 use indexmap::IndexMap;
 
 use component::ItemComponent;
@@ -421,7 +422,7 @@ impl JsonDocument for Item {
 
     fn write_root_with(
         &self,
-        unknown: &bedrock_addon_core::document::Unknown,
+        unknown: &bedrock_addon_json::Unknown,
     ) -> Result<(Value, Vec<bedrock_addon_core::diagnostic::Diagnostic>), EncodeError> {
         crate::write::item_root_with(self, unknown)
     }
@@ -469,7 +470,7 @@ impl Content for Beta {
 
     fn write_json_with(
         &self,
-        unknown: &bedrock_addon_core::document::Unknown,
+        unknown: &bedrock_addon_json::Unknown,
         out: &mut Vec<u8>,
         style: WriteStyle,
     ) -> Result<Vec<bedrock_addon_core::diagnostic::Diagnostic>, EncodeError> {

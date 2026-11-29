@@ -9,14 +9,15 @@ use uuid::Uuid;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Location, Phase, Severity,
-    Span,
+    Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, Location, Phase, Severity,
 };
-use bedrock_addon_core::json::kit::{Node, Profile, Read, Recovery};
-use bedrock_addon_core::json::parse::{Options, parse_slice};
-use bedrock_addon_core::json::{self, JsonSlice, PrepareError, Prepared, Winner};
 use bedrock_addon_core::pack_identity::PackPath;
+use bedrock_addon_core::read;
+use bedrock_addon_core::read::{Node, Profile, Read, Recovery};
 use bedrock_addon_core::versioning::{MemberFailure, NullHandling, Reading};
+use bedrock_addon_json::parse::{Options, parse_slice};
+use bedrock_addon_json::{JsonPath, Span};
+use bedrock_addon_json::{JsonSlice, PrepareError, Prepared, Winner};
 
 use super::{
     COMMANDS_FILE, CONFIG_DIR, ConfigFolder, ConfigSource, DEFAULT_DIR, PERMISSIONS_FILE,
@@ -218,8 +219,8 @@ pub(super) fn with_root(
         // A blank text holds no bracket, so a text too deep is never the empty one below.
         // Its byte counts from after a mark, as when the reader stripped it.
         Err(PrepareError::TooDeep(too_deep)) => {
-            let mark = bytes.len() - json::strip_bom(bytes).len();
-            let too_deep = json::TooDeep {
+            let mark = bytes.len() - bedrock_addon_json::strip_bom(bytes).len();
+            let too_deep = bedrock_addon_json::TooDeep {
                 offset: too_deep.offset - mark,
             };
             sink.malformed(too_deep.to_string(), None);
@@ -245,7 +246,7 @@ pub(super) fn with_root(
             return false;
         }
     };
-    if let Some(mut finding) = json::trailing_content_finding(root) {
+    if let Some(mut finding) = read::trailing_content_finding(root) {
         finding.location.path.clone_from(&sink.path);
         if sink.secret {
             finding.location.span = None;

@@ -37,14 +37,13 @@ use std::fmt;
 use std::marker::PhantomData;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Location, Phase, Severity};
 use bedrock_addon_core::load::{ListedFile, LoadContext, LoadOptions, StackPack};
 use bedrock_addon_core::molang;
 use bedrock_addon_core::pack_identity::{
     PackIdVersion, PackOrigin, PackPath, PackRef, PackSide, PackType,
 };
+use bedrock_addon_json::JsonPath;
 
 use super::Pack;
 use super::report::StackReport;

@@ -11,8 +11,8 @@ use std::collections::BTreeMap;
 use std::fs::File;
 use std::path::PathBuf;
 
+use bedrock_addon_json::{Value, from_str_jsonc};
 use bedrock_level::db::Database;
-use facet::Facet;
 use flate2::read::GzDecoder;
 use tar::Archive;
 
@@ -23,24 +23,13 @@ pub mod bit_packing;
 /// module's own doc comment.
 pub mod nbt;
 
-#[derive(Facet, Debug, Clone)]
-pub struct FixtureIndex {
-    pub fixtures: Vec<Fixture>,
-}
-
-/// One row of `tests/fixtures/index.json`: everything known about an
-/// imported fixture without opening it. Modeled in full (including fields
-/// no current test reads, such as `origin` and `scan`) so a future
-/// capability-filtered test can select on any of it without extending this
-/// struct first.
-#[derive(Facet, Debug, Clone)]
+/// One row of `tests/fixtures/index.json`: what the tests select a fixture by, without opening
+/// it.
+#[derive(Debug, Clone)]
 pub struct Fixture {
     pub name: String,
     pub tarball: String,
-    pub origin: Origin,
-    pub game_version: GameVersionFields,
     pub header_storage_version: i32,
-    pub storage_version: Option<i32>,
     /// Dimension names (`"overworld"`, `"nether"`, `"end"`), not
     /// `bedrock_shared::world::dimension::Dimension`: the index is JSON, and
     /// that type has no string conversion to key a map with or print as a
@@ -48,38 +37,13 @@ pub struct Fixture {
     pub dimensions: Vec<String>,
     /// Chunk versions actually present, from scanning `0x2c`/`0x76` records.
     pub chunk_versions: Vec<u8>,
-    /// Subchunk record versions actually present (1 = legacy single-layer,
-    /// 8/9 = paletted), from scanning `0x2f` records.
-    pub subchunk_versions: Vec<u8>,
     /// Per-dimension `[min_y, max_y)` block range spanned by the subchunks
     /// actually present, not the dimension's theoretical engine bound.
     pub subchunk_height_range: BTreeMap<String, [i32; 2]>,
     pub capabilities: Capabilities,
-    pub scan: ScanInfo,
-    /// The upstream `world_test_data.json` sidecar, preserved verbatim,
-    /// where the fixture's origin shipped one.
-    pub sidecar: Option<Sidecar>,
 }
 
-#[derive(Facet, Debug, Clone)]
-pub struct Origin {
-    pub project: String,
-    pub upstream_path: String,
-    pub license: String,
-    pub permission_note: String,
-}
-
-#[derive(Facet, Debug, Clone)]
-pub struct GameVersionFields {
-    pub last_opened_with: Option<[i32; 5]>,
-    pub minimum_compatible_client: Option<[i32; 5]>,
-    pub base_game_version: Option<String>,
-    pub network_version: Option<i32>,
-    pub inventory_version: Option<String>,
-    pub world_version: Option<i32>,
-}
-
-#[derive(Facet, Debug, Clone)]
+#[derive(Debug, Clone)]
 #[expect(
     clippy::struct_excessive_bools,
     reason = "mirrors the capabilities object of the fixture index"
@@ -91,23 +55,61 @@ pub struct Capabilities {
     pub biomes_3d: bool,
 }
 
-#[derive(Facet, Debug, Clone)]
-pub struct ScanInfo {
-    pub keys_scanned: u64,
-    pub keys_failed: u64,
+fn member<'a>(object: &'a Value, key: &str) -> &'a Value {
+    object
+        .get(key)
+        .unwrap_or_else(|| panic!("fixture index: no member {key:?}"))
 }
 
-#[derive(Facet, Debug, Clone)]
-pub struct Sidecar {
-    pub world_data: SidecarWorldData,
-    pub dim_height: BTreeMap<String, [[i64; 3]; 2]>,
+fn text(value: &Value) -> String {
+    let text = value.as_str().expect("fixture index: a string");
+    text.to_owned()
 }
 
-#[derive(Facet, Debug, Clone)]
-pub struct SidecarWorldData {
-    pub platform: String,
-    pub version: String,
-    pub origin: String,
+fn int<T: TryFrom<i64>>(value: &Value) -> T {
+    let int = value.as_i64().and_then(|int| T::try_from(int).ok());
+    int.unwrap_or_else(|| panic!("fixture index: not an integer in range: {value:?}"))
+}
+
+fn flag(object: &Value, key: &str) -> bool {
+    let flag = member(object, key).as_bool();
+    flag.unwrap_or_else(|| panic!("fixture index: {key:?} is not a boolean"))
+}
+
+fn list(value: &Value) -> &[Value] {
+    value.as_array().expect("fixture index: an array")
+}
+
+impl Fixture {
+    fn of(row: &Value) -> Self {
+        let capabilities = member(row, "capabilities");
+        let ranges = member(row, "subchunk_height_range");
+        Self {
+            name: text(member(row, "name")),
+            tarball: text(member(row, "tarball")),
+            header_storage_version: int(member(row, "header_storage_version")),
+            dimensions: list(member(row, "dimensions")).iter().map(text).collect(),
+            chunk_versions: list(member(row, "chunk_versions"))
+                .iter()
+                .map(int)
+                .collect(),
+            subchunk_height_range: ranges
+                .as_object()
+                .expect("fixture index: an object")
+                .iter()
+                .map(|(dimension, range)| {
+                    let range = list(range);
+                    (dimension.clone(), [int(&range[0]), int(&range[1])])
+                })
+                .collect(),
+            capabilities: Capabilities {
+                paletted: flag(capabilities, "paletted"),
+                negative_y: flag(capabilities, "negative_y"),
+                biomes_2d: flag(capabilities, "biomes_2d"),
+                biomes_3d: flag(capabilities, "biomes_3d"),
+            },
+        }
+    }
 }
 
 impl Fixture {
@@ -156,15 +158,11 @@ impl Fixture {
 pub fn fixtures() -> Vec<Fixture> {
     let path = "tests/fixtures/index.json";
     let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"));
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the index is checked-in test data, and bedrock_level has no dependency on the bounded reader"
-    )]
-    let index: FixtureIndex =
-        facet_json::from_str(&text).unwrap_or_else(|e| panic!("{path}: failed to parse: {e}"));
-    assert!(
-        !index.fixtures.is_empty(),
-        "{path}: parsed to zero fixtures"
-    );
-    index.fixtures
+    let index = from_str_jsonc(&text).unwrap_or_else(|e| panic!("{path}: failed to parse: {e}"));
+    let fixtures: Vec<Fixture> = list(member(&index, "fixtures"))
+        .iter()
+        .map(Fixture::of)
+        .collect();
+    assert!(!fixtures.is_empty(), "{path}: parsed to zero fixtures");
+    fixtures
 }

@@ -27,21 +27,21 @@ pub use surface::{
 
 use crate::read::V1_26_30;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath};
-use bedrock_addon_core::json::JsonSlice;
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::schema::FromJson;
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_derive::Components;
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{JsonSlice, ToJson};
 
 use super::history::BiomeFamily;
 use bedrock_addon_core::document::ComponentMap;
-use bedrock_addon_core::json::{EncodeError, Value};
 use bedrock_addon_core::molang::{
     Molang, MolangFieldSpec, MolangVersion, MolangVersionSource, MolangVisitor, ReaderKind,
 };
 use bedrock_addon_core::versioning::write_payload;
+use bedrock_addon_json::{EncodeError, Value};
 use bedrock_addon_shared_biome_env::read_row_of_struct_with;
 
 // Every component is released with the first format version whose document declares it: most
@@ -105,15 +105,15 @@ pub enum BiomeComponent {
 /// One component's JSON, without a member written `null`: an absent `Option` has no JSON
 /// (a tagged builder's alternative writes it as `null`), and a `null` member refuses the
 /// biome on the next read.
-fn written<'f, T: Facet<'f>>(component: &T) -> Result<Value, EncodeError> {
+fn written<T: ToJson + bedrock_addon_json::Described>(component: &T) -> Result<Value, EncodeError> {
     let mut json = write_payload(component)?;
-    bedrock_addon_core::json::remove_null_members(T::SHAPE, &mut json);
+    bedrock_addon_core::read::remove_null_members(T::DESCRIPTOR, &mut json);
     Ok(json)
 }
 
 /// A component map as a JSON object, in map order.
 pub(crate) fn write_components(map: &ComponentMap<BiomeComponent>) -> Result<Value, EncodeError> {
-    bedrock_addon_shared_biome_env::write_components(map, BiomeComponent::write_component)
+    bedrock_addon_shared_biome_env::write_components(map, bedrock_addon_core::schema::write_value)
 }
 
 /// `surface_material_adjustments.adjustments[].height_range[0..1]`: a number, bool or string
@@ -129,7 +129,7 @@ pub(crate) const HEIGHT_RANGE: MolangFieldSpec = MolangFieldSpec::REJECTING
     .compile_empty();
 
 /// The walk of one adjustment's `height_range`: both ends under [`HEIGHT_RANGE`]
-/// (`schema::molang_with` on [`Adjustment::height_range`]).
+/// (`molang_with` on [`Adjustment::height_range`]).
 pub(crate) fn height_range(range: &mut Option<[Molang; 2]>, visitor: &mut MolangVisitor<'_>) {
     if let Some([low, high]) = range {
         visitor.field(0, &HEIGHT_RANGE, low);
@@ -199,8 +199,8 @@ mod tests {
             &mut found,
         )
         .expect("parses");
-        let written = builder.write_component().unwrap();
-        let written = bedrock_addon_core::json::to_json(&written).unwrap();
+        let written = bedrock_addon_core::schema::write_value(&builder).unwrap();
+        let written = bedrock_addon_json::to_text(&written).unwrap();
         assert!(!written.contains("null"), "{written}");
     }
 }

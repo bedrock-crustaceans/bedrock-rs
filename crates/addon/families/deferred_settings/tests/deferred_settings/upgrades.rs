@@ -1,7 +1,6 @@
 //! The upgrade steps of the deferred settings, each run on a hand-built input, and the eight
 //! chains.
 
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::testing::{Checks, Run, StepOutput, step_output};
 use bedrock_addon_core::versioning::{
@@ -11,6 +10,7 @@ use bedrock_addon_core::versioning::{
 use bedrock_addon_family_deferred_settings::history::{
     atmosphere, color_grading, cubemap, lighting, local_lighting, pbr_fallback, shadows, water,
 };
+use bedrock_addon_json::Value;
 
 fn v(major: u16, minor: u16, patch: u16) -> FormatVersion {
     FormatVersion::new(major, minor, patch)
@@ -24,11 +24,11 @@ fn at<'a>(value: &'a Value, path: &str) -> Option<&'a Value> {
 
 /// `value` as JSON text.
 fn text(value: &Value) -> String {
-    bedrock_addon_core::json::to_facet_json(value).unwrap()
+    bedrock_addon_json::compact_text(value).unwrap()
 }
 
 fn parsed(text: &str) -> Value {
-    bedrock_addon_core::json::from_str_jsonc(text).unwrap()
+    bedrock_addon_json::from_str_jsonc(text).unwrap()
 }
 
 /// Runs the step `S` on `input`.

@@ -1,51 +1,14 @@
 //! 20 R51 and R52: the caustics texture of the deferred water settings and the blocks the
 //! local lights are keyed by; R50 (the default identifiers) is the load's.
 
-use bedrock_addon::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, Phase, Severity};
+use bedrock_addon::diagnostic::{Diagnostics, Phase, Severity};
 use bedrock_addon::load::LoadOptions;
 
+use super::{Told, told};
 use crate::common::{link, stacks_of};
 
 const WATER: &str = "water/water.json";
 const LIGHTS: &str = "local_lighting/local_lighting.json";
-
-/// What a finding says: its code, severity, phase, pack, file, JSON path and the kind and
-/// name of its detail.
-type Told = (
-    &'static str,
-    Severity,
-    Phase,
-    String,
-    String,
-    String,
-    &'static str,
-    String,
-);
-
-fn told(finding: &Diagnostic) -> Told {
-    let (kind, id) = match finding.detail.as_deref() {
-        Some(DiagnosticDetail::Reference { kind, id, .. }) => (*kind, id.clone()),
-        _ => ("", String::new()),
-    };
-    (
-        finding.code.id(),
-        finding.severity,
-        finding.phase,
-        finding
-            .location
-            .pack
-            .as_ref()
-            .map_or_default(|pack| pack.name().to_owned()),
-        finding
-            .location
-            .path
-            .as_ref()
-            .map_or_default(|path| path.as_str().to_owned()),
-        finding.location.json_path.to_string(),
-        kind,
-        id,
-    )
-}
 
 /// The findings at the file `path`.
 fn at(found: &Diagnostics, path: &str) -> Vec<Told> {

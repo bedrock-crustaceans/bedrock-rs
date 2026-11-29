@@ -3,12 +3,12 @@
 //! newest format (1.21.130); older files are upgraded when they load, and `history` has their
 //! shapes; `Beta` is the `"format_version": "beta"` document.
 //!
-//! Every document type derives its read (`#[derive(Facet, Schema)]`): the payload by
+//! Every document type derives its read (`#[derive(Schema)]`): the payload by
 //! `versioning::read_payload_with` in the struct's own version (the whole document below
 //! 1.21.130), each component by [`bedrock_addon_shared_biome_env::read_row_with`] from the row of its
 //! table, a colour by `color::colour` and a colour map by the leaf read of
 //! [`component::ColorOrMap`]. The one hand-written read of a document is the loop over the keys
-//! of `components` (`read::components`, a `schema::read_with`): which components and members a
+//! of `components` (`read::components`, a `read_with`): which components and members a
 //! struct binds is the version's.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
@@ -45,7 +45,7 @@ use crate::component::{DryFoliageColor, SkyColor, SoundAddition, WaterAppearance
 use bedrock_addon_core::__private::Sealed;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Phase, Severity, builders,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Phase, Severity, builders,
 };
 use bedrock_addon_core::document::{
     CombineRule, Content, Contribution, Definition, Document, JsonContent, NoBeta, Notice, Origin,
@@ -53,19 +53,20 @@ use bedrock_addon_core::document::{
 };
 use bedrock_addon_core::id::SoundEventName;
 use bedrock_addon_core::id::kind;
-use bedrock_addon_core::json::kit::Read;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, WriteStyle};
-use bedrock_addon_core::json::{PrepareError, Prepared};
 use bedrock_addon_core::load::DocumentSource;
 use bedrock_addon_core::load::{CollectionLoader, LoadContext, StackCx, Walk, WalkFile};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::read::Read;
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::known;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::{
     ComponentSection, ComponentTable, Envelope, EnvelopeCheck, Family, Identity, InputKind, Loaded,
     MissingVersion, Parsed, Reading, StructIndex, finish, parse_as_written,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, WriteStyle};
+use bedrock_addon_json::{PrepareError, Prepared};
 
 /// A client biome (`minecraft:client_biome`), at the newest format version.
 ///
@@ -84,12 +85,12 @@ pub struct ClientBiome {
 }
 
 /// `minecraft:client_biome/description`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Description {
     /// The biome's identifier (JSON `identifier`): `namespace:name` in lower case from format
     /// 1.21.90 (matching `^[a-z0-9._%+-]+:[a-z0-9._%+-]+$`); an older document may name a
     /// vanilla biome without its namespace, which the upgrade adds.
-    #[facet(schema::read_with = read::identifier)]
+    #[json(read_with = read::identifier)]
     pub identifier: BiomeId,
 }
 
@@ -467,7 +468,7 @@ fn reword(parsed: &mut Parsed<ClientBiomeFamily>, text: &str, path: &str) {
             _ if diagnostic.is(&core_codes::DOCUMENT_JSON)
                 && scanned_version(text).is_some_and(|version| version < MODERN) =>
             {
-                let code = if bedrock_addon_core::json::from_str_jsonc(text).is_ok() {
+                let code = if bedrock_addon_json::from_str_jsonc(text).is_ok() {
                     codes::LEGACY_ROOT.with([path])
                 } else {
                     let message = diagnostic.syntax_message().unwrap_or_default();

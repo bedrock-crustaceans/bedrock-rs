@@ -4,7 +4,7 @@
 //! missing or of the wrong type is treated. The legacy parser (`format_version` below 1.20.80)
 //! logs a line and goes on with the field's default; the reader of 1.20.80 and later
 //! documents refuses the document. Every object of the document derives its read and its walk
-//! (`#[derive(Facet, Schema)]`, the era's lines and specs as `schema::era` keys); the values the
+//! (`#[derive(Schema)]`, the era's lines and specs as `era` keys); the values the
 //! derive has no form for (a curve, the colours, the leaves of several forms) read themselves
 //! as [`FromJson`] leaves, and the helpers they tell the game's lines with are in `derived.rs`.
 //! The 1.20.80 payload is read here as one derived struct ([`Payload`]); the legacy root is the
@@ -21,16 +21,16 @@ use super::derived::{
 use super::event::EventNode;
 use super::{BasicRenderParameters, Description, ParticleEffect, codes};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Class, Code, CodeDef, Diagnostic, Diagnostics, JsonPath, builders,
-};
-use bedrock_addon_core::document::{ComponentMap, UnknownMembers};
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_core::diagnostic::{Class, Code, CodeDef, Diagnostic, Diagnostics, builders};
+use bedrock_addon_core::document::ComponentMap;
 use bedrock_addon_core::molang::{MolangFields, MolangVisitor, Step};
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::{self, FromJson, Schema};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{ParseCx, VersionStruct, Versioned};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// An accessor for each optional member of a derived struct that has a default: the member, or
 /// that default when the document does not write it.
@@ -179,8 +179,8 @@ pub(crate) fn known(key: &str) -> bool {
 /// `text` as the JSON value the readers take. Every number token is a number in it: the
 /// crate's JSON reader reads an integer literal too long for 64 bits as the double it spells
 /// (nothing else needs to inspect the text first).
-pub(crate) fn value_of(text: &str) -> Result<Value, bedrock_addon_core::json::parse::Fault> {
-    bedrock_addon_core::json::from_str_jsonc(text)
+pub(crate) fn value_of(text: &str) -> Result<Value, bedrock_addon_json::parse::Fault> {
+    bedrock_addon_json::from_str_jsonc(text)
 }
 
 /// The text of a version struct as JSON; a finding and `None` when it is none.
@@ -197,23 +197,23 @@ pub(crate) fn json(text: JsonSlice<'_>, at: &JsonPath, d: &mut Diagnostics) -> O
 /// The payload object of a 1.20.80 document, as its reader reads it: a member that cannot be
 /// used is reported as an error, which refuses the document, and the value then only carries
 /// what could be read.
-#[derive(facet::Facet, Schema)]
-#[facet(schema::unknown = "report")]
+#[derive(Schema)]
+#[json(unknown = "report")]
 struct Payload {
-    #[facet(schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD))]
+    #[json(era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD))]
     description: Description,
-    #[facet(
-        opaque,
+    #[json(
         default,
-        schema::read_with = components,
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        read_with = components,
+        write_with = bedrock_addon_json::refused,
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     components: Components,
-    #[facet(opaque, schema::read_with = curves)]
+    #[json(read_with = curves, write_with = bedrock_addon_json::refused)]
     curves: Option<IndexMap<String, Curve>>,
-    #[facet(schema::read_with = events)]
+    #[json(read_with = events)]
     events: Option<IndexMap<String, EventNode>>,
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     extra: UnknownMembers,
 }
 

@@ -11,10 +11,10 @@ use super::{CraftingCatalog, V1_21_60};
 use crate::{CatalogFamily, upgrade_document};
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::{Document, Rejected};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// A catalogue document read by the 1.21.60 slice: the newest struct's members, read where an
 /// unknown member is only a warning (and kept).

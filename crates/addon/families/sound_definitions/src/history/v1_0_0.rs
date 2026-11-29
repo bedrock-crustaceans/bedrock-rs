@@ -1,8 +1,8 @@
 //! Format versions below 1.14.0, and every file without a readable `format_version`.
 
 use super::{
-    Diagnostics, EncodeError, FormatVersion, JsonSlice, MolangFields, MolangVisitor, ParseCx,
-    Upgrade, UpgradeCx, Upgraded, Value, VersionStruct, Versioned, document, upgrade, v1_14_0,
+    Diagnostics, EncodeError, FormatVersion, JsonSlice, ParseCx, Upgrade, UpgradeCx, Upgraded,
+    Value, VersionStruct, Versioned, document, upgrade, v1_14_0,
 };
 
 /// The versionless shape: the root object is the map of definitions, each as written.
@@ -12,12 +12,10 @@ pub struct SoundDefinitions {
     pub definitions: Value,
 }
 
+bedrock_addon_core::impl_no_molang!(SoundDefinitions);
+
 impl Versioned for SoundDefinitions {
     const VERSION: FormatVersion = FormatVersion::new(1, 0, 0);
-}
-
-impl MolangFields for SoundDefinitions {
-    fn visit_molang(&mut self, _: &mut MolangVisitor<'_>) {}
 }
 
 impl VersionStruct for SoundDefinitions {

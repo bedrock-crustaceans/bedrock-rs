@@ -1,8 +1,8 @@
 //! A whole document read with the numbers no double holds clamped
-//! ([`json::FiniteBytes`](crate::json::FiniteBytes), named here by its old name too).
+//! ([`json::FiniteBytes`](crate::read::FiniteBytes), named here by its old name too).
 
 use super::{Document, Rejected};
-pub use crate::json::FiniteBytes as FiniteText;
+pub use crate::read::FiniteBytes as FiniteText;
 
 impl<'a> FiniteText<'a> {
     /// A whole load of one file through `read`, which is given the bytes to read: its

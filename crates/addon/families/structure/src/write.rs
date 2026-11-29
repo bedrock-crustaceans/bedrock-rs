@@ -12,8 +12,8 @@
 use nbtx::{Compound, Named, Value, ValueList};
 
 use super::{BlockPositionData, Contents, Palette, Structure, TickQueueEntry};
-use bedrock_addon_core::diagnostic::JsonPath;
-use bedrock_addon_core::json::{EncodeError, Unrepresentable};
+use bedrock_addon_json::EncodeError;
+use bedrock_addon_json::JsonPath;
 
 impl Structure {
     /// The structure's file: little-endian NBT with an empty root name, tags in vanilla's order.
@@ -43,10 +43,7 @@ impl Structure {
 
 /// Little-endian NBT of `root`.
 pub(super) fn encode(root: &Named<Value>) -> Result<Vec<u8>, EncodeError> {
-    nbtx::to_le_bytes(root).map_err(|_| EncodeError::NotRepresentable {
-        at: JsonPath::new(),
-        what: Unrepresentable::Unsupported,
-    })
+    nbtx::to_le_bytes(root).map_err(|_| EncodeError::unsupported(JsonPath::new()))
 }
 
 /// The tree vanilla's writer produces for `structure`.

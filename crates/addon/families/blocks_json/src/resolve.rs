@@ -1,10 +1,8 @@
 //! Reading one `blocks.json` file as the client does (the loader entry point): the effective
 //! version, then every member in bytewise key order, each resolved to the blocks it applies to.
-
-use std::collections::HashMap;
-
-use facet_value::VObject;
+use bedrock_addon_json::Object;
 use indexmap::IndexMap;
+use std::collections::HashMap;
 
 use super::codes;
 use super::entry::{self, ReadEntry};
@@ -13,13 +11,15 @@ use super::version::{self, BLOCKS_JSON_MAX_FORMAT_VERSION, Effective, Log};
 use super::{BlocksJson, ClientBlock};
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, Disposition, JsonPath, Kind, Phase, Severity,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Disposition, Kind, Phase, Severity,
 };
 use bedrock_addon_core::id::BlockId;
-use bedrock_addon_core::json::parse::{Options, Parsed, parse_slice};
-use bedrock_addon_core::json::{
+use bedrock_addon_core::read::trailing_content_finding;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Options, Parsed, parse_slice};
+use bedrock_addon_json::{
     JsonSlice, MAX_JSON_DEPTH, PrepareError, Prepared, Value, Winner, check_depth, last_wins,
-    strip_bom, trailing_content_finding,
+    strip_bom,
 };
 
 /// The namespace of every vanilla block, and the only one a vanilla block can have.
@@ -100,7 +100,7 @@ pub(super) fn read(bytes: &[u8], base_game: bool) -> FileRead {
     for (key, value) in &root {
         // A number beyond a double is held as the largest finite one.
         let mut value = value.clone();
-        for clamped in bedrock_addon_core::json::clamp_non_finite(&mut value, None) {
+        for clamped in bedrock_addon_core::read::clamp_non_finite(&mut value, None) {
             let mut at = path(key.as_str());
             at.append(&clamped.path);
             diagnostics.push(
@@ -186,9 +186,9 @@ impl<'a> Spans<'a> {
         }
     }
 
-    fn at(&self, path: &JsonPath) -> Option<bedrock_addon_core::diagnostic::Span> {
+    fn at(&self, path: &JsonPath) -> Option<bedrock_addon_json::Span> {
         let mut segments = path.segments();
-        let bedrock_addon_core::diagnostic::JsonPathSegment::Key(key) = segments.next()? else {
+        let bedrock_addon_json::JsonPathSegment::Key(key) = segments.next()? else {
             return None;
         };
         let parsed = self.parsed.as_ref()?;
@@ -221,14 +221,14 @@ enum NotAnObject {
     NotUtf8,
     /// The text is not JSON: the reader's own error.
     #[error("{}", .0.kind)]
-    Syntax(Box<bedrock_addon_core::json::parse::Fault>),
+    Syntax(Box<bedrock_addon_json::parse::Fault>),
     /// The text is JSON and its root is another value than an object.
     #[error("the root is not an object")]
     Root,
 }
 
 /// The root object of a file, with the last value of every repeated key.
-fn parse(bytes: &[u8]) -> Result<VObject, NotAnObject> {
+fn parse(bytes: &[u8]) -> Result<Object, NotAnObject> {
     // The nesting is checked before the encoding, so a text both too deep and not UTF-8 is
     // told as too deep. The scan stops at a byte-order mark, so it reads past it.
     check_depth(strip_bom(bytes), MAX_JSON_DEPTH).map_err(|_| NotAnObject::TooDeep)?;
@@ -237,7 +237,7 @@ fn parse(bytes: &[u8]) -> Result<VObject, NotAnObject> {
         PrepareError::NotUtf8(_) | PrepareError::Empty => NotAnObject::NotUtf8,
     })?;
     let text = prepared.as_str();
-    let json = bedrock_addon_core::json::from_str_jsonc(&last_wins(text))
+    let json = bedrock_addon_json::from_str_jsonc(&last_wins(text))
         .map_err(|error| NotAnObject::Syntax(Box::new(error)))?;
     match json.as_object() {
         Some(object) => Ok(object.clone()),
@@ -402,7 +402,7 @@ fn old_name(alias: &LegacyAlias, base_game: bool, at: JsonPath) -> Diagnostic {
 fn split(
     cx: &KeyCx<'_>,
     alias: &LegacyAlias,
-    object: &VObject,
+    object: &Object,
     d: &mut Diagnostics,
     applied: &mut Vec<Applied>,
 ) {
@@ -440,16 +440,16 @@ fn split(
 /// A texture member with `:<variant>` after every texture name: a string, or the string
 /// members of an object. `None` for a value the client leaves alone.
 fn with_variant(value: &Value, variant: u32) -> Option<Value> {
-    if let Some(name) = value.as_string() {
-        return Some(Value::from(format!("{}:{variant}", name.as_str()).as_str()));
+    if let Some(name) = value.as_str() {
+        return Some(Value::from(format!("{name}:{variant}").as_str()));
     }
     let object = value.as_object()?;
-    let mut rewritten = VObject::new();
+    let mut rewritten = Object::new();
     for (face, name) in object {
-        match name.as_string() {
+        match name.as_str() {
             Some(name) => rewritten.insert(
                 face.as_str(),
-                Value::from(format!("{}:{variant}", name.as_str()).as_str()),
+                Value::from(format!("{name}:{variant}").as_str()),
             ),
             None => rewritten.insert(face.as_str(), name.clone()),
         };
@@ -568,7 +568,7 @@ pub(super) fn duplicate_keys(text: &str) -> Vec<(String, usize)> {
                     expects_key = false;
                     let key = text
                         .get(start..at)
-                        .and_then(bedrock_addon_core::json::parse::string_literal);
+                        .and_then(bedrock_addon_json::parse::string_literal);
                     if let Some(key) = key {
                         *counts.entry(key).or_insert(0) += 1;
                     }
@@ -619,10 +619,7 @@ mod tests {
     fn a_file_too_deep_and_not_utf8_is_too_deep_with_and_without_a_bom() {
         for bom in [&b""[..], &b"\xEF\xBB\xBF"[..]] {
             let mut bytes = bom.to_vec();
-            bytes.extend(
-                "[".repeat(bedrock_addon_core::json::MAX_JSON_DEPTH + 1)
-                    .bytes(),
-            );
+            bytes.extend("[".repeat(bedrock_addon_json::MAX_JSON_DEPTH + 1).bytes());
             bytes.push(0xff);
             assert!(
                 matches!(parse(&bytes), Err(NotAnObject::TooDeep)),
@@ -634,7 +631,7 @@ mod tests {
     /// Each way a file is no JSON object is a reason of its own, whatever its words.
     #[test]
     fn a_file_that_is_no_json_object_is_refused_for_its_own_reason() {
-        let deep = "[".repeat(bedrock_addon_core::json::MAX_JSON_DEPTH + 1);
+        let deep = "[".repeat(bedrock_addon_json::MAX_JSON_DEPTH + 1);
         assert!(matches!(parse(deep.as_bytes()), Err(NotAnObject::TooDeep)));
         assert!(matches!(
             parse(b"{\"a\": \"\xff\"}"),

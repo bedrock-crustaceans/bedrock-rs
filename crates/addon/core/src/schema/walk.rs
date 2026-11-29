@@ -8,24 +8,20 @@ use indexmap::IndexMap;
 use crate::id::{Id, Kind};
 
 use super::cx::SchemaCx;
-use super::rows::FieldRow;
 
 /// A typed document struct (or string enum) whose per-field facts are stated as attributes:
 /// implemented by `#[derive(Schema)]`, never by hand.
 ///
-/// `FIELDS` is the row table; `check` applies the bounds under the slice's rule and walks into
+/// `check` applies the bounds under the slice's rule and walks into
 /// every field; `trigger_members` lists the members that hold a trigger of this entity.
 pub trait Schema {
-    /// The fields in declaration order, `skip` fields left out (empty for a string enum).
-    const FIELDS: &'static [FieldRow];
-
     /// The bounds of every field, at the members' paths below `cx`'s, then the same for what
     /// each field holds.
     fn check(&mut self, cx: &mut SchemaCx<'_>);
 
     /// Appends the trigger members below `prefix` (keys joined by `.`, `[]` after a list, `*`
     /// for the values of a map; the empty pattern is the value itself): every `EventTrigger`
-    /// field without `schema::foreign_event`, at any depth.
+    /// field without `foreign_event`, at any depth.
     fn trigger_members(prefix: &str, out: &mut Vec<String>);
 
     /// The trigger members of the type, from its root.
@@ -148,8 +144,6 @@ impl<T: crate::shared::RangeEnd> SchemaFields for crate::shared::Range<T> {
 /// fundamental, so the walk reaches it through this impl and the blanket `SchemaFields` one,
 /// not through an impl of its own.
 impl<T: Schema> Schema for Box<T> {
-    const FIELDS: &'static [FieldRow] = T::FIELDS;
-
     fn check(&mut self, cx: &mut SchemaCx<'_>) {
         T::check(self, cx);
     }
@@ -277,11 +271,11 @@ crate::impl_schema_leaf!(
     bool,
     char,
     String,
-    crate::json::Value,
+    bedrock_addon_json::Value,
     crate::molang::Molang,
     crate::molang::MolangSource,
     crate::molang::MolangList,
-    crate::json::StrictBool,
+    crate::read::StrictBool,
     crate::version::FormatVersion,
     crate::version::SemVersion,
     crate::version::MinEngineVersion,
@@ -350,7 +344,7 @@ pub enum End {
     Max,
 }
 
-/// A value a bound (`schema::min`, `max`, `above`, `below`) applies to: a number, or what holds
+/// A value a bound (`min`, `max`, `above`, `below`) applies to: a number, or what holds
 /// numbers (a range, which the bound applies to both ends of: the first end outside is the
 /// one finding). A family names its own wrapper of a number (`JsonInt`, an integer that keeps
 /// its token) beside the type, with the number the bound compares.

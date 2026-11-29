@@ -12,15 +12,16 @@ mod common;
 
 use bedrock_addon::diagnostic::codes as core_codes;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use bedrock_addon::diagnostic::Severity;
 use bedrock_addon::load::{LoadOptions, StackOptions};
 use bedrock_addon::pack::{Pack, PackOrigin, PackRepository};
-use bedrock_addon_std::{DirSource, Driver, Options};
+use bedrock_addon_std::{DirSource, Driver};
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
-use common::world::base_game_world;
+use common::world::{base_game_driver, base_game_world};
 
 /// What a load found.
 struct Outcome {
@@ -37,27 +38,7 @@ struct Outcome {
 
 /// The MCB documents on disk below the pack roots `roots`: `worldgen/` and its brarchives.
 fn worldgen_mcb(roots: &[PathBuf]) -> game_files::McbCount {
-    roots
-        .iter()
-        .flat_map(|root| {
-            [
-                root.join("worldgen"),
-                root.join("__brarchive").join("worldgen"),
-                root.join("__brarchive").join("worldgen.brarchive"),
-            ]
-        })
-        .filter(|path| path.exists())
-        .map(|path| game_files::mcb_on_disk(&path))
-        .sum()
-}
-
-/// The pack folders directly below `dir`.
-fn pack_roots(dir: &Path) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect());
-    roots.retain(|path| path.is_dir());
-    roots.sort();
-    roots
+    game_files::mcb_in(roots, &["worldgen"], true)
 }
 
 /// Loads the behaviour stack of `repository` with `driver` and collects the jigsaw findings; an
@@ -146,13 +127,6 @@ fn report(source: &str, outcome: &Outcome, on_disk: usize) {
     assert!(outcome.errors.is_empty(), "{source}: {:#?}", outcome.errors);
     // No tree has a jigsaw warning: the pin is exact.
     game_files::assert_warnings(source, &outcome.warnings, &[]);
-}
-
-/// A driver whose packs are base-game packs.
-fn base_game_driver() -> Driver {
-    let mut options = Options::default();
-    options.open.origin = PackOrigin::Package;
-    Driver::new(options).expect("a driver")
 }
 
 #[test]

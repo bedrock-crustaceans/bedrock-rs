@@ -2,14 +2,10 @@
 //! states, from which core supplies the mechanical quartet (`Sealed`, [`Content`],
 //! [`JsonContent`], [`Placed`], and [`Definition`] for a definition) by blanket impls.
 
-use super::{
-    CombineRule, Content, Definition, Document, JsonContent, Placed, Rejected, Unknown,
-    UnknownMembers,
-};
+use super::{CombineRule, Content, Definition, Document, JsonContent, Placed, Rejected};
 use crate::__private::Sealed;
 use crate::diagnostic::Diagnostic;
 use crate::id::{Id, Kind};
-use crate::json::{EncodeError, Value, WriteStyle};
 use crate::load::{LoadContext, StackCx};
 use crate::pack_identity::{PackPath, PackRef, PackSide};
 use crate::version::FormatVersion;
@@ -17,6 +13,8 @@ use crate::versioning::{
     DocumentRead, Family, VersionStruct, Versioned, parse_document, parse_document_as_written,
     write_envelope,
 };
+use bedrock_addon_json::{EncodeError, Value, WriteStyle};
+use bedrock_addon_json::{Unknown, UnknownMembers};
 
 use super::Origin;
 
@@ -46,7 +44,8 @@ pub trait JsonDocument: VersionStruct + Send + Sync + 'static {
     /// [`Content::UNKNOWN_PRECEDENCE`] of the kind: which value
     /// [`write_root_with`](Self::write_root_with) keeps where an unknown member has the key of
     /// a written one.
-    const UNKNOWN_PRECEDENCE: crate::json::Precedence = crate::json::Precedence::UnknownWins;
+    const UNKNOWN_PRECEDENCE: bedrock_addon_json::Precedence =
+        bedrock_addon_json::Precedence::UnknownWins;
 
     /// The `format_version` the value is written at. Default: the family's newest struct's,
     /// this type's own. A family that writes the version the file was read at overrides it
@@ -94,7 +93,7 @@ pub trait JsonDocument: VersionStruct + Send + Sync + 'static {
     }
 
     /// [`write_root`](Self::write_root) with the document's unknown members in it, each
-    /// after the members of its object ([`json::merge_unknown`](crate::json::merge_unknown)),
+    /// after the members of its object ([`json::merge_unknown`](crate::document::merge_unknown)),
     /// and the findings of the members left out. What `Document::write_json` writes.
     ///
     /// Overridden by a writer whose choice of format looks at the members the document has
@@ -106,7 +105,7 @@ pub trait JsonDocument: VersionStruct + Send + Sync + 'static {
     /// As [`write_root`](Self::write_root).
     fn write_root_with(&self, unknown: &Unknown) -> Result<(Value, Vec<Diagnostic>), EncodeError> {
         let mut root = self.write_root()?;
-        let told = crate::json::merge_unknown_with(
+        let told = crate::document::merge_unknown_with(
             &mut root,
             unknown,
             <Self as JsonDocument>::UNKNOWN_PRECEDENCE,
@@ -211,7 +210,8 @@ impl<T: JsonDocument> Sealed for T {}
 impl<T: JsonDocument> Content for T {
     const NAME: &'static str = <T as JsonDocument>::NAME;
     const SIDES: &'static [PackSide] = <T as JsonDocument>::SIDES;
-    const UNKNOWN_PRECEDENCE: crate::json::Precedence = <T as JsonDocument>::UNKNOWN_PRECEDENCE;
+    const UNKNOWN_PRECEDENCE: bedrock_addon_json::Precedence =
+        <T as JsonDocument>::UNKNOWN_PRECEDENCE;
 
     fn parse(path: &PackPath, bytes: &[u8], cx: &LoadContext) -> Result<Document<Self>, Rejected> {
         let origin = Origin::file(
@@ -223,7 +223,12 @@ impl<T: JsonDocument> Content for T {
     }
 
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        crate::json::write_json(&self.write_root()?, out, style)
+        bedrock_addon_json::write_text(
+            &self.write_root()?,
+            out,
+            style,
+            bedrock_addon_json::Writing::REAL,
+        )
     }
 
     fn write_json_with(
@@ -236,7 +241,7 @@ impl<T: JsonDocument> Content for T {
             return self.write_json(out, style).map(|()| Vec::new());
         }
         let (root, told) = self.write_root_with(unknown)?;
-        crate::json::write_json(&root, out, style)?;
+        bedrock_addon_json::write_text(&root, out, style, bedrock_addon_json::Writing::REAL)?;
         Ok(told)
     }
 }

@@ -9,10 +9,11 @@ use std::collections::{BTreeSet, HashMap};
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Location, NotFoundHint, Phase,
-    ReferenceHint, Severity, Span,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Location, NotFoundHint, Phase, ReferenceHint,
+    Severity,
 };
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
+use bedrock_addon_json::{JsonPath, Span};
 use indexmap::IndexMap;
 
 use super::lexer::{Lexed, lex};

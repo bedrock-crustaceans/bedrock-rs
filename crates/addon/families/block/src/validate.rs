@@ -23,12 +23,9 @@ use crate::codes;
 use bedrock_addon_core::diagnostic::CodeDef;
 use bedrock_addon_core::diagnostic::cereal::{self, NumericRange};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Kind, Phase, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Kind, Phase, Severity};
 use bedrock_addon_core::document::{ComponentMap, ComponentRef};
 use bedrock_addon_core::id::syntax::{has_namespace, split_namespace};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::load::{Experiment, LoadContext};
 use bedrock_addon_core::molang::{Molang, SourceForm};
 use bedrock_addon_core::schema::{Schema, SchemaCx};
@@ -36,6 +33,8 @@ use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{
     Family, FieldMeta, Reading, ValidateCx, check_fields_since_engine,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::{StateValue, event};
 
 /// `Family::validate`.
@@ -694,7 +693,7 @@ fn engine_fields(block: &Block, cx: &LoadContext, report: &mut Report<'_>) {
             if meta.fields.is_empty() {
                 continue;
             }
-            let json = value.write_component().unwrap_or(Value::NULL);
+            let json = bedrock_addon_core::schema::write_value(value).unwrap_or(Value::NULL);
             let present = |field: &str| field.is_empty() || member(&json, field).is_some();
             let at = report.path(&rel(&prefix, &[name]));
             check_fields_since_engine(meta.fields, present, &at, cx, report.d);
@@ -1188,7 +1187,7 @@ fn constraint_code(code: &Code) -> Code {
     }
 }
 
-/// The finding of the bounds `T` states (`schema::min`, `schema::max`) on `value`, worded with
+/// The finding of the bounds `T` states (`min`, `max`) on `value`, worded with
 /// the game's range text; `None` when every member is inside its bounds. The rule that calls
 /// it says where the finding goes, how severe it is and what a failed bound drops.
 fn out_of_bounds<T: Schema + Clone>(value: &T) -> Option<Code> {

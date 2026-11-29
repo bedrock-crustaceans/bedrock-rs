@@ -20,7 +20,7 @@ mod common;
 mod pairs;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 use bedrock_addon::diagnostic::{Diagnostic, DiagnosticDetail, Phase, Severity};
@@ -34,6 +34,7 @@ use bedrock_addon::pack::{PackOrigin, PackStack, StackSet};
 use bedrock_addon_std::{DirSource, Driver, Options};
 use bedrock_addon_test_support::corpus;
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
 use common::world::base_game_world;
 
@@ -115,15 +116,6 @@ fn files_below(root: &Path, dir: &Path, out: &mut BTreeSet<String>) {
             out.insert(relative.replace('\\', "/"));
         }
     }
-}
-
-/// The pack folders directly below `dir`.
-fn pack_roots(dir: &Path) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect());
-    roots.retain(|path| path.is_dir());
-    roots.sort();
-    roots
 }
 
 /// The audio files below `sounds/` of every pack folder of `packs`, by pack-relative path.
@@ -382,10 +374,7 @@ fn client_install_b_sounds_load_and_every_name_resolves() {
 
 #[test]
 fn client_install_a_sounds_load_and_the_dangling_names_are_reported() {
-    let Some(client) = game_files::source(game_files::CLIENT_INSTALL_A) else {
-        game_files::skipped(game_files::CLIENT_INSTALL_A);
-        return;
-    };
+    let client = skip!(game_files::CLIENT_INSTALL_A);
     let packs = client.join("resource_packs");
     // With the client's paths as built-ins instead, the answer is the same.
     let listed = client_files(&packs);

@@ -1,16 +1,16 @@
 //! Value types several feature types share: integers as the schema reads them, block lists,
 //! chances and weighted entries.
-
-use facet::Facet;
-use facet_value::{VArray, VObject};
-
 use crate::codes;
 use bedrock_addon_core::diagnostic::Code;
-use bedrock_addon_core::json::kit::{Expected, Node, Read};
-use bedrock_addon_core::json::{JsonType, ScalarShape, StrictError, Value};
 use bedrock_addon_core::molang::{MolangFields, MolangVisitor, Step};
-use bedrock_addon_core::schema::{Bounded, End, FromJson, SchemaCx, SchemaFields, from_value};
+use bedrock_addon_core::read::{Expected, Node, Read};
+use bedrock_addon_core::read::{ScalarShape, StrictError, TokenType};
+use bedrock_addon_core::schema::{
+    Bounded, End, FromJson, Json, SchemaCx, SchemaFields, from_value,
+};
 use bedrock_addon_core::shared::FloatRange;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::{Number, Object};
 use bedrock_addon_shared_shapes::BlockDescriptor;
 
 /// An integer member as vanilla's feature schema reads it (jsoncpp `isInt`): an integer token,
@@ -18,12 +18,12 @@ use bedrock_addon_shared_shapes::BlockDescriptor;
 /// The second field keeps the token, so writing reproduces it.
 ///
 /// JSON: a number. A string, a boolean, `null` or a real with a fraction is the wrong type.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Facet)]
-#[facet(proxy = ScalarShape)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Json)]
+#[json(via = ScalarShape)]
 pub struct JsonInt(pub i32, pub IntToken);
 
 /// How a [`JsonInt`] was written.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Facet)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Json)]
 #[repr(u8)]
 pub enum IntToken {
     /// An integer token (`2`): the form a new value is written in.
@@ -55,10 +55,10 @@ impl TryFrom<ScalarShape> for JsonInt {
             ScalarShape::Number(x) if x.fract() == 0.0 => integral(x)
                 .map(|value| JsonInt(value, IntToken::Real))
                 .ok_or(StrictError::OutOfRange),
-            ScalarShape::Number(_) => Err(wrong("integer", JsonType::Real)),
-            ScalarShape::String(_) => Err(wrong("integer", JsonType::String)),
-            ScalarShape::Bool(_) => Err(wrong("integer", JsonType::Bool)),
-            ScalarShape::Null => Err(wrong("integer", JsonType::Null)),
+            ScalarShape::Number(_) => Err(wrong("integer", TokenType::Real)),
+            ScalarShape::String(_) => Err(wrong("integer", TokenType::String)),
+            ScalarShape::Bool(_) => Err(wrong("integer", TokenType::Bool)),
+            ScalarShape::Null => Err(wrong("integer", TokenType::Null)),
         }
     }
 }
@@ -95,7 +95,7 @@ impl FromJson for JsonInt {
             .value()
             .as_number()
             .filter(|number| number.is_float())
-            .map(facet_value::VNumber::to_f64_lossy)
+            .map(Number::as_f64)
             .filter(|x| x.fract() == 0.0)
             .and_then(integral);
         match token {
@@ -124,43 +124,40 @@ fn integral(x: f64) -> Option<i32> {
 }
 
 /// The rejection of a value of the wrong JSON type.
-fn wrong(expected: &'static str, found: JsonType) -> StrictError {
+fn wrong(expected: &'static str, found: TokenType) -> StrictError {
     StrictError::WrongType { expected, found }
 }
 
 /// The JSON type of `value`, as the rejection names it.
-fn json_type(value: &Value) -> JsonType {
+fn json_type(value: &Value) -> TokenType {
     if value.is_null() {
-        JsonType::Null
+        TokenType::Null
     } else if value.as_bool().is_some() {
-        JsonType::Bool
-    } else if value.as_string().is_some() {
-        JsonType::String
-    } else if value
-        .as_number()
-        .is_some_and(facet_value::VNumber::is_integer)
-    {
-        JsonType::Integer
+        TokenType::Bool
+    } else if value.as_str().is_some() {
+        TokenType::String
+    } else if value.as_number().is_some_and(Number::is_integer) {
+        TokenType::Integer
     } else {
         // A real, or an array or object (which `JsonType` has no word for).
-        JsonType::Real
+        TokenType::Real
     }
 }
 
 /// An integer read from `value` with [`JsonInt`]'s rules.
 fn int_of(value: &Value) -> Option<i32> {
     let number = value.as_number()?;
-    if let Some(i) = number.to_i64() {
+    if let Some(i) = number.as_i64() {
         return i32::try_from(i).ok();
     }
-    let x = number.to_f64_lossy();
+    let x = number.as_f64();
     (x.fract() == 0.0).then(|| integral(x)).flatten()
 }
 
 /// A float read from a number of either tag.
 #[allow(clippy::cast_possible_truncation)] // the nearest f32 is the reading
 fn float_of(value: &Value) -> Option<f32> {
-    let x = value.as_number()?.to_f64_lossy() as f32;
+    let x = value.as_number()?.as_f64() as f32;
     x.is_finite().then_some(x)
 }
 
@@ -176,8 +173,8 @@ fn float_value(x: f32) -> Value {
 /// member name (`may_attach_to.top`, `base_block`).
 ///
 /// JSON: a descriptor, or an array of descriptors.
-#[derive(Clone, Debug, PartialEq, Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json, MolangFields)]
+#[json(via = Value)]
 #[repr(u8)]
 pub enum BlockList {
     /// One descriptor.
@@ -191,14 +188,6 @@ impl BlockList {
     pub fn descriptors(&self) -> &[BlockDescriptor] {
         match self {
             Self::One(one) => std::slice::from_ref(one),
-            Self::Many(many) => many,
-        }
-    }
-
-    /// The descriptors, mutably.
-    pub fn descriptors_mut(&mut self) -> &mut [BlockDescriptor] {
-        match self {
-            Self::One(one) => std::slice::from_mut(one),
             Self::Many(many) => many,
         }
     }
@@ -217,7 +206,9 @@ impl From<&BlockList> for Value {
     fn from(list: &BlockList) -> Self {
         match list {
             BlockList::One(one) => Value::from(one),
-            BlockList::Many(many) => Value::from(many.iter().map(Value::from).collect::<VArray>()),
+            BlockList::Many(many) => {
+                Value::from(many.iter().map(Value::from).collect::<Vec<Value>>())
+            }
         }
     }
 }
@@ -242,21 +233,12 @@ impl SchemaFields for BlockList {
     fn trigger_members(_: &str, _: &mut Vec<String>) {}
 }
 
-impl MolangFields for BlockList {
-    fn visit_molang(&mut self, visitor: &mut MolangVisitor<'_>) {
-        match self {
-            Self::One(one) => one.visit_molang(visitor),
-            Self::Many(many) => many.visit_molang(visitor),
-        }
-    }
-}
-
 /// A chance: a ratio `numerator / denominator`, or a probability.
 ///
 /// JSON: `{"numerator": int, "denominator": int}` (`numerator ≥ 0`, `denominator ≥ 1`), or a
 /// number, which vanilla's own tree features write (`"decoration_chance": 0.25`).
-#[derive(Clone, Copy, Debug, PartialEq, Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Copy, Debug, PartialEq, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 pub enum Chance {
     /// `{"numerator", "denominator"}`.
@@ -287,7 +269,7 @@ impl TryFrom<Value> for Chance {
             .keys()
             .any(|key| !matches!(key.as_str(), "numerator" | "denominator"))
         {
-            return Err(wrong(expected, JsonType::Null));
+            return Err(wrong(expected, TokenType::Null));
         }
         let member = |key: &str| object.get(key).and_then(int_of);
         match (member("numerator"), member("denominator")) {
@@ -295,7 +277,7 @@ impl TryFrom<Value> for Chance {
                 numerator,
                 denominator,
             }),
-            _ => Err(wrong(expected, JsonType::Null)),
+            _ => Err(wrong(expected, TokenType::Null)),
         }
     }
 }
@@ -307,7 +289,7 @@ impl From<&Chance> for Value {
                 numerator,
                 denominator,
             } => {
-                let mut object = VObject::new();
+                let mut object = Object::new();
                 object.insert("numerator", Value::from(i64::from(numerator)));
                 object.insert("denominator", Value::from(i64::from(denominator)));
                 Value::from(object)
@@ -345,8 +327,8 @@ impl SchemaFields for Chance {
 /// One chance or an array of them (the simple canopy's `variation_chance`).
 ///
 /// JSON: a [`Chance`], or an array of them.
-#[derive(Clone, Debug, PartialEq, Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 pub enum ChanceList {
     /// One chance.
@@ -385,7 +367,9 @@ impl From<&ChanceList> for Value {
     fn from(list: &ChanceList) -> Self {
         match list {
             ChanceList::One(one) => Value::from(one),
-            ChanceList::Many(many) => Value::from(many.iter().map(Value::from).collect::<VArray>()),
+            ChanceList::Many(many) => {
+                Value::from(many.iter().map(Value::from).collect::<Vec<Value>>())
+            }
         }
     }
 }
@@ -414,8 +398,8 @@ impl SchemaFields for ChanceList {
 /// A block with a weight: `[descriptor, weight]` (vanilla's weighted block lists).
 ///
 /// JSON: a two-element array, a block descriptor and a number.
-#[derive(Clone, Debug, PartialEq, Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 pub struct WeightedBlock {
     /// Position 0: the block.
     pub block: BlockDescriptor,
@@ -438,9 +422,7 @@ impl TryFrom<Value> for WeightedBlock {
 
 impl From<&WeightedBlock> for Value {
     fn from(entry: &WeightedBlock) -> Self {
-        let mut array = VArray::new();
-        array.push(Value::from(&entry.block));
-        array.push(float_value(entry.weight));
+        let array = vec![Value::from(&entry.block), float_value(entry.weight)];
         Value::from(array)
     }
 }
@@ -475,7 +457,7 @@ pub(super) fn pair<'v>(
     value: &'v Value,
     expected: &'static str,
 ) -> Result<(&'v Value, &'v Value), StrictError> {
-    match value.as_array().map(VArray::as_slice) {
+    match value.as_array().map(Vec::as_slice) {
         Some([first, second]) => Ok((first, second)),
         _ => Err(wrong(expected, json_type(value))),
     }
@@ -496,8 +478,8 @@ pub(super) fn weight_value(x: f32) -> Value {
 /// should have 2 values.") and the member keeps its default.
 ///
 /// JSON: a number, `[min, max]` or `{"range_min", "range_max"}`.
-#[derive(Clone, Debug, PartialEq, Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 pub enum CarverRange {
     /// A range vanilla reads.

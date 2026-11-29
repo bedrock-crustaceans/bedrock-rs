@@ -23,17 +23,9 @@ use bedrock_addon::pack::{PackOrigin, StackSet};
 use bedrock_addon::storage::PackPath;
 use bedrock_addon_std::{DirSource, Driver, Options, Strategy};
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
 use common::world::base_game_world;
-
-/// The pack folders directly below `dir`.
-fn pack_roots(dir: &Path) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect());
-    roots.retain(|path| path.is_dir());
-    roots.sort();
-    roots
-}
 
 /// The shape MCB documents on disk in the packs below `dir` (the loose directory and its
 /// brarchive).

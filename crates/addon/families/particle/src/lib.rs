@@ -26,23 +26,25 @@ mod write;
 use indexmap::IndexMap;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics};
 use bedrock_addon_core::document::{
     CombineRule, ComponentMap, Contribution, Document, JsonDefinition, JsonDocument, JsonPlaced,
     NoBeta, Notice, Origin, Registry, Rejected, default_path,
 };
 use bedrock_addon_core::id::{ParticleId, kind};
-use bedrock_addon_core::json::{JsonSlice, Prepared, probe_envelope};
 use bedrock_addon_core::load::{
     self, CollectionLoader, DocumentSource, LoadContext, StackCx, Walk,
 };
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::read::probe_envelope;
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, known};
 use bedrock_addon_core::versioning::{
     BelowFloor, ComponentSection, ComponentTable, DocumentRead, Envelope, EnvelopeCheck, Family,
     Identity, InputKind, Loaded, Parsed, Reading, StructIndex, finish, parse_as_written,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{JsonSlice, Prepared};
 use component::ParticleComponent;
 use history::{ParticleFamily, ParticleHistory};
 use read::CEREAL;
@@ -77,7 +79,7 @@ pub struct ParticleEffect {
     /// Events by name (JSON `events`).
     pub events: Option<IndexMap<String, EventNode>>,
     /// Unknown members of `particle_effect`.
-    pub extra: bedrock_addon_core::document::UnknownMembers,
+    pub extra: bedrock_addon_json::UnknownMembers,
 }
 
 impl ParticleEffect {
@@ -93,62 +95,62 @@ impl ParticleEffect {
                 basic_render_parameters: BasicRenderParameters {
                     material: material.into(),
                     texture: texture.into(),
-                    extra: bedrock_addon_core::document::UnknownMembers::default(),
+                    extra: bedrock_addon_json::UnknownMembers::default(),
                 },
-                extra: bedrock_addon_core::document::UnknownMembers::default(),
+                extra: bedrock_addon_json::UnknownMembers::default(),
             },
             components: ComponentMap::new(),
             curves: None,
             events: None,
-            extra: bedrock_addon_core::document::UnknownMembers::default(),
+            extra: bedrock_addon_json::UnknownMembers::default(),
         }
     }
 }
 
 /// `particle_effect/description`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(schema::unknown = "report")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report")]
 pub struct Description {
     /// The effect's identifier, as other files name it (JSON `identifier`, required).
-    #[facet(
+    #[json(
         default = ParticleId::parse(String::new()),
-        schema::read_with = read::identifier,
-        schema::era(derived::STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        read_with = read::identifier,
+        era(derived::STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub identifier: ParticleId,
     /// How the particles are drawn (JSON `basic_render_parameters`, required).
-    #[facet(
+    #[json(
         default,
-        schema::era(derived::STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        era(derived::STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub basic_render_parameters: BasicRenderParameters,
     /// Unknown members.
-    #[facet(skip_deserializing)]
-    pub extra: bedrock_addon_core::document::UnknownMembers,
+    #[json(skip_read)]
+    pub extra: bedrock_addon_json::UnknownMembers,
 }
 
 /// `description/basic_render_parameters`: the material and the texture of every particle
 /// of the effect.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(schema::unknown = "report", schema::after_read = read::render_parameters)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report", after_read = read::render_parameters)]
 pub struct BasicRenderParameters {
     /// The material, a name of the pack stack's material files (JSON `material`,
     /// required).
-    #[facet(
+    #[json(
         default,
-        schema::era(derived::STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        era(derived::STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub material: String,
     /// The texture, a path in the pack without its extension, at most 256 characters
     /// (JSON `texture`, required).
-    #[facet(
+    #[json(
         default,
-        schema::era(derived::STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        era(derived::STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub texture: String,
     /// Unknown members.
-    #[facet(skip_deserializing)]
-    pub extra: bedrock_addon_core::document::UnknownMembers,
+    #[json(skip_read)]
+    pub extra: bedrock_addon_json::UnknownMembers,
 }
 
 impl Family for ParticleFamily {
@@ -348,7 +350,7 @@ fn origin(pack: PackRef, side: PackSide, path: &PackPath) -> Origin {
 /// game checks the name only in development builds. (Below 1.10.0 there is no slice: the
 /// pipeline says no parser is available, `ENVELOPE.below_floor`.)
 fn vanilla_envelope_texts(diagnostics: &mut Diagnostics, document: JsonSlice<'_>) {
-    let cleaned = bedrock_addon_core::json::last_wins(document.text);
+    let cleaned = bedrock_addon_json::last_wins(document.text);
     let envelope = probe_envelope(JsonSlice::new(&cleaned)).ok();
     // In place, as `Diagnostics::locate`.
     for finding in diagnostics.iter_mut() {

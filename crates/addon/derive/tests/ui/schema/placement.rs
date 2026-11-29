@@ -1,29 +1,28 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
-#[facet(schema::min = 0, schema::string_only)]
+#[derive(Schema)]
+#[json(min = 0, string_only)]
 struct Misplaced {
-    #[facet(schema::string_only)]
+    #[json(string_only)]
     a: Option<i32>,
-    #[facet(skip, schema::fallback = 1)]
+    #[json(skip, fallback = 1)]
     b: Option<i32>,
 }
 
-#[derive(Facet, Schema)]
-#[facet(schema::finite)]
+#[derive(Schema)]
+#[json(finite)]
 #[repr(u8)]
 enum Slot {
-    #[facet(schema::string_only)]
+    #[json(string_only)]
     Head,
 }
 
-fn always(_: &bedrock_addon_core::json::kit::Node<'_>, _: &mut bedrock_addon_core::json::kit::Read<'_>) -> bool {
+fn always(_: &bedrock_addon_core::read::Node<'_>, _: &mut bedrock_addon_core::read::Read<'_>) -> bool {
     true
 }
 
-#[derive(Facet, Schema)]
-#[facet(schema::guard = always)]
+#[derive(Schema)]
+#[json(guard = always)]
 #[repr(u8)]
 enum Side {
     Left,

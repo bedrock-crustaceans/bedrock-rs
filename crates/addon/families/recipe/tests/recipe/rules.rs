@@ -4,6 +4,7 @@
 use bedrock_addon_core::diagnostic::{Severity, codes};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_family_recipe::{Recipe, UnlockContext};
+use bedrock_addon_json::Object;
 
 use super::common::*;
 
@@ -522,7 +523,7 @@ fn unlock_on_a_type_that_does_not_read_it_is_an_unknown_member() {
     assert!(matches!(
         kept(&document, &["minecraft:recipe_brewing_container"], "unlock")
             .and_then(|v| v.as_object())
-            .map(facet_value::VObject::len),
+            .map(Object::len),
         Some(1)
     ));
 }

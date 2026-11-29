@@ -9,17 +9,15 @@ use bedrock_addon_core::document::{
     RegistryBuilder, Rejected, VersionInfo,
 };
 use bedrock_addon_core::id::{BlockId, Id, kind};
-use bedrock_addon_core::json::{EncodeError, WriteStyle};
 use bedrock_addon_core::load::{
     Accept, AppDataPlace, CollectionLoader, ListDepth, LoadContext, LoadOptions, Registered,
     Registration, StackCx, StackPack, Walk, WalkFile, WalkOrder,
 };
-use bedrock_addon_core::pack_identity::{
-    PackIdVersion, PackOrigin, PackPath, PackRef, PackSide, PackType,
-};
+use bedrock_addon_core::pack_identity::{PackOrigin, PackPath, PackRef, PackSide, PackType};
 use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, MinEngineVersion, SemVersion};
+use bedrock_addon_json::{EncodeError, WriteStyle};
+use bedrock_addon_test_support::stack_pack;
 use bytes::Bytes;
-use uuid::Uuid;
 
 /// Whether `path` ends in `.ext`, the letter case compared exactly.
 fn has_extension(path: &PackPath, ext: &str) -> bool {
@@ -325,15 +323,7 @@ fn stack(versions: [Option<(u16, u16, u16)>; 3]) -> Vec<StackPack> {
 }
 
 fn pack(index: usize) -> PackRef {
-    PackRef::new(
-        index,
-        PackIdVersion::new(
-            Uuid::from_u128(index as u128 + 1),
-            SemVersion::new(1, 0, 0),
-            PackType::Behavior,
-        ),
-        format!("pack {index}"),
-    )
+    stack_pack(index, PackType::Behavior)
 }
 
 /// What a loader does with a collection loader, sequentially: pick the files the walk

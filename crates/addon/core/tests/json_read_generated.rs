@@ -3,16 +3,17 @@
 //! UTF-8, and whole documents with faults put in. Nothing here panics; a string that reads is
 //! the string a reference decoder of RFC 8259 gives; every entry point reads a text as the
 //! others do, and what the scan finds after the root is what the parser did not read. The cost
-//! of the scan is linear. (The parser against facet-json itself is `json_parse.rs`.)
+//! of the scan is linear. (The parser over the fixtures is `json_parse.rs`.)
 
 // The crate's one protocol for cost tests, and this binary's one lock.
 use bedrock_addon_core::test_cost as cost;
 
-use bedrock_addon_core::json::parse::{Options, parse, parse_bytes, parse_slice};
-use bedrock_addon_core::json::{
-    JsonSlice, Value, from_str, from_str_jsonc, last_wins, probe_envelope, scan, trailing_content,
-};
+use bedrock_addon_core::read::probe_envelope;
 use bedrock_addon_core::schema::read_value;
+use bedrock_addon_json::parse::{Options, parse, parse_bytes, parse_slice};
+use bedrock_addon_json::{
+    JsonSlice, Value, from_str, from_str_jsonc, last_wins, scan, trailing_content,
+};
 use indexmap::IndexMap;
 
 /// `text` as a JSON string, by the typed read of a `String`.
@@ -78,7 +79,7 @@ enum Expected {
 /// `document` (through its first quote that no backslash escapes).
 fn reference(document: &[u8]) -> Expected {
     assert_eq!(document.first(), Some(&b'"'));
-    // The grammar of the whole token first: the scan reads it all before facet reads any.
+    // The grammar of the whole token first: the scan reads it all before the typed read reads any.
     let mut i = 1;
     let mut closed = false;
     while let Some(&byte) = document.get(i) {
@@ -278,7 +279,7 @@ fn generated_strings_read_as_the_reference_decodes_them_or_are_refused() {
             ),
             from_str_jsonc(&document)
                 .ok()
-                .and_then(|v| Some(v.as_string()?.as_str().to_owned())),
+                .and_then(|v| Some(v.as_str()?.to_owned())),
         ];
         let wanted = match &expected {
             Expected::Reads(text) => Some(text.clone()),
@@ -366,7 +367,7 @@ fn generated_byte_strings_read_as_the_reference_decodes_them_or_are_refused() {
 
 // --- whole documents -------------------------------------------------------------------------
 
-/// A string token: mostly one facet reads, sometimes one the scan refuses.
+/// A string token: mostly one the typed read accepts, sometimes one the scan refuses.
 fn string_token(rng: &mut Rng, case: usize) -> String {
     let mut bytes = Vec::new();
     for _ in 0..rng.below(4) {
@@ -503,9 +504,9 @@ fn document(rng: &mut Rng, case: usize) -> String {
 }
 
 /// Whether `text` has a run of digits that fits neither `u64` nor, behind a `-`, `i64`: an
-/// integer too large for 64 bits, which the parser reads as a double where facet alone does
-/// not (`json_wide_integers_generated.rs` has those documents). A fault of the
-/// generator can join two number tokens into one.
+/// integer too large for 64 bits, which the parser reads as a double where the typed read alone
+/// does not (`json_wide_integers_generated.rs` has those documents). A fault of the generator can
+/// join two number tokens into one.
 fn has_a_wide_integer(text: &str) -> bool {
     let bytes = text.as_bytes();
     let mut at = 0;
@@ -537,7 +538,7 @@ fn generated_documents_read_through_every_entry_point_alike() {
     let (mut refused, mut read, mut failed, mut trailing, mut wide) = (0, 0, 0, 0, 0);
     for case in 0..8000 {
         let text = document(&mut rng, case);
-        let door = parse(&text, Options::default()).map(|parsed| parsed.value);
+        let from_text = parse(&text, Options::default()).map(|parsed| parsed.value);
         let at = parse_slice(JsonSlice::new(&text), Options::default()).map(|parsed| parsed.value);
         let bytes = parse_bytes(text.as_bytes(), Options::default());
         let strict = from_str(&text);
@@ -546,7 +547,7 @@ fn generated_documents_read_through_every_entry_point_alike() {
         let tail = trailing_content(&text);
         let Ok(scanned) = scan(text.as_bytes(), true) else {
             assert!(
-                door.is_err() && at.is_err() && bytes.is_err() && tail.is_none(),
+                from_text.is_err() && at.is_err() && bytes.is_err() && tail.is_none(),
                 "`{text}`"
             );
             refused += 1;
@@ -556,16 +557,16 @@ fn generated_documents_read_through_every_entry_point_alike() {
             wide += 1;
             continue;
         }
-        match &door {
-            Ok(door) => {
-                assert_eq!(at.as_ref().ok(), Some(door), "`{text}`");
-                assert_eq!(bytes.as_ref().ok(), Some(door), "`{text}`");
+        match &from_text {
+            Ok(from_text) => {
+                assert_eq!(at.as_ref().ok(), Some(from_text), "`{text}`");
+                assert_eq!(bytes.as_ref().ok(), Some(from_text), "`{text}`");
                 assert!(scanned.root_end.is_some(), "`{text}`");
                 read += 1;
             }
-            Err(door) => {
-                assert_eq!(at.as_ref().err(), Some(door), "`{text}`");
-                assert_eq!(bytes.as_ref().err(), Some(door), "`{text}`");
+            Err(from_text) => {
+                assert_eq!(at.as_ref().err(), Some(from_text), "`{text}`");
+                assert_eq!(bytes.as_ref().err(), Some(from_text), "`{text}`");
                 failed += 1;
             }
         }
@@ -574,10 +575,10 @@ fn generated_documents_read_through_every_entry_point_alike() {
             assert_eq!(strict.as_ref().ok(), plain.as_ref().ok(), "`{text}`");
         }
         assert_eq!(tail.is_some(), scanned.trailing.is_some(), "`{text}`");
-        if let (Some(end), Ok(door)) = (scanned.root_end, &door) {
+        if let (Some(end), Ok(from_text)) = (scanned.root_end, &from_text) {
             // The root alone is the same value: what follows was not read.
             let root = from_str_jsonc(&text[..end]).unwrap();
-            assert_eq!(&root, door, "`{text}`");
+            assert_eq!(&root, from_text, "`{text}`");
             trailing += usize::from(scanned.trailing.is_some());
         }
     }
@@ -617,8 +618,8 @@ fn the_scan_of_a_five_megabyte_document_is_linear() {
     });
 }
 
-/// Bytes that are not UTF-8 are read in linear time too: facet's own byte reader validated
-/// the rest of a string for each of its characters, which `parse_bytes` does not do.
+/// Bytes that are not UTF-8 are read in linear time too: `parse_bytes` does not validate
+/// the rest of a string for each of its characters.
 #[test]
 fn a_long_string_in_bytes_that_are_not_utf8_is_read_in_linear_time() {
     let document = |characters: usize| {
@@ -641,7 +642,7 @@ fn a_long_string_in_bytes_that_are_not_utf8_is_read_in_linear_time() {
 
 // --- malformed text beside an integer beyond 64 bits (reviews/CORE-BIGINT minors 1, 3) -------
 
-/// A number token of the length and the first characters of the integer `wide` that facet
+/// A number token of the length and the first characters of the integer `wide` that the typed read
 /// reads on its own: its sign and first digit, zeros, `e0`.
 fn stand_in(wide: &str) -> String {
     let sign = usize::from(wide.starts_with('-'));
@@ -665,7 +666,7 @@ fn without_the_number(message: &str) -> String {
 /// any character (between tokens, inside a string, a comment, an escape, a literal): nothing
 /// panics, and the parser reads the text or fails on it exactly as it does with a number token
 /// of the same length that fits a double in each integer's place: the same span, the same
-/// words (the number's value apart). The copy facet reads in place of such a text never
+/// words (the number's value apart). The copy the typed read reads in place of such a text never
 /// shows.
 #[test]
 fn malformed_text_beside_a_wide_integer_fails_as_it_does_beside_any_number() {
@@ -699,7 +700,7 @@ fn malformed_text_beside_a_wide_integer_fails_as_it_does_beside_any_number() {
             reference.insert_str(at, &format!(" {} ", stand_in(wide)));
         }
         assert_eq!(edited.len(), reference.len());
-        let door = parse(&edited, Options::default()).map(|parsed| parsed.value);
+        let from_text = parse(&edited, Options::default()).map(|parsed| parsed.value);
         let at = parse_slice(JsonSlice::new(&edited), Options::default());
         let bytes = parse_bytes(edited.as_bytes(), Options::default());
         let _ = from_str(&edited);
@@ -708,14 +709,14 @@ fn malformed_text_beside_a_wide_integer_fails_as_it_does_beside_any_number() {
         // The reference has no integer beyond 64 bits that the generator produced: the parser
         // reads it as the tests above say.
         let expected = parse(&reference, Options::default()).map(|parsed| parsed.value);
-        match (&door, &expected) {
+        match (&from_text, &expected) {
             (Ok(_), Ok(_)) => {
                 assert!(at.is_ok() && bytes.is_ok(), "`{edited}`");
                 read += 1;
             }
-            (Err(door), Err(expected)) => {
-                assert_eq!(door.span, expected.span, "`{edited}`");
-                let message = door.kind.to_string();
+            (Err(from_text), Err(expected)) => {
+                assert_eq!(from_text.span, expected.span, "`{edited}`");
+                let message = from_text.kind.to_string();
                 assert_eq!(
                     without_the_number(&message),
                     without_the_number(&expected.kind.to_string()),
@@ -726,7 +727,9 @@ fn malformed_text_beside_a_wide_integer_fails_as_it_does_beside_any_number() {
                 named += usize::from(message.contains("F64("));
                 failed += 1;
             }
-            _ => panic!("`{edited}`: the door {door:?}, with a plain number {expected:?}"),
+            _ => {
+                panic!("`{edited}`: the text read {from_text:?}, with a plain number {expected:?}")
+            }
         }
     }
     assert!(

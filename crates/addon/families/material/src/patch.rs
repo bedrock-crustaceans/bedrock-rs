@@ -3,11 +3,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use facet_value::VObject;
+use bedrock_addon_json::Object;
 
 use super::file::base_name;
-use bedrock_addon_core::diagnostic::{JsonPath, JsonPathSegment};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::{JsonPath, JsonPathSegment};
 
 /// `patch` laid over `base`, as the client merges a higher pack's copy over the lower ones.
 ///
@@ -97,12 +97,12 @@ impl Trace {
     }
 
     /// The members of the object `object` this is the trace of.
-    fn into_members(self, object: &VObject) -> HashMap<Box<str>, Member> {
+    fn into_members(self, object: &Object) -> HashMap<Box<str>, Member> {
         if let Self::Object { members, .. } = self {
             return members;
         }
         let copy = self.top();
-        let member = |key: &facet_value::VString| {
+        let member = |key: &String| {
             let member = Member {
                 trace: Self::Whole(copy),
                 spelt: vec![(copy, key.as_str().into())],
@@ -221,7 +221,7 @@ pub(super) fn patch_traced(
                 *slot = key;
             }
         }
-        let mut lower_keys: Vec<&str> = lower.keys().map(facet_value::VString::as_str).collect();
+        let mut lower_keys: Vec<&str> = lower.keys().map(String::as_str).collect();
         lower_keys.sort_unstable();
         // The keys of the result that hold a member of the base already.
         let mut holds_lower: HashSet<&str> = HashSet::new();
@@ -281,7 +281,7 @@ pub(super) fn patch_traced(
                 holds_lower.insert(key);
             }
         }
-        return (merged.into_value(), Trace::Object { top, members });
+        return (Value::from(merged), Trace::Object { top, members });
     }
     if let (Some(lower), Some(upper)) = (base.as_array(), patch.as_array()) {
         let top = patch_trace.top();
@@ -292,7 +292,7 @@ pub(super) fn patch_traced(
         let mut ranges = patch_trace.into_ranges(upper.len());
         let tail = base_trace.into_ranges(lower.len());
         ranges.extend(tail.into_iter().filter(|(upto, _)| *upto > upper.len()));
-        return (merged.into_value(), Trace::Array { top, ranges });
+        return (Value::Array(merged), Trace::Array { top, ranges });
     }
     (patch, patch_trace)
 }
@@ -302,7 +302,7 @@ mod tests {
     use super::*;
 
     fn value(text: &str) -> Value {
-        bedrock_addon_core::json::from_str_jsonc(text).unwrap()
+        bedrock_addon_json::from_str_jsonc(text).unwrap()
     }
 
     fn patched(base: &str, patch: &str) -> Value {

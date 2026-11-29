@@ -5,20 +5,20 @@
 //! Every member is typed: an unknown member, a missing required one or a value of the wrong
 //! JSON type is an error, `null` is a value of the wrong type, and versions are strings. The
 //! pack-type rules of the header are the legacy format-2 rules: they follow the modules, which
-//! the document reads first and holds in scope for the members after them (`schema::scope`), as
+//! the document reads first and holds in scope for the members after them (`scope`), as
 //! it holds the header for the checks of the capabilities and the settings.
 
+use bedrock_addon_json::Number;
 use std::collections::HashSet;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Code, Severity};
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Node, Profile, Read, UnknownAt};
 use bedrock_addon_core::pack_identity::{PackScope, PackType};
-use bedrock_addon_core::schema::{self, ElementFailure, FromJson, Schema, read_list};
+use bedrock_addon_core::read::{Node, Profile, Read, UnknownAt};
+use bedrock_addon_core::schema::{ElementFailure, FromJson, Schema, read_list};
 use bedrock_addon_core::version::{BaseGameVersion, MinEngineVersion, SemVersion};
-use facet::Facet;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 use indexmap::IndexMap;
 use uuid::Uuid;
 
@@ -34,66 +34,66 @@ use super::{
 /// The document, its members in the game's order: the modules decide the pack type the
 /// header's rules follow, the header's UUID and engine version the checks of the capabilities
 /// and the settings.
-#[derive(Facet, Schema)]
-#[facet(schema::unknown = "report")]
+#[derive(Schema)]
+#[json(unknown = "report")]
 pub(super) struct Document {
     /// Bound as a `u8` and read strictly: a non-negative integer below 256; the routing has
     /// already read it as 3.0.0.
-    #[facet(
-        schema::invalid = core_codes::INVALID_TYPE,
-        schema::negative = core_codes::INVALID_TYPE
+    #[json(
+        invalid = core_codes::INVALID_TYPE,
+        negative = core_codes::INVALID_TYPE
     )]
     format_version: u8,
-    #[facet(opaque, schema::scope, schema::read_with = modules)]
+    #[json(write_with = bedrock_addon_json::refused, scope, read_with = modules)]
     modules: Vec<Module>,
-    #[facet(schema::scope)]
+    #[json(scope)]
     header: Header3,
-    #[facet(opaque, default, schema::read_with = dependencies)]
+    #[json(write_with = bedrock_addon_json::refused, default, read_with = dependencies)]
     dependencies: Dependencies,
-    #[facet(opaque, default, schema::read_with = super::read::capabilities)]
+    #[json(write_with = bedrock_addon_json::refused, default, read_with = super::read::capabilities)]
     capabilities: Vec<Capability>,
-    #[facet(opaque, default, schema::read_with = super::setting::read)]
+    #[json(write_with = bedrock_addon_json::refused, default, read_with = super::setting::read)]
     settings: Vec<Setting>,
-    #[facet(default, schema::drop)]
+    #[json(default, drop)]
     subpacks: Vec<Subpack3>,
-    #[facet(schema::read_with = metadata)]
+    #[json(read_with = metadata)]
     metadata: Option<Metadata3>,
     has_education_metadata: Option<bool>,
 }
 
 /// The header, its members in the game's order.
-#[derive(Clone, Facet, Schema)]
-#[facet(schema::unknown = "report")]
+#[derive(Clone, Schema)]
+#[json(unknown = "report")]
 pub(super) struct Header3 {
-    #[facet(schema::read_with = name)]
+    #[json(read_with = name)]
     name: String,
     description: Option<String>,
-    #[facet(opaque, schema::read_with = uuid)]
+    #[json(write_with = bedrock_addon_json::refused, read_with = uuid)]
     uuid: Uuid,
-    #[facet(opaque, schema::read_with = version)]
+    #[json(write_with = bedrock_addon_json::refused, read_with = version)]
     version: SemVersion,
     /// The format-2 rules: required by behaviour and resource packs, between 1.13.0 and the
     /// engine version; ignored with a warning elsewhere.
-    #[facet(
-        opaque,
-        schema::read_with = min_engine_version,
-        schema::absent_with = min_engine_version_absent
+    #[json(
+        write_with = bedrock_addon_json::refused,
+        read_with = min_engine_version,
+        absent_with = min_engine_version_absent
     )]
     min_engine_version: Option<MinEngineVersion>,
-    #[facet(
-        opaque,
-        schema::read_with = base_game_version,
-        schema::absent_with = base_game_version_absent
+    #[json(
+        write_with = bedrock_addon_json::refused,
+        read_with = base_game_version,
+        absent_with = base_game_version_absent
     )]
     base_game_version: Option<BaseGameVersion>,
     /// The text: a name that is no scope is kept in `extra`.
-    #[facet(schema::read_with = pack_scope)]
+    #[json(read_with = pack_scope)]
     pack_scope: Option<String>,
     platform_locked: Option<bool>,
     allow_random_seed: Option<bool>,
-    #[facet(
-        schema::read_with = lock_template_options,
-        schema::absent_with = lock_template_options_absent
+    #[json(
+        read_with = lock_template_options,
+        absent_with = lock_template_options_absent
     )]
     lock_template_options: Option<bool>,
     /// The text: one that is no relaxed version is dropped in silence.
@@ -101,14 +101,14 @@ pub(super) struct Header3 {
 }
 
 /// One `modules[]` element, its members in the game's order.
-#[derive(Facet, Schema)]
-#[facet(schema::unknown = "report")]
+#[derive(Schema)]
+#[json(unknown = "report")]
 struct Module3 {
-    #[facet(rename = "type", opaque, schema::read_with = module_type)]
+    #[json(rename = "type", write_with = bedrock_addon_json::refused, read_with = module_type)]
     module_type: ModuleType,
-    #[facet(opaque, schema::read_with = uuid)]
+    #[json(write_with = bedrock_addon_json::refused, read_with = uuid)]
     uuid: Uuid,
-    #[facet(opaque, schema::read_with = version)]
+    #[json(write_with = bedrock_addon_json::refused, read_with = version)]
     version: SemVersion,
     description: Option<String>,
     language: Option<String>,
@@ -116,49 +116,49 @@ struct Module3 {
 }
 
 /// A pack dependency: an element without `module_name`.
-#[derive(Facet, Schema)]
-#[facet(schema::unknown = "report")]
+#[derive(Schema)]
+#[json(unknown = "report")]
 struct PackDependency {
-    #[facet(opaque, schema::read_with = uuid)]
+    #[json(write_with = bedrock_addon_json::refused, read_with = uuid)]
     uuid: Uuid,
-    #[facet(opaque, schema::read_with = version)]
+    #[json(write_with = bedrock_addon_json::refused, read_with = version)]
     version: SemVersion,
 }
 
 /// A native script-module dependency: an element with `module_name` (format 3 refuses a `uuid`
 /// beside it as an unknown member).
-#[derive(Facet, Schema)]
-#[facet(schema::unknown = "report")]
+#[derive(Schema)]
+#[json(unknown = "report")]
 struct NativeDependency {
-    #[facet(schema::scope)]
+    #[json(scope)]
     module_name: String,
     optional: Option<bool>,
-    #[facet(opaque, schema::read_with = native_version)]
+    #[json(write_with = bedrock_addon_json::refused, read_with = native_version)]
     version: NativeModuleVersion,
 }
 
 /// One `subpacks[]` element.
-#[derive(Facet, Schema)]
-#[facet(schema::unknown = "report")]
+#[derive(Schema)]
+#[json(unknown = "report")]
 struct Subpack3 {
     folder_name: String,
     name: String,
-    #[facet(opaque, schema::read_with = memory_performance_tier)]
+    #[json(write_with = bedrock_addon_json::refused, read_with = memory_performance_tier)]
     memory_performance_tier: MemoryTier,
 }
 
 /// The `metadata` object; its unknown members are told after its members.
-#[derive(Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "report")]
+#[derive(Debug, PartialEq, Schema)]
+#[json(unknown = "report")]
 struct Metadata3 {
     url: Option<String>,
     license: Option<String>,
-    #[facet(schema::read_with = super::read::product_type)]
+    #[json(read_with = super::read::product_type)]
     product_type: Option<String>,
-    #[facet(schema::read_with = authors)]
+    #[json(read_with = authors)]
     authors: Option<Vec<String>>,
     /// The texts of the versions kept.
-    #[facet(schema::read_with = generated_with)]
+    #[json(read_with = generated_with)]
     generated_with: Option<IndexMap<String, Vec<String>>>,
 }
 
@@ -311,11 +311,7 @@ fn modules(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<Module>> {
             extra: UnknownMembers::default(),
         })
     })?;
-    if node
-        .value()
-        .as_array()
-        .is_some_and(facet_value::VArray::is_empty)
-    {
+    if node.value().as_array().is_some_and(Vec::is_empty) {
         // The schema needs at least one module, and the game asserts that one exists.
         read.error(node, Code::from(&core_codes::INVALID_VALUE));
     }
@@ -532,7 +528,7 @@ fn memory_performance_tier(node: &Node<'_>, read: &mut Read<'_>) -> Option<Memor
         .value()
         .as_number()
         .filter(|number| number.is_integer())
-        .and_then(facet_value::VNumber::to_i64)
+        .and_then(Number::as_i64)
     else {
         read.wrong_type(node);
         return None;
@@ -560,7 +556,7 @@ fn authors(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<String>> {
     let authors = node.value().as_array().and_then(|list| {
         list.as_slice()
             .iter()
-            .map(|author| author.as_string().map(|text| text.as_str().to_owned()))
+            .map(|author| author.as_str().map(str::to_owned))
             .collect::<Option<Vec<_>>>()
     });
     if authors.is_none() {
@@ -579,8 +575,7 @@ fn generated_with(node: &Node<'_>, read: &mut Read<'_>) -> Option<IndexMap<Strin
         let kept = read_list(&versions, read, ElementFailure::Drop, |version, read| {
             let text = version
                 .value()
-                .as_string()
-                .map(facet_value::VString::as_str)
+                .as_str()
                 .filter(|text| RelaxedSemVersion::from_text(text).is_some());
             if text.is_none() {
                 read.push(at(

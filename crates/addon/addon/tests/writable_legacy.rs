@@ -296,7 +296,7 @@ fn an_own_version_text_that_loses_a_moved_value_of_the_author_is_at_fault() {
             let scalar_of = |key: &str| {
                 payload
                     .get(key)
-                    .map(|v| bedrock_addon::json::to_json(v).unwrap())
+                    .map(|v| bedrock_addon::json::to_text(v).unwrap())
             };
             let moved = scalar_of("old").or_else(|| scalar_of("new"));
             let x = scalar_of("x").unwrap_or_else(|| "0".to_owned());

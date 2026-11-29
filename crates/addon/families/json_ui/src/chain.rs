@@ -12,7 +12,7 @@ use std::sync::Arc;
 use indexmap::IndexMap;
 
 use super::value::member;
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Value;
 
 /// What a definition inherits: the members its base hands on.
 #[derive(Clone, Default)]

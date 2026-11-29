@@ -1,4 +1,4 @@
-//! The loot table reader: the types derive it (`#[derive(Facet, Schema)]`), and this module is
+//! The loot table reader: the types derive it (`#[derive(Schema)]`), and this module is
 //! the front of a file and the functions their keys name.
 //!
 //! Vanilla reads each member with jsoncpp's `asInt` / `asFloat` / `asBool` / `asString` and its
@@ -14,21 +14,23 @@ use super::function::{LootFunction, SpecificEnchant, StewEffect};
 use super::{Entry, EntryKind, LootTable, Pool};
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Severity,
+    Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, Severity,
 };
-use bedrock_addon_core::json::kit::{Node, Profile, Read, UnknownAt};
-use bedrock_addon_core::json::{
-    Indent, MAX_JSON_DEPTH, Value, WriteStyle, blank_bom, check_depth, write_json,
-};
-use bedrock_addon_core::json::{PrepareError, Prepared};
 use bedrock_addon_core::load::{Experiment, LoadContext};
 use bedrock_addon_core::pack_identity::PackPath;
+use bedrock_addon_core::read::{Node, Profile, Read, UnknownAt};
 use bedrock_addon_core::schema::derive_support::Fields;
 use bedrock_addon_core::schema::{ElementFailure, FromJson, read_document, read_list};
 use bedrock_addon_core::shared::{IntRange, RangeForm};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
 use bedrock_addon_core::versioning::{MemberFailure, NullHandling, Reading};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{
+    Indent, MAX_JSON_DEPTH, Value, WriteStyle, blank_bom, check_depth, write_text,
+};
+use bedrock_addon_json::{PrepareError, Prepared};
 
 /// Parses one file: the table, or `None` when vanilla does not load it, and the findings.
 pub(crate) fn parse_table(
@@ -82,8 +84,7 @@ fn is_blank(bytes: &[u8]) -> bool {
         return false;
     };
     let text = prepared.as_str();
-    let null =
-        |text: &str| bedrock_addon_core::json::from_str_jsonc(text).is_ok_and(|v| v.is_null());
+    let null = |text: &str| bedrock_addon_json::from_str_jsonc(text).is_ok_and(|v| v.is_null());
     // A trailing line comment ends at the added newline.
     null(text) || null(&format!("{text}\nnull"))
 }
@@ -111,7 +112,7 @@ fn read_root(bytes: &[u8]) -> Result<Value, RootError> {
     let prepared = Prepared::new(bytes)?;
     let text = prepared.as_str();
     // of a member written twice the last stands.
-    let root = bedrock_addon_core::json::from_str_jsonc(&bedrock_addon_core::json::last_wins(text))
+    let root = bedrock_addon_json::from_str_jsonc(&bedrock_addon_json::last_wins(text))
         .map_err(|e| RootError::Json(e.kind.to_string()))?;
     if root.is_object() {
         Ok(root)
@@ -123,8 +124,8 @@ fn read_root(bytes: &[u8]) -> Result<Value, RootError> {
 /// `value` as vanilla's `asString` prints it in a message: a string as is, `null` as nothing,
 /// anything else as one line of JSON.
 fn as_written(value: &Value) -> String {
-    if let Some(text) = value.as_string() {
-        return text.as_str().to_owned();
+    if let Some(text) = value.as_str() {
+        return text.to_owned();
     }
     if value.is_null() {
         return String::new();
@@ -148,7 +149,7 @@ fn compact(value: &Value) -> String {
         trailing_newline: false,
     };
     // A value read from JSON text always has a JSON form.
-    let _ = write_json(value, &mut out, style);
+    let _ = write_text(value, &mut out, style, Writing::REAL);
     String::from_utf8(out).unwrap_or_default()
 }
 
@@ -203,9 +204,9 @@ fn gates(read: &Read<'_>) -> (FormatVersion, bool) {
 pub(crate) fn int(node: &Node<'_>, read: &mut Read<'_>) -> Option<i32> {
     let value = node.value().as_number().and_then(|number| {
         if !number.is_float() {
-            return number.to_i64().and_then(|i| i32::try_from(i).ok());
+            return number.as_i64().and_then(|i| i32::try_from(i).ok());
         }
-        let whole_part = number.to_f64_lossy();
+        let whole_part = number.as_f64();
         let x = whole_part.trunc();
         if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&x) {
             return None;
@@ -235,7 +236,7 @@ pub(crate) fn whole(node: &Node<'_>, read: &mut Read<'_>) -> Option<i32> {
     let integral = node
         .value()
         .as_number()
-        .is_some_and(|n| !n.is_float() || n.to_f64_lossy().fract() == 0.0);
+        .is_some_and(|n| !n.is_float() || n.as_f64().fract() == 0.0);
     if integral {
         int(node, read)
     } else {
@@ -357,7 +358,7 @@ pub(crate) fn entries(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<Entry>
 }
 
 /// A pool without `entries`: the game logs the text at the content log's error level and keeps
-/// the pool with no entries (`schema::after_read` of [`Pool`]).
+/// the pool with no entries (`after_read` of [`Pool`]).
 pub(crate) fn pool_rules(_: &mut Pool, node: &Node<'_>, read: &mut Read<'_>) {
     if member(node, "entries").is_none() {
         tell(read, node, &codes::ENTRIES_MISSING);
@@ -367,7 +368,7 @@ pub(crate) fn pool_rules(_: &mut Pool, node: &Node<'_>, read: &mut Read<'_>) {
 // ---- the variants of an entry, a function and a condition -----------------------------------
 
 /// The entry's `type`, matched exactly by length and bytes; any other value drops the entry,
-/// vanilla's error printing the type as written (`schema::tag_with` of [`EntryKind`]).
+/// vanilla's error printing the type as written (`tag_with` of [`EntryKind`]).
 pub(crate) fn entry_type(node: &Node<'_>, read: &mut Read<'_>) -> Option<&'static str> {
     let given = member(node, "type").map_or_default(as_written);
     let found = <EntryKind as Fields>::VARIANTS
@@ -380,7 +381,7 @@ pub(crate) fn entry_type(node: &Node<'_>, read: &mut Read<'_>) -> Option<&'stati
 }
 
 /// The function's name: the text of `function` after its last `:`, looked up in the registry
-/// (`schema::tag_with` of [`FunctionKind`]). The name as jsoncpp's `asString` gives it, which a
+/// (`tag_with` of [`FunctionKind`]). The name as jsoncpp's `asString` gives it, which a
 /// value that is not a string prints too.
 pub(crate) fn function_name(node: &Node<'_>, read: &mut Read<'_>) -> Option<&'static str> {
     let written = member(node, "function").map_or_default(as_written);
@@ -405,21 +406,21 @@ pub(crate) fn function_name(node: &Node<'_>, read: &mut Read<'_>) -> Option<&'st
 }
 
 /// The text of JSON `function` up to its last `:` is kept for write-back
-/// (`schema::after_read` of [`LootFunction`]).
+/// (`after_read` of [`LootFunction`]).
 pub(crate) fn function_namespace(function: &mut LootFunction, node: &Node<'_>, _: &mut Read<'_>) {
     let written = member(node, "function").map_or_default(as_written);
     function.namespace = split_namespace(&written).0;
 }
 
-/// The condition's name, matched exactly (`schema::tag_with` of [`ConditionKind`]). The game
+/// The condition's name, matched exactly (`tag_with` of [`ConditionKind`]). The game
 /// reads `operator` (default `==`) for every condition before the name lookup; any other value
 /// logs a kept error and drops the condition. An unknown name is skipped with a
 /// developer-log line, so what the condition guarded is not gated by it.
 pub(crate) fn condition_name(node: &Node<'_>, read: &mut Read<'_>) -> Option<&'static str> {
     if let Some(operator) = member(node, "operator") {
         let shown = operator
-            .as_string()
-            .map_or_else(|| compact(operator), |text| text.as_str().to_owned());
+            .as_str()
+            .map_or_else(|| compact(operator), std::borrow::ToOwned::to_owned);
         if !matches!(shown.as_str(), "==" | "equals" | "!=" | "not") {
             tell(read, node, codes::CONDITION_OPERATOR.with([&shown]));
             return None;
@@ -442,7 +443,7 @@ pub(crate) fn condition_name(node: &Node<'_>, read: &mut Read<'_>) -> Option<&'s
 
 // ---- the parameters of a function ------------------------------------------------------------
 
-/// The rules across the members of a function's parameters (`schema::after_read` of
+/// The rules across the members of a function's parameters (`after_read` of
 /// [`FunctionKind`]).
 pub(crate) fn function_rules(kind: &mut FunctionKind, node: &Node<'_>, read: &mut Read<'_>) {
     match kind {
@@ -505,7 +506,7 @@ fn banner_patterns(node: &Node<'_>, read: &mut Read<'_>) -> Vec<BannerPattern> {
 /// type is a wrong type; every other name is kept as written and not checked.
 fn banner_pattern(node: &Node<'_>, read: &mut Read<'_>) -> Option<BannerPattern> {
     match member(node, "pattern") {
-        Some(name) if name.as_string().is_some_and(|text| !text.is_empty()) => {
+        Some(name) if name.as_str().is_some_and(|text| !text.is_empty()) => {
             BannerPattern::from_json(node, read)
         }
         Some(name) if !name.is_string() && !name.is_null() => {
@@ -523,8 +524,8 @@ fn banner_pattern(node: &Node<'_>, read: &mut Read<'_>) -> Option<BannerPattern>
 /// not an enabled enchantment's is dropped; vanilla says nothing, so the finding is the crate's
 /// own.
 fn specific_enchant(node: &Node<'_>, read: &mut Read<'_>) -> Option<SpecificEnchant> {
-    let enchant = if let Some(id) = node.value().as_string() {
-        SpecificEnchant::new(id.as_str())
+    let enchant = if let Some(id) = node.value().as_str() {
+        SpecificEnchant::new(id)
     } else if let Some(object) = node.value().as_object() {
         if let Some(id) = object.get("id").filter(|id| !id.is_string()) {
             read.wrong_type(&Node::new(id, node.path().child("id")));
@@ -571,9 +572,9 @@ pub(crate) fn enchant_options(node: &Node<'_>, read: &mut Read<'_>) -> Option<Ve
     }
     read_list(node, read, ElementFailure::Drop, |element, read| {
         let written = member(element, "name");
-        let known = written.and_then(Value::as_string).is_some_and(|name| {
+        let known = written.and_then(Value::as_str).is_some_and(|name| {
             read.load_context()
-                .is_some_and(|cx| cx.built_ins().is_enchantment(name.as_str()))
+                .is_some_and(|cx| cx.built_ins().is_enchantment(name))
         });
         if !known {
             // No enchantment has that name (by the context's provider: the game's tables or a
@@ -601,8 +602,8 @@ pub(crate) fn dynamic_properties(node: &Node<'_>, read: &mut Read<'_>) -> Option
 impl FromJson for BannerType {
     fn from_json(node: &Node<'_>, read: &mut Read<'_>) -> Option<Self> {
         let value = node.value();
-        let found = match value.as_string() {
-            Some(name) => match name.as_str() {
+        let found = match value.as_str() {
+            Some(name) => match name {
                 "default" => Some(Self::Default),
                 "illager_captain" => Some(Self::IllagerCaptain),
                 _ => None,
@@ -650,13 +651,13 @@ pub(crate) fn pattern_color(node: &Node<'_>, read: &mut Read<'_>) -> Option<Item
 
 /// The integer a JSON number is, when it is an integer token.
 fn whole_number(value: &Value) -> Option<i64> {
-    value.as_number().filter(|n| !n.is_float())?.to_i64()
+    value.as_number().filter(|n| !n.is_float())?.as_i64()
 }
 
 /// An item colour: a colour name or 0..15.
 fn item_color(value: &Value) -> Option<ItemColor> {
-    if let Some(name) = value.as_string() {
-        return ItemColor::from_name(name.as_str());
+    if let Some(name) = value.as_str() {
+        return ItemColor::from_name(name);
     }
     usize::try_from(whole_number(value)?)
         .ok()

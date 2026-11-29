@@ -4,12 +4,12 @@
 //! is never written; of a member held both ways (kept as written at load, then set in the
 //! model) the model's stands.
 
-use facet_value::VObject;
+use bedrock_addon_json::Object;
 
 use super::read::ENVELOPE;
 use super::{PieceMetadata, PieceStoreInfo};
-use bedrock_addon_core::json::{EncodeError, Value};
 use bedrock_addon_core::schema::write_value;
+use bedrock_addon_json::{EncodeError, Value};
 
 impl PieceMetadata {
     /// The file as a JSON value: flat, or inside the envelope it was read from.
@@ -18,7 +18,7 @@ impl PieceMetadata {
         Ok(match &self.envelope {
             None => payload,
             Some(version) => {
-                let mut document = VObject::new();
+                let mut document = Object::new();
                 document.insert("format_version", version.clone());
                 document.insert(ENVELOPE, payload);
                 document.into()

@@ -3,9 +3,8 @@
 //! its constant's in lower case.
 //!
 //! A line the game logs at the error level after which the entity loads is a kept error
-//! ([`Class::KeptError`]). The crate's own sentences that the legacy code carried as a text (the
-//! upgrade's removals, the handler lookup) keep it as their [`game`](CodeDef::game) sentence, so
-//! the finding reads as it did.
+//! ([`Class::KeptError`]). The crate's own sentences (the
+//! upgrade's removals, the handler lookup) are their [`game`](CodeDef::game) sentence.
 
 use bedrock_addon_core::diagnostic::{Class, CodeDef, CodeMeta, Disposition, Kind};
 

@@ -1,8 +1,8 @@
 //! Every family reads its JSON through core's parser (`json::parse`): a string escape
 //! outside RFC 8259 is a syntax error of the file in every family, its own reader included,
-//! and never reaches facet-json, which decodes `"\é"` out of bounds (an abort in a debug
+//! and never reaches a typed reader, which could decode `"\é"` out of bounds (an abort in a debug
 //! build, undefined behaviour in a release one). Content after the root value loads, as in
-//! vanilla, and never reaches facet either.
+//! vanilla, and never reaches a typed reader either.
 //!
 //! One list of the families' document types serves every test: a new family adds its line.
 
@@ -192,7 +192,7 @@ readers! {
 }
 
 /// Documents with one bad escape: as a value, as a key, deep in the document, and in the
-/// forms facet reads without a fault but wrongly.
+/// forms a typed reader read without a fault but wrongly.
 const BAD: &[&str] = &[
     r#"{"format_version": "1.21.60", "a": "\é"}"#,
     r#"{"format_version": "1.21.60", "\é": 1}"#,
@@ -210,7 +210,7 @@ const OWN_WORDS: &[&str] = &["jigsaw metadata", "textures_list"];
 
 /// Every family, every bad document: the file is no JSON (a `MalformedInput` finding that
 /// names the escape, or the family's own words for a file it cannot read), and the process
-/// lives: a family that reached facet with `\é` would have killed this binary.
+/// lives: a family that fed `\é` to a typed reader would have killed this binary.
 #[test]
 fn every_family_reports_a_bad_escape_as_a_file_that_is_no_json() {
     let readers = readers();
@@ -465,8 +465,8 @@ const DOCUMENT_INPUT: &[&str] = &[
 
 /// Vanilla's `JsonCpp` reader never looks past the root value: with anything after
 /// it the file loads as it loads without, in every family that reads `JsonCpp`, and what follows
-/// never reaches facet. A `MinecraftDocumentInput` refuses it, still without
-/// reaching facet.
+/// never reaches a typed reader. A `MinecraftDocumentInput` refuses it, still without
+/// reaching one.
 #[test]
 fn content_after_the_root_value_changes_nothing_that_is_loaded() {
     let readers = readers();

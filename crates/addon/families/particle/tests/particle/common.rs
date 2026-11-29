@@ -119,12 +119,15 @@ pub const CEREAL: &str = "1.26.10";
 
 /// The document written back, as JSON.
 #[track_caller]
-pub fn written(document: &Document<ParticleEffect>) -> facet_value::Value {
+pub fn written(document: &Document<ParticleEffect>) -> bedrock_addon_json::Value {
     json(&document.to_json().expect("the document writes"))
 }
 
 /// The value at `pointer` (`/`-separated members and indices) of `value`.
-pub fn at<'v>(value: &'v facet_value::Value, pointer: &str) -> Option<&'v facet_value::Value> {
+pub fn at<'v>(
+    value: &'v bedrock_addon_json::Value,
+    pointer: &str,
+) -> Option<&'v bedrock_addon_json::Value> {
     let mut value = value;
     for step in pointer.split('/').filter(|step| !step.is_empty()) {
         value = match value.as_array() {
@@ -137,7 +140,7 @@ pub fn at<'v>(value: &'v facet_value::Value, pointer: &str) -> Option<&'v facet_
 
 /// The component `name` a document writes back.
 #[track_caller]
-pub fn component(document: &Document<ParticleEffect>, name: &str) -> facet_value::Value {
+pub fn component(document: &Document<ParticleEffect>, name: &str) -> bedrock_addon_json::Value {
     let written = written(document);
     at(&written, &format!("particle_effect/components/{name}"))
         .cloned()

@@ -71,7 +71,7 @@ fn p03_vanilla_1_26_10_serialised() {
     assert_eq!(again.value(), effect.value());
     assert_eq!(again.to_json().unwrap(), rewritten);
     let source = json(&text);
-    let payload = |value: &facet_value::Value| at(value, "particle_effect").cloned();
+    let payload = |value: &bedrock_addon_json::Value| at(value, "particle_effect").cloned();
     assert_eq!(payload(&written(&effect)), payload(&source));
 }
 

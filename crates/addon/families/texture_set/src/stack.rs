@@ -7,13 +7,12 @@ use super::codes;
 use super::types::TextureSet;
 use super::{locate, payload_at};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Location, Phase, Severity};
 use bedrock_addon_core::document::{Document, Rejected};
 use bedrock_addon_core::load::StackPack;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::SemVersion;
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_shared_shapes::texture::files::{
     PackFiles, StackFiles, TEXTURE_SET, VERBATIM_OR_IMAGE,
 };

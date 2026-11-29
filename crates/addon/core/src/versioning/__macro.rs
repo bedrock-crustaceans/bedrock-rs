@@ -5,11 +5,12 @@ use super::pipeline::{molang_context, unsupported};
 use super::range::{Selection, select};
 use super::write::raw_text;
 use super::{Family, ParseCx, StructIndex, Upgrade, UpgradeCx, VersionChain, VersionStruct};
-use crate::diagnostic::{Diagnostics, JsonPath, Location};
-use crate::json::{EncodeError, JsonSlice, Value};
+use crate::diagnostic::{Diagnostics, Location};
 use crate::load::LoadContext;
 use crate::molang::pass_one;
 use crate::version::{FormatVersion, FormatVersionInput};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// Parses `payload` as `T`, then runs Molang pass 1 over it with the document's version
 /// (the pack's version is `LoadContext::molang_version`).
@@ -100,7 +101,7 @@ pub fn document_json<F: Family>(
     version: FormatVersion,
     payload: &Value,
 ) -> Result<String, EncodeError> {
-    crate::json::to_json(&document_value::<F>(version, payload.clone()))
+    bedrock_addon_json::to_text(&document_value::<F>(version, payload.clone()))
 }
 
 /// [`document_json`] with a document's unknown members, for `Document<History>::write_json`.
@@ -111,11 +112,11 @@ pub fn document_json<F: Family>(
 pub fn write_document_with<F: Family>(
     version: FormatVersion,
     payload: Value,
-    unknown: &crate::document::Unknown,
+    unknown: &bedrock_addon_json::Unknown,
     out: &mut Vec<u8>,
-    style: crate::json::WriteStyle,
+    style: bedrock_addon_json::WriteStyle,
 ) -> Result<Vec<crate::diagnostic::Diagnostic>, EncodeError> {
-    crate::json::write_json_with(&document_value::<F>(version, payload), unknown, out, style)
+    crate::document::write_json_with(&document_value::<F>(version, payload), unknown, out, style)
 }
 
 /// The whole document in the struct's own version ([`document_json`]), as a `Value`.
@@ -123,6 +124,6 @@ fn document_value<F: Family>(version: FormatVersion, payload: Value) -> Value {
     super::write_envelope::<F>(
         version,
         payload,
-        &crate::document::UnknownMembers::default(),
+        &bedrock_addon_json::UnknownMembers::default(),
     )
 }

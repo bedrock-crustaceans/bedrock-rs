@@ -71,8 +71,8 @@ fn a_delay_beyond_f32_is_written_as_the_largest_double() {
 
 #[test]
 fn a_delay_no_json_holds_is_refused_at_its_member() {
-    use bedrock_addon::diagnostic::JsonPath;
     use bedrock_addon::json::EncodeError;
+    use bedrock_addon::json::JsonPath;
     let mut music = MusicDefinitions::from_json(json(r#"{"game": {"min_delay": 1}}"#));
     music.definitions[0].max_delay = f32::NAN;
     let error = music.to_json().unwrap_err();

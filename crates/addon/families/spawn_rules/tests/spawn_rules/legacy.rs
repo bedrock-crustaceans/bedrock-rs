@@ -3,6 +3,7 @@
 use bedrock_addon_core::diagnostic::{Code, Disposition, Kind, Severity};
 use bedrock_addon_core::id::EntityId;
 use bedrock_addon_family_spawn_rules::{Difficulty, OneOrMany, PopulationControl};
+use bedrock_addon_json::Object;
 use bedrock_addon_shared_shapes::BlockDescriptor;
 
 use super::common::{
@@ -416,11 +417,7 @@ fn s09b_unknown_condition_key_deviation() {
     let (c, _, d) = condition(r#""minecraft:spawns_on_moon": {}"#);
     assert_eq!(names(&d, Severity::Info), ["core/unrecognized_field"]);
     let written = c.extra.get("minecraft:spawns_on_moon").unwrap();
-    assert!(
-        written
-            .as_object()
-            .is_some_and(facet_value::VObject::is_empty)
-    );
+    assert!(written.as_object().is_some_and(Object::is_empty));
 }
 
 #[test]

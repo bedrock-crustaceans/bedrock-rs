@@ -1,12 +1,11 @@
 //! A fallback getter's value is the point of calling it: dropping it is a `must_use` warning.
 #![deny(unused_must_use)]
 
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Herd {
-    #[facet(schema::fallback = 1)]
+    #[json(fallback = 1)]
     min: Option<i32>,
 }
 

@@ -11,7 +11,17 @@
 )]
 
 use bedrock_addon::load::LoadOptions;
-use bedrock_addon::pack::{PackIdVersion, PackRepository, PackSelection, PackType, WorldPacks};
+use bedrock_addon::pack::{
+    PackIdVersion, PackOrigin, PackRepository, PackSelection, PackType, WorldPacks,
+};
+use bedrock_addon_std::{Driver, Options};
+
+/// A driver whose packs are base-game packs (opened with `PackOrigin::Package`).
+pub fn base_game_driver() -> Driver {
+    let mut options = Options::default();
+    options.open.origin = PackOrigin::Package;
+    Driver::new(options).expect("a driver")
+}
 
 /// The world's lists of every pack of `repository`, a vanilla install registered with
 /// `PackOrigin::Package`.

@@ -3,8 +3,9 @@
 
 use super::{FormatCode, TrimData, TrimMaterial, TrimPattern};
 use crate::codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath};
+use bedrock_addon_core::diagnostic::Diagnostic;
 use bedrock_addon_core::id::{ItemId, TrimMaterialId, TrimPatternId};
+use bedrock_addon_json::JsonPath;
 
 /// One pattern of the payload's `TrimPattern List`.
 #[derive(Clone, Debug, PartialEq, Eq)]

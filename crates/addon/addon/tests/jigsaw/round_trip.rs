@@ -2,6 +2,7 @@
 //! every document the row fixtures load; vanilla's own files rewrite byte for byte; members the
 //! author left out are never written.
 
+use bedrock_addon_json::Object;
 use std::fmt::Debug;
 
 use bedrock_addon::document::Content;
@@ -193,7 +194,7 @@ fn a_metadata_entrys_unknown_members_are_reported_and_written_back() {
             panic!("{version}: {:#?}", outcome.diagnostics);
         };
         let _ = &registry.metadata["42"];
-        let entry = bedrock_addon::diagnostic::JsonPath::of_keys([
+        let entry = bedrock_addon::json::JsonPath::of_keys([
             "minecraft:jigsaw_structure_metadata",
             "metadata",
             "42",
@@ -208,11 +209,11 @@ fn a_metadata_entrys_unknown_members_are_reported_and_written_back() {
         );
         let payload = bedrock_addon::versioning::VersionStruct::write(&registry).unwrap();
         // With the unknown members the load kept, at their objects below the payload key.
-        let mut root = facet_value::VObject::new();
+        let mut root = Object::new();
         root.insert("minecraft:jigsaw_structure_metadata", payload);
         let mut root = bedrock_addon::json::Value::from(root);
-        assert!(bedrock_addon::json::merge_unknown(&mut root, unknown).is_empty());
-        let written = bedrock_addon::json::to_json(&root).unwrap();
+        assert!(bedrock_addon::document::merge_unknown(&mut root, unknown).is_empty());
+        let written = bedrock_addon::json::to_text(&root).unwrap();
         assert!(
             written.contains("\"demo_entry\": 1") && written.contains("\"demo_marker\": true"),
             "{version}: {written}"

@@ -11,8 +11,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use bedrock_addon_json::Value;
 use bytes::Bytes;
-use facet_value::Value;
 
 use super::super::game_files;
 use crate::brarchive::Brarchive;
@@ -127,7 +127,7 @@ fn general(place: &str) -> String {
 }
 
 fn short(value: &Value) -> String {
-    let text = bedrock_addon_core::json::to_facet_json(value).unwrap();
+    let text = bedrock_addon_json::compact_text(value).unwrap();
     if text.len() > 48 {
         format!("{}…", text.chars().take(48).collect::<String>())
     } else {
@@ -169,10 +169,9 @@ impl Differences {
             // A float of the body is 32 bits wide; the twin prints it in up to nine digits.
             #[allow(clippy::cast_possible_truncation)]
             let same = if here_number.is_float() {
-                (here_number.to_f64_lossy() as f32).to_bits()
-                    == (twin_number.to_f64_lossy() as f32).to_bits()
+                (here_number.as_f64() as f32).to_bits() == (twin_number.as_f64() as f32).to_bits()
             } else {
-                twin_number.is_integer() && here_number.to_i64() == twin_number.to_i64()
+                twin_number.is_integer() && here_number.as_i64() == twin_number.as_i64()
             };
             if !same {
                 self.note("value", place, &format!("{} {}", short(here), short(twin)));
@@ -188,7 +187,7 @@ impl Differences {
 }
 
 fn parse(text: &str) -> Value {
-    bedrock_addon_core::json::from_str_jsonc(text.trim_start_matches('\u{feff}')).unwrap()
+    bedrock_addon_json::from_str_jsonc(text.trim_start_matches('\u{feff}')).unwrap()
 }
 
 /// What the decoded documents and their twins differ in, each with its count over the

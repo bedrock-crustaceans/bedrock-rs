@@ -1,12 +1,11 @@
 //! `MenuCategory`, `CreativeCategory`: where an item or block appears in the creative menu.
 
-use facet::Facet;
-
-use bedrock_addon_core::document::Extra;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{StrictBool, Value};
-use bedrock_addon_core::schema::{FromJson, Schema, from_value_ref};
+use bedrock_addon_core::read::StrictBool;
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema, from_value_ref};
 use bedrock_addon_core::shared::read::{Failure, ROOT, ShapeError, ShapeErrorKind, wrong_type};
+use bedrock_addon_json::Extra;
+use bedrock_addon_json::Value;
 
 /// An item's or block's creative-menu placement: as the game's item and block
 /// loaders read it.
@@ -15,7 +14,7 @@ use bedrock_addon_core::shared::read::{Failure, ROOT, ShapeError, ShapeErrorKind
 /// constraints differ per family and stay there: an item's `category` is optional and its
 /// `group` at most 256 characters and namespaced from 1.21.60; a block's `category` is
 /// required and its `group` a namespaced name without spaces.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 #[doc(alias = "menu_category")]
 pub struct MenuCategory {
     /// The creative tab (JSON `category`).
@@ -26,7 +25,7 @@ pub struct MenuCategory {
     /// Hidden from commands such as `/give` (JSON `is_hidden_in_commands`; a boolean only).
     pub is_hidden_in_commands: Option<StrictBool>,
     /// Unknown members.
-    #[facet(skip)]
+    #[json(skip)]
     pub extra: Extra,
 }
 
@@ -46,8 +45,8 @@ impl MenuCategory {
 /// [`CreativeCategory::ItemCommandOnly`], its meaning from 1.21.110; an item document of
 /// 1.21.60–1.21.109 maps it to [`CreativeCategory::Undefined`], which is written as `none`
 /// again. [`CreativeCategory::All`] has no JSON spelling and cannot be written.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum CreativeCategory {
@@ -96,11 +95,11 @@ impl TryFrom<&Value> for CreativeCategory {
     fn try_from(value: &Value) -> Result<Self, ShapeError> {
         // The game reads the category as an enum constraint over the category names.
         let name = value
-            .as_string()
+            .as_str()
             .ok_or_else(|| wrong_type(ROOT, "a category name", value))?;
         NAMES
             .iter()
-            .find(|(n, _)| *n == name.as_str())
+            .find(|(n, _)| *n == name)
             .map(|(_, category)| *category)
             .ok_or_else(|| Failure::new(ShapeErrorKind::UnknownName).into())
     }

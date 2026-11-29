@@ -19,32 +19,19 @@ use bedrock_addon::load::{LoadOptions, StackOptions};
 use bedrock_addon::pack::PackOrigin;
 use bedrock_addon_std::{DirSource, Driver, Options, Strategy};
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
 use common::world::world_list;
-
-/// The pack folders directly below `dir`.
-fn pack_roots(dir: &Path) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect());
-    roots.retain(|path| path.is_dir());
-    roots.sort();
-    roots
-}
 
 /// The recipe MCB documents on disk in the packs below `dirs` (`recipes/` and the `recipes`
 /// brarchive).
 fn recipe_mcb(dirs: &[&Path]) -> usize {
-    dirs.iter()
-        .flat_map(|dir| pack_roots(dir))
-        .flat_map(|root| {
-            [
-                root.join("recipes"),
-                root.join("__brarchive").join("recipes.brarchive"),
-            ]
-        })
-        .filter(|path| path.exists())
-        .map(|path| game_files::mcb_on_disk(&path).total())
-        .sum()
+    game_files::mcb_in(
+        dirs.iter().flat_map(|dir| pack_roots(dir)),
+        &["recipes"],
+        false,
+    )
+    .total()
 }
 
 /// Loads the base-game behaviour stack composed from the packs directories `dirs` and checks

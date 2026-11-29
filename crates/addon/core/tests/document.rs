@@ -2,7 +2,7 @@
 //! helper.
 
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity, codes,
+    Code, Diagnostic, Diagnostics, Location, Phase, Severity, codes,
 };
 use bedrock_addon_core::document::{
     Content, Document, NoBeta, Origin, Rejected, VersionInfo, default_path,
@@ -11,6 +11,7 @@ use bedrock_addon_core::id::{BiomeId, BlockId, EntityId, GeometryId, Id, ItemId,
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::{PackIdVersion, PackPath, PackRef, PackSide, PackType};
 use bedrock_addon_core::version::{FormatVersion, SemVersion};
+use bedrock_addon_json::JsonPath;
 use uuid::Uuid;
 
 fn ruby_pack() -> PackRef {

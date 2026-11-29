@@ -12,7 +12,8 @@
 
 use std::collections::HashSet;
 
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Severity};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity};
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_core::document::Origin;
 use bedrock_addon_core::pack_identity::PackSide;
 

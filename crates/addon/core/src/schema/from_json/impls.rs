@@ -6,10 +6,10 @@ use std::hash::BuildHasher;
 use indexmap::IndexMap;
 
 use super::FromJson;
-use crate::json::Declared;
-use crate::json::Value;
-use crate::json::kit::{Expected, MemberOrder, Node, Read, Scalar};
+use crate::read::Declared;
+use crate::read::{Expected, MemberOrder, Node, Read, Scalar};
 use crate::versioning::NullHandling;
+use bedrock_addon_json::Value;
 
 macro_rules! integers {
     ($($ty:ty => $bits:literal, $signed:literal;)+) => {
@@ -119,7 +119,7 @@ impl FromJson for Value {
         let mut value = node.value().clone();
         if read.clamps_kept() {
             let mut clamped = crate::diagnostic::Diagnostics::default();
-            crate::json::clamp_non_finite_warned(
+            crate::read::clamp_non_finite_warned(
                 &mut value,
                 node.text(),
                 node.path(),
@@ -134,7 +134,7 @@ impl FromJson for Value {
 }
 
 /// The value `T` reads, or `None` for a `null` by the reading's null rule:
-/// [`NullHandling::Rejected`] a wrong type (in [`Pass::Null`](crate::json::kit::Pass::Null) under [`Passes::AfterRead`](crate::json::kit::Passes::AfterRead)), which fails
+/// [`NullHandling::Rejected`] a wrong type (in [`Pass::Null`](crate::read::Pass::Null) under [`Passes::AfterRead`](crate::read::Passes::AfterRead)), which fails
 /// it; [`NullHandling::Own`] and [`NullHandling::Absent`] `None` (under `Absent` a struct reads a
 /// member written `null` as absent before it gets here). A type that holds a `null`
 /// (`json::Value`) reads it as `None` under every rule.
@@ -189,7 +189,7 @@ pub(super) fn null_of(
 #[non_exhaustive]
 pub enum ElementFailure {
     /// As the read says: the element is left out where a `DefaultAndTell` read recovers a
-    /// value ([`Recovery`](crate::json::kit::Recovery)); otherwise the list fails (every
+    /// value ([`Recovery`](crate::read::Recovery)); otherwise the list fails (every
     /// element is still read and told).
     ByReading,
     /// The element is left out and the rest kept, whatever the reading: a game reader that
@@ -200,7 +200,7 @@ pub enum ElementFailure {
     Stop,
     /// Each element is a unit of a game reader that logs the first rule an element breaks and
     /// goes on without it: the element's read stops at its first failure (whatever the
-    /// profile's [`Failures`](crate::json::kit::Failures)), which is told as an error the
+    /// profile's [`Failures`](crate::read::Failures)), which is told as an error the
     /// document keeps; the element is left out as [`Drop`](Self::Drop) leaves it, and the list
     /// and its owner read on (a read that stops at its first failure is not stopped by it).
     Unit,
@@ -219,13 +219,14 @@ impl ElementFailure {
 
 /// The elements of the array `node`, each read by `element`, a failed one as the reading
 /// says ([`ElementFailure::ByReading`]): what `Vec<T>`'s read is, for a list a family reads
-/// with a function of its own (`schema::read_with = names`, where `names` is
+/// with a function of its own (`read_with = names`, where `names` is
 /// `read_each(node, read, name)`). A value of another JSON type than an array is a wrong type.
 ///
 /// ```
-/// use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, codes};
-/// use bedrock_addon_core::json::kit::{Node, Read};
-/// use bedrock_addon_core::json::{Value, from_str_jsonc};
+/// use bedrock_addon_core::diagnostic::{Diagnostics, codes};
+/// use bedrock_addon_json::JsonPath;
+/// use bedrock_addon_core::read::{Node, Read};
+/// use bedrock_addon_json::{Value, from_str_jsonc};
 /// use bedrock_addon_core::schema::read_each;
 /// use bedrock_addon_core::versioning::Reading;
 ///
@@ -323,7 +324,7 @@ fn read_elements<'v, T>(
     (!failed).then_some((out, kept))
 }
 
-/// The elements of `node` as jsoncpp iterates a value (`schema::iterated`): an array's elements,
+/// The elements of `node` as jsoncpp iterates a value (`iterated`): an array's elements,
 /// an object's member values in the bytewise order of their names (its objects are a
 /// `std::map`), nothing for any other value. A value that is no array is told as a wrong type
 /// (graded as a failed member is) and read so: the member is there, its list the values
@@ -399,8 +400,8 @@ impl<T: FromJson> FromJson for Vec<T> {
 }
 
 /// An array of exactly `N` elements, each read as `T`; another length is a wrong type. An
-/// unknown member inside an element is told and not kept, as the old walk could not reach
-/// into a fixed array to keep it.
+/// unknown member inside an element is told and not kept: a fixed array
+/// has no place to keep it.
 impl<T: FromJson, const N: usize> FromJson for [T; N] {
     const EXPECTED: Option<Expected> = Some(Expected::Array);
 
@@ -437,7 +438,7 @@ pub(crate) fn array_by_element<T: FromJson, const N: usize>(
 }
 
 /// The boxed value (a recursive type holds itself in a `Box`). An unknown member inside is
-/// told and not kept, as the old walk could not reach it.
+/// told and not kept.
 impl<T: FromJson> FromJson for Box<T> {
     const EXPECTED: Option<Expected> = T::EXPECTED;
     const HOLDS_NULL: bool = T::HOLDS_NULL;
@@ -488,10 +489,10 @@ impl<K: crate::id::Kind> MapKey for crate::id::Id<K> {
 /// The entries of an object, each value read as `V` at its member's path, in the profile's
 /// order (held in the file's under [`MemberOrder::SortedInPlace`]). A
 /// failed value fails the map (every value is still read and told); a value read as absent (a
-/// scalar its profile refuses, under [`Passes::AfterRead`](crate::json::kit::Passes::AfterRead) with `DefaultAndTell`: the old pre-pass
-/// blanked it) is left out and the rest kept. An unknown member inside a value is told and not
-/// kept, as the old walk could not reach it, unless the field that holds the map says
-/// `schema::unknown = "keep"`: its values' unknown members are then kept in the document's table
+/// scalar its profile refuses, under [`Passes::AfterRead`](crate::read::Passes::AfterRead) with `DefaultAndTell`)
+/// is left out and the rest kept. An unknown member inside a value is told and not
+/// kept, unless the field that holds the map says
+/// `unknown = "keep"`: its values' unknown members are then kept in the document's table
 /// at the value's path, `map/<key>`, and written back there.
 fn map_entries<K: MapKey, V>(
     node: &Node<'_>,
@@ -554,9 +555,10 @@ fn map_entries<K: MapKey, V>(
 /// value of another JSON type than an object is a wrong type.
 ///
 /// ```
-/// use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-/// use bedrock_addon_core::json::kit::{Node, Read};
-/// use bedrock_addon_core::json::{Value, from_str_jsonc};
+/// use bedrock_addon_core::diagnostic::Diagnostics;
+/// use bedrock_addon_json::JsonPath;
+/// use bedrock_addon_core::read::{Node, Read};
+/// use bedrock_addon_json::{Value, from_str_jsonc};
 /// use bedrock_addon_core::schema::{FromJson, read_entries};
 /// use bedrock_addon_core::versioning::Reading;
 ///

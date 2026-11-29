@@ -1,5 +1,5 @@
 //! One test per row of the table of how the game's jsoncpp reader differs from the crate's text
-//! reader (`json::parse`, facet-json's rules kept) and typed reader, each over its
+//! reader (`json::parse`) and typed reader, each over its
 //! fixture in `tests/fixtures/json/`. A test asserts what the crate does with the input and, for
 //! a recorded deviation, what vanilla does instead (in the test's comment and name).
 //!
@@ -12,13 +12,13 @@
 //! `number_forms.json`; nesting depth → `deep_129.json`; member order → `member_order.json`;
 //! syntax error → `syntax_error.json`.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::parse::{Fault, FaultKind, Options, parse, parse_bytes};
-use bedrock_addon_core::json::{MAX_JSON_DEPTH, TooDeep, Value, check_depth, strip_bom};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::{FromJson, Schema, read_document, read_value};
 use bedrock_addon_core::versioning::Reading;
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Fault, FaultKind, Options, parse, parse_bytes};
+use bedrock_addon_json::{MAX_JSON_DEPTH, TooDeep, Value, check_depth, strip_bom};
 use indexmap::IndexMap;
 
 fn fixture(name: &str) -> Vec<u8> {
@@ -50,7 +50,7 @@ fn typed<T: FromJson>(text: &str, reading: Reading) -> Option<T> {
     value.filter(|_| !d.iter().any(|f| f.severity >= Severity::Error))
 }
 
-fn number(v: &Value) -> &facet_value::VNumber {
+fn number(v: &Value) -> &bedrock_addon_json::Number {
     v.as_number().unwrap()
 }
 
@@ -66,7 +66,7 @@ fn keys(v: &Value) -> Vec<&str> {
         .collect()
 }
 
-#[derive(Debug, Facet, Schema)]
+#[derive(Debug, Schema)]
 struct One {
     a: u32,
 }
@@ -91,7 +91,7 @@ fn comments_are_rejected_by_the_plain_entry_points() {
 // --- leading UTF-8 BOM ----------------------------------------------------------------------
 
 #[test]
-fn a_bom_is_rejected_by_facet_at_offset_0() {
+fn a_bom_is_rejected_at_offset_0() {
     let bytes = fixture("bom.json");
     let error = parse_bytes(&bytes, Options::default()).unwrap_err();
     assert!(matches!(
@@ -134,7 +134,7 @@ fn a_duplicate_key_in_a_value_keeps_the_last_value_at_the_first_position() {
     let v = value(&text("duplicate_key.json")).unwrap();
     assert_eq!(keys(&v), ["a", "b"]);
     assert_eq!(
-        number(v.as_object().unwrap().get("a").unwrap()).to_i64(),
+        number(v.as_object().unwrap().get("a").unwrap()).as_i64(),
         Some(3)
     );
 }
@@ -164,7 +164,7 @@ fn content_after_the_root_is_ignored_silently() {
 #[test]
 fn a_scalar_root_is_accepted() {
     let v = value(&text("scalar_root.json")).unwrap();
-    assert_eq!(number(&v).to_i64(), Some(42));
+    assert_eq!(number(&v).as_i64(), Some(42));
 }
 
 #[test]
@@ -195,7 +195,7 @@ fn an_integer_token_is_tagged_integer_and_a_real_token_float() {
     for real in &items[1..] {
         assert!(number(real).is_float(), "{real:?}");
     }
-    assert_eq!(number(&items[3]).to_f64(), Some(1000.0));
+    assert_eq!(number(&items[3]).as_f64().to_bits(), 1000.0_f64.to_bits());
 }
 
 // --- integer above u64::MAX or below i64::MIN -----------------------------------------------
@@ -216,14 +216,14 @@ fn negative_zero_integer_is_zero_and_negative_zero_real_keeps_its_sign() {
     let v = value(&text("negative_zero.json")).unwrap();
     let items = array(&v);
     assert!(number(&items[0]).is_integer());
-    assert_eq!(number(&items[0]).to_i64(), Some(0));
+    assert_eq!(number(&items[0]).as_i64(), Some(0));
     assert!(number(&items[1]).is_float());
-    assert!(number(&items[1]).to_f64().unwrap().is_sign_negative());
+    assert!(number(&items[1]).as_f64().is_sign_negative());
 }
 
 // --- 1e999, 1e39 into f32 -------------------------------------------------------------------
 
-#[derive(Debug, Facet, Schema)]
+#[derive(Debug, Schema)]
 struct Floats {
     big: f32,
     huge: f32,
@@ -265,7 +265,7 @@ fn a_lone_surrogate_escape_is_invalid_utf8() {
 #[test]
 fn a_leading_zero_reads_as_the_number() {
     let v = value(&text("number_forms.json")).unwrap();
-    assert_eq!(number(&array(&v)[0]).to_i64(), Some(1));
+    assert_eq!(number(&array(&v)[0]).as_i64(), Some(1));
 }
 
 #[test]
@@ -277,7 +277,7 @@ fn json5_number_forms_quotes_and_bare_keys_are_rejected() {
 
 #[test]
 fn a_root_hex_number_reads_zero_and_ignores_the_rest() {
-    assert_eq!(number(&value("0x10").unwrap()).to_i64(), Some(0));
+    assert_eq!(number(&value("0x10").unwrap()).as_i64(), Some(0));
 }
 
 // --- nesting depth ---------------------------------------------------------------------------
@@ -321,15 +321,15 @@ fn a_syntax_error_mid_document_yields_no_partial_value_deviation() {
 
 #[test]
 fn a_fraction_into_an_integer_a_bool_into_a_string_and_a_scalar_into_a_list_are_rejected() {
-    #[derive(Debug, Facet, Schema)]
+    #[derive(Debug, Schema)]
     struct S {
         s: String,
     }
-    #[derive(Debug, Facet, Schema)]
+    #[derive(Debug, Schema)]
     struct B {
         b: bool,
     }
-    #[derive(Debug, Facet, Schema)]
+    #[derive(Debug, Schema)]
     struct L {
         l: Vec<u32>,
     }

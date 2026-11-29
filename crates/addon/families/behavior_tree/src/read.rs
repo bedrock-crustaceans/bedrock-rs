@@ -5,7 +5,7 @@
 //! file without one, the root that must be a node). The nodes derive their read: [`Node`] is an
 //! externally tagged enum, each body a struct variant read in declaration order, its unknown
 //! members kept and told after it. A parameter is a field fed by two members, its literal and
-//! its key (`schema::members`, `Param: FromMembers<2>`); the leaves here are what vanilla's
+//! its key (`members`, `Param: FromMembers<2>`); the leaves here are what vanilla's
 //! `parseValue` takes as a literal and what `asString` makes of a key. Vanilla's rules are not
 //! typed shapes: a member of the wrong type is ignored, so a wrong type is said as an
 //! information and the member takes what vanilla gives it.
@@ -14,24 +14,23 @@
     clippy::unnecessary_wraps,
     clippy::option_option,
     clippy::needless_pass_by_value,
-    reason = "the reads of the fields have the signatures `schema::read_with` and \
-              `schema::members` give them: an `Option` they never leave empty, an `Option` \
+    reason = "the reads of the fields have the signatures `read_with` and \
+              `members` give them: an `Option` they never leave empty, an `Option` \
               field's `Option`, a default some of them only look at"
 )]
-
-use facet_value::VObject;
-
 use super::codes;
 use super::{BehaviorTree, Node, Param};
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Severity,
+    Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, Severity,
 };
 use bedrock_addon_core::id::BehaviorTreeId;
-use bedrock_addon_core::json::kit::{self, MemberOrder, Profile, Read, UnknownAt};
-use bedrock_addon_core::json::{PrepareError, Prepared, Value};
+use bedrock_addon_core::read::{self, MemberOrder, Profile, Read, UnknownAt};
 use bedrock_addon_core::schema::{ElementFailure, FromJson, FromMembers, read_document, read_list};
 use bedrock_addon_core::versioning::{MemberFailure, Reading};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::{PrepareError, Prepared, Value};
 
 /// The only member of the document root vanilla reads.
 pub(super) const PAYLOAD: &str = "minecraft:behavior_tree";
@@ -88,7 +87,7 @@ fn one_member(value: &Value) -> Option<(&str, &Value)> {
 
 /// Keeps the members of `object` (at `at`) other than `read` in the document's table, in
 /// document order, without a word.
-fn keep_rest(read: &mut Read<'_>, object: &VObject, at: &JsonPath, known: &[&str]) {
+fn keep_rest(read: &mut Read<'_>, object: &Object, at: &JsonPath, known: &[&str]) {
     for (key, value) in object {
         if !known.contains(&key.as_str()) {
             read.findings_mut()
@@ -110,11 +109,11 @@ fn kept_error(read: &mut Read<'_>, at: &JsonPath, code: Code) {
 /// [`as_string`], with the kit's wrong-type information at `node` for a value that is neither
 /// `null` nor a string: a value of another JSON type than its member's is read as vanilla reads
 /// it (a bool as its text, a number as the empty text).
-fn text(read: &mut Read<'_>, node: Option<&kit::Node<'_>>, default: &str) -> String {
+fn text(read: &mut Read<'_>, node: Option<&read::Node<'_>>, default: &str) -> String {
     if let Some(node) = node.filter(|node| !node.value().is_null() && !node.value().is_string()) {
         read.wrong_type(node);
     }
-    as_string(node.map(kit::Node::value), default).to_owned()
+    as_string(node.map(read::Node::value), default).to_owned()
 }
 
 fn document(read: &mut Read<'_>, bytes: &[u8]) -> (Option<BehaviorTreeId>, Option<BehaviorTree>) {
@@ -139,10 +138,10 @@ fn document(read: &mut Read<'_>, bytes: &[u8]) -> (Option<BehaviorTreeId>, Optio
     // UTF-8, so the bytes are a string too.
     let raw = std::str::from_utf8(bytes).unwrap_or(text);
     // Of a member written twice the last stands.
-    let cleaned = bedrock_addon_core::json::last_wins(text);
+    let cleaned = bedrock_addon_json::last_wins(text);
     let text: &str = &cleaned;
     // `Json::Reader::parse(…, collectComments = false)`: comments are accepted.
-    let document = match bedrock_addon_core::json::from_str_jsonc(text) {
+    let document = match bedrock_addon_json::from_str_jsonc(text) {
         Ok(document) => document,
         Err(error) => {
             let message = error.kind.to_string();
@@ -162,8 +161,7 @@ fn document(read: &mut Read<'_>, bytes: &[u8]) -> (Option<BehaviorTreeId>, Optio
         .and_then(Value::as_object);
     let name = payload
         .and_then(|payload| payload.get(NAME))
-        .and_then(Value::as_string)
-        .map(facet_value::VString::as_str)
+        .and_then(Value::as_str)
         .filter(|name| !name.is_empty());
     let payload_at = JsonPath::of_keys([PAYLOAD]);
     let Some(name) = name else {
@@ -190,7 +188,7 @@ fn document(read: &mut Read<'_>, bytes: &[u8]) -> (Option<BehaviorTreeId>, Optio
         return (Some(name), None);
     }
     let Some(Root(root)) =
-        root.and_then(|root| read_document::<Root>(&kit::Node::new(root, root_at.clone()), read))
+        root.and_then(|root| read_document::<Root>(&read::Node::new(root, root_at.clone()), read))
     else {
         return (Some(name), None);
     };
@@ -214,7 +212,7 @@ fn document(read: &mut Read<'_>, bytes: &[u8]) -> (Option<BehaviorTreeId>, Optio
 struct Root(Node);
 
 impl FromJson for Root {
-    fn from_json(node: &kit::Node<'_>, read: &mut Read<'_>) -> Option<Self> {
+    fn from_json(node: &read::Node<'_>, read: &mut Read<'_>) -> Option<Self> {
         let (kind, body) = one_member(node.value())?;
         self::node(node, kind, body, read, true).map(Root)
     }
@@ -224,7 +222,7 @@ impl FromJson for Root {
 /// gives no node: an error that refuses the tree at its `root`, a kept error below it.
 // `BehaviorFactory::loadNodeDefinition`; each type's read is its variant's.
 fn node(
-    object: &kit::Node<'_>,
+    object: &read::Node<'_>,
     kind: &str,
     body: &Value,
     read: &mut Read<'_>,
@@ -234,7 +232,7 @@ fn node(
     if !body.is_object() && !body.is_null() {
         // Read as an empty body, and said: vanilla's `operator[]` turns it into an object
         // before the lookup.
-        read.wrong_type(&kit::Node::new(body, at.clone()));
+        read.wrong_type(&read::Node::new(body, at.clone()));
     }
     if super::kinds::find(kind).is_none() {
         // `Unknown behavior %s\n` (Error, `LogArea::Entity`); the node is dropped.
@@ -251,10 +249,10 @@ fn node(
     if body.is_object() {
         return Node::from_json(object, read);
     }
-    let mut empty = VObject::new();
-    empty.insert(kind, Value::from(VObject::new()));
+    let mut empty = Object::new();
+    empty.insert(kind, Value::from(Object::new()));
     let empty = Value::from(empty);
-    Node::from_json(&kit::Node::new(&empty, object.path().clone()), read)
+    Node::from_json(&read::Node::new(&empty, object.path().clone()), read)
 }
 
 /// `children` of a composite: the nodes of an array, in order; `None` when the member is
@@ -263,8 +261,8 @@ fn node(
 // `CompositeDefinition::_compositeLoadChildrenBehaviors`: all silent but the unknown type, so
 // the shape findings are informations.
 pub(super) fn children(
-    body: &kit::Node<'_>,
-    [children]: &[Option<kit::Node<'_>>; 1],
+    body: &read::Node<'_>,
+    [children]: &[Option<read::Node<'_>>; 1],
     _: Option<Vec<Node>>,
     read: &mut Read<'_>,
 ) -> Option<Option<Vec<Node>>> {
@@ -279,7 +277,7 @@ pub(super) fn children(
         );
         return Some(None);
     };
-    let element = |element: &kit::Node<'_>, read: &mut Read<'_>| {
+    let element = |element: &read::Node<'_>, read: &mut Read<'_>| {
         let Some((kind, body)) = one_member(element.value()) else {
             report(
                 read,
@@ -299,8 +297,8 @@ pub(super) fn children(
 // `DecoratorDefinition::_decoratorLoadChildBehavior`: silent but the unknown type, as
 // `children`.
 pub(super) fn child(
-    body: &kit::Node<'_>,
-    [child]: &[Option<kit::Node<'_>>; 1],
+    body: &read::Node<'_>,
+    [child]: &[Option<read::Node<'_>>; 1],
     _: Option<Box<Node>>,
     read: &mut Read<'_>,
 ) -> Option<Option<Box<Node>>> {
@@ -321,7 +319,7 @@ pub(super) fn child(
 }
 
 /// `subtree_id`: its text as vanilla's `asString` makes it.
-pub(super) fn subtree_id(node: &kit::Node<'_>, read: &mut Read<'_>) -> Option<BehaviorTreeId> {
+pub(super) fn subtree_id(node: &read::Node<'_>, read: &mut Read<'_>) -> Option<BehaviorTreeId> {
     Some(BehaviorTreeId::parse(text(read, Some(node), "")))
 }
 
@@ -329,7 +327,7 @@ pub(super) fn subtree_id(node: &kit::Node<'_>, read: &mut Read<'_>) -> Option<Be
 /// that pair; the member is one item or an array of items. Any other item is left out.
 // `SubtreeDefinition::load` and its `$_0`.
 pub(super) fn data_items(
-    node: &kit::Node<'_>,
+    node: &read::Node<'_>,
     read: &mut Read<'_>,
 ) -> Option<Vec<(String, String)>> {
     let mut items = Vec::new();
@@ -345,10 +343,10 @@ pub(super) fn data_items(
 
 /// One item of `data_items`, onto `items`; an item that is neither a string nor an object with
 /// both `from` and `to` is left out in silence by vanilla: an information.
-fn data_item(node: &kit::Node<'_>, items: &mut Vec<(String, String)>, read: &mut Read<'_>) {
+fn data_item(node: &read::Node<'_>, items: &mut Vec<(String, String)>, read: &mut Read<'_>) {
     let value = node.value();
-    if let Some(text) = value.as_string() {
-        items.push((text.as_str().to_owned(), text.as_str().to_owned()));
+    if let Some(text) = value.as_str() {
+        items.push((text.to_owned(), text.to_owned()));
         return;
     }
     let pair = value
@@ -356,8 +354,8 @@ fn data_item(node: &kit::Node<'_>, items: &mut Vec<(String, String)>, read: &mut
         .and_then(|object| Some((object.get("from")?, object.get("to")?)));
     match pair {
         Some((from, to)) => {
-            let from = kit::Node::new(from, node.path().child("from"));
-            let to = kit::Node::new(to, node.path().child("to"));
+            let from = read::Node::new(from, node.path().child("from"));
+            let to = read::Node::new(to, node.path().child("to"));
             items.push((text(read, Some(&from), ""), text(read, Some(&to), "")));
         }
         None => read.wrong_type(node),
@@ -370,8 +368,8 @@ fn data_item(node: &kit::Node<'_>, items: &mut Vec<(String, String)>, read: &mut
 // when it fails `body[id_key].asString(default_key)`.
 impl<T: Literal> FromMembers<2> for Param<T> {
     fn from_members(
-        _: &kit::Node<'_>,
-        members: &[Option<kit::Node<'_>>; 2],
+        _: &read::Node<'_>,
+        members: &[Option<read::Node<'_>>; 2],
         default: Self,
         read: &mut Read<'_>,
     ) -> Option<Self> {
@@ -381,7 +379,7 @@ impl<T: Literal> FromMembers<2> for Param<T> {
 
 /// [`Param`]'s read, `preset` the key the parameter has when its literal is read.
 fn param<T: Literal>(
-    [literal, id]: &[Option<kit::Node<'_>>; 2],
+    [literal, id]: &[Option<read::Node<'_>>; 2],
     default: Param<T>,
     read: &mut Read<'_>,
     preset: &str,
@@ -410,8 +408,8 @@ fn param<T: Literal>(
 /// `block_name` of `minecraft:find_block`, which sets its key to `block_name` before it reads
 /// the literal.
 pub(super) fn block_name(
-    _: &kit::Node<'_>,
-    members: &[Option<kit::Node<'_>>; 2],
+    _: &read::Node<'_>,
+    members: &[Option<read::Node<'_>>; 2],
     default: Param<String>,
     read: &mut Read<'_>,
 ) -> Option<Param<String>> {
@@ -421,7 +419,7 @@ pub(super) fn block_name(
 /// `wait_duration`: an integer is the literal, and the same member read as text is the key
 /// (default `duration`).
 // `WaitDefinition::load` reads the one key twice.
-pub(super) fn wait_duration(node: &kit::Node<'_>, read: &mut Read<'_>) -> Option<Param<i32>> {
+pub(super) fn wait_duration(node: &read::Node<'_>, read: &mut Read<'_>) -> Option<Param<i32>> {
     if let Some(literal) = integral(node.value()) {
         if node.value().is_bool() {
             read.wrong_type(node);
@@ -453,8 +451,8 @@ pub(super) fn wait_duration(node: &kit::Node<'_>, read: &mut Read<'_>) -> Option
 // `FlyDefinition::load`; `FlyNode::initializeFromDefinition` falls back to +0x30 for both
 // flags.
 pub(super) fn flying(
-    _: &kit::Node<'_>,
-    [literal, id, throw]: &[Option<kit::Node<'_>>; 3],
+    _: &read::Node<'_>,
+    [literal, id, throw]: &[Option<read::Node<'_>>; 3],
     default: Param<bool>,
     read: &mut Read<'_>,
 ) -> Option<Param<bool>> {
@@ -470,8 +468,8 @@ pub(super) fn flying(
 /// The throw flag of `minecraft:fly`, fed by its own literal and key and the flying literal,
 /// which it overwrites: said at the flying literal when both are read.
 pub(super) fn throw(
-    _: &kit::Node<'_>,
-    [literal, id, flying]: &[Option<kit::Node<'_>>; 3],
+    _: &read::Node<'_>,
+    [literal, id, flying]: &[Option<read::Node<'_>>; 3],
     default: Param<bool>,
     read: &mut Read<'_>,
 ) -> Option<Param<bool>> {
@@ -494,8 +492,8 @@ pub(super) fn throw(
 /// A bool literal as `minecraft:fly` reads it, and its key: the key member's text (always read)
 /// when the literal was not read, else empty.
 fn flag(
-    literal: Option<&kit::Node<'_>>,
-    id: Option<&kit::Node<'_>>,
+    literal: Option<&read::Node<'_>>,
+    id: Option<&read::Node<'_>>,
     default_key: &str,
     read: &mut Read<'_>,
 ) -> (Option<bool>, String) {
@@ -514,7 +512,7 @@ fn flag(
 }
 
 /// The bool a literal member holds, when it is one.
-fn written_bool(node: Option<&kit::Node<'_>>) -> Option<bool> {
+fn written_bool(node: Option<&read::Node<'_>>) -> Option<bool> {
     node?.value().as_bool()
 }
 
@@ -527,8 +525,8 @@ fn as_string<'v>(value: Option<&'v Value>, default: &'v str) -> &'v str {
     match value {
         None => default,
         Some(value) if value.is_null() => default,
-        Some(value) => match (value.as_string(), value.as_bool()) {
-            (Some(text), _) => text.as_str(),
+        Some(value) => match (value.as_str(), value.as_bool()) {
+            (Some(text), _) => text,
             (None, Some(true)) => "true",
             (None, Some(false)) => "false",
             (None, None) => "",
@@ -545,7 +543,7 @@ fn integral(value: &Value) -> Option<i32> {
         return Some(i32::from(flag));
     }
     let number = value.as_number().filter(|number| number.is_integer())?;
-    number.to_i32()
+    number.as_i32()
 }
 
 /// A float literal: Mojang's `isNumeric` is true for any number and for a bool.
@@ -558,17 +556,17 @@ fn numeric(value: &Value) -> Option<f32> {
     if let Some(flag) = value.as_bool() {
         return Some(f32::from(u8::from(flag)));
     }
-    Some(value.as_number()?.to_f64_lossy() as f32)
+    Some(value.as_number()?.as_f64() as f32)
 }
 
 /// How a literal of type `Self` is read from a JSON value; `None` when the value is of the
 /// wrong type (the caller says it).
 pub trait Literal: Sized {
-    fn read(node: &kit::Node<'_>, read: &mut Read<'_>) -> Option<Self>;
+    fn read(node: &read::Node<'_>, read: &mut Read<'_>) -> Option<Self>;
 }
 
 impl Literal for i32 {
-    fn read(node: &kit::Node<'_>, read: &mut Read<'_>) -> Option<Self> {
+    fn read(node: &read::Node<'_>, read: &mut Read<'_>) -> Option<Self> {
         if node.value().is_bool() {
             read.wrong_type(node);
         }
@@ -577,7 +575,7 @@ impl Literal for i32 {
 }
 
 impl Literal for f32 {
-    fn read(node: &kit::Node<'_>, read: &mut Read<'_>) -> Option<Self> {
+    fn read(node: &read::Node<'_>, read: &mut Read<'_>) -> Option<Self> {
         if node.value().is_bool() {
             read.wrong_type(node);
         }
@@ -602,14 +600,14 @@ fn finite(read: &mut Read<'_>, value: f32, at: &JsonPath) -> f32 {
 }
 
 impl Literal for bool {
-    fn read(node: &kit::Node<'_>, _: &mut Read<'_>) -> Option<Self> {
+    fn read(node: &read::Node<'_>, _: &mut Read<'_>) -> Option<Self> {
         node.value().as_bool()
     }
 }
 
 impl Literal for String {
-    fn read(node: &kit::Node<'_>, _: &mut Read<'_>) -> Option<Self> {
-        Some(node.value().as_string()?.as_str().to_owned())
+    fn read(node: &read::Node<'_>, _: &mut Read<'_>) -> Option<Self> {
+        Some(node.value().as_str()?.to_owned())
     }
 }
 
@@ -624,7 +622,7 @@ impl Literal for String {
 // they gave, so the leaf and the tree are kept: a kept error.
 fn triple<T: Copy + Default>(
     read: &mut Read<'_>,
-    node: &kit::Node<'_>,
+    node: &read::Node<'_>,
     element: fn(&Value) -> Option<T>,
     line: &'static CodeDef<0>,
 ) -> Option<[T; 3]> {
@@ -649,13 +647,13 @@ fn triple<T: Copy + Default>(
 }
 
 impl Literal for [i32; 3] {
-    fn read(node: &kit::Node<'_>, read: &mut Read<'_>) -> Option<Self> {
+    fn read(node: &read::Node<'_>, read: &mut Read<'_>) -> Option<Self> {
         triple(read, node, integral, &codes::EXPECTED_INTEGRAL)
     }
 }
 
 impl Literal for [f32; 3] {
-    fn read(node: &kit::Node<'_>, read: &mut Read<'_>) -> Option<Self> {
+    fn read(node: &read::Node<'_>, read: &mut Read<'_>) -> Option<Self> {
         let mut value = triple(read, node, numeric, &codes::EXPECTED_NUMBER)?;
         for (index, slot) in value.iter_mut().enumerate() {
             *slot = finite(read, *slot, &node.path().index(index));

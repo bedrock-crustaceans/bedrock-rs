@@ -11,13 +11,11 @@
 //! | `mojang-enchantments.json` | [`EnchantmentEntry`] |
 //! | the eight others | [`NameEntry`] |
 
-use facet::Facet;
-
 use crate::meta::MetaError;
 use bedrock_addon_core::schema::{FromJson, Schema};
 
 /// A vanilla data file: the common header and the entries.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct VanillaDataFile<T> {
     /// `module_type`: `vanilla_data`.
     pub module_type: String,
@@ -47,14 +45,14 @@ impl<T: FromJson> VanillaDataFile<T> {
 
 /// An entry that is only a name: entities, effects, dimensions, camera presets, cooldown
 /// categories, structure features, potion effects and potion delivery types.
-#[derive(Clone, Debug, PartialEq, Eq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Eq, Schema)]
 pub struct NameEntry {
     /// `name`: `minecraft:…`; potion delivery types are bare (`Consume`).
     pub name: String,
 }
 
 /// One block (`mojang-blocks.json`).
-#[derive(Clone, Debug, PartialEq, Eq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Eq, Schema)]
 pub struct BlockEntry {
     /// `name`: the identifier.
     pub name: String,
@@ -67,42 +65,42 @@ pub struct BlockEntry {
 }
 
 /// One block-state definition (`block_properties[]`).
-#[derive(Clone, Debug, PartialEq, Eq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Eq, Schema)]
 pub struct BlockPropertyDef {
     /// `name`.
     pub name: String,
     /// `type`.
-    #[facet(rename = "type")]
+    #[json(rename = "type")]
     pub ty: BlockPropertyType,
     /// `values`: the values it takes.
     pub values: Vec<BlockPropertyValue>,
 }
 
 /// `block_properties[].type`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
 #[repr(u8)]
 pub enum BlockPropertyType {
     /// `bool`.
-    #[facet(rename = "bool")]
+    #[json(rename = "bool")]
     Bool,
     /// `int`.
-    #[facet(rename = "int")]
+    #[json(rename = "int")]
     Int,
     /// `string`.
-    #[facet(rename = "string")]
+    #[json(rename = "string")]
     String,
 }
 
 /// One entry of `block_properties[].values`.
-#[derive(Clone, Debug, PartialEq, Eq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Eq, Schema)]
 pub struct BlockPropertyValue {
     /// `value`.
     pub value: BlockStateValue,
 }
 
 /// A block-state value: its JSON type follows the property's `type`.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum BlockStateValue {
     /// A JSON boolean.
@@ -125,7 +123,7 @@ impl BlockStateValue {
 }
 
 /// One item (`mojang-items.json`).
-#[derive(Clone, Debug, PartialEq, Eq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Eq, Schema)]
 pub struct ItemEntry {
     /// `name`: the identifier.
     pub name: String,
@@ -140,7 +138,7 @@ pub struct ItemEntry {
 }
 
 /// One biome (`mojang-biomes.json`).
-#[derive(Clone, Debug, PartialEq, Eq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Eq, Schema)]
 pub struct BiomeEntry {
     /// `name`: the identifier.
     pub name: String,
@@ -149,7 +147,7 @@ pub struct BiomeEntry {
 }
 
 /// One enchantment (`mojang-enchantments.json`).
-#[derive(Clone, Debug, PartialEq, Eq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Eq, Schema)]
 pub struct EnchantmentEntry {
     /// `name`: the identifier.
     pub name: String,

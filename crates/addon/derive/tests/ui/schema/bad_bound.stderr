@@ -1,35 +1,35 @@
-error: `schema::min` takes a number or the name of another field of the struct
- --> tests/ui/schema/bad_bound.rs:6:27
+error: `min` takes a number or the name of another field of the struct
+ --> tests/ui/schema/bad_bound.rs:5:18
   |
-6 |     #[facet(schema::min = "zero")]
-  |                           ^^^^^^
+5 |     #[json(min = "zero")]
+  |                  ^^^^^^
 
-error: `schema::min` takes a number or the name of another field of the struct
- --> tests/ui/schema/bad_bound.rs:8:27
+error: `min` takes a number or the name of another field of the struct
+ --> tests/ui/schema/bad_bound.rs:7:18
   |
-8 |     #[facet(schema::min = a + 1.0)]
-  |                           ^^^^^^^
+7 |     #[json(min = a + 1.0)]
+  |                  ^^^^^^^
 
-error: `schema::min` and `schema::above` bound the same side: keep one
-  --> tests/ui/schema/bad_bound.rs:14:32
+error: `min` and `above` bound the same side: keep one
+  --> tests/ui/schema/bad_bound.rs:13:23
    |
-14 |     #[facet(schema::min = 0.0, schema::above = 1.0)]
-   |                                ^^^^^^
+13 |     #[json(min = 0.0, above = 1.0)]
+   |                       ^^^^^
 
-error: duplicate `schema::max`
-  --> tests/ui/schema/bad_bound.rs:16:32
+error: duplicate `max`
+  --> tests/ui/schema/bad_bound.rs:15:23
    |
-16 |     #[facet(schema::max = 1.0, schema::max = 2.0)]
-   |                                ^^^^^^
+15 |     #[json(max = 1.0, max = 2.0)]
+   |                       ^^^
 
-error: `schema::max` names the field itself: a bound compares with a number or another field
-  --> tests/ui/schema/bad_bound.rs:10:27
-   |
-10 |     #[facet(schema::max = c)]
-   |                           ^
+error: `max` names the field itself: a bound compares with a number or another field
+ --> tests/ui/schema/bad_bound.rs:9:18
+  |
+9 |     #[json(max = c)]
+  |                  ^
 
-error: no field `missing` in this struct for `schema::below` to compare with
-  --> tests/ui/schema/bad_bound.rs:12:29
+error: no field `missing` in this struct for `below` to compare with
+  --> tests/ui/schema/bad_bound.rs:11:20
    |
-12 |     #[facet(schema::below = missing)]
-   |                             ^^^^^^^
+11 |     #[json(below = missing)]
+   |                    ^^^^^^^

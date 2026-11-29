@@ -31,20 +31,14 @@ use bedrock_addon::load::{LoadContext, LoadOptions, StackOptions};
 use bedrock_addon::pack::{PackOrigin, PackRepository};
 use bedrock_addon::storage::PackPath;
 use bedrock_addon::version::FormatVersion;
-use bedrock_addon_std::{DirSource, Driver, Options};
+use bedrock_addon_std::DirSource;
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
-use common::world::base_game_world;
+use common::world::{base_game_driver, base_game_world};
 
 const ROOTS: &str = "ddui/root";
 const COMPOSITIONS: &str = "ddui/composition";
-
-/// A driver that opens packs as the app's own.
-fn base_game_driver() -> Driver {
-    let mut options = Options::default();
-    options.open.origin = PackOrigin::Package;
-    Driver::new(options).expect("a driver")
-}
 
 /// The `.json` files directly in `dir`, sorted.
 fn json_files(dir: &Path) -> Vec<PathBuf> {
@@ -57,19 +51,6 @@ fn json_files(dir: &Path) -> Vec<PathBuf> {
         .collect();
     files.sort();
     files
-}
-
-/// Every directory of a packs directory, sorted.
-fn packs(dir: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    let mut dirs: Vec<PathBuf> = entries
-        .map(|entry| entry.unwrap().path())
-        .filter(|path| path.is_dir())
-        .collect();
-    dirs.sort();
-    dirs
 }
 
 /// What one install reported.
@@ -103,7 +84,7 @@ fn load(root: &Path, source: &str) -> Tally {
         .expect("the repository");
     let mut tally = Tally::default();
     let mut mcb_on_disk = 0;
-    for dir in packs(&root.join("resource_packs")) {
+    for dir in pack_roots(&root.join("resource_packs")) {
         if !dir.join("manifest.json").is_file() {
             continue;
         }

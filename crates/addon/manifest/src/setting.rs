@@ -4,11 +4,12 @@
 use std::collections::HashSet;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, JsonPath, Phase, Severity, Span};
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Members, Node, Read};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Phase, Severity};
+use bedrock_addon_core::read::{Members, Node, Read};
 use bedrock_addon_core::schema::{ElementFailure, UnknownRule, read_list};
 use bedrock_addon_core::version::{FormatVersion, MinEngineVersion, SemVersion};
+use bedrock_addon_json::Value;
+use bedrock_addon_json::{JsonPath, Span};
 
 use super::comprehensive;
 use super::read::{at, lacking, member, text};
@@ -143,7 +144,7 @@ const KINDS: [(&str, &[&str], &[&str]); 5] = [
     ),
 ];
 
-/// A format-3 `settings` array (the member's `schema::read_with`): 1 to 50 entries, each
+/// A format-3 `settings` array (the member's `read_with`): 1 to 50 entries, each
 /// dispatched by shape, then the semantic checks of the game's comprehensive-manifest check
 /// against the engine version of the header read before it.
 pub(super) fn read(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<Setting>> {
@@ -217,7 +218,7 @@ fn fit(element: &Value, kind: &str, required: &[&str], optional: &[&str]) -> Opt
         #[allow(clippy::cast_possible_truncation, reason = "the members are `f32`")]
         member(element, key)
             .and_then(Value::as_number)
-            .map(|n| n.to_f64_lossy() as f32)
+            .map(|n| n.as_f64() as f32)
     };
     let options = || -> Option<Vec<DropdownOption>> {
         member(element, "options")?

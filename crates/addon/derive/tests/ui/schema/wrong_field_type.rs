@@ -1,9 +1,8 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Wrong {
-    #[facet(schema::foreign_event)]
+    #[json(foreign_event)]
     event: Option<String>,
 }
 

@@ -4,7 +4,8 @@
 
 #![allow(dead_code, reason = "each test file uses part of the helpers")]
 
-use std::path::{Path, PathBuf};
+pub use bedrock_addon_test_support::files_below;
+use std::path::PathBuf;
 
 use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, ReferenceHint};
 use bedrock_addon_family_script::{ImportKind, Resolution, ScriptBundle};
@@ -13,29 +14,6 @@ use bedrock_addon_family_script::{ImportKind, Resolution, ScriptBundle};
 pub fn fixtures() -> PathBuf {
     bedrock_addon_test_support::fixture::root(env!("CARGO_MANIFEST_DIR"))
         .join("script/script_bundle")
-}
-
-/// Every file below `dir`, as `(path relative to dir, bytes)`, sorted.
-pub fn files_below(dir: &Path) -> Vec<(String, Vec<u8>)> {
-    fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) {
-        for entry in std::fs::read_dir(dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display())) {
-            let path = entry.unwrap().path();
-            if path.is_dir() {
-                walk(root, &path, out);
-            } else {
-                let relative = path
-                    .strip_prefix(root)
-                    .unwrap()
-                    .to_string_lossy()
-                    .replace('\\', "/");
-                out.push((relative, std::fs::read(&path).unwrap()));
-            }
-        }
-    }
-    let mut out = Vec::new();
-    walk(dir, dir, &mut out);
-    out.sort();
-    out
 }
 
 /// The files of the fixture pack `case`.

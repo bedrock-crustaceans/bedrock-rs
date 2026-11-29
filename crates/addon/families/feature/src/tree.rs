@@ -1,9 +1,5 @@
 //! `minecraft:tree_feature`: a tree assembled from a trunk, a canopy and roots, each picked by
 //! the member it is written under.
-
-use facet::Facet;
-use facet_value::VObject;
-
 use super::Description;
 use super::blocks::WeightedHeight;
 use super::codes;
@@ -11,15 +7,17 @@ use super::molang::{DESCRIPTOR_TAGS, refers};
 use super::values::{BlockList, Chance, ChanceList, JsonInt, WeightedBlock};
 use bedrock_addon_core::diagnostic::{Code, CodeDef};
 use bedrock_addon_core::id::FeatureId;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{JsonType, StrictError, Value};
-use bedrock_addon_core::schema::{self, FromJson, Schema, SchemaCx, SchemaFields, from_value};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::read::{StrictError, TokenType};
+use bedrock_addon_core::schema::{FromJson, Json, Schema, SchemaCx, SchemaFields, from_value};
 use bedrock_addon_core::shared::IntRange;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::{Number, Object};
 use bedrock_addon_shared_shapes::BlockDescriptor;
 
 /// `minecraft:tree_feature`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct TreeFeature {
     /// JSON `description`.
     pub description: Description,
@@ -48,7 +46,7 @@ pub struct TreeFeature {
     /// JSON `mega_trunk`.
     pub mega_trunk: Option<MegaTrunk>,
     /// JSON `poplar_trunk` (engine 1.26.40).
-    #[facet(schema::since_engine = "1.26.40")]
+    #[json(since_engine = "1.26.40")]
     pub poplar_trunk: Option<PoplarTrunk>,
     /// JSON `canopy`.
     pub canopy: Option<SimpleCanopy>,
@@ -73,34 +71,34 @@ pub struct TreeFeature {
     /// JSON `random_spread_canopy`.
     pub random_spread_canopy: Option<RandomSpreadCanopy>,
     /// JSON `poplar_canopy` (engine 1.26.40).
-    #[facet(schema::since_engine = "1.26.40")]
+    #[json(since_engine = "1.26.40")]
     pub poplar_canopy: Option<PoplarCanopy>,
     /// JSON `mangrove_roots`.
     pub mangrove_roots: Option<MangroveRoots>,
 }
 
 /// `tree_feature.base_cluster`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct BaseCluster {
     /// The blocks a cluster may replace (JSON `may_replace`).
     pub may_replace: Vec<BlockDescriptor>,
     /// How many clusters, at least 1 (JSON `num_clusters`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub num_clusters: JsonInt,
     /// Their radius, at least 0 (JSON `cluster_radius`).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub cluster_radius: JsonInt,
 }
 
 /// A decoration attached to a trunk, canopy or roots (`trunk_decoration`, `canopy_decoration`,
 /// `root_decoration`).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Decoration {
     /// The chance of a decoration (JSON `decoration_chance`).
     pub decoration_chance: Chance,
     /// The blocks placed in sequence (JSON `decoration_blocks_sequence`, engine 1.26.10); when
     /// both are written it takes priority over `decoration_block`.
-    #[facet(schema::since_engine = "1.26.10")]
+    #[json(since_engine = "1.26.10")]
     pub decoration_blocks_sequence: Option<Vec<DecorationBlock>>,
     /// The block placed (JSON `decoration_block`).
     pub decoration_block: Option<BlockDescriptor>,
@@ -111,7 +109,7 @@ pub struct Decoration {
 }
 
 /// One entry of `decoration_blocks_sequence`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DecorationBlock {
     /// JSON `block`.
     pub block: BlockDescriptor,
@@ -120,8 +118,8 @@ pub struct DecorationBlock {
 }
 
 /// `step_direction`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum StepDirection {
@@ -138,11 +136,11 @@ pub enum StepDirection {
 // ---- trunks ------------------------------------------------------------------------------------
 
 /// `trunk`: a straight trunk.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::rule = simple_trunk)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(rule = simple_trunk)]
 pub struct SimpleTrunk {
     /// At least 1 (JSON `trunk_height`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub trunk_height: IntRange,
     /// JSON `height_modifier`.
     pub height_modifier: Option<IntRange>,
@@ -157,8 +155,8 @@ pub struct SimpleTrunk {
 /// `trunk.can_be_submerged`.
 ///
 /// JSON: a boolean, or `{"max_depth": int}` (at least 1).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum Submerged {
@@ -180,13 +178,13 @@ impl TryFrom<Value> for Submerged {
             .filter(|object| object.len() == 1)
             .and_then(|object| object.get("max_depth"))
             .and_then(Value::as_number)
-            .and_then(facet_value::VNumber::to_i64)
+            .and_then(Number::as_i64)
             .and_then(|depth| i32::try_from(depth).ok());
         depth
             .map(Submerged::MaxDepth)
             .ok_or(StrictError::WrongType {
                 expected: "a boolean or {\"max_depth\"}",
-                found: JsonType::Null,
+                found: TokenType::Null,
             })
     }
 }
@@ -196,7 +194,7 @@ impl From<&Submerged> for Value {
         match *submerged {
             Submerged::Allowed(b) => Value::from(b),
             Submerged::MaxDepth(depth) => {
-                let mut object = VObject::new();
+                let mut object = Object::new();
                 object.insert("max_depth", Value::from(i64::from(depth)));
                 Value::from(object)
             }
@@ -205,14 +203,14 @@ impl From<&Submerged> for Value {
 }
 
 /// `fallen_trunk`: a log lying beside a stump.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::rule = fallen_trunk)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(rule = fallen_trunk)]
 pub struct FallenTrunk {
     /// At least 1 (JSON `log_length`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub log_length: IntRange,
     /// At least 1 (JSON `stump_height`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub stump_height: Option<IntRange>,
     /// JSON `height_modifier`.
     pub height_modifier: Option<IntRange>,
@@ -225,52 +223,52 @@ pub struct FallenTrunk {
 }
 
 /// `fancy_trunk`: a large oak trunk with branches.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FancyTrunk {
     /// JSON `trunk_height` (its members required when present).
     pub trunk_height: Option<FancyTrunkHeight>,
     /// At least 1 (JSON `trunk_width`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub trunk_width: JsonInt,
     /// JSON `branches` (its members required when present).
     pub branches: Option<FancyBranches>,
     /// JSON `trunk_block`.
     pub trunk_block: BlockDescriptor,
     /// At least 0 (JSON `width_scale`).
-    #[facet(schema::min = 0.0)]
+    #[json(min = 0.0)]
     pub width_scale: f32,
     /// In `[0, 1]` (JSON `foliage_altitude_factor`).
-    #[facet(schema::min = 0.0, schema::max = 1.0)]
+    #[json(min = 0.0, max = 1.0)]
     pub foliage_altitude_factor: f32,
 }
 
 /// `fancy_trunk.trunk_height`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FancyTrunkHeight {
     /// At least 1 (JSON `base`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub base: JsonInt,
     /// At least 1 (JSON `variance`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub variance: JsonInt,
     /// JSON `scale`.
     pub scale: f32,
 }
 
 /// `fancy_trunk.branches`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FancyBranches {
     /// JSON `slope`.
     pub slope: f32,
     /// JSON `density`.
     pub density: f32,
     /// In `[0, 1]` (JSON `min_altitude_factor`).
-    #[facet(schema::min = 0.0, schema::max = 1.0)]
+    #[json(min = 0.0, max = 1.0)]
     pub min_altitude_factor: f32,
 }
 
 /// `mega_trunk`: a wide trunk with branches.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MegaTrunk {
     /// JSON `trunk_width`.
     pub trunk_width: JsonInt,
@@ -285,26 +283,26 @@ pub struct MegaTrunk {
 }
 
 /// `mega_trunk.trunk_height`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MegaTrunkHeight {
     /// At least 1 (JSON `base`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub base: JsonInt,
     /// Each at least 1 (JSON `intervals`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub intervals: Option<Vec<JsonInt>>,
 }
 
 /// `mega_trunk.branches`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MegaBranches {
     /// At least 1 (JSON `branch_length`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub branch_length: JsonInt,
     /// JSON `branch_slope`.
     pub branch_slope: f32,
     /// At least 0 (JSON `branch_interval`).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub branch_interval: IntRange,
     /// JSON `branch_altitude_factor`.
     pub branch_altitude_factor: AltitudeFactor,
@@ -313,18 +311,18 @@ pub struct MegaBranches {
 }
 
 /// `mega_trunk.branches.branch_altitude_factor`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AltitudeFactor {
     /// In `[0, 1]` (JSON `min`).
-    #[facet(schema::min = 0.0, schema::max = 1.0)]
+    #[json(min = 0.0, max = 1.0)]
     pub min: f32,
     /// In `[0, 1]` (JSON `max`).
-    #[facet(schema::min = 0.0, schema::max = 1.0)]
+    #[json(min = 0.0, max = 1.0)]
     pub max: f32,
 }
 
 /// `acacia_trunk`: a leaning trunk with branches.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AcaciaTrunk {
     /// JSON `trunk_width`.
     pub trunk_width: JsonInt,
@@ -341,43 +339,43 @@ pub struct AcaciaTrunk {
 }
 
 /// `acacia_trunk.trunk_height`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AcaciaTrunkHeight {
     /// At least 1 (JSON `base`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub base: JsonInt,
     /// Each at least 1 (JSON `intervals`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub intervals: Option<Vec<JsonInt>>,
     /// At least 1 (JSON `min_height_for_canopy`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub min_height_for_canopy: Option<JsonInt>,
 }
 
 /// `acacia_trunk.trunk_lean`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TrunkLean {
     /// JSON `allow_diagonal_growth`.
     pub allow_diagonal_growth: bool,
     /// At least 0 (JSON `lean_height`).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub lean_height: IntRange,
     /// At least 0 (JSON `lean_steps`).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub lean_steps: IntRange,
     /// At least 0 (JSON `lean_length`).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub lean_length: Option<IntRange>,
 }
 
 /// `acacia_trunk.branches`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AcaciaBranches {
     /// At least 1 (JSON `branch_length`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub branch_length: IntRange,
     /// At least 1 (JSON `branch_position`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub branch_position: IntRange,
     /// JSON `branch_chance`.
     pub branch_chance: Chance,
@@ -386,7 +384,7 @@ pub struct AcaciaBranches {
 }
 
 /// `cherry_trunk`: a trunk that splits into branches.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct CherryTrunk {
     /// JSON `trunk_block`.
     pub trunk_block: BlockDescriptor,
@@ -397,26 +395,26 @@ pub struct CherryTrunk {
 }
 
 /// `cherry_trunk.trunk_height`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct CherryTrunkHeight {
     /// At least 2 (JSON `base`).
-    #[facet(schema::min = 2)]
+    #[json(min = 2)]
     pub base: JsonInt,
     /// Each at least 1 (JSON `intervals`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub intervals: Option<Vec<JsonInt>>,
 }
 
 /// `cherry_trunk.branches`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct CherryBranches {
     /// JSON `tree_type_weights`.
     pub tree_type_weights: Option<TreeTypeWeights>,
     /// At least 2 (JSON `branch_horizontal_length`).
-    #[facet(schema::min = 2)]
+    #[json(min = 2)]
     pub branch_horizontal_length: IntRange,
     /// At most 0, with at least two values (JSON `branch_start_offset_from_top`).
-    #[facet(schema::max = 0, schema::check_with = start_offset)]
+    #[json(max = 0, check_with = start_offset)]
     pub branch_start_offset_from_top: IntRange,
     /// JSON `branch_end_offset_from_top`.
     pub branch_end_offset_from_top: IntRange,
@@ -425,21 +423,21 @@ pub struct CherryBranches {
 }
 
 /// `cherry_trunk.branches.tree_type_weights`: each at least 0.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TreeTypeWeights {
     /// JSON `one_branch`.
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub one_branch: JsonInt,
     /// JSON `two_branches`.
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub two_branches: JsonInt,
     /// JSON `two_branches_and_trunk`.
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub two_branches_and_trunk: JsonInt,
 }
 
 /// `mangrove_trunk`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MangroveTrunk {
     /// JSON `trunk_width`.
     pub trunk_width: JsonInt,
@@ -454,37 +452,37 @@ pub struct MangroveTrunk {
 }
 
 /// `mangrove_trunk.trunk_height`: each at least 1.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MangroveTrunkHeight {
     /// JSON `base`.
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub base: JsonInt,
     /// JSON `height_rand_a`.
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub height_rand_a: JsonInt,
     /// JSON `height_rand_b`.
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub height_rand_b: JsonInt,
 }
 
 /// `mangrove_trunk.branches`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MangroveBranches {
     /// At least 0 (JSON `branch_length`).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub branch_length: IntRange,
     /// At least 0 (JSON `branch_steps`).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub branch_steps: IntRange,
     /// JSON `branch_chance`.
     pub branch_chance: Chance,
 }
 
 /// `poplar_trunk` (engine 1.26.40).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PoplarTrunk {
     /// At least 1 (JSON `trunk_height`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub trunk_height: IntRange,
     /// JSON `remaining_trunk_height_above_branches`.
     pub remaining_trunk_height_above_branches: Option<IntRange>,
@@ -502,7 +500,7 @@ pub struct PoplarTrunk {
 
 /// The canopy a branch ends in (`branches.branch_canopy`): one of the canopies, except the
 /// random-spread and poplar ones.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct BranchCanopy {
     /// JSON `canopy`.
     pub canopy: Option<SimpleCanopy>,
@@ -527,12 +525,12 @@ pub struct BranchCanopy {
 }
 
 /// `canopy`: a layered canopy.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SimpleCanopy {
     /// JSON `canopy_offset`.
     pub canopy_offset: CanopyOffset,
     /// At least 0 (JSON `min_width`).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub min_width: Option<JsonInt>,
     /// JSON `canopy_slope`.
     pub canopy_slope: Option<CanopySlope>,
@@ -545,8 +543,8 @@ pub struct SimpleCanopy {
 }
 
 /// `canopy.canopy_offset`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::rule = canopy_offset)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(rule = canopy_offset)]
 pub struct CanopyOffset {
     /// JSON `min`, at most `max`.
     pub min: JsonInt,
@@ -555,21 +553,21 @@ pub struct CanopyOffset {
 }
 
 /// `canopy.canopy_slope`: each at least 1.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct CanopySlope {
     /// JSON `rise`.
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub rise: Option<JsonInt>,
     /// JSON `run`.
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub run: Option<JsonInt>,
 }
 
 /// `acacia_canopy`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AcaciaCanopy {
     /// At least 1 (JSON `canopy_size`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub canopy_size: JsonInt,
     /// JSON `leaf_block`.
     pub leaf_block: BlockDescriptor,
@@ -578,18 +576,18 @@ pub struct AcaciaCanopy {
 }
 
 /// `cherry_canopy`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct CherryCanopy {
     /// JSON `leaf_block`.
     pub leaf_block: BlockDescriptor,
     /// At least 4 (JSON `height`).
-    #[facet(schema::min = 4)]
+    #[json(min = 4)]
     pub height: IntRange,
     /// At least 3 (JSON `radius`).
-    #[facet(schema::min = 3)]
+    #[json(min = 3)]
     pub radius: IntRange,
     /// At least 1 (JSON `trunk_width`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub trunk_width: Option<JsonInt>,
     /// JSON `wide_bottom_layer_hole_chance`.
     pub wide_bottom_layer_hole_chance: Chance,
@@ -602,29 +600,29 @@ pub struct CherryCanopy {
 }
 
 /// `fancy_canopy`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FancyCanopy {
     /// At least 1 (JSON `height`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub height: JsonInt,
     /// At least 0 (JSON `radius`).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub radius: JsonInt,
     /// JSON `leaf_block`.
     pub leaf_block: BlockDescriptor,
 }
 
 /// `mangrove_canopy`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MangroveCanopy {
     /// At least 1 (JSON `canopy_height`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub canopy_height: IntRange,
     /// At least 1 (JSON `canopy_radius`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub canopy_radius: IntRange,
     /// At least 1 (JSON `leaf_placement_attempts`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub leaf_placement_attempts: JsonInt,
     /// JSON `leaf_blocks`.
     pub leaf_blocks: Vec<WeightedBlock>,
@@ -637,16 +635,16 @@ pub struct MangroveCanopy {
 }
 
 /// `mega_canopy`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MegaCanopy {
     /// At least 1 (JSON `canopy_height`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub canopy_height: IntRange,
     /// At least 0 (JSON `base_radius`).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub base_radius: JsonInt,
     /// At least 1 (JSON `core_width`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub core_width: Option<JsonInt>,
     /// JSON `simplify_canopy`.
     pub simplify_canopy: Option<bool>,
@@ -655,119 +653,119 @@ pub struct MegaCanopy {
 }
 
 /// `mega_pine_canopy`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MegaPineCanopy {
     /// At least 1 (JSON `canopy_height`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub canopy_height: IntRange,
     /// At least 0 (JSON `base_radius`).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub base_radius: JsonInt,
     /// At least 0 (JSON `radius_step_modifier`).
-    #[facet(schema::min = 0.0)]
+    #[json(min = 0.0)]
     pub radius_step_modifier: f32,
     /// At least 1 (JSON `core_width`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub core_width: Option<JsonInt>,
     /// JSON `leaf_block`.
     pub leaf_block: BlockDescriptor,
 }
 
 /// `pine_canopy`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PineCanopy {
     /// At least 1 (JSON `canopy_height`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub canopy_height: IntRange,
     /// At least 1 (JSON `base_radius`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub base_radius: JsonInt,
     /// JSON `leaf_block`.
     pub leaf_block: BlockDescriptor,
 }
 
 /// `roofed_canopy`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RoofedCanopy {
     /// At least 3 (JSON `canopy_height`).
-    #[facet(schema::min = 3)]
+    #[json(min = 3)]
     pub canopy_height: JsonInt,
     /// At least 1 (JSON `core_width`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub core_width: JsonInt,
     /// At least 0 (JSON `outer_radius`).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub outer_radius: JsonInt,
     /// At least 0 (JSON `inner_radius`).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub inner_radius: JsonInt,
     /// JSON `leaf_block`.
     pub leaf_block: BlockDescriptor,
 }
 
 /// `spruce_canopy`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SpruceCanopy {
     /// At least 1 (JSON `lower_offset`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub lower_offset: IntRange,
     /// At least 0 (JSON `upper_offset`).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub upper_offset: IntRange,
     /// At least 1 (JSON `max_radius`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub max_radius: IntRange,
     /// JSON `leaf_block`.
     pub leaf_block: BlockDescriptor,
 }
 
 /// `random_spread_canopy`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RandomSpreadCanopy {
     /// At least 1 (JSON `canopy_height`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub canopy_height: IntRange,
     /// At least 1 (JSON `canopy_radius`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub canopy_radius: IntRange,
     /// At least 1 (JSON `leaf_placement_attempts`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub leaf_placement_attempts: JsonInt,
     /// JSON `leaf_blocks`.
     pub leaf_blocks: Vec<WeightedBlock>,
 }
 
 /// `poplar_canopy` (engine 1.26.40).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PoplarCanopy {
     /// JSON `leaf_block`.
     pub leaf_block: BlockDescriptor,
     /// JSON `branch_block`.
     pub branch_block: BlockDescriptor,
     /// Radii and their weights, at least one (JSON `radius`).
-    #[facet(schema::min_len = 1)]
+    #[json(min_len = 1)]
     pub radius: Vec<WeightedHeight>,
     /// At least 4 (JSON `height`).
-    #[facet(schema::min = 4)]
+    #[json(min = 4)]
     pub height: IntRange,
     /// In `[0, 1]` (JSON `side_hole_chance`).
-    #[facet(schema::min = 0.0, schema::max = 1.0)]
+    #[json(min = 0.0, max = 1.0)]
     pub side_hole_chance: Option<f32>,
     /// At least 1 (JSON `trunk_width`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub trunk_width: Option<JsonInt>,
 }
 
 // ---- roots -------------------------------------------------------------------------------------
 
 /// `mangrove_roots`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MangroveRoots {
     /// At least 1 (JSON `max_root_width`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub max_root_width: JsonInt,
     /// At least 1 (JSON `max_root_length`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub max_root_length: JsonInt,
     /// JSON `root_block`.
     pub root_block: BlockDescriptor,
@@ -778,7 +776,7 @@ pub struct MangroveRoots {
     /// JSON `mud_block`.
     pub mud_block: BlockDescriptor,
     /// At least 1 (JSON `y_offset`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub y_offset: IntRange,
     /// JSON `roots_may_grow_through`.
     pub roots_may_grow_through: Vec<BlockDescriptor>,
@@ -787,7 +785,7 @@ pub struct MangroveRoots {
 }
 
 /// `mangrove_roots.above_root`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AboveRoot {
     /// JSON `above_root_chance`.
     pub above_root_chance: Option<Chance>,

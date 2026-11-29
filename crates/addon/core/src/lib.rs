@@ -1,5 +1,5 @@
 //! The shared vocabulary of the `bedrock_addon` crate family: identifiers, versions,
-//! diagnostics, documents, the load context, JSON helpers, the Molang re-exports and the
+//! diagnostics, documents, the load context, the JSON reader, the Molang re-exports and the
 //! version-chain machinery.
 //!
 //! No I/O: nothing here reads a file, starts a thread or asks the clock. Users reach these
@@ -23,10 +23,10 @@
 //!   (`Registry`, `Files`, `Merged`), components and the `Content` / `Definition` traits.
 //! - `load`: what loading depends on (`LoadOptions`, `LoadContext`, `BuiltIns`, experiments,
 //!   limits and the virtual locations loaders speak in).
-//! - `json`: the public part of the facet helpers (`Value`, the scalar shape and its error,
-//!   `MAX_JSON_DEPTH`, the envelope of a versioned document, `WriteStyle`, `EncodeError`);
-//!   the other helpers `bedrock_addon` reads and writes with are named from here and not
-//!   listed on the module's page.
+//! - `read`: the reader of a game file's JSON on top of `bedrock_addon_json` (the kit a
+//!   reader walks a value with, `Node` and `Read`; the scalar rules, `ScalarShape` and its
+//!   error, `TokenType`; the envelope of a versioned document); the other helpers
+//!   `bedrock_addon` reads with are named from here and not listed on the module's page.
 //! - `molang`: the molang types pack content holds; with `molang`, the compile check.
 //! - `shared`: value types several content modules use (descriptors, ranges, filters).
 //! - `vanilla`: the game's tables (identifier lists, commands, name lists, level sound
@@ -35,8 +35,8 @@
 //! - `pack_identity`: the pack-identity vocabulary (`PackPath`, `PackRef`, `PackIdVersion`,
 //!   `PackType`, `PackSide`, `PackOrigin`); `bedrock_addon::storage` and `bedrock_addon::pack`
 //!   are its documented paths.
-//! - `schema`: the `schema::` attribute grammar (`bedrock_addon_schema`, re-exported) that a
-//!   typed document struct states its per-field facts in; hidden at the facade.
+//! - `schema`: the `Schema` trait and the reader, check and context its derive emits, with the
+//!   derives `Json` and `Schema` re-exported; hidden at the facade.
 //! - `versioning`: the version-chain machinery (`Family`, `Upgrade`, `version_chain!`);
 //!   hidden at the facade.
 //!
@@ -48,13 +48,15 @@
 //! # The stack of a JSON read
 //!
 //! A typed value is read from JSON, and written to it, by a call for each level of nesting.
-//! A text may nest 128 levels deep ([`json::MAX_JSON_DEPTH`]); the readers and writers of `json`
+//! A text may nest 128 levels deep ([`MAX_JSON_DEPTH`](bedrock_addon_json::MAX_JSON_DEPTH)); the
+//! readers of `read` and the writers of `bedrock_addon_json`
 //! run such a walk on the calling thread's stack where enough of it is left, and on a stack
 //! made for the walk, on the same thread, where it is not. So a document within the limit
 //! never overflows a thread with one megabyte of stack, and a deeper one is refused with an
-//! error. The stack is made with the `stacker` crate, a dependency on every target but
-//! WebAssembly; a build script tells the crate whether it is built without optimisation,
-//! where a level takes about eight times the stack. Three cases are outside the rule:
+//! error. The stack is made by the stack switch of `bedrock_addon_json`, with the `stacker`
+//! crate on every target but WebAssembly; its build script tells it whether it is built
+//! without optimisation, where a level takes about eight times the stack. Three cases are
+//! outside the rule:
 //!
 //! - WebAssembly. A module has the one stack it was linked with and none can be made: the
 //!   embedder sizes it for the typed reads (up to 11 KiB a level in an optimised build, 87
@@ -103,10 +105,10 @@ pub mod __private;
 pub mod diagnostic;
 pub mod document;
 pub mod id;
-pub mod json;
 pub mod load;
 pub mod molang;
 pub mod pack_identity;
+pub mod read;
 pub mod schema;
 pub mod shared;
 // hidden: test support: the cost measure of the crate family's tests

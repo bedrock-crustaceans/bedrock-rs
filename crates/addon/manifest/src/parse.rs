@@ -1,16 +1,18 @@
 //! `Manifest::parse`: the text, the reader the `format_version` selects, and the document.
 
-use bedrock_addon_core::diagnostic::JsonPathSegment;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, JsonPath, Phase, Severity, Span};
+use bedrock_addon_core::diagnostic::{Code, Phase, Severity};
 use bedrock_addon_core::document::{Document, Origin, Rejected, VersionInfo};
-use bedrock_addon_core::json::kit::{Dialect, Dialects, Node, Profile, Texts, WrongAt};
-use bedrock_addon_core::json::parse::{self, Options};
-use bedrock_addon_core::json::{MAX_JSON_DEPTH, Value, Winner, check_depth, strip_bom};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide, PackType};
+use bedrock_addon_core::read::{Dialect, Dialects, Node, Profile, Texts, WrongAt};
 use bedrock_addon_core::schema::{FromJson, read_document};
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, PickedVersion};
 use bedrock_addon_core::versioning::{MemberFailure, NullHandling, Reading};
+use bedrock_addon_json::JsonPathSegment;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::parse::{self, Options};
+use bedrock_addon_json::{JsonPath, Span};
+use bedrock_addon_json::{MAX_JSON_DEPTH, Value, Winner, check_depth, strip_bom};
 
 use super::capability::CapabilityRegistry;
 use super::read::{REGISTRY, Sink};
@@ -88,7 +90,7 @@ fn read(
     sink: &mut Sink<'_>,
 ) -> Option<(Manifest, Option<FormatVersion>)> {
     let file = bytes;
-    let file = &*bedrock_addon_core::json::blank_bom(file);
+    let file = &*bedrock_addon_json::blank_bom(file);
     let bytes = strip_bom(file);
     if check_depth(bytes, MAX_JSON_DEPTH).is_err() {
         sink.error(
@@ -109,7 +111,10 @@ fn read(
         Ok(parsed) => parsed,
         Err(fault) => {
             let blank = bytes.iter().all(u8::is_ascii_whitespace);
-            sink.error_in_text(fault.code(blank), file_span(file, bytes, fault.span));
+            sink.error_in_text(
+                bedrock_addon_core::diagnostic::builders::fault_code(&fault, blank),
+                file_span(file, bytes, fault.span),
+            );
             return None;
         }
     };
@@ -177,7 +182,7 @@ fn legacy(read: Reader<'_, '_>, sink: &mut Sink<'_>) -> Option<(Manifest, Option
     let format = legacy::format_version(root.value(), sink)?;
     // The legacy parser asks a jsoncpp value of any type for its members, and one that is no
     // object has none.
-    let empty = Value::from(facet_value::VObject::new());
+    let empty = Value::Object(Object::new());
     let no_members = Node::new(&empty, JsonPath::new());
     let read = if root.value().as_object().is_some() {
         read

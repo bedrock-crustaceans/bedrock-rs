@@ -256,7 +256,7 @@ fn l4_every_list_the_game_asks_for_is_named_when_missing() {
     ] {
         let mut root = json(STAGES);
         root.as_object_mut().unwrap().remove(list.key());
-        let doc = parse(&bedrock_addon::json::to_facet_json(&root).unwrap());
+        let doc = parse(&bedrock_addon::json::compact_text(&root).unwrap());
         assert_eq!(
             texts(&doc),
             [(

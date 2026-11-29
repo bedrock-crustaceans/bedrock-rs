@@ -7,11 +7,10 @@ use super::{
     BlockEntityModifier, CappedDelegate, JigsawStructure, Processor, ProcessorList, ProcessorRule,
     StructureSet, TemplatePool,
 };
-use bedrock_addon_core::diagnostic::{
-    CodeDef, Diagnostic, Diagnostics, JsonPath, Phase, Severity, builders,
-};
+use bedrock_addon_core::diagnostic::{CodeDef, Diagnostic, Diagnostics, Phase, Severity, builders};
 use bedrock_addon_core::document::{Content, JsonPlaced};
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_json::JsonPath;
 
 /// The texts of an identifier without a namespace.
 static NO_NAMESPACE: &[&CodeDef<0>] = &[&codes::NO_NAMESPACE];

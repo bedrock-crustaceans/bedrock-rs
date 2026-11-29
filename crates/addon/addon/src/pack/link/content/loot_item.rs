@@ -1,9 +1,8 @@
 //! The items a loot table names and the armour trims its `set_armor_trim` function names.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, JsonPath, ReferenceHint, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, ReferenceHint, Severity};
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_core::document::Origin;
 use bedrock_addon_core::id::{Kind, kind};
 

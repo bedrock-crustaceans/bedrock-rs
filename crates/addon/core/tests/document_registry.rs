@@ -4,19 +4,18 @@
 use std::sync::Arc;
 
 use bedrock_addon_core::__private::Sealed;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostics, JsonPath, Location, Phase, Severity, codes,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostics, Location, Phase, Severity, codes};
 use bedrock_addon_core::document::{
     CombineRule, Content, Contribution, Definition, Document, EngineVersionDecision, NoBeta,
     Notice, Origin, Registry, RegistryBuilder, Rejected, Resolution, VersionInfo,
 };
 use bedrock_addon_core::id::{BlockId, Id, kind};
-use bedrock_addon_core::json::{EncodeError, WriteStyle};
 use bedrock_addon_core::load::{BuiltIns, LoadContext, LoadOptions};
-use bedrock_addon_core::pack_identity::{PackIdVersion, PackPath, PackRef, PackSide, PackType};
-use bedrock_addon_core::version::{FormatVersion, SemVersion};
-use uuid::Uuid;
+use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide, PackType};
+use bedrock_addon_core::version::FormatVersion;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, WriteStyle};
+use bedrock_addon_test_support::stack_pack;
 
 /// A toy definition: a name, a version an `EngineVersionMerge` rule decides by, a side list
 /// and two optional fields a `FieldMerge` rule merges.
@@ -87,15 +86,7 @@ impl Definition for ToyBeta {
 
 /// The pack at stack `index` (0 is the top).
 fn pack(index: usize) -> PackRef {
-    PackRef::new(
-        index,
-        PackIdVersion::new(
-            Uuid::from_u128(index as u128 + 1),
-            SemVersion::new(1, 0, 0),
-            PackType::Behavior,
-        ),
-        format!("pack {index}"),
-    )
+    stack_pack(index, PackType::Behavior)
 }
 
 fn origin(pack: &PackRef, path: &'static str) -> Origin {

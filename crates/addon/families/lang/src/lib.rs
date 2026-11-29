@@ -45,8 +45,8 @@ use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::{
     Content, Document, Merge, Merged, Origin, Placed, Rejected, unversioned,
 };
-use bedrock_addon_core::json::{EncodeError, WriteStyle};
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_json::{EncodeError, WriteStyle};
 
 /// One `.lang` file, line by line as written (`texts/<code>.lang`).
 ///

@@ -4,9 +4,10 @@
 
 use bedrock_addon_test_support::value as common;
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity, codes};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::{Severity, codes};
 use bedrock_addon_core::shared::{Filter, FilterGroup, FilterScalar, FilterSubject, FilterTest};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 use common::{compact, read, round_trip};
 
 /// The test of a `Filter::Test`.

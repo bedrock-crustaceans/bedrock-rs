@@ -252,9 +252,6 @@ pub fn not_multiple_of(value: f64, step: f64) -> Code {
     codes::NOT_MULTIPLE_OF.with([number(value), number(step)])
 }
 
-/// The template of [`string_mismatch`] (one argument: the regex).
-pub const STRING_MISMATCH_TEXT: &str = "expected string to match the \"{}\" regex";
-
 /// `expected string to match the "<regex>" regex`: a string breaks a pattern constraint.
 #[must_use]
 pub fn string_mismatch(regex: &str) -> Code {

@@ -9,7 +9,8 @@
 
 use std::collections::HashMap;
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::Severity;
 
 use crate::families::loading_messages::{LoadingMessage, LoadingMessages, MessageList};
 use crate::json::Value;
@@ -91,7 +92,7 @@ fn written_as(messages: &LoadingMessages, list: MessageList, held: usize) -> Wri
     else {
         return Written::Array;
     };
-    let mut keys: Vec<&str> = members.keys().map(facet_value::VString::as_str).collect();
+    let mut keys: Vec<&str> = members.keys().map(String::as_str).collect();
     // jsoncpp's objects are a `std::map`: byte order, as the reader of the list sorts them.
     keys.sort_by(|a, b| a.as_bytes().cmp(b.as_bytes()));
     if keys.len() == held {

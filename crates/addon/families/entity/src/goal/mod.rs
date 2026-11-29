@@ -105,10 +105,7 @@ mod tests {
     impl GoalVisitor<EntityComponent> for Keys {
         fn goal<T>(&mut self, key: &'static str, _: FormatVersion)
         where
-            T: Component<Set = EntityComponent>
-                + for<'a> facet::Facet<'a>
-                + PartialEq
-                + std::fmt::Debug,
+            T: Component<Set = EntityComponent> + PartialEq + std::fmt::Debug,
         {
             self.0.push(key);
         }

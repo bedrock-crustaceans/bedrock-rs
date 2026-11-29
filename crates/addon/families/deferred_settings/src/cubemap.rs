@@ -2,10 +2,10 @@
 
 use super::read::{self, Range};
 use super::value::{Description, Keyframe, Keyframes};
-use bedrock_addon_core::document::UnknownMembers;
+use super::write;
 use bedrock_addon_core::id::{CubemapSettingsId, kind};
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
+use bedrock_addon_json::UnknownMembers;
 
 /// The bounds of each `ambient_light_illuminance` value.
 const ILLUMINANCE: Range = read::range(0.0, 100_000.0);
@@ -20,7 +20,7 @@ const CONTRIBUTION: Range = read::range(0.0, 1.0);
 /// identifier (`minecraft:cubemap_identifier`); a biome without one uses the settings named
 /// `minecraft:default_cubemap`, or the game's own values when no pack defines them. A file
 /// without `description` loads but can be named by no biome.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 #[doc(alias = "minecraft:cubemap_settings")]
 #[doc(alias = "cubemaps")]
 #[doc(alias = "skybox")]
@@ -35,18 +35,27 @@ pub struct CubemapSettings {
 
 /// How a cubemap is lit (JSON `lighting`); every member is optional and not written back when
 /// left out.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct CubemapLighting {
     /// The ambient light the cubemap gives off over the day, each value 0–100000 (JSON
     /// `ambient_light_illuminance`).
-    #[facet(schema::read_with = read::keyframed_in(ILLUMINANCE))]
+    #[json(
+        read_with = read::keyframed_in(ILLUMINANCE),
+        write_with = write::keyframes_in(ILLUMINANCE)
+    )]
     pub ambient_light_illuminance: Option<Keyframes<f32>>,
     /// How much the sky light lights the cubemap, 0–1 (JSON `sky_light_contribution`).
-    #[facet(schema::read_with = read::float_in(CONTRIBUTION))]
+    #[json(
+        read_with = read::float_in(CONTRIBUTION),
+        write_with = write::float_in(CONTRIBUTION)
+    )]
     pub sky_light_contribution: Option<f32>,
     /// How much the sun and moon light the cubemap, 0–1 (JSON
     /// `directional_light_contribution`).
-    #[facet(schema::read_with = read::float_in(CONTRIBUTION))]
+    #[json(
+        read_with = read::float_in(CONTRIBUTION),
+        write_with = write::float_in(CONTRIBUTION)
+    )]
     pub directional_light_contribution: Option<f32>,
     /// Whether atmospheric scattering is drawn over the cubemap (JSON
     /// `affected_by_atmospheric_scattering`).
@@ -74,51 +83,12 @@ super::defaults! {
 mod codec {
     //! Reading and writing `minecraft:cubemap_settings`.
 
-    use super::{CONTRIBUTION, CubemapLighting, CubemapSettings, ILLUMINANCE};
+    use super::CubemapSettings;
     use crate::read;
-    use crate::write::{self, Object, Written};
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+    use crate::write;
+    use bedrock_addon_core::diagnostic::Diagnostics;
     use bedrock_addon_core::versioning::{ParseCx, VersionStruct};
-
-    /// The members of `lighting`.
-    const LIGHTING: &[&str] = &[
-        "ambient_light_illuminance",
-        "sky_light_contribution",
-        "directional_light_contribution",
-        "affected_by_atmospheric_scattering",
-        "affected_by_volumetric_scattering",
-    ];
-
-    fn write_lighting(lighting: &CubemapLighting, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.opt(
-            "ambient_light_illuminance",
-            lighting.ambient_light_illuminance.as_ref(),
-            |frames, at| write::keyframes(frames, at, |v, at| write::float_in(ILLUMINANCE, *v, at)),
-        )?;
-        object.opt(
-            "sky_light_contribution",
-            lighting.sky_light_contribution.as_ref(),
-            |v, at| write::float_in(CONTRIBUTION, *v, at),
-        )?;
-        object.opt(
-            "directional_light_contribution",
-            lighting.directional_light_contribution.as_ref(),
-            |v, at| write::float_in(CONTRIBUTION, *v, at),
-        )?;
-        object.opt(
-            "affected_by_atmospheric_scattering",
-            lighting.affected_by_atmospheric_scattering.as_ref(),
-            write::boolean,
-        )?;
-        object.opt(
-            "affected_by_volumetric_scattering",
-            lighting.affected_by_volumetric_scattering.as_ref(),
-            write::boolean,
-        )?;
-        object.finish(&lighting.extra, LIGHTING)
-    }
+    use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
     impl VersionStruct for CubemapSettings {
         fn parse(payload: JsonSlice<'_>, cx: &ParseCx<'_>, d: &mut Diagnostics) -> Option<Self> {
@@ -126,10 +96,7 @@ mod codec {
         }
 
         fn write(&self) -> Result<Value, EncodeError> {
-            let mut object = Object::new(&write::payload("minecraft:cubemap_settings"));
-            object.opt("description", self.description.as_ref(), write::description)?;
-            object.opt("lighting", self.lighting.as_ref(), write_lighting)?;
-            object.finish(&self.extra, &["description", "lighting"])
+            write::json(self, "minecraft:cubemap_settings")
         }
     }
 }

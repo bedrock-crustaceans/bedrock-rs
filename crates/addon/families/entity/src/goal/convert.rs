@@ -4,14 +4,14 @@
 //!
 //! Each does nothing when the members it converts are absent, so applying it twice is applying
 //! it once.
-
 use crate::codes;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Phase, Severity};
-use bedrock_addon_core::document::Unknown as Table;
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Phase, Severity};
 use bedrock_addon_core::shared::{EventTrigger, FloatRange, RangeForm};
-use facet_value::VObject;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Unknown as Table;
+use bedrock_addon_json::Value;
 
 use super::check::float_of;
 use super::common::InRangeMovementMode;
@@ -36,7 +36,7 @@ fn note(code: Code, name: &str) -> Diagnostic {
 /// number. A value that is no number is no half (`InvalidType`), so the other
 /// half is kept; a number beyond a float is the largest finite float of its sign
 /// (`InvalidValue`); both warnings at the member. A `null` member is an absent one.
-fn half(json: &mut VObject, name: &str, d: &mut Diagnostics) -> Option<Value> {
+fn half(json: &mut Object, name: &str, d: &mut Diagnostics) -> Option<Value> {
     let value = json.remove(name).filter(|value| !value.is_null())?;
     let Some(number) = value.as_number() else {
         d.push(finding(
@@ -47,7 +47,7 @@ fn half(json: &mut VObject, name: &str, d: &mut Diagnostics) -> Option<Value> {
         return None;
     };
     #[allow(clippy::cast_possible_truncation, reason = "the range's f32")]
-    let float = number.to_f64_lossy() as f32;
+    let float = number.as_f64() as f32;
     if float.is_infinite() {
         d.push(finding(
             Code::from(&core_codes::INVALID_VALUE),
@@ -63,7 +63,7 @@ fn half(json: &mut VObject, name: &str, d: &mut Diagnostics) -> Option<Value> {
 /// attack trigger, the later one winning, so an `on_kill` replaces `on_attack` and is removed.
 // The game's schema binds both keys to the same attack trigger, and the key bound later wins,
 // which is why `on_kill` is the value kept.
-pub(crate) fn fold_on_kill(json: &mut VObject, d: &mut Diagnostics) {
+pub(crate) fn fold_on_kill(json: &mut Object, d: &mut Diagnostics) {
     if let Some(on_kill) = json.remove("on_kill") {
         json.insert("on_attack", on_kill);
         d.moved(
@@ -91,7 +91,7 @@ pub(crate) fn fold_on_kill_fields(
 /// The goals are `behavior.look_at_player`, `look_at_target`, `look_at_entity` and
 /// `look_at_trading_player`. The game's upgrade drops the removed member without a content-log
 /// line, so the crate reports the removal, with its own text, as an information.
-pub(crate) fn look_time(json: &mut VObject, d: &mut Diagnostics) {
+pub(crate) fn look_time(json: &mut Object, d: &mut Diagnostics) {
     if json.remove("target_distance").is_some() {
         // The game's upgrade drops it without a word, so the crate's own text is an information.
         let mut dropped = finding(
@@ -110,7 +110,7 @@ pub(crate) fn look_time(json: &mut VObject, d: &mut Diagnostics) {
             ("min_look_time", "min", min.is_some()),
             ("max_look_time", "max", max.is_some()),
         ];
-        let mut range = VObject::new();
+        let mut range = Object::new();
         range.insert("min", min.unwrap_or_else(|| Value::from(2)));
         range.insert("max", max.unwrap_or_else(|| Value::from(4)));
         let range = Value::from(range);
@@ -144,7 +144,7 @@ pub(crate) fn look_time(json: &mut VObject, d: &mut Diagnostics) {
 /// `ranged_attack` below 1.26.40: `attack_interval_min` / `attack_interval_max` become
 /// `attack_interval: {min, max}` (a missing half 0); the pair wins over a scalar
 /// `attack_interval`, which is dropped with `DroppedField` (the crate's own report).
-pub(crate) fn ranged_interval(json: &mut VObject, d: &mut Diagnostics) {
+pub(crate) fn ranged_interval(json: &mut Object, d: &mut Diagnostics) {
     let min = half(json, "attack_interval_min", d);
     let max = half(json, "attack_interval_max", d);
     if min.is_some() || max.is_some() {
@@ -159,7 +159,7 @@ pub(crate) fn ranged_interval(json: &mut VObject, d: &mut Diagnostics) {
             ("attack_interval_min", "min", min.is_some()),
             ("attack_interval_max", "max", max.is_some()),
         ];
-        let mut range = VObject::new();
+        let mut range = Object::new();
         range.insert("min", min.unwrap_or_else(|| Value::from(0)));
         range.insert("max", max.unwrap_or_else(|| Value::from(0)));
         json.insert("attack_interval", Value::from(range));
@@ -185,7 +185,7 @@ pub(crate) fn ranged_interval(json: &mut VObject, d: &mut Diagnostics) {
 /// written. The game's upgrade copies the pair into the range, in the order written and with no
 /// check, so a pair out of order still makes a range, and writes mode 0. A half that is no number
 /// is no half ([`half`]). The moves are recorded.
-pub(crate) fn ranged_radius(json: &mut VObject, d: &mut Diagnostics) {
+pub(crate) fn ranged_radius(json: &mut Object, d: &mut Diagnostics) {
     {
         let min = half(json, "attack_radius_min", d);
         let max = half(json, "attack_radius", d);
@@ -194,7 +194,7 @@ pub(crate) fn ranged_radius(json: &mut VObject, d: &mut Diagnostics) {
                 ("attack_radius_min", "min", min.is_some()),
                 ("attack_radius", "max", max.is_some()),
             ];
-            let mut range = VObject::new();
+            let mut range = Object::new();
             range.insert("min", min.unwrap_or_else(|| Value::from(0)));
             range.insert("max", max.unwrap_or_else(|| Value::from(0)));
             json.insert("attack_range", Value::from(range));
@@ -248,7 +248,7 @@ pub(crate) fn ranged_radius_typed(goal: &mut RangedAttack, unknown: &mut Table) 
 }
 
 /// `aquatic_charge_attack` below 1.21.120: `charge_speed_multiplier` is `charge_speed`.
-pub(crate) fn charge_speed(json: &mut VObject) {
+pub(crate) fn charge_speed(json: &mut Object) {
     if let Some(value) = json.remove("charge_speed_multiplier")
         && !json.contains_key("charge_speed")
     {
@@ -277,7 +277,7 @@ pub(crate) fn charge_speed_typed(charge_speed: &mut Option<f32>, unknown: &mut T
 
 /// `eat_block.success_chance` below 1.26.40, read by the schema-validated reader: the object
 /// form `{expression, version}` is an `InvalidType` warning and the member takes its default.
-pub(crate) fn success_chance(json: &mut VObject, d: &mut Diagnostics) {
+pub(crate) fn success_chance(json: &mut Object, d: &mut Diagnostics) {
     if json.get("success_chance").is_some_and(Value::is_object) {
         json.remove("success_chance");
         d.push(finding(
@@ -331,9 +331,9 @@ mod tests {
 
     #[test]
     fn each_conversion_is_idempotent() {
-        type Conversion = fn(&mut VObject, &mut Diagnostics);
+        type Conversion = fn(&mut Object, &mut Diagnostics);
         let json = |text: &str| {
-            bedrock_addon_core::json::from_str_jsonc(text)
+            bedrock_addon_json::from_str_jsonc(text)
                 .expect("json")
                 .as_object()
                 .expect("object")

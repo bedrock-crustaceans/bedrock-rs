@@ -2,6 +2,7 @@
 //! pe07), store info and texts (ps01 to ps06), pm14 and pm15, and rules M13, G1 to G3,
 //! A1 to A5, S1 to S5.
 
+use bedrock_addon_json::Value;
 use std::cell::RefCell;
 
 use bedrock_addon::diagnostic::{DiagnosticDetail, Severity, codes};
@@ -57,10 +58,7 @@ fn pg01_a_keyed_model_is_found_by_its_name() {
     let file = geometry.model_file("geometry.hat").expect("the model");
     let members = file.as_object().unwrap();
     assert_eq!(
-        members
-            .get("format_version")
-            .and_then(|v| v.as_string())
-            .map(facet_value::VString::as_str),
+        members.get("format_version").and_then(Value::as_str),
         Some("1.12.0")
     );
     assert!(members.get("geometry.hat").is_some());
@@ -84,7 +82,7 @@ fn pg01_the_model_goes_to_the_geometry_reader_with_the_file_s_version() {
     // The client puts the character's model together in memory and registers it with the
     // file's version; a geometry *file* of 1.12.0 has no keyed models, so the geometry
     // family's file reader refuses the piece file as it stands...
-    let text = bedrock_addon::json::to_json(&file).unwrap();
+    let text = bedrock_addon::json::to_text(&file).unwrap();
     let cx = LoadContext::detached();
     assert!(GeometryFile::parse(&geometry.path, text.as_bytes(), &cx).is_err());
     // ... and its keyed reader takes the model with the file's version (pg01, G7),
@@ -254,11 +252,7 @@ fn pg08_a_bone_whose_parent_is_hip_hangs_on_waist() {
             .iter()
             .filter_map(|bone| bone.as_object())
             .map(|bone| {
-                let text = |key: &str| {
-                    bone.get(key)
-                        .and_then(|v| v.as_string())
-                        .map(|v| v.as_str().to_owned())
-                };
+                let text = |key: &str| bone.get(key).and_then(Value::as_str).map(str::to_owned);
                 (text("name").unwrap(), text("parent"))
             })
             .collect()
@@ -650,10 +644,7 @@ fn pe01_an_emote_s_animation_is_stored_under_the_piece_s_id() {
         .get("animations")
         .and_then(|v| v.as_object())
         .unwrap();
-    let keys: Vec<&str> = animations
-        .keys()
-        .map(facet_value::VString::as_str)
-        .collect();
+    let keys: Vec<&str> = animations.keys().map(String::as_str).collect();
     assert_eq!(
         keys,
         [
@@ -693,7 +684,7 @@ fn waist_of(pieces: &PersonaPieces) -> (String, Vec<String>) {
         .and_then(|v| v.as_object())
         .unwrap();
     let names = bones.keys().map(|key| key.as_str().to_owned()).collect();
-    let waist = bedrock_addon::json::to_json(bones.get("waist").expect("a bone waist")).unwrap();
+    let waist = bedrock_addon::json::to_text(bones.get("waist").expect("a bone waist")).unwrap();
     (waist.split_whitespace().collect(), names)
 }
 
@@ -805,7 +796,7 @@ fn pe01_the_emote_s_file_is_a_client_animation_file() {
         )],
     );
     let emote = only(&pieces).emote.as_ref().unwrap();
-    let text = bedrock_addon::json::to_json(&emote.json).unwrap();
+    let text = bedrock_addon::json::to_text(&emote.json).unwrap();
     let cx = emote.context(&LoadContext::detached());
     let document = AnimationFile::parse(&emote.path, text.as_bytes(), &cx)
         .unwrap_or_else(|rejected| panic!("{rejected:?}"));
@@ -1155,7 +1146,7 @@ fn pe07_an_emote_s_molang_is_of_version_0() {
     let pieces = PersonaPiece::load_all(&OfPack(&pack));
     assert_eq!(found(&pieces), Vec::<String>::new());
     let emote = only(&pieces).emote.as_ref().unwrap();
-    let text = bedrock_addon::json::to_json(&emote.json).unwrap();
+    let text = bedrock_addon::json::to_text(&emote.json).unwrap();
 
     // The pack's own context: Molang version 13 of 1.21.0.
     let mut of_pack = LoadContext::detached();

@@ -1,21 +1,22 @@
 //! `BlockDescriptor`, `BlockSpecifier`, `StateValue`: blocks named by a document.
 
 use bedrock_addon_core::molang::MolangSource;
-use facet_value::VObject;
+use bedrock_addon_json::Object;
 use indexmap::IndexMap;
 
 use crate::codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::document::UnknownMembers;
+use bedrock_addon_core::diagnostic::{Code, Diagnostics, Severity};
 use bedrock_addon_core::id::BlockId;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::schema::{FromJson, from_value_ref};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, from_value_ref};
 use bedrock_addon_core::shared::read::{
     Failure, ROOT, ShapeError, ShapeErrorKind, compact, fail, jsoncpp_type, molang_source,
     molang_value, wrong_type,
 };
 use bedrock_addon_core::shared::{finding, unrecognized};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 
 /// A block, a block with states, or a tag expression, as the game's block descriptor.
 ///
@@ -25,8 +26,8 @@ use bedrock_addon_core::shared::{finding, unrecognized};
 /// reproduces them: a name or states beside `tags` ([`BlockDescriptor::Mixed`]; vanilla uses the
 /// tags) and any other shape ([`BlockDescriptor::Invalid`]; vanilla keeps an empty descriptor
 /// that matches nothing). [`BlockDescriptor::check`] reports both.
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 #[doc(alias = "block_descriptor")]
@@ -69,8 +70,8 @@ pub enum BlockDescriptor {
 /// One block state value. JSON: a boolean, an integer or a string, kept apart as vanilla's
 /// `BlockDescriptor::Compound` keeps them (`"1"` is a string, `1` an integer); a real number,
 /// `null`, an array or an object is not a state value.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, facet::Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum StateValue {
@@ -85,8 +86,8 @@ pub enum StateValue {
 /// A block with optional states and no tag form: the game's block specifier and its
 /// older schema tree's `block_reference` node.
 /// JSON: `"ns:name"` or `{"name": "ns:name", "states"?: {…}}`; any other shape is a read error.
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 #[doc(alias = "block_specifier")]
 pub struct BlockSpecifier {
     /// The block (JSON `name`).
@@ -120,12 +121,12 @@ struct Parts {
 impl Parts {
     /// Splits a block object, in the order vanilla's reader checks it: `name`, then each state,
     /// then `tags`.
-    fn read(object: &VObject) -> Result<Self, Rejected> {
+    fn read(object: &Object) -> Result<Self, Rejected> {
         let name = match object.get("name") {
             None => None,
             Some(name) => Some(
-                name.as_string()
-                    .map(|n| BlockId::parse(n.as_str()))
+                name.as_str()
+                    .map(BlockId::parse)
                     .ok_or_else(|| Rejected::Name(name.clone()))?,
             ),
         };
@@ -209,7 +210,7 @@ impl BlockDescriptor {
     }
 
     /// Reads the object form.
-    fn read_object(object: &VObject) -> Result<Self, Rejected> {
+    fn read_object(object: &Object) -> Result<Self, Rejected> {
         let Parts {
             name,
             states,
@@ -249,8 +250,8 @@ fn invalid_code(value: &Value) -> Code {
             value
                 .as_object()
                 .and_then(|o| o.get("name"))
-                .and_then(Value::as_string)
-                .map_or_default(|n| n.as_str().to_owned()),
+                .and_then(Value::as_str)
+                .map_or_default(str::to_owned),
             state,
             jsoncpp_type(&state_value).to_string(),
         ]),
@@ -260,8 +261,8 @@ fn invalid_code(value: &Value) -> Code {
 
 impl From<&Value> for BlockDescriptor {
     fn from(value: &Value) -> Self {
-        if let Some(name) = value.as_string() {
-            return Self::block(BlockId::parse(name.as_str()));
+        if let Some(name) = value.as_str() {
+            return Self::block(BlockId::parse(name));
         }
         value
             .as_object()
@@ -286,7 +287,7 @@ impl FromJson for BlockDescriptor {
 
 impl From<&BlockDescriptor> for Value {
     fn from(descriptor: &BlockDescriptor) -> Self {
-        let mut object = VObject::new();
+        let mut object = Object::new();
         let extra = match descriptor {
             BlockDescriptor::Invalid(value) => return value.clone(),
             BlockDescriptor::Block {
@@ -329,9 +330,9 @@ impl From<&BlockDescriptor> for Value {
 }
 
 /// Writes `states` when there are any.
-fn insert_states(object: &mut VObject, states: &IndexMap<String, StateValue>) {
+fn insert_states(object: &mut Object, states: &IndexMap<String, StateValue>) {
     if !states.is_empty() {
-        let mut map = VObject::new();
+        let mut map = Object::new();
         for (state, value) in states {
             map.insert(state.as_str(), Value::from(value));
         }
@@ -340,7 +341,7 @@ fn insert_states(object: &mut VObject, states: &IndexMap<String, StateValue>) {
 }
 
 /// Writes the unknown members after the known ones.
-fn insert_extra(object: &mut VObject, extra: &UnknownMembers) {
+fn insert_extra(object: &mut Object, extra: &UnknownMembers) {
     for (key, value) in extra.iter() {
         object.insert(key, value.clone());
     }
@@ -351,8 +352,8 @@ impl StateValue {
     fn read(value: &Value) -> Option<Self> {
         if let Some(b) = value.as_bool() {
             Some(Self::Bool(b))
-        } else if let Some(s) = value.as_string() {
-            Some(Self::String(s.as_str().to_owned()))
+        } else if let Some(s) = value.as_str() {
+            Some(Self::String(s.to_owned()))
         } else {
             bedrock_addon_core::shared::read::int(ROOT, value)
                 .ok()
@@ -427,8 +428,8 @@ impl TryFrom<&Value> for BlockSpecifier {
     type Error = ShapeError;
 
     fn try_from(value: &Value) -> Result<Self, ShapeError> {
-        if let Some(name) = value.as_string() {
-            return Ok(Self::new(BlockId::parse(name.as_str())));
+        if let Some(name) = value.as_str() {
+            return Ok(Self::new(BlockId::parse(name)));
         }
         let object = value
             .as_object()
@@ -480,7 +481,7 @@ impl From<&BlockSpecifier> for Value {
         if !specifier.object && specifier.states.is_empty() && specifier.extra.is_empty() {
             return Value::from(specifier.name.as_str());
         }
-        let mut object = VObject::new();
+        let mut object = Object::new();
         object.insert("name", Value::from(specifier.name.as_str()));
         insert_states(&mut object, &specifier.states);
         insert_extra(&mut object, &specifier.extra);

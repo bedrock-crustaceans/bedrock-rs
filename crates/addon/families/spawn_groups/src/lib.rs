@@ -15,7 +15,6 @@ pub use bedrock_addon_shared_spawn::{
     RangeFilter, VillageFilter, Weight, WorldAgeFilter,
 };
 
-use bedrock_addon_core::document::UnknownMembers;
 use bedrock_addon_core::document::{
     Document, JsonDefinition, JsonDocument, JsonPlaced, NoBeta, Origin, Registry, Rejected,
     default_path,
@@ -30,6 +29,7 @@ use bedrock_addon_core::versioning::{
     BelowFloor, DocumentRead, Envelope, EnvelopeCheck, Family, Loaded, MissingVersion,
     NoComponents, Single, ValidateCx,
 };
+use bedrock_addon_json::UnknownMembers;
 use bedrock_addon_shared_spawn::legacy::{GROUPS_KEY, V1_8_0};
 use bedrock_addon_shared_spawn::load::{
     FileLoad, Parsed, combine, contribution, load_family, load_family_as_written, load_file, origin,

@@ -1,8 +1,8 @@
 //! Format 1.20.70: the struct and the step to 1.20.80.
-
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
+use bedrock_addon_json::Value;
+use bedrock_addon_json::{Number, Object};
 
 use super::Payload;
 use super::ops::{Members, section_a, section_b, sections};
@@ -119,13 +119,13 @@ fn spawn_category(actor: ActorType) -> &'static str {
 /// `interactions` (an object or an array): an integer `equip_item_slot` / `drop_item_slot`
 /// becomes its decimal string.
 fn slots_as_strings(interactions: &mut Value) {
-    let fix = |object: &mut facet_value::VObject| {
+    let fix = |object: &mut Object| {
         for key in ["equip_item_slot", "drop_item_slot"] {
             if let Some(slot) = object.get_mut(key)
                 && let Some(n) = slot
                     .as_number()
                     .filter(|n| n.is_integer())
-                    .and_then(facet_value::VNumber::to_i64)
+                    .and_then(Number::as_i64)
             {
                 *slot = n.to_string().into();
             }

@@ -3,15 +3,15 @@
 
 use crate::codes;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::json::Value;
-use facet::Facet;
+use bedrock_addon_json::Value;
 
 use super::BlockComponent;
 use super::types::{FULL_ORIGIN, FULL_SIZE, Vec3};
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Severity};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity};
 use bedrock_addon_core::document::ComponentMap;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::{FormatVersion, known};
+use bedrock_addon_json::JsonPath;
 
 /// `minecraft:collision_box`: what entities collide with.
 ///
@@ -19,8 +19,8 @@ use bedrock_addon_core::version::{FormatVersion, known};
 /// box as an object; the 1.26.20 → 1.26.60 step makes it an array of one, and a document of
 /// 1.26.60 or later may not: the 1.26.60 component is a `bool` or an array of boxes, with no
 /// single-object alternative.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum CollisionBox {
     /// The full block (`true`) or none (`false`).
@@ -47,15 +47,15 @@ impl CollisionBox {
 /// and the two pairs exclusive. With neither pair the box is the full block. A box of a
 /// document below 1.26.60 is converted to `min`/`max` by the upgrade
 /// ([`CollisionBoundingBox::from_origin_size`]).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct CollisionBoundingBox {
     /// The corner nearest `[-8, 0, -8]` (JSON `origin`); x and z in `-8..=8`, y in `0..=24`;
     /// `[-8, 0, -8]` when absent, as 1.26.20 reads it.
-    #[facet(schema::fallback = FULL_ORIGIN)]
+    #[json(fallback = FULL_ORIGIN)]
     pub origin: Option<Vec3>,
     /// The extent (JSON `size`); x and z in `-16..=16`, y in `-24..=24`; `[16, 16, 16]` when
     /// absent, as 1.26.20 reads it.
-    #[facet(schema::fallback = FULL_SIZE)]
+    #[json(fallback = FULL_SIZE)]
     pub size: Option<Vec3>,
     /// The minimum corner (JSON `min`, 1.26.60); x and z in `0..=16`, y in `0..=24`.
     pub min: Option<Vec3>,

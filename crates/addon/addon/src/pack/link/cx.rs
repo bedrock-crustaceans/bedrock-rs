@@ -9,9 +9,10 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, JsonPath, Location, Phase, Severity};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Location, Phase, Severity};
 use bedrock_addon_core::load::{BuiltIns, StackPack};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
+use bedrock_addon_json::JsonPath;
 use bytes::Bytes;
 
 use super::lookup::Caches;

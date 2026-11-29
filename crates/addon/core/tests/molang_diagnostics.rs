@@ -5,16 +5,16 @@
 //! the severity (error; kept when the expression survives it) and vanilla's scope
 //! chain `<member> | <expression> | <message>`.
 #![cfg(feature = "molang")]
-#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
 use bedrock_addon_core::diagnostic::{
-    Code, DiagnosticDetail, Diagnostics, JsonPath, Location, Severity, codes,
+    Code, DiagnosticDetail, Diagnostics, Location, Severity, codes,
 };
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::molang::{
     EmptyRule, LanguageMessage, MolangCheck, MolangContext, MolangFieldSpec, MolangOutcome,
     MolangSource, OpsRule, RawVersion, Side,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 fn language_messages() -> Value {
     let path = concat!(
@@ -22,11 +22,11 @@ fn language_messages() -> Value {
         "/tests/fixtures/molang/language_messages.json"
     );
     let text = std::fs::read_to_string(path).expect("the language message fixture");
-    bedrock_addon_core::json::from_str_jsonc(&text).expect("the fixture is JSON")
+    bedrock_addon_json::from_str_jsonc(&text).expect("the fixture is JSON")
 }
 
 fn text(value: &Value) -> &str {
-    value.as_string().expect("a string").as_str()
+    value.as_str().expect("a string")
 }
 
 /// The fixture's molang severity as the finding's severity and `kept`: a message the
@@ -49,13 +49,13 @@ fn location() -> Location {
 
 /// Checks one row of the language-message fixture: the outcome, and the findings against the
 /// row's messages. Mismatches are pushed to `failures`.
-fn check_row(check: &MolangCheck, row: &facet_value::VObject, failures: &mut Vec<String>) {
+fn check_row(check: &MolangCheck, row: &bedrock_addon_json::Object, failures: &mut Vec<String>) {
     let number = row
         .get("row")
         .unwrap()
         .as_number()
         .unwrap()
-        .to_u64()
+        .as_u64()
         .unwrap();
     let expr = text(row.get("expr").unwrap());
     let version = row
@@ -63,7 +63,7 @@ fn check_row(check: &MolangCheck, row: &facet_value::VObject, failures: &mut Vec
         .unwrap()
         .as_number()
         .unwrap()
-        .to_i64()
+        .as_i64()
         .unwrap();
     let version = RawVersion(i16::try_from(version).unwrap());
     let ops = match text(row.get("ops").unwrap()) {
@@ -159,7 +159,7 @@ fn every_language_message_maps_to_invalid_molang() {
         .iter()
         .map(|row| {
             let row = row.as_object().unwrap().get("row").unwrap();
-            u8::try_from(row.as_number().unwrap().to_u64().unwrap()).unwrap()
+            u8::try_from(row.as_u64().unwrap()).unwrap()
         })
         .collect();
     let all: Vec<u8> = LanguageMessage::ALL.iter().map(|m| m.row()).collect();

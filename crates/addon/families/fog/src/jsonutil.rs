@@ -1,10 +1,8 @@
 //! Reading a fog document below 1.26.20 with the game's strict schema
 //! `fog_description_schema` on the derived read: the payload types (`history::payload`) are the
-//! schema, two members gated on the root's version (`schema::since_format`); what has a syntax of
+//! schema, two members gated on the root's version (`since_format`); what has a syntax of
 //! its own reads by a leaf here (the identifier, the ranged floats, the distance type, the colour
 //! forms).
-
-use facet::Facet;
 
 use super::DistanceType;
 use super::codes;
@@ -12,13 +10,14 @@ use crate::history::v1_21_90::{
     CoeffColorJu, Description, Distance, FogColorJu, FogPayload, Volumetric,
 };
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::kit::{Lossy, MemberOrder, Node, Profile, Read, Texts};
-use bedrock_addon_core::json::parse::{Options, parse_slice};
-use bedrock_addon_core::json::{JsonSlice, Winner};
-use bedrock_addon_core::schema::{self, FromJson, Schema, read_document as read_value};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Severity};
+use bedrock_addon_core::read::{Lossy, MemberOrder, Node, Profile, Read, Texts};
+use bedrock_addon_core::schema::{FromJson, Schema, read_document as read_value};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::Reading;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Options, parse_slice};
+use bedrock_addon_json::{JsonSlice, Winner};
 use bedrock_addon_shared_shapes::color::is_hex;
 
 /// The two `render_distance_type` patterns as the string node prints them: the argument of
@@ -32,18 +31,18 @@ pub(crate) const PROFILE: Profile = Profile::TREE
     .with_lossy(Lossy::Told);
 
 /// The whole document as the schema reads it: `format_version` and the payload.
-#[derive(Facet, Schema)]
-#[facet(schema::molang_with = no_molang)]
+#[derive(Schema)]
+#[json(molang_with = no_molang)]
 struct Document {
-    #[facet(schema::read_with = sem_version)]
+    #[json(read_with = sem_version)]
     format_version: String,
-    #[facet(rename = "minecraft:fog_settings")]
+    #[json(rename = "minecraft:fog_settings")]
     settings: Settings,
 }
 
 /// `minecraft:fog_settings`.
-#[derive(Facet, Schema)]
-#[facet(schema::molang_with = no_molang)]
+#[derive(Schema)]
+#[json(molang_with = no_molang)]
 struct Settings {
     description: Description,
     distance: Option<Distance>,
@@ -87,11 +86,11 @@ pub(crate) fn read_document(
 /// `format_version`: `addChild<SemVersion>` with the root's own version as its minimum, which
 /// the dispatcher never routes a lower one to: a string, held as written.
 fn sem_version(node: &Node<'_>, read: &mut Read<'_>) -> Option<String> {
-    let Some(text) = node.value().as_string() else {
+    let Some(text) = node.value().as_str() else {
         read.wrong_accepting(node, "SemVersion");
         return None;
     };
-    Some(text.as_str().to_owned())
+    Some(text.to_owned())
 }
 
 /// V9: the lower-cased identifier fully matches `[a-z0-9._]+:[a-z0-9._]+`.

@@ -2,6 +2,8 @@
 //! chain's `ComponentMeta` does not carry (its typed version, its scalar shorthand, goal-ness
 //! and the trigger members of an untyped row).
 
+use bedrock_addon_json::descriptor::{Descriptor, Form, Kind, Repr};
+
 use crate::version::FormatVersion;
 
 /// What a component written as a scalar is read as: `shorthand = scalar` on the row.
@@ -41,25 +43,17 @@ pub fn find_row(rows: &'static [ComponentRow], name: &str) -> Option<&'static Co
 /// enum (a `from_only` one has no rows, and so none). A family's shape test reads it through
 /// [`misshapen_shorthand_rows`].
 pub trait ShorthandRows {
-    /// `(key, payload shape)` of every typed row with `shorthand = scalar`, in declaration
+    /// `(key, payload descriptor)` of every typed row with `shorthand = scalar`, in declaration
     /// order.
-    const SHORTHAND_PAYLOADS: &'static [(&'static str, &'static facet::Shape)] = &[];
+    const SHORTHAND_PAYLOADS: &'static [(&'static str, &'static Descriptor)] = &[];
 
     /// The key of the `shorthand = scalar` row whose payload is `payload`.
-    fn shorthand_key(payload: &'static facet::Shape) -> Option<&'static str> {
+    fn shorthand_key(payload: &'static Descriptor) -> Option<&'static str> {
         Self::SHORTHAND_PAYLOADS
             .iter()
-            .find(|(_, shape)| shape.id == payload.id)
+            .find(|(_, descriptor)| (descriptor.type_id)() == (payload.type_id)())
             .map(|(key, _)| *key)
     }
-}
-
-/// The shape of `T`, in a const: what `#[derive(Components)]` lists a payload by.
-// hidden: emitted by the schema derives
-#[doc(hidden)]
-#[must_use]
-pub const fn shape_of<T: facet::Facet<'static>>() -> &'static facet::Shape {
-    T::SHAPE
 }
 
 /// How a `shorthand = scalar` row's payload reads a bare scalar.
@@ -74,32 +68,32 @@ pub enum ShorthandShape {
     },
     /// An untagged enum: one of its arms reads the scalar itself.
     Untagged,
-    /// A `#[facet(transparent)]` newtype: it reads as its one field, the scalar itself.
+    /// A `#[json(transparent)]` newtype: it reads as its one field, the scalar itself.
     Transparent,
 }
 
-/// What a bare scalar of a payload of `shape` is read as; `None` for a shape no bare scalar
-/// stands for (a struct of several members, an enum with a tag).
+/// What a bare scalar of a payload of the type `descriptor` describes is read as; `None` for a
+/// type no bare scalar stands for (a struct of several members, an enum with a tag).
 #[must_use]
-pub fn shorthand_shape(shape: &'static facet::Shape) -> Option<ShorthandShape> {
-    use facet::{StructKind, Type, UserType};
-    if shape.is_untagged() {
-        return Some(ShorthandShape::Untagged);
+pub fn shorthand_shape(descriptor: &'static Descriptor) -> Option<ShorthandShape> {
+    if descriptor.via {
+        return None;
     }
-    let Type::User(UserType::Struct(st)) = shape.ty else {
+    if let Kind::Enum(item) = descriptor.kind {
+        return (item.repr == Repr::Untagged).then_some(ShorthandShape::Untagged);
+    }
+    let Kind::Struct(item) = descriptor.kind else {
         return None;
     };
-    if shape.is_transparent() {
+    if item.transparent {
         return Some(ShorthandShape::Transparent);
     }
-    if st.kind != StructKind::Struct {
+    if item.form != Form::Named {
         return None;
     }
-    let mut read = st.fields.iter().filter(|f| !f.should_skip_deserializing());
+    let mut read = item.fields.iter().filter(|f| !f.skip_read);
     match (read.next(), read.next()) {
-        (Some(field), None) if !field.is_flattened() => Some(ShorthandShape::OneField {
-            key: field.effective_name(),
-        }),
+        (Some(field), None) if !field.flatten => Some(ShorthandShape::OneField { key: field.name }),
         _ => None,
     }
 }
@@ -110,7 +104,7 @@ pub fn shorthand_shape(shape: &'static facet::Shape) -> Option<ShorthandShape> {
 pub fn misshapen_shorthand_rows<C: ShorthandRows>() -> Vec<&'static str> {
     C::SHORTHAND_PAYLOADS
         .iter()
-        .filter(|(_, shape)| shorthand_shape(shape).is_none())
+        .filter(|(_, descriptor)| shorthand_shape(descriptor).is_none())
         .map(|(key, _)| *key)
         .collect()
 }

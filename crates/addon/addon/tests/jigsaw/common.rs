@@ -144,9 +144,7 @@ fn member<'v>(value: &'v Value, key: &str) -> Option<&'v Value> {
 
 /// The string `key` of an object.
 fn string(value: &Value, key: &str) -> Option<String> {
-    member(value, key)?
-        .as_string()
-        .map(|s| s.as_str().to_owned())
+    member(value, key)?.as_str().map(str::to_owned)
 }
 
 /// The strings of the array `key`.
@@ -155,7 +153,7 @@ fn strings(value: &Value, key: &str) -> Vec<String> {
         .and_then(Value::as_array)
         .map_or_default(|a| {
             a.iter()
-                .filter_map(|v| v.as_string().map(|s| s.as_str().to_owned()))
+                .filter_map(|v| v.as_str().map(str::to_owned))
                 .collect()
         })
 }
@@ -240,7 +238,7 @@ pub fn check_expected(name: &str, jigsaw: &Jigsaw, expected: &Value) {
     );
     let entries: Vec<Value> = member(expected, "diagnostics")
         .and_then(Value::as_array)
-        .map_or_default(|a| a.iter().cloned().collect());
+        .map_or_default(Vec::clone);
     let findings: Vec<&Diagnostic> = jigsaw.diagnostics().collect();
     let mut used = vec![false; entries.len()];
     for finding in &findings {

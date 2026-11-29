@@ -1,23 +1,23 @@
 //! An integer token too large for 64 bits reads as the double it spells, through every entry
 //! point of the text reader and into every typed member: never as a string, never as the end of
 //! the file. Vanilla's readers (rapidjson, jsoncpp, the Minecraft Document reader) read such a
-//! token as a double; facet-json 0.50.0-rc.7 gave an untyped `Value` the digits as a string
-//! up to 128 bits and refused the token (and so the file) beyond.
+//! token as a double, never as a string of its digits
+//! and never refused.
 
 use bedrock_addon_core::diagnostic::codes;
+use bedrock_addon_json::Number;
 use std::borrow::Cow;
 
-use bedrock_addon_core::diagnostic::{Code, Diagnostics, JsonPath, Severity, Span};
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::parse::{Options, members_of, parse, parse_bytes, parse_slice};
-use bedrock_addon_core::json::{
-    EnvelopeVersion, JsonSlice, Value, from_str, from_str_jsonc, last_wins, probe_envelope, to_json,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostics, Severity};
+use bedrock_addon_core::read::{EnvelopeVersion, probe_envelope};
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{FromJson, Schema, read_document};
 use bedrock_addon_core::versioning::Reading;
-use facet::Facet;
+use bedrock_addon_json::parse::{Options, members_of, parse, parse_bytes, parse_slice};
+use bedrock_addon_json::{JsonPath, Span};
+use bedrock_addon_json::{JsonSlice, Value, from_str, from_str_jsonc, last_wins, to_text};
 
-/// What a plain typed member reads by: facet's own typed read (scalars converted and told, a
+/// What a plain typed member reads by: the typed read (scalars converted and told, a
 /// number beyond its float an infinity told, a `null` the member's own), stopping at the first
 /// failure.
 const PLAIN: Reading = Reading::OWN;
@@ -48,8 +48,7 @@ fn read_as<T: FromJson>(text: &str, reading: Reading) -> Result<T, (Code, JsonPa
     }
 }
 
-/// The first error the plain read of `[token]` as `T` tells, value or not: what the old
-/// passes told of a member that read the token as another value.
+/// The first error the plain read of `[token]` as `T` tells, value or not: what is told of a member that read the token as another value.
 fn refused<T: FromJson>(token: &str) -> Option<(Code, JsonPath)> {
     let text = format!("[{token}]");
     let parsed = parse(&text, Options::default()).expect("JSON");
@@ -64,8 +63,8 @@ fn refused<T: FromJson>(token: &str) -> Option<(Code, JsonPath)> {
 }
 
 /// A string or a number, the string arm first: what a member that takes either is read as.
-#[derive(Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 enum StringOrNumber {
     Text(String),
@@ -186,22 +185,25 @@ fn readings(token: &str) -> Vec<String> {
 fn a_wide_integer_is_a_real_number_in_an_untyped_value() {
     for (token, wide) in boundaries() {
         let value: Value = element(&token).unwrap_or_else(|e| panic!("`{token}`: {e:?}"));
-        assert!(value.as_string().is_none(), "`{token}` read as a string");
+        assert!(value.as_str().is_none(), "`{token}` read as a string");
         let number = value
             .as_number()
             .unwrap_or_else(|| panic!("`{token}` is a number"));
         if wide {
             let (spelt, _) = real_of(&token);
             assert!(number.is_float(), "`{token}` is a real");
-            assert_eq!(
-                number.to_f64_lossy().to_bits(),
-                spelt.to_bits(),
-                "`{token}`"
-            );
+            assert_eq!(number.as_f64().to_bits(), spelt.to_bits(), "`{token}`");
         } else {
             assert!(number.is_integer(), "`{token}` stays an integer");
             let exact = token.parse::<i128>().unwrap();
-            assert_eq!(number.to_i128(), Some(exact), "`{token}`");
+            assert_eq!(
+                number
+                    .as_i64()
+                    .map(i128::from)
+                    .or_else(|| number.as_u64().map(i128::from)),
+                Some(exact),
+                "`{token}`"
+            );
         }
     }
 }
@@ -228,8 +230,7 @@ fn a_wide_integer_reads_as_its_double_into_float_members() {
 /// An integer member refuses a wide integer where it stands, as it refuses the real number of
 /// that size: a type error with a path, not a syntax error of the file. But for the one double
 /// a 64-bit member holds exactly: `-9223372036854775809` is the double -2^63, `i64::MIN`, which
-/// jsoncpp's `asInt64` takes (`InRange` is inclusive) and the reader reads; facet-json's typed
-/// read refused it.
+/// jsoncpp's `asInt64` takes (`InRange` is inclusive) and the reader reads.
 #[test]
 fn a_wide_integer_in_an_integer_member_is_a_type_error_at_the_member() {
     for (token, wide) in boundaries() {
@@ -294,10 +295,7 @@ fn a_wide_integer_is_never_a_string() {
             StringOrNumber::Text(token.clone())
         );
         let value: Value = element(&quoted).unwrap();
-        assert_eq!(
-            value.as_string().map(facet_value::VString::as_str),
-            Some(token.as_str())
-        );
+        assert_eq!(value.as_str(), Some(token.as_str()));
     }
 }
 
@@ -351,7 +349,7 @@ fn an_integer_within_64_bits_reads_as_before() {
             .map_or_else(|_| Value::from(u64::try_from(exact).unwrap()), Value::from);
         assert_eq!(
             from_str_jsonc(&text).unwrap(),
-            Value::from(facet_value::VArray::from_iter([exact_value])),
+            Value::from(Vec::from_iter([exact_value])),
             "`{token}`"
         );
         assert_eq!(
@@ -372,32 +370,23 @@ fn digit_runs_outside_integer_tokens_are_untouched() {
          \"\\\"{run}\"], // {run}\n \"real\": [{run}.5, {run}e0, {run}E+2, -{run}.0e-3, \
          1e999, 0.{run}, 1e{run}] }} // {run}"
     );
-    let door: Value = from_str_jsonc(&text).unwrap();
-    let object = door.as_object().unwrap();
-    assert_eq!(
-        object
-            .get(run.as_str())
-            .unwrap()
-            .as_string()
-            .unwrap()
-            .as_str(),
-        run
-    );
+    let from_text: Value = from_str_jsonc(&text).unwrap();
+    let object = from_text.as_object().unwrap();
+    assert_eq!(object.get(run.as_str()).unwrap().as_str().unwrap(), run);
     let list = object.get(format!("-{run}").as_str()).unwrap();
     let list = list.as_array().unwrap();
-    assert_eq!(list[0].as_string().unwrap().as_str(), format!("a {run} b"));
-    assert_eq!(list[1].as_string().unwrap().as_str(), format!("\"{run}"));
+    assert_eq!(list[0].as_str().unwrap(), format!("a {run} b"));
+    assert_eq!(list[1].as_str().unwrap(), format!("\"{run}"));
     // The same text as the slices of its members: the key and the strings are the file's.
     let members = members_of(JsonSlice::new(&text)).unwrap();
     let (key, raw) = members.get_index(0).unwrap();
     assert_eq!(key, &run);
     assert_eq!(raw.text, format!("\"{run}\""));
     let real = object.get("real").unwrap().as_array().unwrap();
-    assert!(real.iter().all(|number| {
-        number
-            .as_number()
-            .is_some_and(facet_value::VNumber::is_float)
-    }));
+    assert!(
+        real.iter()
+            .all(|number| { number.as_number().is_some_and(Number::is_float) })
+    );
 }
 
 // --- every entry point ----------------------------------------------------------------------
@@ -422,14 +411,11 @@ fn four_of(value: &Value) -> [f64; 4] {
     let real = |value: &Value| {
         let number = value.as_number().expect("a number");
         assert!(number.is_float());
-        number.to_f64_lossy()
+        number.as_f64()
     };
     let object = value.as_object().unwrap();
     let b = object.get("b").unwrap().as_array().unwrap();
-    assert_eq!(
-        object.get("e").unwrap().as_string().unwrap().as_str(),
-        "kept"
-    );
+    assert_eq!(object.get("e").unwrap().as_str().unwrap(), "kept");
     [
         real(object.get("a").unwrap()),
         real(&b[0]),
@@ -524,14 +510,14 @@ fn the_envelope_probe_reads_a_file_with_an_integer_of_any_size() {
 // --- spans ----------------------------------------------------------------------------------
 
 /// A typed target with a member that fails.
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Typed {
     first: Option<f64>,
     second: Option<f32>,
-    #[facet(default)]
+    #[json(default)]
     list: Vec<f64>,
     flag: Option<i32>,
-    #[facet(default)]
+    #[json(default)]
     ints: Vec<i32>,
     inner: Option<Box<Typed>>,
 }
@@ -663,7 +649,7 @@ fn failure(slice: JsonSlice<'_>) -> Failure {
 /// reads to an equal value and writes to the same text.
 #[test]
 fn a_wide_integer_is_written_as_the_shortest_decimal_of_its_double() {
-    #[derive(Debug, PartialEq, Facet, Schema)]
+    #[derive(Debug, PartialEq, Schema)]
     struct Volume {
         volume: f32,
         gain: f64,
@@ -672,7 +658,7 @@ fn a_wide_integer_is_written_as_the_shortest_decimal_of_its_double() {
                 -9223372036854775809, 18446744073709551615, 7], \"text\": \
                 \"18446744073709551616\"}";
     let value: Value = from_str_jsonc(text).unwrap();
-    let written = to_json(&value).unwrap();
+    let written = to_text(&value).unwrap();
     for spelling in [
         "\"sound\": 1.8446744073709552e19",
         "1.2345678901234568e29",
@@ -685,7 +671,7 @@ fn a_wide_integer_is_written_as_the_shortest_decimal_of_its_double() {
     assert!(!written.contains("\"1234"), "{written}");
     let again: Value = from_str_jsonc(&written).unwrap();
     assert_eq!(again, value);
-    assert_eq!(to_json(&again).unwrap(), written);
+    assert_eq!(to_text(&again).unwrap(), written);
 
     // A typed `f32` member writes the shortest decimal of the `f32`.
     let text = format!(
@@ -693,7 +679,7 @@ fn a_wide_integer_is_written_as_the_shortest_decimal_of_its_double() {
         decimal(40)
     );
     let typed: Volume = read_as(&text, PLAIN).unwrap();
-    let written = to_json(&typed).unwrap();
+    let written = to_text(&typed).unwrap();
     assert!(written.contains("\"volume\": 1.8446744e19"), "{written}");
     assert!(
         written.contains("\"gain\": 1.2345678901234568e39"),
@@ -701,9 +687,9 @@ fn a_wide_integer_is_written_as_the_shortest_decimal_of_its_double() {
     );
     let again: Volume = read_as(&written, PLAIN).unwrap();
     assert_eq!(again, typed);
-    assert_eq!(to_json(&again).unwrap(), written);
+    assert_eq!(to_text(&again).unwrap(), written);
     // Beyond the range of a double: infinity, which has no JSON form, as `1e999` has none.
     let value: Value = from_str_jsonc(&format!("[{}]", decimal(400))).unwrap();
-    assert!(to_json(&value).is_err());
-    assert!(to_json(&from_str_jsonc("[1e999]").unwrap()).is_err());
+    assert!(to_text(&value).is_err());
+    assert!(to_text(&from_str_jsonc("[1e999]").unwrap()).is_err());
 }

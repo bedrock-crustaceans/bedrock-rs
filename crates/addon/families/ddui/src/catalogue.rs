@@ -1,14 +1,14 @@
 //! The control catalogue: which control types an engine version knows, which members each
 //! binds and which types may stand below which. What a type is and binds is the control
 //! types' tagged enum's (`component::Bound`: its variants' engines and structs), read here
-//! from its `Shape`; which types a child set holds on each engine is this file's table.
+//! from its descriptor; which types a child set holds on each engine is this file's table.
 
 use super::Component;
 use super::component::Bound;
-use bedrock_addon_core::schema::VersionRange;
+use bedrock_addon_core::schema::Facts;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
-use facet::{Shape, Type, UserType};
+use bedrock_addon_json::descriptor::{Descriptor, Kind, Presence};
 
 /// The control catalogue of an engine version: the closed set of control types, the members
 /// each binds and its child set.
@@ -75,17 +75,19 @@ pub enum ChildSet {
 
 impl ChildSet {
     /// The set whose `children` type the reader reads `shape` as.
-    fn of(shape: &Shape) -> Option<Self> {
+    fn of(descriptor: &Descriptor) -> Option<Self> {
         use super::component::{GridContent, ListContent, PanelContent, RootControl};
-        use facet::Facet;
-        [
-            (RootControl::SHAPE, Self::RootControl),
-            (PanelContent::SHAPE, Self::PanelContent),
-            (ListContent::SHAPE, Self::ListContent),
-            (GridContent::SHAPE, Self::GridContent),
-        ]
-        .into_iter()
-        .find_map(|(set, child_set)| (set == shape).then_some(child_set))
+        if descriptor.is::<RootControl>() {
+            Some(Self::RootControl)
+        } else if descriptor.is::<PanelContent>() {
+            Some(Self::PanelContent)
+        } else if descriptor.is::<ListContent>() {
+            Some(Self::ListContent)
+        } else if descriptor.is::<GridContent>() {
+            Some(Self::GridContent)
+        } else {
+            None
+        }
     }
 }
 
@@ -208,21 +210,27 @@ impl Catalogue {
 
     /// What the catalogue says about `component`; `None` when it has no such control type.
     /// Read from the control types' tagged enum the reader reads by: the variant's engines,
-    /// whether its struct has `attribs` (on this engine, and `schema::required`) and of which
+    /// whether its struct has `attribs` (on this engine, and `required`) and of which
     /// child set its `children` are.
     pub fn rule(self, component: Component) -> Option<ControlRule> {
         let variant = Bound::variant(component)?;
         let engine = self.engine();
-        if !VersionRange::engines(variant.attributes).holds(Some(engine)) {
+        if !Facts::of(variant.ext).engines.holds(Some(engine)) {
             return None;
         }
-        let Type::User(UserType::Struct(members)) = variant.data.fields.first()?.shape().ty else {
+        let payload = variant.fields.first()?.descriptor();
+        if !matches!(payload.kind, Kind::Struct(_)) {
             return None;
+        }
+        let member = |name: &str| {
+            payload
+                .fields()
+                .iter()
+                .find(|field| field.rust_name == name)
         };
-        let member = |name: &str| members.fields.iter().find(|field| field.name == name);
         let attribs = match member("attribs") {
-            Some(field) if VersionRange::engines(field.attributes).holds(Some(engine)) => {
-                if field.has_attr(Some("schema"), "required") {
+            Some(field) if Facts::of(field.ext).engines.holds(Some(engine)) => {
+                if field.presence == Presence::Required {
                     Binding::Required
                 } else {
                     Binding::Optional
@@ -230,7 +238,7 @@ impl Catalogue {
             }
             _ => Binding::Unbound,
         };
-        let children = member("children").and_then(|field| ChildSet::of(field.shape()));
+        let children = member("children").and_then(|field| ChildSet::of(field.descriptor()));
         Some(ControlRule { attribs, children })
     }
 

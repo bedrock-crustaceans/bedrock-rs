@@ -6,14 +6,14 @@
 //!
 //! How it reads: a payload of 1.26.20 or later, and the payload a legacy document is converted
 //! to, is read member by member by the derived read (`read::Shell`, with
-//! `#[derive(Facet, Schema)]` types for the description, the traits and the side-car), under the
+//! `#[derive(Schema)]` types for the description, the traits and the side-car), under the
 //! `Reading` of its kind of slice (`reading_of`): the cereal document's strict one, or the
 //! legacy slice's non-strict one for the components. Each component is read by its row's
 //! `read_component`. The legacy document below 1.26.20 itself stays a hand walk
 //! (`history::BlockPayload`'s reader, the game's hand-written parser): it keeps the members it
 //! does not know without a word, keeps the first of a component written twice and tells the
 //! rest (vanilla's rule 11), and answers a structural failure with the game's pair of lines, none
-//! of which a derived read says (no silent `schema::unknown`, no written copies of a repeated
+//! of which a derived read says (no silent `unknown`, no written copies of a repeated
 //! key).
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
@@ -37,21 +37,21 @@ mod network;
 
 pub use types::{Block, Description, MaterialType, Permutation, VanillaBlockData};
 
-use bedrock_addon_core::diagnostic::JsonPath;
 use bedrock_addon_core::document::{
     Contribution, JsonDefinition, JsonDocument, JsonPlaced, NoBeta, Origin, Registry, default_path,
 };
 use bedrock_addon_core::id::{BlockId, kind};
-use bedrock_addon_core::json::kit::Read;
-use bedrock_addon_core::json::{EncodeError, Value};
 use bedrock_addon_core::load::DocumentSource;
 use bedrock_addon_core::load::{self, CollectionLoader, LoadContext, Walk};
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
+use bedrock_addon_core::read::Read;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{
     BeyondWidth, ComponentSection, ComponentTable, DocumentRead, Envelope, EnvelopeCheck, Family,
     InputKind, Loaded, Reading, Scalars, StructIndex, ValidateCx, VersionChain,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, Value};
 use component::BlockComponent;
 use history::{BlockFamily, BlockHistory};
 use read::{CEREAL, read_file};
@@ -166,7 +166,7 @@ impl JsonDocument for Block {
 
     fn write_root_with(
         &self,
-        unknown: &bedrock_addon_core::document::Unknown,
+        unknown: &bedrock_addon_json::Unknown,
     ) -> Result<(Value, Vec<bedrock_addon_core::diagnostic::Diagnostic>), EncodeError> {
         self.document_with(unknown)
     }

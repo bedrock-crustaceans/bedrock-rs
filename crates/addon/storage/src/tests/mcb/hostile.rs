@@ -4,7 +4,7 @@
 use super::{Body, assert_unsupported, document};
 use crate::mcb::to_json_text;
 use crate::{McbFault, StorageError};
-use bedrock_addon_core::json::{MAX_JSON_DEPTH, check_depth};
+use bedrock_addon_json::{MAX_JSON_DEPTH, check_depth};
 
 /// One small document of every payload kind, each with strings, counts and floats.
 fn samples() -> Vec<Vec<u8>> {

@@ -1,6 +1,6 @@
 //! `minecraft:camera_custom_splines`: camera splines.
 
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 
 use super::read::{progress, progress_time, rotation_time, spline_name, total_time};
 
@@ -11,7 +11,7 @@ use super::read::{progress, progress_time, rotation_time, spline_name, total_tim
 /// [spline, …]}}`. Any failure rejects the whole file. Vanilla keeps every spline of every
 /// file in load order and does not look names up while loading, so two splines of one name
 /// both stay.
-#[derive(Clone, Debug, Default, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 #[doc(alias = "minecraft:camera_custom_splines")]
 #[doc(alias = "camera_spline")]
 pub struct CameraSpline {
@@ -25,20 +25,20 @@ pub struct CameraSpline {
 /// "control_points": [{"position": [x, y, z]}, …], "progress_key_frames": [{"progress": 0.5,
 /// "time": 2.0, "easing"?: "linear"}, …], "rotation_key_frames": [{"rotation": [x, y, z],
 /// "time": 2.0, "easing"?: "linear"}, …]}`.
-#[derive(Clone, Debug, Default, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 #[doc(alias = "CameraSplineDefinition")]
 pub struct Spline {
     /// The spline's name, `namespace:name` (JSON `name`).
-    #[facet(schema::read_with = spline_name)]
+    #[json(read_with = spline_name)]
     pub name: String,
     /// How long the spline plays, in seconds, 0 or more (JSON `total_time`).
-    #[facet(schema::read_with = total_time)]
+    #[json(read_with = total_time)]
     pub total_time: f32,
     /// How the control points are joined (JSON `spline_type`, default `catmullrom`: see
     /// [`Spline::spline_type`]).
-    #[facet(
-        schema::fallback = SplineType::Catmullrom,
-        schema::invalid = crate::codes::SPLINE_TYPE
+    #[json(
+        fallback = SplineType::Catmullrom,
+        invalid = crate::codes::SPLINE_TYPE
     )]
     pub spline_type: Option<SplineType>,
     /// The points the path runs through, in world space (JSON `control_points`).
@@ -50,8 +50,8 @@ pub struct Spline {
 }
 
 /// How a spline joins its control points (`spline_type`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, facet::Facet, Schema)]
-#[facet(rename_all = "snake_case", schema::string_only)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case", string_only)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum SplineType {
@@ -63,20 +63,20 @@ pub enum SplineType {
 }
 
 /// One control point of a spline (`control_points[]`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Schema)]
 pub struct ControlPoint {
     /// The point `[x, y, z]` (JSON `position`).
     pub position: [f32; 3],
 }
 
 /// One progress key frame of a spline (`progress_key_frames[]`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Schema)]
 pub struct ProgressKeyFrame {
     /// The fraction of the path covered at `time`, 0 to 1 (JSON `progress`).
-    #[facet(schema::read_with = progress)]
+    #[json(read_with = progress)]
     pub progress: f32,
     /// The time in seconds, 0 or more (JSON `time`).
-    #[facet(schema::read_with = progress_time)]
+    #[json(read_with = progress_time)]
     pub time: f32,
     /// How the progress is interpolated towards this frame; linear at playback when left out
     /// (JSON `easing`).
@@ -84,12 +84,12 @@ pub struct ProgressKeyFrame {
 }
 
 /// One rotation key frame of a spline (`rotation_key_frames[]`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Schema)]
 pub struct RotationKeyFrame {
     /// The rotation `[x, y, z]` at `time` (JSON `rotation`).
     pub rotation: [f32; 3],
     /// The time in seconds, 0 or more (JSON `time`).
-    #[facet(schema::read_with = rotation_time)]
+    #[json(read_with = rotation_time)]
     pub time: f32,
     /// How the rotation is interpolated towards this frame; linear at playback when left out
     /// (JSON `easing`).
@@ -97,8 +97,8 @@ pub struct RotationKeyFrame {
 }
 
 /// An easing function (the `easing_function` type of the game's camera documents).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, facet::Facet, Schema)]
-#[facet(rename_all = "snake_case", schema::string_only)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case", string_only)]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(

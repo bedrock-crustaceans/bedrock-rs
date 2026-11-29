@@ -83,14 +83,7 @@ fn field_of(kind: &str, body: &str, field: &str) -> (String, usize) {
     let (node, findings) = root_of(&format!(r#"{{"{kind}": {body}}}"#));
     let dump = dump_node(&node);
     let object = dump.as_object().unwrap();
-    assert_eq!(
-        object
-            .get("type")
-            .and_then(|t| t.as_string())
-            .unwrap()
-            .as_str(),
-        kind
-    );
+    assert_eq!(object.get("type").and_then(|t| t.as_str()).unwrap(), kind);
     let value = object
         .get(field)
         .unwrap_or_else(|| panic!("{kind}: no field `{field}` in {}", canon(&dump)));

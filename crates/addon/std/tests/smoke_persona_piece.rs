@@ -113,7 +113,7 @@ fn same(a: &Value, b: &Value) -> bool {
                 .all(|(a, b)| same(a, b));
     }
     if let (Some(a), Some(b)) = (a.as_number(), b.as_number()) {
-        return a.to_f64_lossy() == b.to_f64_lossy();
+        return a.as_f64() == b.as_f64();
     }
     a == b
 }
@@ -466,7 +466,7 @@ const PERSONA_GEOMETRY: [(&str, (usize, usize)); 8] = [
 ];
 
 #[test]
-fn the_persona_geometry_of_both_installs_loads_through_the_keyed_door() {
+fn the_persona_geometry_of_both_installs_loads_through_the_keyed_entry() {
     for entry in [game_files::CLIENT_INSTALL_B, game_files::CLIENT_INSTALL_A] {
         let Some(data) = game_files::source(entry) else {
             game_files::skipped(entry);

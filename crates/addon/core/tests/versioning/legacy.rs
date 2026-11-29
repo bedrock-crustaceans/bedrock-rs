@@ -3,7 +3,6 @@
 //! impls of `Versioned` and `VersionStruct`).
 
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
@@ -11,7 +10,7 @@ use bedrock_addon_core::versioning::{
     Family, Legacy, LegacyPayload, LegacyStep, Loaded, NoComponents, ParseCx, Upgrade, UpgradeCx,
     VersionChain, VersionStruct, Versioned, read_payload, write_payload,
 };
-use facet::Facet;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 use crate::envelope::load_with;
 
@@ -24,9 +23,9 @@ const V130: FormatVersion = FormatVersion::new(1, 3, 0);
 pub struct Lamp;
 
 /// The payload of every older era: `level`, and `glow` from 1.1.0.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LampPayload {
-    #[facet(default)]
+    #[json(default)]
     pub level: u8,
     pub glow: Option<u8>,
 }
@@ -56,9 +55,9 @@ impl LegacyPayload for LampPayload {
 }
 
 /// The newest struct, 1.3.0.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LampDoc {
-    #[facet(default)]
+    #[json(default)]
     pub brightness: u8,
 }
 
@@ -239,7 +238,7 @@ fn a_boxed_struct_reads_and_writes_as_its_struct() {
             prerelease: false,
         },
         original_version: V130,
-        at: bedrock_addon_core::diagnostic::JsonPath::new().child("demo:lamp"),
+        at: bedrock_addon_json::JsonPath::new().child("demo:lamp"),
     };
     let (mut plain_d, mut boxed_d) = (Diagnostics::default(), Diagnostics::default());
     let plain = LampDoc::parse(JsonSlice::new(text), &cx, &mut plain_d);

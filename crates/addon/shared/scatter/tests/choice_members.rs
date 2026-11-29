@@ -2,12 +2,13 @@
 //! member takes them (the scatter feature: the game's conversion of the whole member) and as a
 //! reading that keeps them (a feature rule's: the struct form member by member).
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::parse::{Options, parse};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
 use bedrock_addon_core::molang::Molang;
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::FromJson;
 use bedrock_addon_core::versioning::{BeyondWidth, Choices, Reading, Scalars};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Options, parse};
 use bedrock_addon_shared_scatter::{CoordinateRange, ScatterChance, ScatterFraction};
 
 const KEEPING: Reading = Reading::DOCUMENT

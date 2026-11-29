@@ -12,8 +12,8 @@ mod trade;
 mod vanilla;
 mod voxel;
 
+use bedrock_addon_json::Value;
 use bytes::Bytes;
-use facet_value::Value;
 
 use super::fixture;
 use crate::brarchive::Brarchive;
@@ -90,9 +90,9 @@ mod writer {
         write_json(value).unwrap()
     }
 
-    /// The text read back by facet-json, as the content parsers read it.
+    /// The text read back by the JSON reader, as the content parsers read it.
     fn reparse(text: &str) -> Value {
-        bedrock_addon_core::json::from_str_jsonc(text).unwrap()
+        bedrock_addon_json::from_str_jsonc(text).unwrap()
     }
 
     #[test]
@@ -155,7 +155,7 @@ mod writer {
     }
 
     #[test]
-    fn the_number_tag_survives_facet() {
+    fn the_number_tag_survives_reparse() {
         let value = reparse(&text(&McbValue::Object(vec![
             ("scale".into(), McbValue::F64(1.0)),
             ("count".into(), McbValue::Int(1)),
@@ -208,7 +208,7 @@ mod writer {
         let keys: Vec<&str> = object.iter().map(|(key, _)| key.as_str()).collect();
         assert_eq!(keys, ["z", "a"]);
         assert_eq!(
-            object.get("z").unwrap().as_string().unwrap().as_str(),
+            object.get("z").unwrap().as_str().unwrap(),
             "a\"b\\c\n\t\u{1}é"
         );
     }

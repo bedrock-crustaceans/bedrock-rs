@@ -27,11 +27,6 @@
 //! (`bedrock_addon_core = { path = "...", features = ["test-cost"] }`). A test binary links the
 //! library once, so it has the one lock.
 
-#![allow(
-    clippy::disallowed_methods,
-    clippy::disallowed_types,
-    reason = "a cost test reads the clock; library code never does"
-)]
 #![allow(dead_code, reason = "each test binary uses part of the helper")]
 
 use std::hint::black_box;

@@ -10,11 +10,11 @@ use bedrock_addon_core::diagnostic::{
 use bedrock_addon_core::document::{
     CombineRule, Contribution, Definition, Document, Origin, Registry, RegistryBuilder, Rejected,
 };
-use bedrock_addon_core::json::{JsonSlice, Prepared, Value};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::load::StackCx;
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 use bedrock_addon_core::versioning::{Family, Loaded, finish, parse_as_written};
+use bedrock_addon_json::{JsonSlice, Prepared, Value};
 
 /// A spawn file loaded: the identifier its payload names (when it was read), the document or
 /// its rejection, and whether vanilla registers it.
@@ -152,7 +152,7 @@ pub fn load_file<T>(
     let text = prepared.as_str();
     // A JSON syntax error: vanilla's parser returns an empty document without a message, and no
     // closing line; this crate rejects it with the reader's finding, from the family's load.
-    let syntax_error = match bedrock_addon_core::json::from_str_jsonc(text) {
+    let syntax_error = match bedrock_addon_json::from_str_jsonc(text) {
         Ok(root) if root.as_object().is_none() && !root.is_null() => {
             return (None, reject(not_an_object(&root), true));
         }

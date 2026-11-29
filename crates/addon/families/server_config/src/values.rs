@@ -5,9 +5,9 @@ use crate::codes;
 use indexmap::IndexMap;
 
 use bedrock_addon_core::diagnostic::{Diagnostic, Severity};
-use bedrock_addon_core::json::kit::{MemberOrder, SpanRule};
-use bedrock_addon_core::json::{Value, Winner};
+use bedrock_addon_core::read::{MemberOrder, SpanRule};
 use bedrock_addon_core::schema::{read_document, read_entries};
+use bedrock_addon_json::{Value, Winner};
 
 use super::SecretString;
 use super::read::{FOLDER_PROFILE, Sink, folder_read, with_root};
@@ -34,9 +34,9 @@ pub(super) fn secrets(bytes: &[u8], sink: &mut Sink<'_>) -> IndexMap<String, Sec
             .with_members(MemberOrder::SortedInPlace)
             .with_spans(SpanRule::Withheld);
         let mut read = folder_read(found).profile(profile);
-        let secret = |node: &bedrock_addon_core::json::kit::Node<'_>,
-                      read: &mut bedrock_addon_core::json::kit::Read<'_>| {
-            let secret = node.value().as_string();
+        let secret = |node: &bedrock_addon_core::read::Node<'_>,
+                      read: &mut bedrock_addon_core::read::Read<'_>| {
+            let secret = node.value().as_str();
             if secret.is_none() {
                 let name = node.path().last_key().unwrap_or_default();
                 read.push(
@@ -45,7 +45,7 @@ pub(super) fn secrets(bytes: &[u8], sink: &mut Sink<'_>) -> IndexMap<String, Sec
                         .at(node.path().clone()),
                 );
             }
-            secret.map(|secret| SecretString::new(secret.as_str()))
+            secret.map(SecretString::new)
         };
         // A root that is no object: silent on the server.
         secrets = read_entries(root, &mut read, secret).unwrap_or_default();

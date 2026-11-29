@@ -1,8 +1,6 @@
 //! The feature-rule family (`feature_rules/`, `minecraft:feature_rules`): the fixture rows, the
 //! validation rules, the chain, round trips, Molang and the stack accessor.
 
-#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
-
 #[path = "feature_rules/common.rs"]
 mod common;
 

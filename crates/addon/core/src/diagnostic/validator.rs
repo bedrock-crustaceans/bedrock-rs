@@ -2,7 +2,8 @@
 //! so a content module that mirrors a reference the validator holds (a camera preset, a
 //! catalogue item) gives its line without naming the link module.
 
-use super::{JsonPath, JsonPathSegment, sentence};
+use super::sentence;
+use bedrock_addon_json::{JsonPath, JsonPathSegment};
 
 /// What the game's validator says of a reference it cannot resolve.
 // hidden: the game's validator wording, used by the families' readers

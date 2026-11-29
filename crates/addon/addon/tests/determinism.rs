@@ -44,7 +44,7 @@ macro_rules! family {
 #[path = "common/unprinted.rs"]
 mod unprinted;
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use bedrock_addon::load::{
     AppData, CollectionSet, Experiment, Experiments, LoadOptions, RepositoryLoader, Residency,
@@ -52,31 +52,9 @@ use bedrock_addon::load::{
 };
 use bedrock_addon::pack::{OpenOptions, PackOrigin, StackSet, WorldPacks};
 use bedrock_addon::storage::PackPath;
+use bedrock_addon_test_support::files_below;
 use collections::Snapshot;
 use responder::{Order, Responder};
-
-/// Every file below `dir`, as `(path relative to dir, bytes)`, sorted.
-fn files_below(dir: &Path) -> Vec<(String, Vec<u8>)> {
-    fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) {
-        for entry in std::fs::read_dir(dir).unwrap() {
-            let path = entry.unwrap().path();
-            if path.is_dir() {
-                walk(root, &path, out);
-            } else {
-                let relative = path
-                    .strip_prefix(root)
-                    .unwrap()
-                    .to_string_lossy()
-                    .replace('\\', "/");
-                out.push((relative, std::fs::read(&path).unwrap()));
-            }
-        }
-    }
-    let mut out = Vec::new();
-    walk(dir, dir, &mut out);
-    out.sort();
-    out
-}
 
 /// The `determinism/` fragments of every family, sorted by path.
 fn fragments() -> Vec<PathBuf> {

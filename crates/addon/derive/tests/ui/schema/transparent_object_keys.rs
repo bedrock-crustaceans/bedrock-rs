@@ -1,14 +1,13 @@
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::Schema;
 
 fn rule(_: &mut Wrapped, _: &Node<'_>, _: &mut Read<'_>) {}
 fn guard(_: &Node<'_>, _: &mut Read<'_>) -> bool {
     true
 }
 
-#[derive(Facet, Schema)]
-#[facet(transparent, schema::after_read = rule, schema::after_members = rule, schema::guard = guard, schema::quiet = "a")]
+#[derive(Schema)]
+#[json(transparent, after_read = rule, after_members = rule, guard = guard, quiet = "a")]
 struct Wrapped(i32);
 
 fn main() {}

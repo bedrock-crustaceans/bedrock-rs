@@ -356,16 +356,19 @@ fn a_single_newest_definitions_file_keeps_the_json_it_read() {
     assert_eq!(*document.json(), json(newest));
 }
 
-/// The struct of a version is a public door (`VersionStruct::parse`); a text that is
+/// The struct of a version is a public entry point (`VersionStruct::parse`); a text that is
 /// no JSON gives no struct, and says why (it gave `None` and no finding).
 #[test]
 fn a_struct_given_a_text_that_is_no_json_says_so() {
-    use bedrock_addon::diagnostic::{Diagnostics, JsonPath, Severity};
     use bedrock_addon::families::sound_definitions::history::{v1_0_0, v1_14_0, v1_20_20};
     use bedrock_addon::json::JsonSlice;
     use bedrock_addon::load::LoadContext;
     use bedrock_addon::version::{FormatVersion, FormatVersionInput};
     use bedrock_addon::versioning::{ParseCx, VersionStruct};
+    use bedrock_addon::{
+        diagnostic::{Diagnostics, Severity},
+        json::JsonPath,
+    };
     let load = LoadContext::detached();
     let cx = ParseCx {
         load: &load,
@@ -435,8 +438,8 @@ fn a_float_beyond_f32_is_written_as_the_largest_double() {
 
 #[test]
 fn a_float_no_json_holds_is_refused_at_its_member() {
-    use bedrock_addon::diagnostic::JsonPath;
     use bedrock_addon::json::EncodeError;
+    use bedrock_addon::json::JsonPath;
     let mut parsed = SoundDefinitions::from_json(json(
         r#"{"format_version": "1.26.50", "sound_definitions": {"x": {"sounds": [{"name": "a", "pitch": 2}]}}}"#,
     ));

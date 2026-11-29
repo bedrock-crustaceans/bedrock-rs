@@ -1,14 +1,13 @@
 //! Format 1.26.40: the struct and the step to 1.26.50, with the ungated
 //! `using_door_annotation` op that runs once after the last step on the payload, and
 //! the step's five upgrader ops.
-
 use crate::codes;
-use bedrock_addon_core::diagnostic::JsonPath;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
-use facet_value::VObject;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 use bedrock_addon_core::vanilla::ActorType;
 
@@ -66,9 +65,9 @@ impl LegacyStep<1, 26, 40> for Payload {
 /// `projectile.anchor` as an integer: `0` → `"origin"`, `1` →
 /// `"eye_height"`, `2` → `"middle"`; another integer falls back to `"origin"` and is returned
 /// for its `InvalidValue` warning.
-fn anchor(projectile: &mut VObject) -> Option<String> {
+fn anchor(projectile: &mut Object) -> Option<String> {
     let anchor = projectile.get_mut("anchor")?;
-    let number = anchor.as_number().filter(|n| n.is_integer())?.to_i64()?;
+    let number = anchor.as_number().filter(|n| n.is_integer())?.as_i64()?;
     let (name, invalid) = match number {
         0 => ("origin", None),
         1 => ("eye_height", None),
@@ -156,11 +155,11 @@ fn after_1_26_50(payload: &mut Payload, cx: &mut UpgradeCx<'_>) {
         .description
         .as_object()
         .and_then(|description| description.get("identifier"))
-        .and_then(Value::as_string)
-        .map_or_default(|name| name.as_str().to_owned());
+        .and_then(Value::as_str)
+        .map_or_default(std::borrow::ToOwned::to_owned);
     let components = components(payload);
     if is_lightweight(components.get("minecraft:type_family")) {
-        components.insert_absent(CAN_STAND_ON_POWDER_SNOW, VObject::new().into());
+        components.insert_absent(CAN_STAND_ON_POWDER_SNOW, Object::new().into());
     }
     if let Some(had) = components.get(USES_LEGACY_AMBIENT_SOUNDS)
         && had.as_object().is_none_or(|members| !members.is_empty())
@@ -168,30 +167,29 @@ fn after_1_26_50(payload: &mut Payload, cx: &mut UpgradeCx<'_>) {
     {
         told.dropped(JsonPath::new().with(&["components", USES_LEGACY_AMBIENT_SOUNDS]));
     }
-    components.set(USES_LEGACY_AMBIENT_SOUNDS, VObject::new().into());
+    components.set(USES_LEGACY_AMBIENT_SOUNDS, Object::new().into());
     if identifier == "minecraft:spider" || identifier == "minecraft:cave_spider" {
-        let mut immunity = VObject::new();
-        let mut blocks = facet_value::VArray::new();
-        blocks.push("minecraft:web");
+        let mut immunity = Object::new();
+        let blocks = vec![Value::from("minecraft:web")];
         immunity.insert("blocks", blocks);
         components.insert_absent(SLOWDOWN_IMMUNITY, immunity.into());
     }
     if FREEZING_IMMUNE_MOBS.contains(&identifier.as_str()) {
-        components.insert_absent(FREEZING_IMMUNE, VObject::new().into());
+        components.insert_absent(FREEZING_IMMUNE, Object::new().into());
     }
     if FREEZING_VULNERABLE_MOBS.contains(&identifier.as_str()) {
-        components.insert_absent(FREEZING_VULNERABLE, VObject::new().into());
+        components.insert_absent(FREEZING_VULNERABLE, Object::new().into());
     }
     if identifier == "minecraft:sulfur_cube"
         && let Some(group) = group(payload, SULFUR_CUBE_GROUP)
     {
-        group.insert_absent(FREEZING_IMMUNE, VObject::new().into());
+        group.insert_absent(FREEZING_IMMUNE, Object::new().into());
     }
     for (_, group) in payload.component_groups.iter_mut().flatten() {
         if let Some(group) = group.as_object_mut()
             && is_lightweight(group.get("minecraft:type_family"))
         {
-            group.insert_absent(CAN_STAND_ON_POWDER_SNOW, VObject::new().into());
+            group.insert_absent(CAN_STAND_ON_POWDER_SNOW, Object::new().into());
         }
     }
     told.report(cx);
@@ -204,13 +202,10 @@ fn is_lightweight(type_family: Option<&Value>) -> bool {
         .and_then(Value::as_object)
         .and_then(|family| family.get("family"))
         .is_some_and(|family| match family.as_array() {
-            Some(list) => list.iter().any(|name| {
-                name.as_string()
-                    .is_some_and(|n| n.as_str() == "lightweight")
-            }),
-            None => family
-                .as_string()
-                .is_some_and(|n| n.as_str() == "lightweight"),
+            Some(list) => list
+                .iter()
+                .any(|name| name.as_str().is_some_and(|n| n == "lightweight")),
+            None => family.as_str().is_some_and(|n| n == "lightweight"),
         })
 }
 

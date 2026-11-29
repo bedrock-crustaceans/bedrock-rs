@@ -1,31 +1,30 @@
 //! The family skeleton: a toy one-version family with no beta struct, its chain, its document
 //! traits and its loader, each built from core's generic pieces the way a family writes them.
 
-#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
-
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Class, CodeDef, Diagnostic, Diagnostics, Kind};
 use bedrock_addon_core::document::NoBeta;
 use bedrock_addon_core::id::{BlockId, kind};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{
     Family, Loaded, NoComponents, ParseCx, VersionStruct, Versioned, load, read_payload,
     write_payload,
 };
-use facet::Facet;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_test_support::stack_pack;
 
 /// `description` of a glint.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct GlintDescription {
     pub identifier: BlockId,
 }
 
 /// The one struct of the toy chain: `{ "description": {..}, "level": n }` at 1.0.0.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Glint {
     pub description: GlintDescription,
     pub level: u8,
@@ -134,13 +133,13 @@ mod raw_below_2 {
 }
 
 fn text(value: &Value) -> String {
-    bedrock_addon_core::json::to_json(value).unwrap()
+    bedrock_addon_json::to_text(value).unwrap()
 }
 
 #[test]
 fn write_envelope_puts_the_version_first_and_the_payload_under_the_family_key() {
-    use bedrock_addon_core::document::UnknownMembers;
     use bedrock_addon_core::versioning::{__macro::document_json, write_envelope};
+    use bedrock_addon_json::UnknownMembers;
     let payload = write_payload(&spark()).unwrap();
     let v = FormatVersion::new(1, 0, 0);
     let written =
@@ -159,8 +158,8 @@ fn write_envelope_puts_the_version_first_and_the_payload_under_the_family_key() 
 
 #[test]
 fn write_envelope_writes_the_beta_version_as_beta() {
-    use bedrock_addon_core::document::UnknownMembers;
     use bedrock_addon_core::versioning::{BETA_VERSION, write_envelope};
+    use bedrock_addon_json::UnknownMembers;
     let written = write_envelope::<by_macro::GlintChain>(
         BETA_VERSION,
         write_payload(&spark()).unwrap(),
@@ -168,17 +167,15 @@ fn write_envelope_writes_the_beta_version_as_beta() {
     );
     let root = written.as_object().unwrap();
     assert_eq!(
-        root.get("format_version")
-            .and_then(Value::as_string)
-            .map(facet_value::VString::as_str),
+        root.get("format_version").and_then(Value::as_str),
         Some("beta")
     );
 }
 
 #[test]
 fn write_envelope_writes_the_root_extras_after_the_payload_in_their_order() {
-    use bedrock_addon_core::document::UnknownMembers;
     use bedrock_addon_core::versioning::write_envelope;
+    use bedrock_addon_json::UnknownMembers;
     let extras: UnknownMembers = [
         ("zeta".to_owned(), Value::from(1)),
         ("alpha".to_owned(), Value::from(true)),
@@ -187,7 +184,7 @@ fn write_envelope_writes_the_root_extras_after_the_payload_in_their_order() {
     .collect();
     let written = write_envelope::<by_macro::GlintChain>(
         FormatVersion::new(1, 0, 0),
-        Value::from(facet_value::VObject::new()),
+        Value::Object(Object::new()),
         &extras,
     );
     let keys: Vec<&str> = written
@@ -201,8 +198,8 @@ fn write_envelope_writes_the_root_extras_after_the_payload_in_their_order() {
 
 #[test]
 fn write_envelope_on_the_raw_text_path_is_the_payload_alone() {
-    use bedrock_addon_core::document::UnknownMembers;
     use bedrock_addon_core::versioning::{__macro::document_json, write_envelope};
+    use bedrock_addon_json::UnknownMembers;
     let payload = write_payload(&spark()).unwrap();
     let extras: UnknownMembers = [("zeta".to_owned(), Value::from(1))].into_iter().collect();
     let below = FormatVersion::new(1, 0, 0);
@@ -356,9 +353,9 @@ use bedrock_addon_core::document::{
     JsonPlaced, Notice, Origin, Placed, Rejected, default_path,
 };
 use bedrock_addon_core::id::Id;
-use bedrock_addon_core::json::WriteStyle;
 use bedrock_addon_core::load::StackCx;
 use bedrock_addon_core::pack_identity::{PackRef, PackSide};
+use bedrock_addon_json::WriteStyle;
 
 /// The whole of what the toy family states for its file kind.
 impl JsonDocument for Glint {
@@ -396,7 +393,7 @@ pub struct Ember {
 }
 
 /// What `Ember` is read from and written as.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct EmberJson {
     heat: u8,
 }
@@ -440,14 +437,14 @@ impl JsonDocument for Ember {
     fn write_version(&self) -> FormatVersion {
         self.read_at.unwrap_or(<Self as Versioned>::VERSION)
     }
-    fn write_root_members(&self, root: &mut bedrock_addon_core::document::UnknownMembers) {
+    fn write_root_members(&self, root: &mut bedrock_addon_json::UnknownMembers) {
         root.insert("demo:note".to_owned(), Value::from("kept"));
     }
     fn refuse_write(&self) -> Result<(), EncodeError> {
         if self.heat == 0 {
             return Err(EncodeError::NotRepresentable {
-                at: bedrock_addon_core::diagnostic::JsonPath::new(),
-                what: bedrock_addon_core::json::Unrepresentable::Unsupported,
+                at: bedrock_addon_json::JsonPath::new(),
+                what: bedrock_addon_json::Unrepresentable::Unsupported,
             });
         }
         Ok(())
@@ -688,10 +685,10 @@ impl JsonDocument for Cinder {
     const SIDES: &'static [PackSide] = &[PackSide::Behavior];
     fn write_root(&self) -> Result<Value, EncodeError> {
         use bedrock_addon_core::versioning::write_envelope;
-        let extras = bedrock_addon_core::document::UnknownMembers::default();
+        let extras = bedrock_addon_json::UnknownMembers::default();
         if self.heat > 9 {
             let older: Value =
-                bedrock_addon_core::json::from_str_jsonc(&format!(r#"{{"glow": {}}}"#, self.heat))
+                bedrock_addon_json::from_str_jsonc(&format!(r#"{{"glow": {}}}"#, self.heat))
                     .unwrap();
             return Ok(write_envelope::<CinderFamily>(
                 FormatVersion::new(0, 9, 0),
@@ -768,8 +765,7 @@ use bedrock_addon_core::document::{
 use bedrock_addon_core::load::{
     CollectionLoader, FileCopy, LoadOptions, StackPack, Walk, WalkFile,
 };
-use bedrock_addon_core::pack_identity::{PackIdVersion, PackOrigin, PackType};
-use bedrock_addon_core::version::SemVersion;
+use bedrock_addon_core::pack_identity::{PackOrigin, PackType};
 
 /// The whole loader of the toy family: one line.
 const GLINTS: CollectionLoader<Registry<Glint>, Contribution<Glint>> =
@@ -801,15 +797,7 @@ const JOINED_NOTES: CollectionLoader<String, FileCopy<Notes>> =
     );
 
 fn pack(index: usize) -> PackRef {
-    PackRef::new(
-        index,
-        PackIdVersion::new(
-            uuid::Uuid::from_u128(index as u128 + 1),
-            SemVersion::new(1, 0, 0),
-            PackType::Resource,
-        ),
-        format!("pack {index}"),
-    )
+    stack_pack(index, PackType::Resource)
 }
 
 fn stack() -> Vec<StackPack> {
@@ -878,8 +866,8 @@ fn parse_file(
     bytes: &[u8],
     cx: &LoadContext,
 ) -> Result<Document<Glint>, Rejected> {
-    use bedrock_addon_core::json::Prepared;
     use bedrock_addon_core::versioning::load_file;
+    use bedrock_addon_json::Prepared;
     let origin = Origin::file(pack, side, path.clone());
     // The BOM is blanked, not cut, so every span is an offset into the file as written.
     let Ok(prepared) = Prepared::new(bytes) else {
@@ -900,8 +888,7 @@ fn parse_file(
     }
 }
 
-/// The walk step of that hand loader (voxel shape's former `parse_walk_file`), as it was but
-/// for the struct.
+/// The walk step of that hand loader.
 fn hand_parse(file: &WalkFile, cx: &LoadContext) -> Contribution<Glint> {
     match parse_file(file.pack.clone(), file.side, &file.path, &file.bytes, cx) {
         Ok(document) => Contribution::Stable(document.description.identifier.clone(), document),
@@ -1131,7 +1118,7 @@ fn files_keys_each_copy_by_its_path_in_its_pack_and_the_top_pack_wins() {
 use bedrock_addon_core::versioning::{BETA_VERSION, BetaPermission};
 
 /// The stable struct of a toy family that also has a beta struct.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Flare {
     pub description: GlintDescription,
     pub level: u8,
@@ -1151,7 +1138,7 @@ impl VersionStruct for Flare {
 }
 
 /// The beta struct (`"format_version": "beta"`): another shape than the stable one.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FlareBeta {
     pub description: GlintDescription,
     pub glow: bool,
@@ -1552,8 +1539,8 @@ fn impl_no_molang_states_a_struct_without_molang_fields() {
 // ---- Single and Molang ---------------------------------------------------------------------
 
 /// A one-version struct with a Molang field.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = beam_molang)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang_with = beam_molang)]
 pub struct Beam {
     pub condition: bedrock_addon_core::molang::Molang,
 }

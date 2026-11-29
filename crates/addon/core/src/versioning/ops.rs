@@ -7,14 +7,15 @@
 //! follows its own ([`move_member`] for entity's, [`rename_member_in_place`] for block's): they
 //! differ on a `null` member and on where the renamed member stands.
 
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::Object;
 use indexmap::IndexMap;
 
-use crate::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Phase, Severity};
-use crate::json::Value;
+use crate::diagnostic::{Code, Diagnostic, Diagnostics, Phase, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 /// The members of a JSON object: an ordered map of a payload (`IndexMap`) or an object of the
-/// JSON (`VObject`).
+/// JSON (`Object`).
 pub trait Members {
     /// The member `key`.
     fn get(&self, key: &str) -> Option<&Value>;
@@ -60,7 +61,7 @@ pub trait Members {
     }
 
     /// The member `key` as an object, mutably.
-    fn object(&mut self, key: &str) -> Option<&mut VObject> {
+    fn object(&mut self, key: &str) -> Option<&mut Object> {
         self.get_mut(key)?.as_object_mut()
     }
 
@@ -95,12 +96,12 @@ impl Members for IndexMap<String, Value> {
     }
 }
 
-impl Members for VObject {
+impl Members for Object {
     fn get(&self, key: &str) -> Option<&Value> {
-        VObject::get(self, key)
+        Object::get(self, key)
     }
     fn get_mut(&mut self, key: &str) -> Option<&mut Value> {
-        VObject::get_mut(self, key)
+        Object::get_mut(self, key)
     }
     fn set(&mut self, key: &str, value: Value) {
         self.insert(key, value);
@@ -109,7 +110,7 @@ impl Members for VObject {
         self.remove(key)
     }
     fn keys(&self) -> Vec<String> {
-        VObject::keys(self).map(|k| k.as_str().to_owned()).collect()
+        Object::keys(self).map(|k| k.as_str().to_owned()).collect()
     }
 }
 
@@ -124,16 +125,16 @@ pub fn same(a: &Value, b: &Value) -> bool {
 
 /// A number of a JSON value.
 pub fn number(value: &Value) -> Option<f64> {
-    value.as_number().map(facet_value::VNumber::to_f64_lossy)
+    value.as_f64()
 }
 
 /// A string of a JSON value.
 pub fn string(value: &Value) -> Option<&str> {
-    value.as_string().map(facet_value::VString::as_str)
+    value.as_str()
 }
 
 /// An object's members as an ordered map, in order.
-pub fn members(object: &VObject) -> IndexMap<String, Value> {
+pub fn members(object: &Object) -> IndexMap<String, Value> {
     object
         .iter()
         .map(|(k, v)| (k.as_str().to_owned(), v.clone()))
@@ -142,7 +143,7 @@ pub fn members(object: &VObject) -> IndexMap<String, Value> {
 
 /// An ordered map as a JSON object, in order.
 pub fn to_object(map: &IndexMap<String, Value>) -> Value {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     for (k, v) in map {
         object.insert(k.as_str(), v.clone());
     }
@@ -180,7 +181,7 @@ pub struct Renamed {
 /// Sets `key` of `object` to `value`, whatever the object has there (in place when present,
 /// appended otherwise); `true` when the object's own member held another value (not `null`),
 /// which the caller tells of.
-pub fn overwrite(object: &mut VObject, key: &str, value: Value) -> bool {
+pub fn overwrite(object: &mut Object, key: &str, value: Value) -> bool {
     let replaced = object
         .get(key)
         .is_some_and(|had| !had.is_null() && !same(had, &value));
@@ -191,7 +192,7 @@ pub fn overwrite(object: &mut VObject, key: &str, value: Value) -> bool {
 /// Entity's member rename: the member `old` is taken out whatever it holds (a `null` too) and
 /// [`overwrite`]s `new`, which keeps `new`'s position when the object has one and is appended
 /// otherwise. `None` when there is no `old`.
-pub fn move_member(object: &mut VObject, old: &str, new: &str) -> Option<Renamed> {
+pub fn move_member(object: &mut Object, old: &str, new: &str) -> Option<Renamed> {
     let value = object.remove(old)?;
     let replaced = overwrite(object, new, value);
     Some(Renamed { replaced })
@@ -218,13 +219,11 @@ pub fn rename_member_in_place(
 }
 
 /// A member that is present and not an array becomes a one-element array.
-pub fn single_to_array(object: &mut VObject, key: &str) {
+pub fn single_to_array(object: &mut Object, key: &str) {
     if let Some(member) = object.get_mut(key)
         && !member.is_array()
     {
-        let mut list = VArray::new();
-        list.push(member.clone());
-        *member = list.into();
+        *member = Value::Array(vec![member.clone()]);
     }
 }
 
@@ -236,7 +235,7 @@ pub fn f32_value(value: f32) -> Value {
 /// A JSON object of `members`, in order: a fragment a step inserts, built as a value (there is
 /// no text to parse, so nothing can fail).
 pub fn object<const N: usize>(members: [(&str, Value); N]) -> Value {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     for (key, value) in members {
         object.insert(key, value);
     }
@@ -245,12 +244,12 @@ pub fn object<const N: usize>(members: [(&str, Value); N]) -> Value {
 
 /// The empty JSON object `{}`.
 pub fn empty_object() -> Value {
-    VObject::new().into()
+    Object::new().into()
 }
 
 /// A JSON array of `items`, in order.
 pub fn array<const N: usize>(items: [Value; N]) -> Value {
-    items.into_iter().collect::<VArray>().into()
+    items.into_iter().collect::<Vec<Value>>().into()
 }
 
 /// A JSON array of strings, in order.
@@ -258,7 +257,7 @@ pub fn strings(items: &[&str]) -> Value {
     items
         .iter()
         .map(|item| Value::from(*item))
-        .collect::<VArray>()
+        .collect::<Vec<Value>>()
         .into()
 }
 
@@ -288,7 +287,7 @@ pub fn kept(d: &mut Diagnostics, code: Code, at: JsonPath) {
 pub mod jsoncpp {
     use crate::diagnostic::codes as core_codes;
     use crate::diagnostic::{Code, Severity};
-    use crate::json::Value;
+    use bedrock_addon_json::Value;
 
     /// What is to tell of a value read as another: the code, and INFO where the game reads it
     /// so, a warning where the value is the crate's own.
@@ -304,7 +303,7 @@ pub mod jsoncpp {
                 .then_some((Code::from(&core_codes::INVALID_TYPE), Severity::Info));
             return (0, code);
         };
-        let number = number.to_f64_lossy();
+        let number = number.as_f64();
         #[allow(clippy::cast_possible_truncation, reason = "vanilla reads an int")]
         let int = number as i32;
         #[allow(clippy::float_cmp, reason = "exactly the int, not a number near it")]
@@ -322,7 +321,7 @@ pub mod jsoncpp {
     /// number (`InvalidType`, INFO; nothing to tell of a `null`).
     pub fn number_of(value: &Value) -> (f64, Option<Misread>) {
         match value.as_number() {
-            Some(number) => (number.to_f64_lossy(), None),
+            Some(number) => (number.as_f64(), None),
             None => (
                 0.0,
                 (!value.is_null())
@@ -353,7 +352,7 @@ pub mod jsoncpp {
 mod tests {
     use super::*;
     use crate::diagnostic::codes as core_codes;
-    use crate::json::{from_str, to_json};
+    use bedrock_addon_json::{from_str, to_text};
 
     fn json(text: &str) -> Value {
         from_str(text).expect("a fragment of the test")
@@ -367,11 +366,11 @@ mod tests {
         object.keys()
     }
 
-    /// The same value and the same text: `VNumber`'s `==` takes `1` for `1.0`, the text does not.
+    /// The same value and the same text: `Number`'s `==` takes `1` for `1.0`, the text does not.
     fn assert_same_fragment(built: &Value, text: &str) {
         let parsed = json(text);
         assert_eq!(built, &parsed);
-        assert_eq!(to_json(built).ok(), to_json(&parsed).ok(), "{text}");
+        assert_eq!(to_text(built).ok(), to_text(&parsed).ok(), "{text}");
     }
 
     #[test]
@@ -401,7 +400,7 @@ mod tests {
         let text = r#"{"z": 1, "a": {"b": 2}, "m": null}"#;
         let map = map(text);
         assert_eq!(keys(&map), ["z", "a", "m"]);
-        assert_eq!(to_json(&to_object(&map)).ok(), to_json(&json(text)).ok());
+        assert_eq!(to_text(&to_object(&map)).ok(), to_text(&json(text)).ok());
     }
 
     #[test]
@@ -413,8 +412,8 @@ mod tests {
         let mut object = json(r#"{"a": 1, "old": 2, "new": 3, "z": 4}"#);
         Members::rename(object.as_object_mut().expect("an object"), "old", "new");
         assert_eq!(
-            to_json(&object).ok(),
-            to_json(&json(r#"{"a": 1, "new": 2, "z": 4}"#)).ok()
+            to_text(&object).ok(),
+            to_text(&json(r#"{"a": 1, "new": 2, "z": 4}"#)).ok()
         );
     }
 
@@ -436,7 +435,7 @@ mod tests {
     }
 
     fn object_of(key: &str, value: Value) -> Value {
-        let mut object = VObject::new();
+        let mut object = Object::new();
         object.insert(key, value);
         object.into()
     }
@@ -453,8 +452,8 @@ mod tests {
             Some(Renamed { replaced: true })
         );
         assert_eq!(
-            to_json(&Value::from(object.clone())).ok(),
-            to_json(&json(r#"{"new": null}"#)).ok()
+            to_text(&Value::from(object.clone())).ok(),
+            to_text(&json(r#"{"new": null}"#)).ok()
         );
     }
 
@@ -529,8 +528,8 @@ mod tests {
             single_to_array(members, key);
         }
         assert_eq!(
-            to_json(&object).ok(),
-            to_json(&json(r#"{"a": [1], "b": [1], "c": [null]}"#)).ok()
+            to_text(&object).ok(),
+            to_text(&json(r#"{"a": [1], "b": [1], "c": [null]}"#)).ok()
         );
     }
 

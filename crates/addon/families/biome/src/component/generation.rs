@@ -2,19 +2,15 @@
 //! `minecraft:multinoise_generation_rules`, `minecraft:overworld_generation_rules`,
 //! `minecraft:overworld_height` and `minecraft:replace_biomes`.
 
-use facet::Facet;
-use facet_value::VArray;
-
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::ValueExt;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::schema::{FromJson, Schema, from_value};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema, from_value};
 use bedrock_addon_core::shared::ShapeErrorKind;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::BlockSpecifier;
 
 /// `minecraft:mountain_parameters`: steep-slope materials and the top slide of mountain
 /// terrain. Every member is optional.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MountainParameters {
     /// The block on steep slopes and the sides it covers (JSON `steep_material_adjustment`).
     pub steep_material_adjustment: Option<SteepMaterialAdjustment>,
@@ -23,7 +19,7 @@ pub struct MountainParameters {
 }
 
 /// `mountain_parameters.steep_material_adjustment`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SteepMaterialAdjustment {
     /// The block placed on steep slopes (JSON `material`).
     pub material: Option<BlockSpecifier>,
@@ -38,8 +34,8 @@ pub struct SteepMaterialAdjustment {
 }
 
 /// `mountain_parameters.top_slide`.
-// Required members: no `Default`, or facet would default them.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+// Required members: no `Default`, or a typed reader would default them.
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TopSlide {
     /// Whether the top slide applies (JSON `enabled`, required).
     pub enabled: bool,
@@ -47,7 +43,7 @@ pub struct TopSlide {
 
 /// `minecraft:multinoise_generation_rules`: where the biome lands in the multi-noise climate
 /// space. The game applies it only to biomes in the `minecraft` namespace.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MultinoiseGenerationRules {
     /// JSON `target_temperature`.
     pub target_temperature: Option<f32>,
@@ -63,7 +59,7 @@ pub struct MultinoiseGenerationRules {
 
 /// `minecraft:overworld_generation_rules`: the legacy overworld generator's transformations
 /// and climates.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct OverworldGenerationRules {
     /// The biomes that replace this one as hills (JSON `hills_transformation`).
     pub hills_transformation: Option<WeightedBiomes>,
@@ -78,8 +74,8 @@ pub struct OverworldGenerationRules {
 }
 
 /// A transformation target: one biome name, or a list of names, each with an optional weight.
-#[derive(Clone, Debug, PartialEq, Eq, Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Eq, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 pub enum WeightedBiomes {
     /// `"<biome>"`: one biome of weight 1.
@@ -109,8 +105,8 @@ pub enum NameOrWeight {
 
 /// An entry of `generate_for_climates`: `[<category or weight>, <category or weight>]`, as
 /// written; the game requires the category first and the weight second.
-#[derive(Clone, Debug, PartialEq, Eq, Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Eq, Json)]
+#[json(via = Value)]
 pub struct WeightedClimate(pub [CategoryOrWeight; 2]);
 
 /// One element of a [`WeightedClimate`].
@@ -124,8 +120,8 @@ pub enum CategoryOrWeight {
 
 /// A temperature category of the legacy overworld generator; the game numbers the five
 /// categories 0 to 4 in the order listed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(missing_docs, reason = "each variant is its JSON spelling")]
@@ -143,14 +139,14 @@ fn weight(value: &Value) -> Option<u32> {
     if number.is_float() {
         return None;
     }
-    u32::try_from(number.to_i64()?).ok()
+    u32::try_from(number.as_i64()?).ok()
 }
 
 /// A two-element array, or the shape error.
 fn pair(value: &Value) -> Result<[&Value; 2], ShapeErrorKind> {
     let array = value.as_array().ok_or(ShapeErrorKind::WrongType {
         expected: "an array of 2 elements",
-        found: value.json_type(),
+        found: value.json_type().into(),
     })?;
     match array.as_slice() {
         [a, b] => Ok([a, b]),
@@ -163,14 +159,14 @@ fn pair(value: &Value) -> Result<[&Value; 2], ShapeErrorKind> {
 
 impl NameOrWeight {
     fn read(value: &Value) -> Result<Self, ShapeErrorKind> {
-        if let Some(name) = value.as_string() {
-            return Ok(Self::Name(name.as_str().to_owned()));
+        if let Some(name) = value.as_str() {
+            return Ok(Self::Name(name.to_owned()));
         }
         weight(value)
             .map(Self::Weight)
             .ok_or(ShapeErrorKind::WrongType {
                 expected: "a biome name or a non-negative integer",
-                found: value.json_type(),
+                found: value.json_type().into(),
             })
     }
 
@@ -184,8 +180,8 @@ impl NameOrWeight {
 
 impl WeightedBiome {
     fn read(value: &Value) -> Result<Self, ShapeErrorKind> {
-        if let Some(name) = value.as_string() {
-            return Ok(Self::Name(name.as_str().to_owned()));
+        if let Some(name) = value.as_str() {
+            return Ok(Self::Name(name.to_owned()));
         }
         let [a, b] = pair(value)?;
         Ok(Self::Pair([NameOrWeight::read(a)?, NameOrWeight::read(b)?]))
@@ -195,9 +191,7 @@ impl WeightedBiome {
         match self {
             Self::Name(name) => Value::from(name.as_str()),
             Self::Pair([a, b]) => {
-                let mut array = VArray::new();
-                array.push(a.write());
-                array.push(b.write());
+                let array = vec![a.write(), b.write()];
                 Value::from(array)
             }
         }
@@ -208,12 +202,12 @@ impl TryFrom<Value> for WeightedBiomes {
     type Error = ShapeErrorKind;
 
     fn try_from(value: Value) -> Result<Self, ShapeErrorKind> {
-        if let Some(name) = value.as_string() {
-            return Ok(Self::One(name.as_str().to_owned()));
+        if let Some(name) = value.as_str() {
+            return Ok(Self::One(name.to_owned()));
         }
         let array = value.as_array().ok_or(ShapeErrorKind::WrongType {
             expected: "a biome name or an array",
-            found: value.json_type(),
+            found: value.json_type().into(),
         })?;
         array
             .iter()
@@ -236,7 +230,7 @@ impl From<&WeightedBiomes> for Value {
         match biomes {
             WeightedBiomes::One(name) => Value::from(name.as_str()),
             WeightedBiomes::List(entries) => {
-                let mut array = VArray::new();
+                let mut array = Vec::new();
                 for entry in entries {
                     array.push(entry.write());
                 }
@@ -248,8 +242,8 @@ impl From<&WeightedBiomes> for Value {
 
 impl CategoryOrWeight {
     fn read(value: &Value) -> Result<Self, ShapeErrorKind> {
-        if let Some(name) = value.as_string() {
-            return TemperatureCategory::from_name(name.as_str())
+        if let Some(name) = value.as_str() {
+            return TemperatureCategory::from_name(name)
                 .map(Self::Category)
                 .ok_or(ShapeErrorKind::UnknownName);
         }
@@ -257,7 +251,7 @@ impl CategoryOrWeight {
             .map(Self::Weight)
             .ok_or(ShapeErrorKind::WrongType {
                 expected: "a temperature category or a non-negative integer",
-                found: value.json_type(),
+                found: value.json_type().into(),
             })
     }
 
@@ -291,16 +285,14 @@ impl FromJson for WeightedClimate {
 
 impl From<&WeightedClimate> for Value {
     fn from(climate: &WeightedClimate) -> Self {
-        let mut array = VArray::new();
-        array.push(climate.0[0].write());
-        array.push(climate.0[1].write());
+        let array = vec![climate.0[0].write(), climate.0[1].write()];
         Value::from(array)
     }
 }
 
 /// `minecraft:overworld_height`: the legacy generator's terrain height, as a preset or as
 /// `[depth, scale]`, not both.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct OverworldHeight {
     /// A height preset (JSON `noise_type`).
     pub noise_type: Option<NoiseType>,
@@ -309,8 +301,8 @@ pub struct OverworldHeight {
 }
 
 /// A terrain-height preset; the game numbers the fifteen presets 0 to 14 in the order listed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(missing_docs, reason = "each variant is its JSON spelling")]
@@ -332,41 +324,16 @@ pub enum NoiseType {
     Swamp,
 }
 
-impl NoiseType {
-    /// The `(depth, scale)` the preset stands for.
-    // The game keeps the depths and the scales in two tables; which table is the depth and
-    // which the scale follows the order of the values.
-    pub fn depth_and_scale(self) -> (f32, f32) {
-        match self {
-            Self::Default => (0.1, 0.2),
-            Self::DefaultMutated => (0.2, 0.4),
-            Self::Taiga => (0.2, 0.2),
-            Self::River => (-0.5, 0.0),
-            Self::Ocean => (-1.0, 0.1),
-            Self::DeepOcean => (-1.8, 0.1),
-            Self::Lowlands => (0.125, 0.05),
-            Self::Mountains => (0.45, 0.3),
-            Self::Highlands => (1.5, 0.025),
-            Self::Extreme => (1.0, 0.5),
-            Self::LessExtreme => (0.8, 0.4),
-            Self::Beach => (0.0, 0.025),
-            Self::StoneBeach => (0.1, 0.8),
-            Self::Mushroom => (0.2, 0.3),
-            Self::Swamp => (-0.2, 0.1),
-        }
-    }
-}
-
 /// `minecraft:replace_biomes`: replaces vanilla biomes, by noise, with this one.
-// Required members: no `Default`, or facet would default them.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+// Required members: no `Default`, or a typed reader would default them.
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ReplaceBiomes {
     /// The replacements (JSON `replacements`, required, at least one).
     pub replacements: Vec<BiomeReplacement>,
 }
 
 /// One entry of `replace_biomes.replacements`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct BiomeReplacement {
     /// The dimension: `minecraft:overworld`, or from format 1.26.0 also `minecraft:nether`
     /// (JSON `dimension`, required).

@@ -3,8 +3,8 @@
 
 use super::legacy::BlockPayload;
 use super::ops::dropped_field;
-use bedrock_addon_core::diagnostic::JsonPath;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
+use bedrock_addon_json::JsonPath;
 
 /// A block document of `[1.16.0, 1.16.100)`.
 pub type Block = Legacy<BlockPayload, 1, 16, 0>;

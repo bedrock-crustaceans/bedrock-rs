@@ -14,7 +14,8 @@
 // `particle_effect.effect` against the particle registry; identifiers are registered as
 // written, with no case folding.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_core::document::{Document, Origin};
 use bedrock_addon_core::id::ParticleId;
 

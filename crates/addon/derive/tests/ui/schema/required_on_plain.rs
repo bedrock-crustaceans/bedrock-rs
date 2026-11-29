@@ -1,9 +1,8 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Boss {
-    #[facet(schema::required)]
+    #[json(required)]
     hud_range: i32,
 }
 

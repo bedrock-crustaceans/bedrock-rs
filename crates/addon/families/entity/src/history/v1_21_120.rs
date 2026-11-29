@@ -1,12 +1,11 @@
 //! Format 1.21.120: the struct and the step to 1.21.130.
-
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx, Versioned};
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 use super::Payload;
 use super::ops::{Told, half, overwrite, section_b, sections, single_to_array};
-use bedrock_addon_core::diagnostic::JsonPath;
+use bedrock_addon_json::JsonPath;
 
 /// An entity document as written in format 1.21.120 (up to the next struct's version): its
 /// payload as written.
@@ -53,7 +52,7 @@ impl LegacyStep<1, 21, 120> for Payload {
 
 /// Each entry of `items` (a string or an object) becomes `{item, result_item:
 /// <transform_to_item>}`; the root `transform_to_item` is then removed.
-fn with_result_item(component: &mut VObject, items: &str, at: &JsonPath, told: &mut Told) {
+fn with_result_item(component: &mut Object, items: &str, at: &JsonPath, told: &mut Told) {
     with_result_item_of(component, items, true, at, told);
 }
 
@@ -63,7 +62,7 @@ fn with_result_item(component: &mut VObject, items: &str, at: &JsonPath, told: &
 /// a `result_item` an entry had is replaced by it. Both are notes: informations about a value the
 /// game discards itself.
 fn with_result_item_of(
-    component: &mut VObject,
+    component: &mut Object,
     items: &str,
     listed: bool,
     at: &JsonPath,
@@ -86,10 +85,10 @@ fn with_result_item_of(
         }
         return;
     };
-    let mut out = VArray::new();
+    let mut out = Vec::new();
     for (index, entry) in list.iter().enumerate() {
         let mut object = entry.as_object().cloned().unwrap_or_else(|| {
-            let mut object = VObject::new();
+            let mut object = Object::new();
             object.insert("item", entry.clone());
             object
         });
@@ -102,14 +101,14 @@ fn with_result_item_of(
             };
             overwrite(&mut object, "result_item", result.clone(), &entry_at, told);
         }
-        out.push(object);
+        out.push(Value::from(object));
     }
     *list = out;
 }
 
 /// `attack_interval` (a number) with `attack_interval_min` becomes `{range_min, range_max}`; a
 /// lone number is kept.
-fn interval_range(goal: &mut VObject, at: &JsonPath, told: &mut Told) {
+fn interval_range(goal: &mut Object, at: &JsonPath, told: &mut Told) {
     let number = goal.get("attack_interval").is_some_and(Value::is_number);
     if !number || !goal.contains_key("attack_interval_min") {
         return;
@@ -121,7 +120,7 @@ fn interval_range(goal: &mut VObject, at: &JsonPath, told: &mut Told) {
     let Some(max) = goal.remove("attack_interval") else {
         return;
     };
-    let mut range = VObject::new();
+    let mut range = Object::new();
     range.insert("range_min", min);
     range.insert("range_max", max);
     goal.insert("attack_interval", range);

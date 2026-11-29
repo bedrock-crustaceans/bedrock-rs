@@ -8,23 +8,18 @@
 //! compared too).
 
 use bedrock_addon_core::document::{Document, JsonDocument as _};
-use bedrock_addon_core::json::EncodeError;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::versioning::VersionStruct;
 use bedrock_addon_family_attachable::Attachable;
 use bedrock_addon_family_attachable::history::AttachableHistory;
+use bedrock_addon_json::EncodeError;
 
 use super::common::*;
-use super::generate::{Canon, J, Rng, WIDE_FOR_A_STRING, as_f32_written, string_map};
-
-/// Which struct reads a generated document.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Shape {
-    V1_8,
-    V1_10,
-    V1_26,
-}
+use super::generate::{
+    Canon, J, Rng, Shape, WIDE_FOR_A_STRING, animation_controllers, as_f32_written,
+    render_controllers, scripts, spawn_egg, string_map_wide,
+};
 
 const DESCRIPTION: [&str; 2] = ["minecraft:attachable", "description"];
 const SCRIPTS: [&str; 3] = ["minecraft:attachable", "description", "scripts"];
@@ -122,110 +117,6 @@ fn statements(rng: &mut Rng, shape: Shape) -> J {
     )
 }
 
-/// One `{ name: condition }` object, rarely with two members or none.
-fn conditional(rng: &mut Rng, names: &[&str]) -> J {
-    match rng.below(100) {
-        0..=1 => J::Obj(Vec::new()),
-        2..=9 => J::obj(&[("b.second", molang(rng)), ("a.first", molang(rng))]),
-        _ => J::obj(&[(rng.pick(names), molang(rng))]),
-    }
-}
-
-fn scripts(rng: &mut Rng, shape: Shape) -> Option<J> {
-    if rng.chance(25) {
-        return None;
-    }
-    let mut members: Vec<(String, J)> = Vec::new();
-    if rng.chance(5) {
-        return Some(J::Obj(members));
-    }
-    let newer = shape != Shape::V1_8;
-    // A member its struct does not declare is generated rarely: the file is refused.
-    let declared = |rng: &mut Rng, is: bool| if is { true } else { rng.chance(2) };
-    if rng.chance(20) && declared(rng, newer) {
-        let variables = match rng.below(20) {
-            0 => J::Obj(Vec::new()),
-            1 => J::obj(&[("variable.x", J::str("private"))]),
-            2 => J::obj(&[("not_a_variable", J::str("public"))]),
-            _ => J::obj(&[
-                ("variable.x", J::str("public")),
-                ("variable.Foo_1", J::str("public")),
-            ]),
-        };
-        members.push(("variables".to_owned(), variables));
-    }
-    if rng.chance(40) && declared(rng, newer) {
-        members.push(("initialize".to_owned(), statements(rng, shape)));
-    }
-    if rng.chance(40) {
-        members.push(("pre_animation".to_owned(), statements(rng, shape)));
-    }
-    for name in [
-        "scale",
-        "scaleX",
-        "scalex",
-        "scaleY",
-        "scaley",
-        "scaleZ",
-        "scalez",
-        "parent_setup",
-    ] {
-        if rng.chance(12) {
-            members.push((name.to_owned(), molang(rng)));
-        }
-    }
-    for name in [
-        "should_update_bones_and_effects_offscreen",
-        "should_update_effects_offscreen",
-    ] {
-        if rng.chance(12) && declared(rng, newer) {
-            members.push((name.to_owned(), molang(rng)));
-        }
-    }
-    if rng.chance(10) && declared(rng, shape == Shape::V1_26) {
-        members.push(("hide_held_items".to_owned(), molang(rng)));
-    }
-    if rng.chance(35) && declared(rng, newer) {
-        let entries = (0..rng.below(4))
-            .map(|_| match rng.below(100) {
-                0 => J::Num("3"),
-                1..=35 => conditional(rng, &["walk", "Walk", "demo:walk"]),
-                _ => J::str(rng.pick(&["walk", "Walk", "move", "controller__move", "missing"])),
-            })
-            .collect();
-        members.push(("animate".to_owned(), J::Arr(entries)));
-    }
-    Some(J::Obj(members))
-}
-
-fn spawn_egg(rng: &mut Rng) -> Option<J> {
-    if rng.chance(55) {
-        return None;
-    }
-    let mut members: Vec<(String, J)> = Vec::new();
-    if rng.chance(50) {
-        members.push(("texture".to_owned(), J::str("spawn_egg")));
-    }
-    if rng.chance(50) {
-        let index = match rng.below(50) {
-            0 => J::Num("1.5"),
-            1 => J::str("3"),
-            _ => J::Num(rng.pick(&["0", "3", "40", "-1"])),
-        };
-        members.push(("texture_index".to_owned(), index));
-    }
-    if rng.chance(40) {
-        members.push((
-            "base_color".to_owned(),
-            J::str(rng.pick(&["#53443E", "#fff", "red"])),
-        ));
-    }
-    if rng.chance(40) {
-        members.push(("overlay_color".to_owned(), J::str("#2e6854")));
-    }
-    Some(J::Obj(members))
-}
-
 fn held_item_scale(rng: &mut Rng) -> J {
     match rng.below(100) {
         0 => J::Bool(true),
@@ -275,48 +166,6 @@ fn item(rng: &mut Rng) -> J {
     }
 }
 
-/// The `animation_controllers` member, when the file has one.
-fn animation_controllers(rng: &mut Rng, shape: Shape) -> Option<J> {
-    if !(rng.chance(40) && (shape == Shape::V1_8 || rng.chance(3))) {
-        return None;
-    }
-    let controllers: Vec<J> = (0..rng.below(3))
-        .map(|_| {
-            if rng.chance(25) {
-                J::obj(&[
-                    ("b", J::str("controller.animation.ghost.b")),
-                    ("a", J::str("controller.animation.ghost.a")),
-                ])
-            } else {
-                J::obj(&[(
-                    *rng.pick(&["move", "Look"]),
-                    J::str("controller.animation.ghost.move"),
-                )])
-            }
-        })
-        .collect();
-    Some(J::Arr(controllers))
-}
-
-/// The `render_controllers` member, when the file has one.
-fn render_controllers(rng: &mut Rng, newer: bool) -> Option<J> {
-    if !rng.chance(65) {
-        return None;
-    }
-    let names = ["controller.render.ghost", "Controller.Render.Ghost"];
-    let controllers: Vec<J> = (0..rng.below(4))
-        .map(|_| {
-            let object = if newer { 30 } else { 2 };
-            if rng.chance(object) {
-                conditional(rng, &names)
-            } else {
-                J::str(rng.pick(&names))
-            }
-        })
-        .collect();
-    Some(J::Arr(controllers))
-}
-
 /// One attachable document for `shape`, as text.
 fn document(rng: &mut Rng, shape: Shape) -> String {
     let newer = shape != Shape::V1_8;
@@ -349,11 +198,11 @@ fn document(rng: &mut Rng, shape: Shape) -> String {
     };
     add("min_engine_version", min_engine_version);
     let materials = ["entity_alphatest", "Entity_AlphaTest", "ghost"];
-    add("materials", string_map(rng, 35, &materials));
+    add("materials", string_map_wide(rng, 35, &materials));
     let textures = ["textures/entity/ghost", "Textures/Entity/Ghost"];
-    add("textures", string_map(rng, 35, &textures));
+    add("textures", string_map_wide(rng, 35, &textures));
     let geometry = ["geometry.ghost", "Geometry.Ghost.V2"];
-    add("geometry", string_map(rng, 35, &geometry));
+    add("geometry", string_map_wide(rng, 35, &geometry));
     if rng.chance(15) && (newer || rng.chance(5)) {
         add(
             "queryable_geometry",
@@ -361,10 +210,10 @@ fn document(rng: &mut Rng, shape: Shape) -> String {
         );
     }
     add("spawn_egg", spawn_egg(rng));
-    add("scripts", scripts(rng, shape));
+    add("scripts", scripts(rng, shape, molang, statements));
     let particles = ["minecraft:flame", "Demo:Spark"];
-    add("particle_effects", string_map(rng, 60, &particles));
-    add("particle_emitters", string_map(rng, 85, &particles));
+    add("particle_effects", string_map_wide(rng, 60, &particles));
+    add("particle_emitters", string_map_wide(rng, 85, &particles));
     // With and without the 21-character controller prefix, in either case.
     let animations = [
         "animation.ghost.walk",
@@ -374,11 +223,11 @@ fn document(rng: &mut Rng, shape: Shape) -> String {
         "controller.animationx",
         "other",
     ];
-    add("animations", string_map(rng, 35, &animations));
+    add("animations", string_map_wide(rng, 35, &animations));
     add("animation_controllers", animation_controllers(rng, shape));
-    add("render_controllers", render_controllers(rng, newer));
+    add("render_controllers", render_controllers(rng, newer, molang));
     let sounds = ["mob.ghost.say", "Mob.Ghost.Hurt"];
-    add("sound_effects", string_map(rng, 60, &sounds));
+    add("sound_effects", string_map_wide(rng, 60, &sounds));
     for name in [
         "enable_attachables",
         "held_item_ignores_lighting",
@@ -795,7 +644,7 @@ fn check(source: &str, cx: &LoadContext, counts: &mut Counts) {
             AttachableHistory::V1_10_0(attachable) => attachable.write(),
             AttachableHistory::V1_26_0(attachable) => attachable.write(),
         };
-        let text = bedrock_addon_core::json::to_json(&value.unwrap()).unwrap();
+        let text = bedrock_addon_json::to_text(value.as_ref().unwrap()).unwrap();
         let again =
             Attachable::parse_as_written(&path, text.as_bytes(), cx).unwrap_or_else(|rejected| {
                 panic!(

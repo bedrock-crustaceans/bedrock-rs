@@ -1,23 +1,23 @@
-error: a transparent newtype reads as its field, with no object of its own: its read has no place for `schema::after_read`, which is about a struct's object; put it on the type that reads one
-  --> tests/ui/schema/transparent_object_keys.rs:11:22
+error: a transparent newtype reads as its field, with no object of its own: its read has no place for `after_read`, which is about a struct's object; put it on the type that reads one
+  --> tests/ui/schema/transparent_object_keys.rs:10:21
    |
-11 | #[facet(transparent, schema::after_read = rule, schema::after_members = rule, schema::guard = guard, schema::quiet = "a")]
-   |                      ^^^^^^
+10 | #[json(transparent, after_read = rule, after_members = rule, guard = guard, quiet = "a")]
+   |                     ^^^^^^^^^^
 
-error: a transparent newtype reads as its field, with no object of its own: its read has no place for `schema::after_members`, which is about a struct's object; put it on the type that reads one
-  --> tests/ui/schema/transparent_object_keys.rs:11:49
+error: a transparent newtype reads as its field, with no object of its own: its read has no place for `after_members`, which is about a struct's object; put it on the type that reads one
+  --> tests/ui/schema/transparent_object_keys.rs:10:40
    |
-11 | #[facet(transparent, schema::after_read = rule, schema::after_members = rule, schema::guard = guard, schema::quiet = "a")]
-   |                                                 ^^^^^^
+10 | #[json(transparent, after_read = rule, after_members = rule, guard = guard, quiet = "a")]
+   |                                        ^^^^^^^^^^^^^
 
-error: a transparent newtype reads as its field, with no object of its own: its read has no place for `schema::guard`, which is about a struct's object; put it on the type that reads one
-  --> tests/ui/schema/transparent_object_keys.rs:11:79
+error: a transparent newtype reads as its field, with no object of its own: its read has no place for `guard`, which is about a struct's object; put it on the type that reads one
+  --> tests/ui/schema/transparent_object_keys.rs:10:62
    |
-11 | #[facet(transparent, schema::after_read = rule, schema::after_members = rule, schema::guard = guard, schema::quiet = "a")]
-   |                                                                               ^^^^^^
+10 | #[json(transparent, after_read = rule, after_members = rule, guard = guard, quiet = "a")]
+   |                                                              ^^^^^
 
-error: a transparent newtype reads as its field, with no object of its own: its read has no place for `schema::quiet`, which is about a struct's object; put it on the type that reads one
-  --> tests/ui/schema/transparent_object_keys.rs:11:102
+error: a transparent newtype reads as its field, with no object of its own: its read has no place for `quiet`, which is about a struct's object; put it on the type that reads one
+  --> tests/ui/schema/transparent_object_keys.rs:10:77
    |
-11 | #[facet(transparent, schema::after_read = rule, schema::after_members = rule, schema::guard = guard, schema::quiet = "a")]
-   |                                                                                                      ^^^^^^
+10 | #[json(transparent, after_read = rule, after_members = rule, guard = guard, quiet = "a")]
+   |                                                                             ^^^^^

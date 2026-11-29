@@ -1,15 +1,14 @@
 //! The item side-car `ItemDeprecatedData` (JSON `__deprecated_components`).
-
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::UnknownRule;
-use bedrock_addon_core::schema::{self, FromJson, Schema, read_document, read_value};
+use bedrock_addon_core::schema::{FromJson, Schema, read_document, read_value};
 use bedrock_addon_core::shared::EventTrigger;
 use bedrock_addon_core::versioning::{MemberFailure, NullHandling, Reading};
-use facet::Facet;
-use facet_value::VObject;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 
 use super::component::Digger;
 
@@ -22,36 +21,36 @@ use super::component::Digger;
 ///
 /// It is read as the crate's own reading of a document the game does not load ([`SIDE_CAR`]):
 /// every finding is an information, a member of the wrong shape is kept in `extra` as written.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 #[non_exhaustive]
 pub struct ItemDeprecatedData {
     /// `food.on_consume` (JSON `on_consume_trigger` › `on_consume_trigger`; from 1.20.30).
-    #[facet(rename = "on_consume_trigger", schema::read_with = on_consume_slot, schema::or_kept = "told")]
+    #[json(rename = "on_consume_trigger", read_with = on_consume_slot, or_kept = "told")]
     pub on_consume: Option<EventTrigger>,
     /// `minecraft:on_use` (JSON `on_use` › `on_use_trigger`; from 1.20.40).
-    #[facet(schema::read_with = on_use_slot, schema::or_kept = "told")]
+    #[json(read_with = on_use_slot, or_kept = "told")]
     pub on_use: Option<EventTrigger>,
     /// `minecraft:on_use_on` (JSON `on_use_on_trigger` › `on_use_on`; from 1.20.40).
-    #[facet(rename = "on_use_on_trigger", schema::read_with = on_use_on_slot, schema::or_kept = "told")]
+    #[json(rename = "on_use_on_trigger", read_with = on_use_on_slot, or_kept = "told")]
     pub on_use_on: Option<EventTrigger>,
     /// `minecraft:render_offsets`, as written (JSON `render_offsets`; from 1.20.40).
     pub render_offsets: Option<Value>,
     /// `weapon.on_hurt_entity` (JSON `on_hurt_actor_trigger` › `on_hurt_actor`; from 1.20.40).
-    #[facet(rename = "on_hurt_actor_trigger", schema::read_with = on_hurt_actor_slot, schema::or_kept = "told")]
+    #[json(rename = "on_hurt_actor_trigger", read_with = on_hurt_actor_slot, or_kept = "told")]
     pub on_hurt_actor: Option<EventTrigger>,
     /// `weapon.on_not_hurt_entity` (JSON `on_hit_actor_trigger` › `on_hit_actor`; from
     /// 1.20.40).
-    #[facet(rename = "on_hit_actor_trigger", schema::read_with = on_hit_actor_slot, schema::or_kept = "told")]
+    #[json(rename = "on_hit_actor_trigger", read_with = on_hit_actor_slot, or_kept = "told")]
     pub on_hit_actor: Option<EventTrigger>,
     /// `weapon.on_hit_block` (JSON `on_hit_block_trigger` › `on_hit_block`; from 1.20.40).
-    #[facet(rename = "on_hit_block_trigger", schema::read_with = on_hit_block_slot, schema::or_kept = "told")]
+    #[json(rename = "on_hit_block_trigger", read_with = on_hit_block_slot, or_kept = "told")]
     pub on_hit_block: Option<EventTrigger>,
     /// `chargeable.on_complete` (JSON `on_complete_trigger` › `on_complete`; from 1.20.50).
-    #[facet(rename = "on_complete_trigger", schema::read_with = on_complete_slot, schema::or_kept = "told")]
+    #[json(rename = "on_complete_trigger", read_with = on_complete_slot, or_kept = "told")]
     pub on_complete: Option<EventTrigger>,
     /// A digger with triggers, copied by the 1.26.30 upgrade (JSON `legacy_on_dig_trigger`, a
     /// key of the crate's own).
-    #[facet(rename = "legacy_on_dig_trigger", schema::read_with = digger, schema::or_kept = "silent")]
+    #[json(rename = "legacy_on_dig_trigger", read_with = digger, or_kept = "silent")]
     pub legacy_on_dig: Option<Digger>,
     /// The list form of `minecraft:custom_components`, moved by the 1.26.30 upgrade (JSON
     /// `custom_components_v1`, a key of the crate's own), as written.
@@ -158,12 +157,12 @@ impl ItemDeprecatedData {
     }
 
     /// The side-car as JSON.
-    pub(crate) fn to_value(&self) -> Result<Value, bedrock_addon_core::json::EncodeError> {
-        let mut object = VObject::new();
+    pub(crate) fn to_value(&self) -> Result<Value, bedrock_addon_json::EncodeError> {
+        let mut object = Object::new();
         let mut copy = self.clone();
         for (outer, inner, field) in SLOTS {
             if let Some(trigger) = field(&mut copy).as_ref() {
-                let mut wrapper = VObject::new();
+                let mut wrapper = Object::new();
                 wrapper.insert(inner, trigger_value(trigger));
                 object.insert(outer, Value::from(wrapper));
             }

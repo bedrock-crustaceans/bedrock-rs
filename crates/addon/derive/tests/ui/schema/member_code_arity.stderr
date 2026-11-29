@@ -1,8 +1,8 @@
 error[E0080]: evaluation panicked: a member's code takes no argument or one, the read's subject (`Read::subject`)
- --> tests/ui/schema/member_code_arity.rs:8:17
+ --> tests/ui/schema/member_code_arity.rs:7:10
   |
-8 | #[derive(Facet, Schema)]
-  |                 ^^^^^^ evaluation of `<Coded as bedrock_addon_core::schema::derive_support::Fields>::read_fields::__RULES` failed inside this call
+7 | #[derive(Schema)]
+  |          ^^^^^^ evaluation of `<Coded as bedrock_addon_core::schema::derive_support::Fields>::read_fields::__RULES` failed inside this call
   |
 note: inside `bedrock_addon_core::schema::derive_support::MemberCode::of::<2>`
  --> $RUST/core/src/panic.rs

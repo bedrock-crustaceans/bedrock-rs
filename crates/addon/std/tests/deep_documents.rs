@@ -7,12 +7,12 @@
 //! The files are the ones whose nesting a reader follows by a call for each level, a file
 //! or more for each such reader of a family:
 //!
-//! - read by facet: a block's legacy events (`DeprecatedDefinitionEvent`, the one document
+//! - read by a typed reader: a block's legacy events (`DeprecatedDefinitionEvent`, the one document
 //!   type of a pack that holds itself), an entity's filter (an untyped member, then
 //!   `Filter`'s own reader);
 //! - written as text and read again: an entity's goal with an unknown member and with a
-//!   filter, a component of an old format, an item's deprecated side-car (facet-json's
-//!   writer, behind `json::to_facet_json`);
+//!   filter, a component of an old format, an item's deprecated side-car (the typed
+//!   writer, behind `json::compact_text`);
 //! - walked by hand: a loot table's pools in entries, a behaviour tree's nodes, a
 //!   dialogue's raw text, a particle's events, a material's variants, a UI screen's controls
 //!   and the global variables, a data-driven UI's children;

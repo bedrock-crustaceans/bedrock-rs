@@ -2,18 +2,18 @@
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, PackReport, Phase, Severity,
+    Code, Diagnostic, Diagnostics, Location, PackReport, Phase, Severity,
 };
 use bedrock_addon_core::document::{Origin, Rejected};
-use bedrock_addon_core::json::Scalars;
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::{self, JsonSlice, MAX_JSON_DEPTH, Value};
 use bedrock_addon_core::load::{LoadOptions, Place};
 use bedrock_addon_core::pack_identity::{PackIdVersion, PackOrigin, PackPath, PackRef, PackSide};
+use bedrock_addon_core::read::Scalars;
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{Schema, read_document};
 use bedrock_addon_core::version::SemVersion;
 use bedrock_addon_core::versioning::Reading;
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{JsonSlice, MAX_JSON_DEPTH, Value};
 use indexmap::IndexMap;
 use uuid::Uuid;
 
@@ -293,7 +293,7 @@ pub struct PackSelection {
 }
 
 /// An entry as written; unknown members are ignored.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Entry {
     pack_id: Value,
     version: Value,
@@ -330,9 +330,9 @@ fn parse_list(
         Rejected::new(origin, diagnostics)
     };
     let bytes = &*crate::json::blank_bom(bytes);
-    let bytes = json::strip_bom(bytes);
+    let bytes = bedrock_addon_json::strip_bom(bytes);
     let malformed = |message: String| bedrock_addon_core::diagnostic::builders::syntax(message);
-    if let Err(too_deep) = json::check_depth(bytes, MAX_JSON_DEPTH) {
+    if let Err(too_deep) = bedrock_addon_json::check_depth(bytes, MAX_JSON_DEPTH) {
         return Err(reject(
             malformed(too_deep.to_string()),
             JsonPath::new(),
@@ -342,12 +342,19 @@ fn parse_list(
     let text = std::str::from_utf8(bytes)
         .map_err(|error| reject(malformed(error.to_string()), JsonPath::new(), None))?;
     let slice = JsonSlice::new(text);
-    let parsed = match json::parse::parse_slice(slice, json::parse::Options::default()) {
+    let parsed = match bedrock_addon_json::parse::parse_slice(
+        slice,
+        bedrock_addon_json::parse::Options::default(),
+    ) {
         Ok(parsed) => parsed,
         Err(fault) => {
             // The text parse refused it: its error words the failure.
             let blank = text.trim().is_empty();
-            return Err(reject(fault.code(blank), JsonPath::new(), Some(fault.span)));
+            return Err(reject(
+                bedrock_addon_core::diagnostic::builders::fault_code(&fault, blank),
+                JsonPath::new(),
+                Some(fault.span),
+            ));
         }
     };
     let mut told = Diagnostics::default();
@@ -378,10 +385,10 @@ fn parse_list(
                 path.push(member);
                 path
             };
-            let text = entry.pack_id.as_string().ok_or_else(|| {
+            let text = entry.pack_id.as_str().ok_or_else(|| {
                 reject(Code::from(&core_codes::INVALID_TYPE), at("pack_id"), None)
             })?;
-            let pack_id = pack_uuid(text.as_str()).ok_or_else(|| {
+            let pack_id = pack_uuid(text).ok_or_else(|| {
                 reject(Code::from(&core_codes::INVALID_VALUE), at("pack_id"), None)
             })?;
             let version = SemVersion::from_json(&entry.version).ok_or_else(|| {
@@ -389,14 +396,9 @@ fn parse_list(
             })?;
             let subpack = match entry.subpack {
                 None => None,
-                Some(value) => Some(
-                    value
-                        .as_string()
-                        .map(|text| text.as_str().to_owned())
-                        .ok_or_else(|| {
-                            reject(Code::from(&core_codes::INVALID_TYPE), at("subpack"), None)
-                        })?,
-                ),
+                Some(value) => Some(value.as_str().map(str::to_owned).ok_or_else(|| {
+                    reject(Code::from(&core_codes::INVALID_TYPE), at("subpack"), None)
+                })?),
             };
             Ok(PackSelection {
                 pack_id,

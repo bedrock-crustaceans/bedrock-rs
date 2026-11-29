@@ -3,10 +3,10 @@
 
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::document::UnknownMembers;
 use bedrock_addon_family_loot::{
     ConditionKind, EnchantOption, EntryKind, FunctionKind, LootFunction, RandomValueBounds,
 };
+use bedrock_addon_json::UnknownMembers;
 
 use super::common::{findings, load, path};
 

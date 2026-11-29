@@ -461,8 +461,7 @@ fn a_tree_of_any_depth_drops_and_is_refused_past_the_reader_s_limit() {
 fn attribs_nested_past_the_reader_s_limit_are_refused() {
     let mut value = json("0");
     for _ in 0..200 {
-        let mut array = facet_value::VArray::new();
-        array.push(value);
+        let array = vec![value];
         value = Value::from(array);
     }
     let mut root = valid_root();
@@ -606,11 +605,7 @@ fn an_integer_beyond_64_bits_in_attribs_is_held_as_the_nearest_double_without_a_
         for value in [object.get("value"), deep] {
             let number = value.and_then(Value::as_number).expect("a number");
             assert!(number.is_float(), "{token}");
-            assert_eq!(
-                number.to_f64_lossy().to_bits(),
-                f64::to_bits(held),
-                "{token}"
-            );
+            assert_eq!(number.as_f64().to_bits(), f64::to_bits(held), "{token}");
         }
         let written = document.to_json().expect("a loaded document is written");
         // The author's digits are respelt: the shortest decimal of the double, twice.

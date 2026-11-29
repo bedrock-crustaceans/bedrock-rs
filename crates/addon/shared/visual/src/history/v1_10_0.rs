@@ -3,15 +3,16 @@
 use indexmap::IndexMap;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase};
 use bedrock_addon_core::id::{
     AnimationRef, GeometryId, MaterialId, ParticleId, SoundEventName, TexturePath,
 };
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::molang::{Molang, MolangFields, MolangSource, MolangVisitor, Step};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 use crate::family::{Visual, document, read_description};
 use crate::read::{
@@ -28,50 +29,43 @@ const NO_LOWER_CASING: FormatVersion = FormatVersion::new(1, 18, 20);
 /// `scripts` at format versions 1.10.0 up to 1.26.0: as [`crate::Scripts`], except
 /// that each `initialize` and `pre_animation` element is a Molang value of its own and
 /// `hide_held_items` does not exist.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(schema::molang = NAMED_SCRIPT)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = NAMED_SCRIPT)]
 pub struct Scripts {
     /// `variables`: `variable.<name>` → `"public"`.
-    #[facet(schema::read_with = variables, skip_serializing_if = Option::is_none)]
+    #[json(read_with = variables)]
     pub variables: Option<IndexMap<String, String>>,
     /// `initialize`: each element a Molang value.
-    #[facet(schema::read_with = molang_elements, skip_serializing_if = Option::is_none)]
+    #[json(read_with = molang_elements)]
     pub initialize: Option<Vec<Molang>>,
     /// `pre_animation`: each element a Molang value.
-    #[facet(schema::read_with = molang_elements, skip_serializing_if = Option::is_none)]
+    #[json(read_with = molang_elements)]
     pub pre_animation: Option<Vec<Molang>>,
     /// `scale`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub scale: Option<Molang>,
     /// `scaleX` (the same script as `scalex`).
-    #[facet(rename = "scaleX", skip_serializing_if = Option::is_none)]
+    #[json(rename = "scaleX")]
     pub scale_x: Option<Molang>,
     /// `scalex`; wins over `scaleX`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub scalex: Option<Molang>,
     /// `scaleY` (the same script as `scaley`).
-    #[facet(rename = "scaleY", skip_serializing_if = Option::is_none)]
+    #[json(rename = "scaleY")]
     pub scale_y: Option<Molang>,
     /// `scaley`; wins over `scaleY`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub scaley: Option<Molang>,
     /// `scaleZ` (the same script as `scalez`).
-    #[facet(rename = "scaleZ", skip_serializing_if = Option::is_none)]
+    #[json(rename = "scaleZ")]
     pub scale_z: Option<Molang>,
     /// `scalez`; wins over `scaleZ`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub scalez: Option<Molang>,
     /// `parent_setup`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub parent_setup: Option<Molang>,
     /// `should_update_bones_and_effects_offscreen`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub should_update_bones_and_effects_offscreen: Option<Molang>,
     /// `should_update_effects_offscreen`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub should_update_effects_offscreen: Option<Molang>,
     /// `animate`.
-    #[facet(schema::read_with = conditions, skip_serializing_if = Option::is_none)]
+    #[json(read_with = conditions)]
     pub animate: Option<Vec<AnimateEntry>>,
 }
 
@@ -243,23 +237,23 @@ fn folded(text: &str, fold: bool) -> String {
 /// [`Description`](crate::Description), except that each `scripts.initialize` and
 /// `scripts.pre_animation` element is a Molang value of its own and `held_item_scale` and
 /// `scripts.hide_held_items` do not exist.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(schema::molang = CONDITION)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = CONDITION)]
 pub struct Description<I: Named, O> {
     /// `identifier`.
-    #[facet(schema::read_with = identifier)]
+    #[json(read_with = identifier)]
     pub identifier: I,
     /// `min_engine_version`.
-    #[facet(schema::read_with = min_engine_version)]
+    #[json(read_with = min_engine_version)]
     pub min_engine_version: Option<Value>,
     /// `materials`.
-    #[facet(schema::read_with = slot_map)]
+    #[json(read_with = slot_map)]
     pub materials: Option<IndexMap<String, MaterialId>>,
     /// `textures`.
-    #[facet(schema::read_with = slot_map)]
+    #[json(read_with = slot_map)]
     pub textures: Option<IndexMap<String, TexturePath>>,
     /// `geometry`.
-    #[facet(schema::read_with = slot_map)]
+    #[json(read_with = slot_map)]
     pub geometry: Option<IndexMap<String, GeometryId>>,
     /// `queryable_geometry`.
     pub queryable_geometry: Option<String>,
@@ -268,19 +262,19 @@ pub struct Description<I: Named, O> {
     /// `scripts`.
     pub scripts: Option<Scripts>,
     /// `particle_effects`.
-    #[facet(schema::read_with = name_map)]
+    #[json(read_with = name_map)]
     pub particle_effects: Option<IndexMap<String, ParticleId>>,
     /// `particle_emitters`: accepted and read by nothing.
-    #[facet(schema::read_with = name_map)]
+    #[json(read_with = name_map)]
     pub particle_emitters: Option<IndexMap<String, String>>,
     /// `animations`.
-    #[facet(schema::read_with = name_map)]
+    #[json(read_with = name_map)]
     pub animations: Option<IndexMap<String, AnimationRef>>,
     /// `render_controllers`: a name, or `{ name: condition }`.
-    #[facet(schema::read_with = conditions)]
+    #[json(read_with = conditions)]
     pub render_controllers: Option<Vec<ControllerUse>>,
     /// `sound_effects`.
-    #[facet(schema::read_with = name_map)]
+    #[json(read_with = name_map)]
     pub sound_effects: Option<IndexMap<String, SoundEventName>>,
     /// `enable_attachables`.
     pub enable_attachables: Option<bool>,
@@ -289,7 +283,7 @@ pub struct Description<I: Named, O> {
     /// `hide_armor`.
     pub hide_armor: Option<bool>,
     /// The family's own members.
-    #[facet(flatten)]
+    #[json(flatten)]
     pub own: O,
 }
 

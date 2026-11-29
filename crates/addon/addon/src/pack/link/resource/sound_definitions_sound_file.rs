@@ -5,7 +5,8 @@
 //! nothing happens at load. Told as informations at the entry.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, JsonPath, ReferenceHint, Severity};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, ReferenceHint, Severity};
+use bedrock_addon_json::JsonPath;
 
 use crate::families::sound_file::{AudioExt, SOUND_FILE_KIND, SoundAsset};
 use crate::pack::link::prelude::*;

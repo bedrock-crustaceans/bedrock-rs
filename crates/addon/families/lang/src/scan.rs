@@ -1,7 +1,7 @@
 //! The `.lang` byte machine and the pack keywords, which the `lang` family reads in full and
 //! the `languages` family only scans for (the way the game reads `.lang` files).
 
-use bedrock_addon_core::diagnostic::Span;
+use bedrock_addon_json::Span;
 
 /// The two keys a pack's `.lang` files define for its own manifest: `pack.name` and
 /// `pack.description`.

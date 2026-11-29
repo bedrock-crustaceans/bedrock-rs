@@ -45,6 +45,12 @@ fn every_control_type_reads_and_writes_its_literal_name() {
         assert_eq!(Component::ALL[index], component);
         assert_eq!(component.name(), name, "{component:?} writes");
         assert_eq!(component.to_string(), name);
+        let written = bedrock_addon_core::schema::write_value(&component).expect("writes");
+        assert_eq!(
+            written,
+            bedrock_addon_json::Value::from(name),
+            "{component:?} is written as its JSON name"
+        );
         assert_eq!(Component::from_name(name), Some(component), "{name} reads");
     }
 }

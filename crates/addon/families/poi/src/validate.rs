@@ -4,8 +4,9 @@
 use super::codes;
 use super::{PoiTag, PoiType};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Phase};
 use bedrock_addon_core::id::{BlockId, PoiTagId};
+use bedrock_addon_json::JsonPath;
 
 /// The rules of a POI type, `at` its payload.
 pub(crate) fn poi_type(value: &mut PoiType, at: &JsonPath, d: &mut Diagnostics) {

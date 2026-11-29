@@ -6,9 +6,10 @@
 //! fails the file; otherwise an object `fixed` is copied to `shelf` as it is.
 
 use super::super::codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Diagnostic, Phase};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{Upgrade, UpgradeCx, Versioned};
+use bedrock_addon_json::JsonPath;
 
 super::modern_file! {
     FormatVersion::new(1, 21, 0);

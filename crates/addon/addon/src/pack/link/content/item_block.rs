@@ -1,6 +1,7 @@
 //! The blocks an item names.
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity, sentence};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::{Severity, sentence};
 use bedrock_addon_core::id::BlockId;
 use bedrock_addon_shared_shapes::BlockDescriptor;
 

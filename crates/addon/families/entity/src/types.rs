@@ -4,10 +4,9 @@ use std::ops::Deref;
 
 use bedrock_addon_core::document::ComponentMap;
 use bedrock_addon_core::id::EntityId;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::molang::MolangSource;
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::molang::{MolangFields, MolangSource};
+use bedrock_addon_core::schema::Schema;
+use bedrock_addon_json::Value;
 use indexmap::IndexMap;
 
 use super::component::EntityComponent;
@@ -317,11 +316,6 @@ impl ComponentGroup {
     pub fn components(&self) -> &ComponentMap<EntityComponent> {
         &self.components
     }
-
-    /// The group's components and AI goals, mutably.
-    pub fn components_mut(&mut self) -> &mut ComponentMap<EntityComponent> {
-        &mut self.components
-    }
 }
 
 /// `events.<name>`: what the entity does when the event fires. The body is kept as written;
@@ -335,7 +329,7 @@ pub struct Event {
 }
 
 /// `brain`: the Brain Prototype's memories.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct Brain {
     /// `memories`: the entity's memories, unique by name.
     pub memories: Vec<Memory>,
@@ -344,20 +338,20 @@ pub struct Brain {
 }
 
 /// One entry of [`Brain::memories`].
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Memory {
     /// `name`: the memory's identifier.
     pub name: String,
     /// `type`: what the memory holds.
-    #[facet(rename = "type")]
+    #[json(rename = "type")]
     pub kind: MemoryType,
     /// `persists`: whether the memory is saved with the entity; `false` when absent.
     pub persists: Option<bool>,
 }
 
 /// `type` of a [`Memory`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case", schema::order = "game")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case", order = "game")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum MemoryType {
@@ -408,7 +402,7 @@ impl MemoryType {
 }
 
 /// `brain.internal_memory_access_mappings`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct InternalMemoryAccess {
     /// `beehive_has_nectar`: the `bool` memory the engine sets while the bee carries nectar.
     pub beehive_has_nectar: Option<String>,
@@ -424,7 +418,8 @@ pub struct DeprecatedData {
 
 /// A beta document (`"format_version": "beta"`): the newest struct's shape, read with the beta
 /// component set. Loaded only with the Beta APIs toggle or from a base-game pack.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, MolangFields)]
+#[json(transparent)]
 pub struct Beta(pub Entity);
 
 impl Deref for Beta {

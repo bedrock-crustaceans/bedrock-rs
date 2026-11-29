@@ -8,6 +8,7 @@ use std::fmt::Write as _;
 use bedrock_addon_core::document::{Content, Document, Rejected};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
+use bedrock_addon_test_support::{SCALAR_VALUES, scalar_outcome};
 
 use super::Attachable;
 
@@ -22,21 +23,6 @@ fn load(text: &str) -> Result<Document<Attachable>, Rejected> {
         &LoadContext::detached(),
     )
 }
-
-/// The values each member is read from.
-const VALUES: &[&str] = &[
-    "\"x\"",
-    "\"5\"",
-    "5",
-    "0.5",
-    "-1",
-    "true",
-    "null",
-    "1e39",
-    "18446744073709551616",
-    "[]",
-    "{}",
-];
 
 /// The format versions the table reads each place at.
 const VERSIONS: &[&str] = &["1.8.0", "1.10.0", "1.26.0"];
@@ -96,49 +82,18 @@ fn document(version: &str, member: &str) -> String {
     )
 }
 
-/// `text` on one line: each line trimmed, the lines joined.
-fn compact(text: &str) -> String {
-    text.lines().map(str::trim).collect()
-}
-
-/// One line of the table: what loading `text` gave.
-fn line(text: &str) -> String {
-    let (loaded, diagnostics) = match load(text) {
-        Ok(document) => (
-            format!(
-                "loaded {}",
-                compact(&document.to_json().unwrap_or_default())
-            ),
-            document.diagnostics().clone(),
-        ),
-        Err(rejected) => ("rejected".to_owned(), rejected.diagnostics),
-    };
-    let findings: Vec<String> = diagnostics
-        .iter()
-        .map(|d| {
-            let span = d
-                .location
-                .span
-                .map_or("-".to_owned(), |s| format!("{}+{}", s.offset, s.len));
-            format!(
-                "{} {:?} {} {span}",
-                d.code.id(),
-                d.severity,
-                d.location.json_path
-            )
-        })
-        .collect();
-    format!("{loaded} [{}]", findings.join("; "))
-}
-
 /// The whole table, one line per version, place and value.
 pub(crate) fn table() -> String {
     let mut table = String::new();
     for version in VERSIONS {
         for (name, place) in PLACES {
-            for value in VALUES {
+            for value in SCALAR_VALUES {
                 let text = document(version, &place.replace("@@", value));
-                let _ = writeln!(table, "{version} {name} {value} => {}", line(&text));
+                let _ = writeln!(
+                    table,
+                    "{version} {name} {value} => {}",
+                    scalar_outcome(load(&text))
+                );
             }
         }
     }

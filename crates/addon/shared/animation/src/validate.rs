@@ -3,8 +3,9 @@
 
 use super::types::EventString;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Phase, Severity};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Phase, Severity};
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_json::JsonPath;
 
 /// Push a finding of the validate phase at `at`.
 pub fn push(diagnostics: &mut Diagnostics, code: Code, severity: Severity, at: JsonPath) {

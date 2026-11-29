@@ -1,18 +1,17 @@
 //! Format 1.21.20: the struct and the step to 1.21.40.
-
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::ops::empty_object;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
-use facet_value::VObject;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::{Number, Object};
 
 use super::Payload;
 use super::ops::{
     Members, Removed, Told, components, is, removed, rename, rename_member, section_a, section_b,
     sections,
 };
-use bedrock_addon_core::diagnostic::JsonPath;
+use bedrock_addon_json::JsonPath;
 
 /// An entity document as written in format 1.21.20 (up to the next struct's version): its
 /// payload as written.
@@ -56,7 +55,7 @@ impl LegacyStep<1, 21, 20> for Payload {
                     let radius = home
                         .get("restriction_radius")
                         .and_then(Value::as_number)
-                        .map_or(0.0, facet_value::VNumber::to_f64_lossy);
+                        .map_or(0.0, Number::as_f64);
                     if !home.contains_key("restriction_type") && radius > 0.0 {
                         home.insert("restriction_type", "random_movement");
                     }
@@ -91,7 +90,7 @@ impl LegacyStep<1, 21, 20> for Payload {
 }
 
 /// `lookat` → `looked_at` members; returns whether `allow_invulnerable` was removed.
-fn looked_at(lookat: &mut VObject, at: &JsonPath, told: &mut Told) -> bool {
+fn looked_at(lookat: &mut Object, at: &JsonPath, told: &mut Told) -> bool {
     if let Some(target) = lookat.get_mut("set_target")
         && let Some(set) = target.as_bool()
     {
@@ -114,7 +113,7 @@ fn looked_at(lookat: &mut VObject, at: &JsonPath, told: &mut Told) -> bool {
 
 /// A boolean `deals_damage` in `triggers` (an object or an array) becomes `"yes"` / `"no"`.
 fn deals_damage_as_string(triggers: &mut Value) {
-    let fix = |trigger: &mut VObject| {
+    let fix = |trigger: &mut Object| {
         if let Some(deals) = trigger.get_mut("deals_damage")
             && let Some(flag) = deals.as_bool()
         {

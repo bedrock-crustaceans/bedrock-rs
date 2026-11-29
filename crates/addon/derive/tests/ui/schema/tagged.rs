@@ -1,18 +1,17 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
-#[facet(tag = "type", schema::string_only, schema::unknown = "keep")]
+#[derive(Schema)]
+#[json(tag = "type", string_only, unknown = "keep")]
 #[repr(u8)]
 enum Internal {
     Count(u8),
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     Pair { a: u8 },
-    #[facet(schema::unknown = "keep")]
+    #[json(unknown = "keep")]
     Bare,
 }
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 #[repr(u8)]
 enum External {
     Both(u8, u8),

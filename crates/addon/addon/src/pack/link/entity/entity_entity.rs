@@ -1,6 +1,7 @@
 //! The entities and the level sound events an entity's components name: the
 //! pair inside the `entity` module (a file `entity.rs` would repeat its directory's name).
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::Origin;
 use bedrock_addon_core::id::EntityId;
 

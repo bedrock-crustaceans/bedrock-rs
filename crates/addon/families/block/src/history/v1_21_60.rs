@@ -1,10 +1,10 @@
 //! Format 1.21.60: `menu_category.group` is namespaced.
-
 use super::legacy::{BlockPayload, component_path, misread, strings_told};
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 /// A block document of `[1.21.60, 1.21.90)`.
 pub type Block = Legacy<BlockPayload, 1, 21, 60>;
@@ -58,7 +58,7 @@ fn convert(
         // put at the list's place, not moved there.
         if let Some(had) = map.shift_remove(name)
             && !had.is_null()
-            && !had.as_object().is_some_and(facet_value::VObject::is_empty)
+            && !had.as_object().is_some_and(Object::is_empty)
         {
             d.push(
                 Diagnostic::info(bedrock_addon_core::diagnostic::Code::from(
@@ -69,7 +69,7 @@ fn convert(
             );
         }
         let at = (index + offset).min(map.len());
-        map.shift_insert(at, name.clone(), facet_value::VObject::new().into());
+        map.shift_insert(at, name.clone(), Object::new().into());
     }
     names
 }

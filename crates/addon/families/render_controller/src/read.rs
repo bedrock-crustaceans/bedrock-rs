@@ -3,8 +3,7 @@
 
 use std::collections::HashMap;
 
-use facet::Facet;
-use facet_value::VObject;
+use bedrock_addon_json::Object;
 use indexmap::{IndexMap, IndexSet};
 
 use super::codes;
@@ -13,21 +12,21 @@ use super::molang::{MolangRun, run};
 use super::{BonePattern, RenderController, RenderControllerFile};
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, JsonPathSegment, Phase, Severity,
-    Span,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Phase, Severity,
 };
-use bedrock_addon_core::json::kit::{Lossy, MemberOrder, Node, Profile, Read, Texts};
-use bedrock_addon_core::json::parse::{Options, Parsed as Text, parse};
-use bedrock_addon_core::json::{MAX_JSON_DEPTH, Value, Winner, check_depth};
-use bedrock_addon_core::json::{PrepareError, Prepared};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::molang::{Molang, MolangSource, RawVersion};
 use bedrock_addon_core::pack_identity::PackPath;
+use bedrock_addon_core::read::{Lossy, MemberOrder, Node, Profile, Read, Texts};
 use bedrock_addon_core::schema::{
-    self, FromJson, KeyPattern, Keys, Schema, read_document, read_each, read_keyed,
+    FromJson, Json, KeyPattern, Keys, Schema, read_document, read_each, read_keyed,
 };
 use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersionInput, SemVersion};
 use bedrock_addon_core::versioning::Reading;
+use bedrock_addon_json::parse::{Options, Parsed as Text, parse};
+use bedrock_addon_json::{JsonPath, JsonPathSegment, Span};
+use bedrock_addon_json::{MAX_JSON_DEPTH, Value, Winner, check_depth};
+use bedrock_addon_json::{PrepareError, Prepared};
 
 /// The schema's `format_version` minimum and the family's floor.
 pub(crate) const V1_8_0: SemVersion = SemVersion::new(1, 8, 0);
@@ -88,7 +87,7 @@ impl Parsed {
 pub(crate) fn parse_file(path: &PackPath, bytes: &[u8], cx: &LoadContext) -> Parsed {
     // A leading byte-order mark is blanked once, here, for both readings below: every span
     // is an offset into the file as written.
-    let bytes = &*bedrock_addon_core::json::blank_bom(bytes);
+    let bytes = &*bedrock_addon_json::blank_bom(bytes);
     let mut parsed = parse_folded(path, bytes, cx);
     // The file is read folded, so a finding's path spells a key in lower case; the
     // file's own spelling is given back: the path names the member the file has.
@@ -103,7 +102,7 @@ pub(crate) fn parse_file(path: &PackPath, bytes: &[u8], cx: &LoadContext) -> Par
     };
     if (folded_key(&parsed.diagnostics) || parsed.dropped.iter().any(|(_, d)| folded_key(d)))
         && bytes.iter().any(u8::is_ascii_uppercase)
-        && let Ok(written) = bedrock_addon_core::json::parse::parse_bytes(bytes, Options::default())
+        && let Ok(written) = bedrock_addon_json::parse::parse_bytes(bytes, Options::default())
     {
         let mut spelled = Spelled::new();
         parsed.diagnostics = as_spelled(
@@ -121,7 +120,7 @@ pub(crate) fn parse_file(path: &PackPath, bytes: &[u8], cx: &LoadContext) -> Par
 /// The keys of the objects of a file as written, by their folded spelling (the last of two
 /// keys the fold makes equal, as the reader keeps the last): one table an object, built when
 /// the first finding passes through it and shared by every finding of the file.
-type Spelled<'v> = HashMap<*const VObject, HashMap<String, &'v str>>;
+type Spelled<'v> = HashMap<*const Object, HashMap<String, &'v str>>;
 
 /// `findings` with every key of a path spelled as `written` has it (the keys of the folded
 /// text differ from the file's in the case of ASCII letters alone). A path that leaves
@@ -382,17 +381,17 @@ fn folding_hints(diagnostics: &mut Diagnostics, folded: &Folded, original: &str)
 
 /// A render controller file as its schema reads it. Both members are required; the required
 /// check is the caller's ([`read_root`]), so that a missing `format_version` has its own code.
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Document {
-    #[facet(schema::read_with = format_version)]
+    #[json(read_with = format_version)]
     format_version: Option<Written>,
-    #[facet(schema::keys = CONTROLLERS)]
+    #[json(keys = CONTROLLERS)]
     render_controllers: Option<IndexMap<String, RenderController>>,
 }
 
 /// A `format_version` as written.
-#[derive(Clone, Debug, PartialEq, Facet)]
-#[facet(opaque)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(write_with = bedrock_addon_json::refused)]
 struct Written(SemVersion);
 
 bedrock_addon_core::impl_schema_leaf!(Written);
@@ -425,7 +424,7 @@ fn read_root(
 /// The `format_version` node: a version string (`NoWildcards`; a partial `"1.10"` is 1.10.0)
 /// within the schema's bounds.
 fn format_version(node: &Node<'_>, read: &mut Read<'_>) -> Option<Written> {
-    let written = node.value().as_string().map(facet_value::VString::as_str);
+    let written = node.value().as_str();
     let version = written
         .filter(|t| *t != "beta")
         .and_then(SemVersion::parse)

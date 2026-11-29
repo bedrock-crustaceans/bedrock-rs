@@ -24,13 +24,12 @@ use std::fmt;
 use std::sync::{LazyLock, OnceLock};
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, JsonPath, Location, PackReport, Phase, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Location, PackReport, Phase, Severity};
 use bedrock_addon_core::document::{PlacedWritable, Writable};
-use bedrock_addon_core::json::{EncodeError, WriteStyle};
 use bedrock_addon_core::load::{Place, RootId};
 use bedrock_addon_core::pack_identity::{PackOrigin, PackPath};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, WriteStyle};
 
 use bytes::Bytes;
 

@@ -1,10 +1,9 @@
 //! Writing the newest struct: the payload in schema order, every kept unknown member after the
 //! known ones at its level.
-
 use bedrock_addon_core::document::{ComponentMap, ComponentRef};
-use bedrock_addon_core::json::{EncodeError, Value};
 use bedrock_addon_core::versioning::write_payload;
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::Object;
+use bedrock_addon_json::{EncodeError, Value};
 use indexmap::IndexMap;
 
 use super::component::EntityComponent;
@@ -12,20 +11,20 @@ use super::{AnimateEntry, Description, Entity, Property, PropertyDefault, Script
 
 /// The payload object.
 pub(crate) fn payload(entity: &Entity) -> Result<Value, EncodeError> {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     object.insert("description", description(&entity.description));
     if entity.written.components || !entity.components.is_empty() {
         object.insert("components", components(&entity.components)?);
     }
     if entity.written.component_groups || !entity.component_groups.is_empty() {
-        let mut groups = VObject::new();
+        let mut groups = Object::new();
         for (name, group) in &entity.component_groups {
             groups.insert(name.as_str(), components(&group.components)?);
         }
         object.insert("component_groups", groups);
     }
     if entity.written.events || !entity.events.is_empty() {
-        let mut events = VObject::new();
+        let mut events = Object::new();
         for event in entity.events.values() {
             events.insert(event.name(), event.node.clone());
         }
@@ -38,7 +37,7 @@ pub(crate) fn payload(entity: &Entity) -> Result<Value, EncodeError> {
         object.insert("upgrades", map(&entity.upgrades));
     }
     if let Some(deprecated) = &entity.deprecated {
-        let mut side_car = VObject::new();
+        let mut side_car = Object::new();
         if !deprecated.aliases.is_empty() {
             side_car.insert("aliases", map(&deprecated.aliases));
         }
@@ -49,7 +48,7 @@ pub(crate) fn payload(entity: &Entity) -> Result<Value, EncodeError> {
 
 /// A map of JSON values as an object.
 fn map(members: &IndexMap<String, Value>) -> Value {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     for (key, value) in members {
         object.insert(key.as_str(), value.clone());
     }
@@ -58,7 +57,7 @@ fn map(members: &IndexMap<String, Value>) -> Value {
 
 /// `description`.
 fn description(description: &Description) -> Value {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     object.insert("identifier", description.identifier.as_str());
     if let Some(runtime) = &description.runtime_identifier {
         object.insert("runtime_identifier", runtime.as_str());
@@ -70,14 +69,14 @@ fn description(description: &Description) -> Value {
         object.insert("is_summonable", summonable);
     }
     if !description.properties.is_empty() {
-        let mut properties = VObject::new();
+        let mut properties = Object::new();
         for (name, property) in &description.properties {
             properties.insert(name.as_str(), self::property(property));
         }
         object.insert("properties", properties);
     }
     if !description.animations.is_empty() {
-        let mut animations = VObject::new();
+        let mut animations = Object::new();
         for (name, animation) in &description.animations {
             animations.insert(name.as_str(), animation.as_str());
         }
@@ -93,14 +92,14 @@ fn description(description: &Description) -> Value {
         object.insert("property_memory_mapping", mapping.clone());
     }
     if let Some(version) = &description.entity_version {
-        let mut upgrades = VArray::new();
+        let mut upgrades = Vec::new();
         for entry in &version.upgrades {
-            let mut item = VObject::new();
+            let mut item = Object::new();
             item.insert("upgrade_to", entry.upgrade_to);
             item.insert("name", entry.name.as_str());
-            upgrades.push(item);
+            upgrades.push(Value::from(item));
         }
-        let mut object_version = VObject::new();
+        let mut object_version = Object::new();
         object_version.insert("upgrades", upgrades);
         object.insert("entity_version", object_version);
     }
@@ -109,7 +108,7 @@ fn description(description: &Description) -> Value {
 
 /// One property.
 fn property(property: &Property) -> Value {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     object.insert("type", property.kind.as_str());
     if let Some(default) = &property.default {
         let value: Value = match default {
@@ -122,15 +121,13 @@ fn property(property: &Property) -> Value {
         object.insert("default", value);
     }
     if let Some([min, max]) = &property.range {
-        let mut range = VArray::new();
-        range.push(min.clone());
-        range.push(max.clone());
+        let range = vec![min.clone(), max.clone()];
         object.insert("range", range);
     }
     if !property.values.is_empty() {
-        let mut values = VArray::new();
+        let mut values = Vec::new();
         for value in &property.values {
-            values.push(value.as_str());
+            values.push(Value::from(value.as_str()));
         }
         object.insert("values", values);
     }
@@ -142,17 +139,17 @@ fn property(property: &Property) -> Value {
 
 /// `scripts`.
 fn scripts(scripts: &Scripts) -> Value {
-    let mut object = VObject::new();
-    let mut animate = VArray::new();
+    let mut object = Object::new();
+    let mut animate = Vec::new();
     for entry in &scripts.animate {
         match entry {
-            AnimateEntry::Always(name) => animate.push(name.as_str()),
+            AnimateEntry::Always(name) => animate.push(Value::from(name.as_str())),
             AnimateEntry::Conditional(members) => {
-                let mut member = VObject::new();
+                let mut member = Object::new();
                 for (name, condition) in members {
                     member.insert(name.as_str(), condition.as_str());
                 }
-                animate.push(member);
+                animate.push(Value::from(member));
             }
         }
     }
@@ -164,7 +161,7 @@ fn scripts(scripts: &Scripts) -> Value {
 
 /// A component map, in its order.
 pub(crate) fn components(map: &ComponentMap<EntityComponent>) -> Result<Value, EncodeError> {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     for entry in map.iter() {
         match entry {
             ComponentRef::Typed { name, value, .. } => {
@@ -189,5 +186,5 @@ pub(crate) fn components(map: &ComponentMap<EntityComponent>) -> Result<Value, E
 /// [`EncodeError::NotRepresentable`] when the component holds a value JSON cannot spell, such as
 /// a non-finite number.
 pub fn component(value: &EntityComponent) -> Result<Value, EncodeError> {
-    value.write_component()
+    bedrock_addon_core::schema::write_value(value)
 }

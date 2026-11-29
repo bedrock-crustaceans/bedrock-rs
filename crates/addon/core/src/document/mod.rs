@@ -7,15 +7,16 @@ use std::hash::Hash;
 use std::marker::PhantomData;
 use std::ops::Deref;
 
+use bedrock_addon_json::Unknown;
+
 use crate::__private::Sealed;
-use crate::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity, codes,
-};
+use crate::diagnostic::{Code, Diagnostic, Diagnostics, Location, Phase, Severity, codes};
 use crate::id::Kind;
-use crate::json::{EncodeError, WriteStyle};
 use crate::load::LoadContext;
 use crate::pack_identity::{PackPath, PackRef, PackSide};
 use crate::version::FormatVersion;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, WriteStyle};
 
 mod by_id;
 mod by_path;
@@ -32,8 +33,8 @@ mod no_beta;
 mod placed;
 pub mod registry;
 mod relocate;
-mod unknown;
 pub mod unversioned;
+mod write;
 
 // hidden: built only by `load::constructors`; a `Family` author names it
 #[doc(hidden)]
@@ -55,10 +56,10 @@ pub use json_document::{JsonDefinition, JsonDocument, JsonPlaced};
 pub use merged::{Layer, MergeCx, Merged, RawLayer};
 pub use placed::default_path;
 pub use placed::{default_path_flat, default_path_flat_for_vanilla};
-pub use unknown::Unknown;
-
-// Defined in `json` beside the walk and the writer; this is their one public path.
-pub use crate::json::extra::{Extra, UnknownMembers};
+pub use write::{merge_unknown, merge_unknown_with};
+// hidden: API not yet reviewed
+#[doc(hidden)]
+pub use write::{UNKNOWN_MEMBER_NOT_WRITTEN, write_json_with, write_json_with_precedence};
 
 /// A loaded value with its provenance and findings.
 ///
@@ -370,11 +371,12 @@ pub trait Content: Sealed + Sized + Send + Sync + 'static {
     const SIDES: &'static [PackSide];
 
     /// Which value is written where a document's unknown member has the key of a member this
-    /// kind writes ([`Precedence`](crate::json::Precedence)): the unknown one, as the table
+    /// kind writes ([`Precedence`](bedrock_addon_json::Precedence)): the unknown one, as the table
     /// puts it back by default, or the written one, for a writer that writes every member it
     /// knows from the value. [`write_json_with`](Self::write_json_with)'s default, and a JSON
     /// document kind's, merge by it.
-    const UNKNOWN_PRECEDENCE: crate::json::Precedence = crate::json::Precedence::UnknownWins;
+    const UNKNOWN_PRECEDENCE: bedrock_addon_json::Precedence =
+        bedrock_addon_json::Precedence::UnknownWins;
 
     /// Parses one file: version selection, upgrade to the newest struct, validation.
     ///
@@ -430,8 +432,8 @@ pub trait Content: Sealed + Sized + Send + Sync + 'static {
         let root = std::str::from_utf8(&text)
             .ok()
             .and_then(|text| {
-                let plain = crate::json::parse::Options::default().without_comments();
-                crate::json::parse::parse(text, plain).ok()
+                let plain = bedrock_addon_json::parse::Options::default().without_comments();
+                bedrock_addon_json::parse::parse(text, plain).ok()
             })
             .map(|parsed| parsed.value);
         let Some(root) = root else {
@@ -439,7 +441,7 @@ pub trait Content: Sealed + Sized + Send + Sync + 'static {
             out.extend_from_slice(&text);
             return Ok(Vec::new());
         };
-        crate::json::write_json_with_precedence(
+        crate::document::write_json_with_precedence(
             &root,
             unknown,
             Self::UNKNOWN_PRECEDENCE,
@@ -545,7 +547,7 @@ impl<T: WriteWith> Document<T> {
     /// without [`Unknown::rebase`]), as a `DroppedField` warning at the member's path.
     ///
     /// An unknown member of a key its object writes itself is no finding: it replaces the
-    /// written value in place ([`merge_unknown`](crate::json::merge_unknown)).
+    /// written value in place ([`merge_unknown`]).
     ///
     /// # Errors
     ///
@@ -749,7 +751,7 @@ mod tests {
         }
         fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
             let text = match style.indent {
-                crate::json::Indent::Compact => format!("{{\"n\":{}}}", self.0),
+                bedrock_addon_json::Indent::Compact => format!("{{\"n\":{}}}", self.0),
                 _ => format!("{{\n  \"n\": {}\n}}\n", self.0),
             };
             out.extend_from_slice(text.as_bytes());
@@ -777,7 +779,7 @@ mod tests {
     fn json_content_writes_its_document_through_write_json() {
         let value = Number(3);
         let compact = WriteStyle {
-            indent: crate::json::Indent::Compact,
+            indent: bedrock_addon_json::Indent::Compact,
             trailing_newline: false,
         };
         for style in [WriteStyle::default(), compact] {

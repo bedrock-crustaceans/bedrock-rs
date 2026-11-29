@@ -12,14 +12,14 @@ use super::{
 };
 use bedrock_addon_core::diagnostic::builders::invalid;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{CodeDef, Diagnostic, Diagnostics, JsonPath};
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::build::array;
-use bedrock_addon_core::json::kit::fixed_path::{Authored, as_int, as_real, strict_reader};
-use bedrock_addon_core::json::kit::{Node, Read};
+use bedrock_addon_core::diagnostic::{CodeDef, Diagnostic, Diagnostics};
+use bedrock_addon_core::read::fixed_path::{Authored, as_int, as_real, strict_reader};
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::{
     ElementFailure, FromJson, read_document, read_each, read_iterated_silently, read_list,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 /// The longest path the game's fixed buffers hold.
 const MAX_PATH: usize = 1023;
@@ -83,7 +83,7 @@ pub(super) fn alias_fonts(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<Fo
 
 /// A path that fits the game's buffer; a longer one is left empty (told by the entry's rule).
 pub(super) fn path(node: &Node<'_>, _: &mut Read<'_>) -> Option<String> {
-    let text = node.value().as_string()?.as_str();
+    let text = node.value().as_str()?;
     (text.len() <= MAX_PATH).then(|| text.to_owned())
 }
 
@@ -111,8 +111,8 @@ pub(super) fn real(node: &Node<'_>, read: &mut Read<'_>) -> Option<f64> {
 /// `font_language_code`: a string; another value but `null` is told (and read as the empty
 /// code by the font's rule).
 pub(super) fn language_code(node: &Node<'_>, read: &mut Read<'_>) -> Option<String> {
-    if let Some(code) = node.value().as_string() {
-        return Some(code.as_str().to_owned());
+    if let Some(code) = node.value().as_str() {
+        return Some(code.to_owned());
     }
     if !node.value().is_null() {
         read.push(Diagnostic::of(&codes::LANGUAGE_CODE).at(node.path().clone()));
@@ -186,7 +186,7 @@ impl FromJson for PageSpec {
 
 /// The checks the game runs as it binds an entry's members, which the typed or kept members
 /// alone do not say, in its order; then `generate_pages_on_start`, read here after them
-/// (`schema::after_members` of [`FontEntry`]).
+/// (`after_members` of [`FontEntry`]).
 pub(super) fn entry_rules(entry: &mut FontEntry, node: &Node<'_>, read: &mut Read<'_>) {
     let at = node.path();
     let format = entry.format();
@@ -249,7 +249,7 @@ pub(super) fn entry_rules(entry: &mut FontEntry, node: &Node<'_>, read: &mut Rea
 }
 
 /// A code of another type than a string (`null` aside) is the empty code to the game
-/// (`schema::after_read` of [`FontAliasRef`]).
+/// (`after_read` of [`FontAliasRef`]).
 pub(super) fn reference_rules(font: &mut FontAliasRef, _: &Node<'_>, _: &mut Read<'_>) {
     let coerced = font
         .extra
@@ -261,7 +261,7 @@ pub(super) fn reference_rules(font: &mut FontAliasRef, _: &Node<'_>, _: &mut Rea
 }
 
 /// A font name written twice, told at the later entry, after both lists are read and before the
-/// unknown members of the file (`schema::after_members` of [`FontMetadata`]).
+/// unknown members of the file (`after_members` of [`FontMetadata`]).
 pub(super) fn font_names(metadata: &mut FontMetadata, node: &Node<'_>, read: &mut Read<'_>) {
     let fonts = node.path().child("fonts");
     let mut names: HashSet<&str> = HashSet::new();
@@ -275,7 +275,7 @@ pub(super) fn font_names(metadata: &mut FontMetadata, node: &Node<'_>, read: &mu
 }
 
 /// The alias checks, in the order the game registers the aliases, after the unknown members of
-/// the file; `version` is the file's, no member the value keeps (`schema::after_read` of
+/// the file; `version` is the file's, no member the value keeps (`after_read` of
 /// [`FontMetadata`]).
 pub(super) fn alias_names(metadata: &mut FontMetadata, node: &Node<'_>, read: &mut Read<'_>) {
     metadata.extra.remove("version");
@@ -342,9 +342,9 @@ impl FontFormat {
 /// string, array or object unless empty, `null` is true.
 fn as_bool(value: &Value) -> bool {
     if let Some(number) = value.as_number() {
-        number.to_f64_lossy() != 0.0
-    } else if let Some(text) = value.as_string() {
-        !text.as_str().is_empty()
+        number.as_f64() != 0.0
+    } else if let Some(text) = value.as_str() {
+        !text.is_empty()
     } else if let Some(array) = value.as_array() {
         !array.is_empty()
     } else if let Some(object) = value.as_object() {
@@ -432,7 +432,7 @@ impl FontEntry {
             "generate_pages_on_start",
             self.generate_pages_on_start
                 .as_ref()
-                .map(|pages| array(pages.iter().map(PageSpec::to_value))),
+                .map(|pages| Value::from_iter(pages.iter().map(PageSpec::to_value))),
         );
         object.finish(&self.extra)
     }
@@ -449,7 +449,7 @@ impl PageSpec {
                 let mut object = Written::default();
                 object.put("first_page", Some(Value::from(*first_page)));
                 object.put("last_page", Some(Value::from(*last_page)));
-                object.finish(&bedrock_addon_core::document::UnknownMembers::default())
+                object.finish(&bedrock_addon_json::UnknownMembers::default())
             }
             Self::Other(written) => written.clone(),
         }
@@ -476,11 +476,11 @@ impl FontAliasRef {
         object.put(
             "font_ranges",
             self.font_ranges.as_ref().map(|ranges| {
-                array(ranges.iter().map(|range| {
+                Value::from_iter(ranges.iter().map(|range| {
                     let mut object = Written::default();
                     object.put("first", Some(Value::from(range.first)));
                     object.put("last", Some(Value::from(range.last)));
-                    object.finish(&bedrock_addon_core::document::UnknownMembers::default())
+                    object.finish(&bedrock_addon_json::UnknownMembers::default())
                 }))
             }),
         );
@@ -498,7 +498,9 @@ impl FontAlias {
         );
         object.put(
             "fonts",
-            Some(array(self.fonts.iter().map(FontAliasRef::to_value))),
+            Some(Value::from_iter(
+                self.fonts.iter().map(FontAliasRef::to_value),
+            )),
         );
         object.finish(&self.extra)
     }
@@ -529,13 +531,13 @@ impl Authored for FontMetadata {
             "fonts",
             self.fonts
                 .as_ref()
-                .map(|fonts| array(fonts.iter().map(FontEntry::to_value))),
+                .map(|fonts| Value::from_iter(fonts.iter().map(FontEntry::to_value))),
         );
         object.put(
             "font_aliases",
             self.font_aliases
                 .as_ref()
-                .map(|aliases| array(aliases.iter().map(FontAlias::to_value))),
+                .map(|aliases| Value::from_iter(aliases.iter().map(FontAlias::to_value))),
         );
         object.finish(&self.extra)
     }
@@ -599,8 +601,8 @@ impl FontMetadata {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bedrock_addon_core::json::jsoncpp::read;
     use bedrock_addon_core::test_cost::assert_linear_at;
+    use bedrock_addon_json::jsoncpp::read;
 
     /// Every format reads back from its own `font_format` text, and nothing else names one.
     #[test]
@@ -667,22 +669,20 @@ mod tests {
 #[cfg(test)]
 mod kept_root_tests {
     use super::*;
-    use bedrock_addon_core::json::kit::fixed_path::testing::{
-        assert_kept_root_written_linearly, list,
-    };
+    use bedrock_addon_core::read::fixed_path::testing::{assert_kept_root_written_linearly, list};
 
     /// The root kept beside the fields is left out of equality: a loaded value that kept one
     /// equals the value built by hand with the same fields, and is still written as authored.
     #[test]
     fn a_kept_root_is_left_out_of_equality() {
-        let root = bedrock_addon_core::json::jsoncpp::read(
+        let root = bedrock_addon_json::jsoncpp::read(
             br#"{"version": 1, "fonts": [{"font_format": "ttf", "font_name": "t", "font_file": "font/t"}, 5]}"#,
         )
         .expect("JSON");
         let loaded = FontMetadata::from_value(&root, &mut Diagnostics::default());
         assert_eq!(*loaded.written, Some(root.clone()));
         let built = FontMetadata {
-            written: bedrock_addon_core::json::kit::Written::default(),
+            written: bedrock_addon_core::read::Written::default(),
             ..loaded.clone()
         };
         assert_eq!(loaded, built);

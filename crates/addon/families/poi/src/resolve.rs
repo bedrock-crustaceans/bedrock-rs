@@ -5,11 +5,10 @@ use indexmap::{IndexMap, IndexSet};
 
 use super::validate::part_of_a_cycle;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Phase,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, DiagnosticDetail, Diagnostics, Phase};
 use bedrock_addon_core::document::Origin;
 use bedrock_addon_core::id::{BlockId, Kind, PoiTagId, PoiTypeId, kind};
+use bedrock_addon_json::JsonPath;
 
 /// What the pass needs of one effective type document.
 pub(crate) struct TypeRecord {

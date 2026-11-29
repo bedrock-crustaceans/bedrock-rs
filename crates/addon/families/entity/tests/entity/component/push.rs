@@ -2,7 +2,6 @@
 //! component-side upgrades of both to the preset defaults of 1.26.30 and 1.26.40.
 
 use bedrock_addon_core::diagnostic::Severity;
-use bedrock_addon_core::json::JsonSlice;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_family_entity::component::older::{
@@ -12,6 +11,7 @@ use bedrock_addon_family_entity::component::{
     ApplyKnockbackRules, ExtraKnockbackApproach, KnockbackMode, KnockbackPreset, PushMode,
     PushableByEntity,
 };
+use bedrock_addon_json::JsonSlice;
 
 use super::{has, json, read_as, round_trip, strict, write};
 

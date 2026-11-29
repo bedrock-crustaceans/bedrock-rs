@@ -3,10 +3,9 @@
 #![allow(dead_code, reason = "each test file uses part of the helpers")]
 
 use bedrock_addon_core::id::{ItemId, TrimMaterialId, TrimPatternId};
-use bedrock_addon_core::json::from_str_jsonc;
 use bedrock_addon_core::schema::{FromJson, Schema, read_value};
 use bedrock_addon_family_item::trim::{MaterialEntry, PatternEntry, TrimData};
-use facet::Facet;
+use bedrock_addon_json::from_str_jsonc;
 
 /// `text` read as a `T`.
 fn read<T: FromJson>(text: &str) -> T {
@@ -14,21 +13,21 @@ fn read<T: FromJson>(text: &str) -> T {
 }
 
 /// `table/tr01_vanilla_table.json`: the tables, in build order.
-#[derive(Debug, Facet, Schema)]
+#[derive(Debug, Schema)]
 pub struct Table {
     pub patterns: Vec<PatternRow>,
     pub materials: Vec<MaterialRow>,
 }
 
 /// One pattern as text: `(pattern id, template item)`.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Schema)]
 pub struct PatternRow {
     pub pattern_id: String,
     pub item_name: String,
 }
 
 /// One material as text: `(material id, colour, ingredient item)`.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Schema)]
 pub struct MaterialRow {
     pub material_id: String,
     pub color: String,
@@ -72,28 +71,28 @@ pub fn material_rows(data: &TrimData) -> Vec<MaterialRow> {
 /// `packet/pk01_trim_data.json`: a decoded `TrimDataPacket` payload, copied unchanged from
 /// chorus-kotlin's `files/trim_data.json` (its key names are that dump's; the member order
 /// is the wire order: "Item Name", "Pattern Id" and "Material Id", "Color", "Item Name").
-#[derive(Debug, Facet, Schema)]
+#[derive(Debug, Schema)]
 pub struct Payload {
     pub patterns: Vec<PayloadPattern>,
     pub materials: Vec<PayloadMaterial>,
 }
 
 /// One entry of the payload's "`TrimPattern` List".
-#[derive(Debug, Facet, Schema)]
+#[derive(Debug, Schema)]
 pub struct PayloadPattern {
-    #[facet(rename = "itemName")]
+    #[json(rename = "itemName")]
     pub item_name: String,
-    #[facet(rename = "patternId")]
+    #[json(rename = "patternId")]
     pub pattern_id: String,
 }
 
 /// One entry of the payload's "`TrimMaterial` List".
-#[derive(Debug, Facet, Schema)]
+#[derive(Debug, Schema)]
 pub struct PayloadMaterial {
-    #[facet(rename = "materialId")]
+    #[json(rename = "materialId")]
     pub material_id: String,
     pub color: String,
-    #[facet(rename = "itemName")]
+    #[json(rename = "itemName")]
     pub item_name: String,
 }
 

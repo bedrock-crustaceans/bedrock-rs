@@ -4,7 +4,7 @@ use super::read::distribution;
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics};
 use bedrock_addon_core::document::{Document, Registry, Rejected};
 use bedrock_addon_core::id::{FeatureId, FeatureRuleId};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::shared::Filter;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_shared_scatter::ScatterParams;
@@ -15,7 +15,7 @@ use bedrock_addon_shared_scatter::ScatterParams;
 /// JSON: `{"format_version": "1.12.0", "minecraft:feature_rules": {"description", "conditions",
 /// "distribution"?}}`. A rule loads even when its identifier does not match its file name or
 /// names an unknown pass (vanilla logs both and keeps the rule).
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 #[doc(alias = "minecraft:feature_rules")]
 #[doc(alias = "feature_rules")]
 pub struct FeatureRule {
@@ -25,18 +25,18 @@ pub struct FeatureRule {
     pub conditions: FeatureRuleConditions,
     /// How the feature's positions are scattered (JSON `distribution`). Without it the rule
     /// scatters no position.
-    #[facet(schema::read_with = distribution)]
+    #[json(read_with = distribution)]
     pub distribution: Option<ScatterParams>,
     /// The document's `format_version` (the floor when absent). Not a JSON member; the writer
     /// writes it as `format_version`.
-    // A skipped field still takes the JSON member of its name in facet rc.7: a NUL-prefixed
+    // A skipped field can still take the JSON member of its name: a NUL-prefixed
     // name no document has.
-    #[facet(skip)]
+    #[json(skip)]
     pub source_format_version: FormatVersion,
 }
 
 /// `minecraft:feature_rules/description`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FeatureRuleDescription {
     /// The rule's name, `namespace:rule_name`, where `rule_name` is the file name (JSON
     /// `identifier`).
@@ -47,13 +47,13 @@ pub struct FeatureRuleDescription {
 }
 
 /// `minecraft:feature_rules/conditions`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FeatureRuleConditions {
     /// The placement pass, as written (JSON `placement_pass`); [`PlacementPass`] lists the ones
     /// vanilla defines, and [`FeatureRuleConditions::pass`] reads it.
     pub placement_pass: String,
     /// The biomes the rule attaches to (JSON `minecraft:biome_filter`); absent is every biome.
-    #[facet(rename = "minecraft:biome_filter")]
+    #[json(rename = "minecraft:biome_filter")]
     pub biome_filter: Option<Filter>,
 }
 

@@ -25,7 +25,7 @@ use super::value::{first_key, member, number, string_or_empty};
 use super::{Control, DefKey, DefRef, UiDefinitions};
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Code, CodeDef, DiagnosticDetail, Kind as CodeKind};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Value;
 
 /// The note of a finding with the game's text: when the game would log it.
 pub(crate) const CREATION_TIME: &str = "the game logs this only when a screen creates the control";
@@ -93,8 +93,8 @@ pub(crate) fn lint(
 /// A value the game resolves when it builds the control: a `$variable`, a `#binding`, an
 /// expression, or a `{"__string": true, "value": …}` wrapper. Nothing is known of it here.
 fn dynamic(value: &Value) -> bool {
-    match value.as_string() {
-        Some(text) => text.as_str().starts_with(['$', '#', '(']),
+    match value.as_str() {
+        Some(text) => text.starts_with(['$', '#', '(']),
         None => member(value, "__string").is_some(),
     }
 }
@@ -207,22 +207,18 @@ impl<'d> Cx<'_, 'd> {
             }
             None => {}
             Some(written) if dynamic(written) => {}
-            Some(written) => match written.as_string() {
+            Some(written) => match written.as_str() {
                 None => {
                     if member(own, "type").is_some() {
                         self.wrong_type(path, "type", &codes::EXPECTED_STRING);
                     }
                 }
                 Some(text) => {
-                    control_type = ControlType::from_name(text.as_str());
+                    control_type = ControlType::from_name(text);
                     // A type the game does not know is reported where the type is written.
                     if control_type.is_none() && member(own, "type").is_some() {
                         failed = true;
-                        self.raise_at(
-                            path,
-                            "type",
-                            codes::TYPE_NOT_RECOGNIZED.with([text.as_str(), name]),
-                        );
+                        self.raise_at(path, "type", codes::TYPE_NOT_RECOGNIZED.with([text, name]));
                     }
                 }
             },
@@ -365,10 +361,10 @@ impl<'d> Cx<'_, 'd> {
                 .then_some(&codes::EXPECTED_ARRAY_OR_STRING),
             Kind::ArrayOrNumber => (!value.is_array() && !value.is_number())
                 .then_some(&codes::EXPECTED_ARRAY_OR_NUMBER),
-            Kind::Enum(rule) => match value.as_string() {
+            Kind::Enum(rule) => match value.as_str() {
                 None => Some(&codes::EXPECTED_STRING),
                 Some(text) => {
-                    self.enumerated(key, text.as_str(), rule, path);
+                    self.enumerated(key, text, rule, path);
                     None
                 }
             },
@@ -417,14 +413,14 @@ impl<'d> Cx<'_, 'd> {
             "anims" => self.anims(value, path),
             "grid_item_template" => {
                 // `grid_item_template` names a definition.
-                if let Some(reference) = value.as_string()
-                    && !self.names_definition(reference.as_str())
+                if let Some(reference) = value.as_str()
+                    && !self.names_definition(reference)
                 {
                     self.unresolved(
                         path,
                         key,
                         codes::GRID_ITEM_TEMPLATE_NOT_CREATED.with([name]),
-                        reference.as_str(),
+                        reference,
                     );
                 }
             }
@@ -435,14 +431,10 @@ impl<'d> Cx<'_, 'd> {
             "button_mappings" => self.button_mappings(value, path),
             "sounds" => self.sounds(value, path),
             "renderer" => {
-                if let Some(renderer) = value.as_string()
-                    && !RENDERERS.contains(&renderer.as_str())
+                if let Some(renderer) = value.as_str()
+                    && !RENDERERS.contains(&renderer)
                 {
-                    self.raise_at(
-                        path,
-                        key,
-                        codes::RENDERER_UNRECOGNIZED.with([renderer.as_str()]),
-                    );
+                    self.raise_at(path, key, codes::RENDERER_UNRECOGNIZED.with([renderer]));
                 }
             }
             "state_controls" if !value.is_array() => {
@@ -581,14 +573,14 @@ impl<'d> Cx<'_, 'd> {
         if dynamic(written) {
             return None;
         }
-        match written.as_string() {
+        match written.as_str() {
             None => {
                 self.wrong_type(path, key, &codes::EXPECTED_STRING);
                 Some(fallback)
             }
-            Some(text) if values.contains(&text.as_str()) => Some(text.as_str()),
+            Some(text) if values.contains(&text) => Some(text),
             Some(text) => {
-                self.raise_at(path, key, unknown.with([text.as_str()]));
+                self.raise_at(path, key, unknown.with([text]));
                 Some(fallback)
             }
         }
@@ -720,8 +712,8 @@ impl<'d> Cx<'_, 'd> {
                 self.raise(path, &codes::NO_FOCUS_DIRECTION);
             }
             for (direction, blank) in DIRECTIONS {
-                let written = member(entry, direction).and_then(Value::as_string);
-                if written.is_some_and(facet_value::VString::is_empty) {
+                let written = member(entry, direction).and_then(Value::as_str);
+                if written.is_some_and(str::is_empty) {
                     self.raise_at(path, direction, blank);
                 }
             }
@@ -793,14 +785,14 @@ impl<'d> Cx<'_, 'd> {
         let written = self.effective(effective, "anim_type");
         let mut animation = None;
         if let Some(written) = written.filter(|written| !dynamic(written)) {
-            match written.as_string() {
+            match written.as_str() {
                 None => {
                     if member(own, "anim_type").is_some() {
                         self.wrong_type(path, "anim_type", &codes::EXPECTED_STRING);
                     }
                 }
                 Some(text) => {
-                    animation = AnimationType::from_name(text.as_str());
+                    animation = AnimationType::from_name(text);
                     // Silent in vanilla: no animation is created.
                     if animation.is_none() && member(own, "anim_type").is_some() {
                         self.raise_at(path, "anim_type", &core_codes::INVALID_ENUM_VALUE);

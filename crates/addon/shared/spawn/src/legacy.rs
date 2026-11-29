@@ -4,27 +4,27 @@
 //! ends the file), the root's unknown members are told, and the payload is read by the derived
 //! reader of its types under the game's jsoncpp accessors.
 
-use facet::Facet;
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::Object;
 
 use super::codes;
 use super::condition::{self, Condition, OneOrMany, put_extra};
 use super::read::{finding, finding_with};
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Severity, builders,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Severity, builders,
 };
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::kit::{self, Node, Profile, Recovery, UnknownAt};
-use bedrock_addon_core::json::parse::{Options, parse_slice};
-use bedrock_addon_core::json::{JsonSlice, Value};
 use bedrock_addon_core::molang::{
     Admission, EmptyRule, MolangFieldSpec, MolangVersionSource, MolangVisitor,
 };
+use bedrock_addon_core::read::{self, Node, Profile, Recovery, UnknownAt};
 use bedrock_addon_core::schema::{
-    self, ElementFailure, FromJson, Schema, UnknownRule, read_document, read_list,
+    ElementFailure, FromJson, Schema, UnknownRule, read_document, read_list,
 };
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{MemberFailure, NullHandling, Reading, Scalars};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::parse::{Options, parse_slice};
+use bedrock_addon_json::{JsonSlice, Value};
 use bedrock_addon_shared_shapes::BlockDescriptor;
 
 /// The payload key of spawn rules.
@@ -82,7 +82,7 @@ pub struct Read {
 }
 
 /// `description` of either payload.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Description {
     /// A string: [`read`] ends the file before the payload is read otherwise.
     identifier: String,
@@ -91,21 +91,21 @@ struct Description {
 }
 
 /// The payload of spawn rules: its unknown members and its description's are told.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct RulesPayload {
     description: Description,
-    #[facet(schema::reads_null, schema::or_kept = "told", schema::read_with = rules_conditions)]
+    #[json(reads_null, or_kept = "told", read_with = rules_conditions)]
     conditions: Option<Vec<Condition>>,
     extra: UnknownMembers,
 }
 
 /// The payload of spawn groups: its unknown members and its description's are kept silently.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "silent")]
 struct GroupsPayload {
-    #[facet(schema::unknown = "silent")]
+    #[json(unknown = "silent")]
     description: Description,
-    #[facet(schema::reads_null, schema::or_kept = "told", schema::read_with = groups_conditions)]
+    #[json(reads_null, or_kept = "told", read_with = groups_conditions)]
     conditions: Option<Vec<Condition>>,
     extra: UnknownMembers,
 }
@@ -114,7 +114,7 @@ struct GroupsPayload {
 /// skipped (this crate's choice; vanilla adds a default condition), what is told of a condition
 /// from there on at the index the file has. Not an array: vanilla ends the parse with no
 /// conditions and no message, and the member is kept as written.
-fn conditions(node: &Node<'_>, read: &mut kit::Read<'_>) -> Option<Vec<Condition>> {
+fn conditions(node: &Node<'_>, read: &mut read::Read<'_>) -> Option<Vec<Condition>> {
     if !node.value().is_array() {
         return None;
     }
@@ -123,7 +123,7 @@ fn conditions(node: &Node<'_>, read: &mut kit::Read<'_>) -> Option<Vec<Condition
 
 /// [`conditions`] of spawn rules: one that is no array (nor `null`) is an `InvalidType`
 /// information, the crate's.
-fn rules_conditions(node: &Node<'_>, read: &mut kit::Read<'_>) -> Option<Vec<Condition>> {
+fn rules_conditions(node: &Node<'_>, read: &mut read::Read<'_>) -> Option<Vec<Condition>> {
     if !node.value().is_array() && !node.value().is_null() {
         read.wrong_type(node);
     }
@@ -132,7 +132,7 @@ fn rules_conditions(node: &Node<'_>, read: &mut kit::Read<'_>) -> Option<Vec<Con
 
 /// [`conditions`] of spawn groups: one that is no array gets the `EmptyDocument` warning of the
 /// group's validate, nothing here.
-fn groups_conditions(node: &Node<'_>, read: &mut kit::Read<'_>) -> Option<Vec<Condition>> {
+fn groups_conditions(node: &Node<'_>, read: &mut read::Read<'_>) -> Option<Vec<Condition>> {
     conditions(node, read)
 }
 
@@ -172,8 +172,8 @@ pub fn read(document: JsonSlice<'_>, flavor: Flavor, d: &mut Diagnostics) -> Opt
         .and_then(|p| p.get("description"))
         .and_then(Value::as_object)
         .and_then(|o| o.get("identifier"))
-        .and_then(Value::as_string)
-        .map(|s| s.as_str().to_owned());
+        .and_then(Value::as_str)
+        .map(str::to_owned);
     let Some(identifier) = identifier else {
         if flavor == Flavor::Groups && payload.is_none() {
             // The payload key is absent, with vanilla's text.
@@ -199,7 +199,7 @@ pub fn read(document: JsonSlice<'_>, flavor: Flavor, d: &mut Diagnostics) -> Opt
         .with_scalars(Scalars::Accessors(Severity::Info))
         .with_null(NullHandling::AbsentSilently)
         .with_on_member_failure(MemberFailure::DefaultAndTell);
-    let mut read = kit::Read::new(reading, d)
+    let mut read = read::Read::new(reading, d)
         .profile(
             Profile::DECLARED_ORDER
                 .with_unknown(UnknownAt::Last)
@@ -250,19 +250,19 @@ pub fn read(document: JsonSlice<'_>, flavor: Flavor, d: &mut Diagnostics) -> Opt
 pub fn write(
     format_version: Option<FormatVersion>,
     key: &str,
-    description: VObject,
+    description: Object,
     conditions: Option<&[Condition]>,
     extra: &UnknownMembers,
     root_extra: &UnknownMembers,
 ) -> Value {
-    let mut payload = VObject::new();
+    let mut payload = Object::new();
     payload.insert("description", Value::from(description));
     if let Some(conditions) = conditions {
-        let list: VArray = conditions.iter().map(Condition::to_value).collect();
+        let list: Vec<Value> = conditions.iter().map(Condition::to_value).collect();
         payload.insert("conditions", Value::from(list));
     }
     put_extra(&mut payload, extra);
-    let mut root = VObject::new();
+    let mut root = Object::new();
     if let Some(version) = format_version {
         root.insert("format_version", Value::from(version.to_string()));
     }
@@ -277,8 +277,8 @@ pub fn description_value(
     identifier: &str,
     population_control: Option<&str>,
     extra: &UnknownMembers,
-) -> VObject {
-    let mut description = VObject::new();
+) -> Object {
+    let mut description = Object::new();
     description.insert("identifier", Value::from(identifier));
     if let Some(pool) = population_control {
         description.insert("population_control", Value::from(pool));

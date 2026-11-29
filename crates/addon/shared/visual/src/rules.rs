@@ -4,14 +4,13 @@
 #[cfg(feature = "molang")]
 use bedrock_addon_core::diagnostic::Location;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Phase, Severity,
-};
+use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, Phase, Severity};
 #[cfg(feature = "molang")]
 use bedrock_addon_core::molang::{MolangFailure, MolangSource};
 use bedrock_addon_core::molang::{MolangFieldSpec, ReaderKind};
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{UpgradeCx, ValidateCx};
+use bedrock_addon_json::JsonPath;
 use indexmap::IndexMap;
 
 use crate::{AnimateEntry, HeldItemScale, VisualSlots, codes};

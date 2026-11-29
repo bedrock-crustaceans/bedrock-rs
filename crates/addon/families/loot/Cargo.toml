@@ -14,8 +14,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 
 [dependencies]
 bedrock_addon_core = { path = "../../core" }
-facet = { workspace = true }
-facet-value = { workspace = true }
+bedrock_addon_json = { path = "../../json" }
 thiserror = { workspace = true }
 
 [dev-dependencies]

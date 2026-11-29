@@ -2,19 +2,18 @@
 //! `interact_button`, `rarity`, `record`, `tags`.
 
 use bedrock_addon_core::id::SoundEventName;
-use bedrock_addon_core::json::Value;
-use facet::Facet;
+use bedrock_addon_json::Value;
 use indexmap::IndexMap;
 
 use super::value::{ValueComponent, value_component};
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::schema::{FromJson, Schema, from_value_ref};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema, from_value_ref};
 
 /// `minecraft:display_name`: the item's name, or a localization key (JSON `{"value": text}`).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DisplayName {
     /// The name or localization key (JSON `value`).
-    #[facet(default)]
+    #[json(default)]
     pub value: String,
 }
 
@@ -38,10 +37,10 @@ value_component! {
 /// JSON `{"textures": {"default": key, …}}`, or a bare key (the `default` texture). Keys
 /// besides `default` (`dyed`, `icon_trim`, `bundle_open_front`, `bundle_open_back`, trim
 /// palettes) are read by the engine where they apply.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Icon {
     /// The texture keys by role (JSON `textures`).
-    #[facet(default)]
+    #[json(default)]
     pub textures: IndexMap<String, String>,
 }
 
@@ -69,9 +68,9 @@ impl ValueComponent for Icon {
 /// `minecraft:interact_button`: the touch-control interact button.
 ///
 /// JSON `true`/`false`, or the button's text (which also turns it on); no object form.
-/// The JSON value is facet's proxy, so the component is written as the flag or the text.
-#[derive(Clone, Debug, Default, PartialEq, Facet)]
-#[facet(opaque, proxy = Value)]
+/// The JSON value goes through a proxy, so the component is written as the flag or the text.
+#[derive(Clone, Debug, Default, PartialEq, Json)]
+#[json(via = Value)]
 pub struct InteractButton {
     /// The button is shown.
     pub requires_interact: bool,
@@ -96,9 +95,9 @@ impl InteractButton {
                 interact_text: None,
             });
         }
-        value.as_string().map(|text| Self {
+        value.as_str().map(|text| Self {
             requires_interact: true,
-            interact_text: Some(text.as_str().to_owned()),
+            interact_text: Some(text.to_owned()),
         })
     }
 }
@@ -128,7 +127,7 @@ impl FromJson for InteractButton {
 ///
 /// A member the document leaves out stays unset (and is not written); the game gives it the
 /// value [`effective_duration`](Self::effective_duration) and its siblings state.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Record {
     /// The sound played (JSON `sound_event`): a level sound event's name in a stable
     /// document, any sound name in a beta one. Unset: the stable struct plays the level sound
@@ -167,10 +166,10 @@ impl Record {
 }
 
 /// `minecraft:tags`: the item tags.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Tags {
     /// The tags (JSON `tags`).
-    #[facet(default, skip_serializing_if = Vec::is_empty)]
+    #[json(default, omit_empty)]
     pub tags: Vec<String>,
 }
 
@@ -178,7 +177,7 @@ pub struct Tags {
 mod tests {
     use super::InteractButton;
     use crate::component::ItemComponent;
-    use bedrock_addon_core::json::Value;
+    use bedrock_addon_json::Value;
 
     /// The write dispatch writes the button through its proxy: the flag, or the text.
     #[test]
@@ -193,13 +192,16 @@ mod tests {
                 interact_text: Some("Use".to_owned()),
             },
         ] {
-            let written = ItemComponent::InteractButton(button.clone()).write_component();
+            let written = bedrock_addon_core::schema::write_value(&ItemComponent::InteractButton(
+                button.clone(),
+            ));
             assert_eq!(written.ok(), Some(button.to_value()));
         }
         assert_eq!(
-            ItemComponent::InteractButton(InteractButton::default())
-                .write_component()
-                .ok(),
+            bedrock_addon_core::schema::write_value(&ItemComponent::InteractButton(
+                InteractButton::default()
+            ))
+            .ok(),
             Some(Value::from(false))
         );
     }

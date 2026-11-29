@@ -1,11 +1,10 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Read {
-    #[facet(schema::read_by = "")]
+    #[json(read_by = "")]
     none: Option<u8>,
-    #[facet(schema::read_by = "sprite text sprite")]
+    #[json(read_by = "sprite text sprite")]
     twice: Option<u8>,
 }
 

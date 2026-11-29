@@ -20,10 +20,8 @@ fn r07_an_unknown_member_of_conditions_warns_and_the_rule_loads() {
         found[0].location.json_path.to_string(),
         "minecraft:feature_rules/conditions/foo"
     );
-    let conditions = bedrock_addon_core::diagnostic::JsonPath::of_keys([
-        "minecraft:feature_rules",
-        "conditions",
-    ]);
+    let conditions =
+        bedrock_addon_json::JsonPath::of_keys(["minecraft:feature_rules", "conditions"]);
     assert!(document.unknown().get(&conditions, "foo").is_some());
 }
 
@@ -262,7 +260,7 @@ fn r11_an_unknown_distribution_name_skips_the_file() {
 
 #[test]
 fn a_member_named_like_a_kept_field_is_an_unknown_member() {
-    // facet rc.7 matches a skipped field by its name.
+    // A typed reader matches a skipped field by its name.
     let text = rule(
         "1.13.0",
         "surface_pass",
@@ -278,16 +276,14 @@ fn a_member_named_like_a_kept_field_is_an_unknown_member() {
         with_code(document.diagnostics(), "core/unrecognized_field").len(),
         2
     );
-    let description = bedrock_addon_core::diagnostic::JsonPath::of_keys([
-        "minecraft:feature_rules",
-        "description",
-    ]);
+    let description =
+        bedrock_addon_json::JsonPath::of_keys(["minecraft:feature_rules", "description"]);
     assert!(document.unknown().get(&description, "extra").is_some());
 }
 
 #[test]
 fn rule_6_a_non_string_enum_member_is_an_invalid_enum_value() {
-    // facet reads a non-string where a unit enum's name goes as an unknown name: the
+    // A typed reader reads a non-string where a unit enum's name goes as an unknown name: the
     // file is skipped either way.
     for (x, order) in [
         (r#"{"distribution": 5, "extent": [0, 15]}"#, r#""xzy""#),

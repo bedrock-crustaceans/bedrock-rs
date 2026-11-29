@@ -7,18 +7,15 @@
 //! The members `condition` and `cull_against_full_and_opaque` of a rule are `since_format`
 //! 1.21.80: below it they are unknown members, which is the 1.20.60 slice.
 
-use facet::Facet;
-
 use super::{Condition, Description, Facing, Rule};
 use bedrock_addon_core::diagnostic::cereal;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, Disposition, JsonPath, JsonPathSegment, Kind, Severity,
-};
-use bedrock_addon_core::json::JsonSlice;
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Disposition, Kind, Severity};
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{FromJson, Schema};
 use bedrock_addon_core::versioning::{NullHandling, ParseCx, Scalars, read_payload_with};
+use bedrock_addon_json::JsonSlice;
+use bedrock_addon_json::{JsonPath, JsonPathSegment};
 
 /// The cereal name of [`Facing`], which vanilla's enum text prints.
 const FACING: &str = "Facing";
@@ -26,7 +23,7 @@ const FACING: &str = "Facing";
 const CONDITION: &str = "Rule Condition";
 
 /// A payload as read.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 pub(super) struct Payload {
     /// `description`.
     pub(super) description: Description,
@@ -103,13 +100,13 @@ fn named<T>(
     names: &[&str],
     from_name: fn(&str) -> Option<T>,
 ) -> Option<T> {
-    let Some(found) = node.value().as_string() else {
+    let Some(found) = node.value().as_str() else {
         read.refuse(node, cereal::enum_expects_string(bound));
         return None;
     };
-    let value = from_name(found.as_str());
+    let value = from_name(found);
     if value.is_none() {
-        read.refuse(node, cereal::enum_expects(bound, names, found.as_str()));
+        read.refuse(node, cereal::enum_expects(bound, names, found));
     }
     value
 }
@@ -142,13 +139,13 @@ impl FromJson for Condition {
     }
 }
 
-/// `cube`: an integer of at least 0 (`schema::read_with`). The minimum is inclusive.
+/// `cube`: an integer of at least 0 (`read_with`). The minimum is inclusive.
 pub(super) fn cube(node: &Node<'_>, read: &mut Read<'_>) -> Option<i32> {
     let Some(number) = node.value().as_number() else {
         read.refuse(node, cereal::invalid_numeric_value());
         return None;
     };
-    let wide = number.to_f64_lossy();
+    let wide = number.as_f64();
     if wide < 0.0 {
         read.refuse(node, cereal::NumericRange::at_least(0.0).code());
         return None;

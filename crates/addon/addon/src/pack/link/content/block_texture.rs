@@ -1,6 +1,7 @@
 //! The terrain-atlas tiles a block's materials name.
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::Document;
 use bedrock_addon_core::id::Id;
 

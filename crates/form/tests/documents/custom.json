@@ -1,0 +1,17 @@
+{
+    "type": "custom_form",
+    "title": "Title of this custom form",
+    "content": [
+        {
+            "type": "toggle",
+            "text": "A toggle",
+            "default": true
+        },
+        {
+            "type": "dropdown",
+            "text": "Dropdown, choose ur character",
+            "default": 2,
+            "options": [":3", ":p", ":<", ":D", ":/"]
+        }
+    ]
+}

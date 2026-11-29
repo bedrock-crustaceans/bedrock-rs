@@ -101,9 +101,9 @@ fn a_processor_list_keeps_its_unknown_members_at_every_depth() {
 
 #[test]
 fn a_metadata_registry_keeps_the_unknown_members_of_its_entries() {
-    use bedrock_addon_core::json::JsonSlice;
     use bedrock_addon_core::versioning::load;
     use bedrock_addon_family_jigsaw::history::MetadataFamily;
+    use bedrock_addon_json::JsonSlice;
     for version in ["1.21.50", "1.21.80"] {
         let text = format!(
             r#"{{"format_version": "{version}", "minecraft:jigsaw_structure_metadata": {{"metadata": {{"42": {{"size": [1, 2, 3], "demo_entry": 1, "markers": [{{"name": "a", "pool": "p", "target": "t", "block": "b", "final_block": "f", "joint_type": "aligned", "pos": [0, 1, 2], "selection_priority": 0, "placement_priority": 0, "demo_marker": true}}]}}}}}}}}"#

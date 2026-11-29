@@ -2,11 +2,12 @@
 //! runs on every pack's copy before the merge and once more on the merged root.
 
 use super::codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase};
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::jsoncpp::fork::{self, Stored};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase};
 use bedrock_addon_core::version::{FormatVersion, SemVersion, known};
-use facet_value::VObject;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::jsoncpp::fork::{self, Stored};
 
 /// The first version with the `{ format_version, sound_definitions }` envelope.
 pub(crate) const V1_14_0: FormatVersion = FormatVersion::new(1, 14, 0);
@@ -91,7 +92,7 @@ pub(crate) fn wrap_legacy_root(root: &mut Value, report: &mut Upgraded) {
             report.replaced.push(name.clone());
         }
         let flag = fork::index_mut(definition, "__use_legacy_max_distance");
-        if !flag.is_null() && flag.as_string().is_none_or(|flag| flag.as_str() != "true") {
+        if !flag.is_null() && flag.as_str() != Some("true") {
             report.flag_replaced.push(name.clone());
         }
         *flag = Value::from("true");
@@ -122,7 +123,7 @@ pub(crate) fn wrap_legacy_root(root: &mut Value, report: &mut Upgraded) {
             }
         }
     }
-    let mut wrapped = VObject::new();
+    let mut wrapped = Object::new();
     wrapped.insert("format_version", Value::from("1.14.0"));
     wrapped.insert("sound_definitions", definitions);
     *root = Value::from(wrapped);
@@ -247,7 +248,7 @@ mod tests {
     use super::*;
 
     fn json(text: &str) -> Value {
-        bedrock_addon_core::json::from_str_jsonc(text).expect("valid JSON")
+        bedrock_addon_json::from_str_jsonc(text).expect("valid JSON")
     }
 
     fn upgraded(text: &str) -> (Value, Upgraded, Diagnostics) {

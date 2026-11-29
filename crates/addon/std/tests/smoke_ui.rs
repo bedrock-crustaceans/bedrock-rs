@@ -73,9 +73,7 @@ fn count_medium(value: &Value) -> usize {
             .iter()
             .map(|(key, member)| {
                 let medium = key.as_str() == "font_size"
-                    && member
-                        .as_string()
-                        .is_some_and(|size| size.as_str() == "medium");
+                    && member.as_str().is_some_and(|size| size == "medium");
                 usize::from(medium) + count_medium(member)
             })
             .sum()

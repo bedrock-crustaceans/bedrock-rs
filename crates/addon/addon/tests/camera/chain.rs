@@ -254,9 +254,8 @@ fn vanillas_presets_are_written_back_member_for_member() {
                 .unwrap()
                 .get("format_version")
                 .unwrap()
-                .as_string()
-                .unwrap()
-                .as_str(),
+                .as_str()
+                .unwrap(),
             "1.19.50",
             "{name}: an upgraded preset is written where the step's flag reads back"
         );
@@ -342,7 +341,7 @@ fn hand_built_documents_write_what_they_hold_and_nothing_else() {
 
 #[test]
 fn a_preset_named_extra_or_holding_json_null_is_read_as_written() {
-    // facet rc.7 binds a skipped field by name: no struct here has one, so a member
+    // a typed reader binds a skipped field by name: no struct here has one, so a member
     // called `extra` is an unknown member like any other.
     let d = rejects(preset(&preset_with("1.21.60", r#""extra": {"a": 1}"#)));
     assert_eq!(errors(&d)[0].1, "minecraft:camera_preset/extra");

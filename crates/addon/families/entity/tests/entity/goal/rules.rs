@@ -1,7 +1,6 @@
 //! The goal rules: the strict typed parse (a wrong JSON type or an unknown name fails it), the
 //! bounds (errors in a strict parse, defaults in a lenient one), the component value messages,
 //! and the triggers, filters and Molang fields of a goal.
-
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Code, Kind, Severity};
 use bedrock_addon_core::molang::{self, MolangFieldMut, MolangVersion, MolangVersionSource};
@@ -215,7 +214,7 @@ fn liquid_material_reads_either_case() {
             &json,
             ConvertMode::Strict,
         );
-        let written = bedrock_addon_core::json::to_json(&g.expect("kept")).expect("writes");
+        let written = bedrock_addon_json::to_text(g.as_ref().expect("kept")).expect("writes");
         assert!(written.contains(&format!("\"{text}\"")), "{written}");
     }
 }
@@ -243,7 +242,7 @@ fn swim_up_for_breath_material_is_a_liquid_material() {
         let d = super::round_trip::<goal::SwimUpForBreath>(KEY, &json, ConvertMode::Strict);
         assert!(d.is_some_and(|d| d.is_empty()), "{text}");
         let (g, _) = goal::<goal::SwimUpForBreath>(KEY, &json, ConvertMode::Strict);
-        let written = bedrock_addon_core::json::to_json(&g.expect("kept")).expect("writes");
+        let written = bedrock_addon_json::to_text(g.as_ref().expect("kept")).expect("writes");
         assert!(written.contains(&format!("\"{text}\"")), "{written}");
     }
     let (value, d) = strict(KEY, r#"{"material_type": "mud"}"#);
@@ -290,7 +289,7 @@ fn swim_up_for_breath_material_that_is_no_liquid_resets_leniently() {
     assert_eq!(found[0].severity, Severity::Info);
     assert!(errors(&d).is_empty(), "{d:?}");
     // The reset member is not written back as the bad name.
-    let written = bedrock_addon_core::json::to_json(&g).expect("writes");
+    let written = bedrock_addon_json::to_text(&g).expect("writes");
     assert!(!written.contains("mud"), "{written}");
 }
 
@@ -428,7 +427,7 @@ fn load_entity(
         r#"{{"format_version": "{version}", "minecraft:entity": {{"description": {{"identifier": "demo:goal"}}, "components": {{{components}}}}}}}"#
     );
     bedrock_addon_core::versioning::load::<bedrock_addon_family_entity::Entity>(
-        bedrock_addon_core::json::JsonSlice::new(&text),
+        bedrock_addon_json::JsonSlice::new(&text),
         &bedrock_addon_core::load::LoadContext::detached(),
     )
 }
@@ -533,10 +532,7 @@ fn d5_a_legacy_condition_beyond_f32_is_kept_as_written_deviation() {
     );
     let trigger = g.on_start.expect("on_start");
     let kept = trigger.extra.get("condition").expect("kept for write-back");
-    assert_eq!(
-        kept.as_number().map(facet_value::VNumber::to_f64_lossy),
-        Some(1e39)
-    );
+    assert_eq!(kept.as_f64(), Some(1e39));
 }
 
 /// filters: an unknown filter test name in a goal's filters is a warning
@@ -586,7 +582,7 @@ fn entity_types_take_one_descriptor_or_a_list() {
     );
     let types = g.expect("kept").entity_types.expect("entity_types");
     assert_eq!(types.as_slice().len(), 2);
-    let second = bedrock_addon_core::diagnostic::JsonPath::of_keys(["entity_types"]).index(1);
+    let second = bedrock_addon_json::JsonPath::of_keys(["entity_types"]).index(1);
     assert!(d.unknown().get(&second, "zzz").is_some());
 }
 
@@ -629,14 +625,10 @@ fn molang_fields<T: molang::MolangFields>(
     value: &mut T,
 ) -> Vec<(String, MolangVersionSource, bool)> {
     let mut found = Vec::new();
-    molang::visit_fields(
-        value,
-        &bedrock_addon_core::diagnostic::JsonPath::new(),
-        |field| {
-            let source = matches!(field.value, MolangFieldMut::Source(_));
-            found.push((field.path.to_string(), field.spec.version, source));
-        },
-    );
+    molang::visit_fields(value, &bedrock_addon_json::JsonPath::new(), |field| {
+        let source = matches!(field.value, MolangFieldMut::Source(_));
+        found.push((field.path.to_string(), field.spec.version, source));
+    });
     found
 }
 

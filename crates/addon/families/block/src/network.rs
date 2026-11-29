@@ -6,8 +6,8 @@ use nbtx::{Compound, Value as Nbt, ValueList};
 use super::Block;
 use super::component::BlockComponent;
 use bedrock_addon_core::document::{ComponentMap, ComponentRef};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::molang::{Molang, MolangSource, MolangVersion, RawVersion};
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::StateValue;
 
 impl Block {
@@ -121,10 +121,12 @@ fn components(map: &ComponentMap<BlockComponent>) -> Nbt {
     let mut compound = Compound::default();
     for entry in map.iter() {
         let (name, json) = match entry {
-            ComponentRef::Typed { name, value, .. } => match value.write_component() {
-                Ok(json) => (name.to_owned(), json),
-                Err(_) => continue,
-            },
+            ComponentRef::Typed { name, value, .. } => {
+                match bedrock_addon_core::schema::write_value(value) {
+                    Ok(json) => (name.to_owned(), json),
+                    Err(_) => continue,
+                }
+            }
             ComponentRef::Custom(custom) => (custom.name.clone(), custom.parameters.clone()),
             _ => continue,
         };
@@ -153,15 +155,15 @@ fn to_nbt(json: &Value) -> Nbt {
     if let Some(n) = json.as_number() {
         if n.is_integer() {
             return n
-                .to_i32()
+                .as_i32()
                 .map(Nbt::Int)
-                .or_else(|| n.to_i64().map(Nbt::Long))
-                .unwrap_or(Nbt::Float(n.to_f64_lossy() as f32));
+                .or_else(|| n.as_i64().map(Nbt::Long))
+                .unwrap_or(Nbt::Float(n.as_f64() as f32));
         }
-        return Nbt::Float(n.to_f64_lossy() as f32);
+        return Nbt::Float(n.as_f64() as f32);
     }
-    if let Some(s) = json.as_string() {
-        return Nbt::String(s.as_str().into());
+    if let Some(s) = json.as_str() {
+        return Nbt::String(s.into());
     }
     if let Some(array) = json.as_array() {
         let values: Vec<Nbt> = array.iter().map(to_nbt).collect();

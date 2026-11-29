@@ -1,30 +1,19 @@
-//! Writing geometry files back: the newest shape by core's generic writer (members in
-//! declaration order, only those the value holds, the legacy side-cars as `__legacy`), the
-//! shapes older than 1.12.0 here, member by member, with the refusals of what they cannot hold.
-
-use facet_value::{VArray, VObject};
-use indexmap::IndexMap;
+//! Writing geometry files back: the shapes from 1.12.0 by the types' own writers (members in
+//! declaration order, only those the value holds, the legacy side-cars as `__legacy`, a whole
+//! float as an integer), and a file with a side-car in the shape older than 1.12.0 it was read in,
+//! member by member, with the refusals of what that shape cannot hold.
 
 use super::history::{v0_0_0, v1_8_0};
 use super::types::LATEST;
 use super::walk::has_geometry_name;
 use super::{Bone, Cube, CubeUv, Geometry, GeometryFile, Locator};
-use bedrock_addon_core::diagnostic::JsonPath;
-use bedrock_addon_core::json::{EncodeError, Unrepresentable, Value};
-use bedrock_addon_core::schema::{Writing, write_value_with};
+use bedrock_addon_core::schema::write_value_with;
 use bedrock_addon_core::version::{FormatVersion, known};
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, ToJson, Unrepresentable, Value, Writer};
 
 type Written = Result<Value, EncodeError>;
-
-/// A refusal of the value in hand; each writer on the way out puts its member or index in
-/// front of the path ([`below`]), so the error names where the value is in the document.
-fn refused(what: Unrepresentable) -> EncodeError {
-    EncodeError::NotRepresentable {
-        at: JsonPath::new(),
-        what,
-    }
-}
 
 /// A member name or an element index on the way to a value.
 #[derive(Clone, Copy)]
@@ -43,223 +32,109 @@ fn below(error: EncodeError, step: Step<'_>) -> EncodeError {
                 Step::Index(index) => path.push_index(index),
             }
             path.append(&at);
-            EncodeError::NotRepresentable { at: path, what }
+            EncodeError::not_representable(path, what)
         }
         other => other,
     }
 }
 
-/// An `f32` as the shortest number that reads back as the same `f32`; a whole number without a
-/// fraction, but the negative zero, which is written `-0.0`.
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "a whole number below 2^53 is its own integer"
-)]
-pub(crate) fn float(x: f32) -> Written {
-    if x.is_nan() {
-        return Err(refused(Unrepresentable::NaN));
-    }
-    if x.is_infinite() {
-        return Err(refused(if x > 0.0 {
-            Unrepresentable::Infinity
-        } else {
-            Unrepresentable::NegativeInfinity
-        }));
-    }
-    if x == 0.0 && x.is_sign_negative() {
-        // The zero of the file keeps its sign: an integer has none.
-        return Ok(Value::from(-0.0_f64));
-    }
-    if x.fract() == 0.0 && x.abs() < 9.0e15 {
-        return Ok(Value::from(f64::from(x) as i64));
-    }
-    let shortest = x.to_string().parse::<f64>().unwrap_or(f64::from(x));
-    Ok(Value::from(shortest))
-}
-
-fn floats<const N: usize>(values: &[f32; N]) -> Written {
-    values
-        .iter()
-        .enumerate()
-        .map(|(index, x)| float(*x).map_err(|e| below(e, Step::Index(index))))
-        .collect::<Result<VArray, _>>()
-        .map(Value::from)
-}
-
-#[allow(
-    clippy::unnecessary_wraps,
-    clippy::trivially_copy_pass_by_ref,
-    reason = "the shape every member writer has"
-)]
-fn boolean(value: &bool) -> Written {
-    Ok(Value::from(*value))
-}
-
-#[allow(
-    clippy::unnecessary_wraps,
-    clippy::ptr_arg,
-    reason = "the shape every member writer has"
-)]
-fn string(value: &String) -> Written {
-    Ok(Value::from(value.as_str()))
-}
-
-#[allow(
-    clippy::unnecessary_wraps,
-    clippy::trivially_copy_pass_by_ref,
-    reason = "the shape every member writer has"
-)]
-fn int(value: &i32) -> Written {
-    Ok(Value::from(i64::from(*value)))
-}
-
-#[allow(
-    clippy::unnecessary_wraps,
-    clippy::trivially_copy_pass_by_ref,
-    reason = "the shape every member writer has"
-)]
-fn unsigned(value: &u32) -> Written {
-    Ok(Value::from(i64::from(*value)))
-}
-
-fn version(version: FormatVersion) -> Value {
-    Value::from(version.to_string().as_str())
-}
-
-/// An object from the members that are present.
-struct Object(VObject);
-
-impl Object {
-    fn new() -> Self {
-        Self(VObject::new())
-    }
-
-    fn put(&mut self, key: &str, value: Value) {
-        self.0.insert(key, value);
-    }
-
-    fn opt<T>(
-        &mut self,
-        key: &str,
-        value: Option<&T>,
-        write: impl FnOnce(&T) -> Written,
-    ) -> Result<(), EncodeError> {
-        if let Some(value) = value {
-            self.req(key, write(value))?;
-        }
-        Ok(())
-    }
-
-    /// Puts a member whose value was just written, or hands its refusal on below `key`.
-    fn req(&mut self, key: &str, value: Written) -> Result<(), EncodeError> {
-        let value = value.map_err(|e| below(e, Step::Key(key)))?;
-        self.put(key, value);
-        Ok(())
-    }
-
-    fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-
-    fn done(self) -> Value {
-        Value::from(self.0)
-    }
-}
-
-fn map<T>(map: &IndexMap<String, T>, mut write: impl FnMut(&T) -> Written) -> Written {
-    let mut object = Object::new();
-    for (key, value) in map {
-        object.req(key, write(value))?;
-    }
-    Ok(object.done())
-}
-
-fn list<T>(list: &[T], mut write: impl FnMut(&T) -> Written) -> Written {
-    list.iter()
-        .enumerate()
-        .map(|(index, item)| write(item).map_err(|e| below(e, Step::Index(index))))
-        .collect::<Result<VArray, _>>()
-        .map(Value::from)
-}
-
-/// `value` by core's generic writer, a whole float as an integer: every member of the newest
-/// shape, and the parts the older shapes share with it (locators, poly and texture meshes, the
-/// side-cars), are written as their types declare them.
-fn whole<'f, T: Facet<'f> + ?Sized>(value: &T) -> Written {
+/// `value` by the writer's rules for geometry: a whole float is an integer, and the zero of the
+/// file keeps its sign.
+pub(crate) fn whole<T: ToJson + ?Sized>(value: &T) -> Written {
     write_value_with(value, Writing::WHOLE)
 }
 
 // ---- the newest shape ------------------------------------------------------------------------
 
 /// A file of 1.12.0 or later: `format_version`, `debug`, `minecraft:geometry`.
+struct Modern<'a> {
+    format_version: FormatVersion,
+    debug: Option<bool>,
+    geometries: &'a Vec<Geometry>,
+}
+
+impl ToJson for Modern<'_> {
+    fn write_to(&self, w: &mut Writer) -> Result<(), EncodeError> {
+        w.begin_object()?;
+        w.member("format_version", &self.format_version)?;
+        w.member_opt("debug", &self.debug)?;
+        w.member("minecraft:geometry", self.geometries)?;
+        w.end_object()
+    }
+}
+
 pub(crate) fn modern(
     format_version: FormatVersion,
     debug: Option<bool>,
-    geometries: &[Geometry],
+    geometries: &Vec<Geometry>,
 ) -> Written {
-    // Not `write_envelope`: `debug` sits between version and payload; older shapes differ.
-    let mut o = Object::new();
-    o.put("format_version", version(format_version));
-    o.opt("debug", debug.as_ref(), boolean)?;
-    o.req("minecraft:geometry", whole(geometries))?;
-    Ok(o.done())
+    whole(&Modern {
+        format_version,
+        debug,
+        geometries,
+    })
 }
 
 impl GeometryFile {
-    /// The file as JSON.
-    ///
-    /// In the newest shape, with `format_version` 1.26.40 for a file read from an older version
-    /// (its members were upgraded to that schema), with two exceptions. A file one of whose
-    /// geometries or bones carries a legacy side-car is written in the shape and at the
-    /// version it was read in ([`legacy`]): no schema from 1.12.0 declares those members. So
-    /// is a file below 1.8.0 with a locator object that has no `rotation`: only the shape
-    /// older than 1.8 declares such a locator. From 1.8.0 on a rotation-less locator object
-    /// has no shape at all (the 1.8 shape has no locator object, the shapes from 1.12 require
-    /// the member) and the write is refused with `NotRepresentable` at the locator's
-    /// `rotation`. A legacy-shape write reads back equal, except that a cube whose `pivot`
-    /// is `None` reads back with its centre, and it refuses a value its shape cannot hold at the
-    /// member (a cube without any member).
+    /// The file as JSON ([`ToJson`]).
     pub(crate) fn to_value(&self) -> Written {
+        whole(self)
+    }
+}
+
+/// The file in the newest shape, with `format_version` 1.26.40 for a file read from an older
+/// version (its members were upgraded to that schema), with two exceptions. A file one of whose
+/// geometries or bones carries a legacy side-car is written in the shape and at the
+/// version it was read in ([`legacy`]): no schema from 1.12.0 declares those members. So
+/// is a file below 1.8.0 with a locator object that has no `rotation`: only the shape
+/// older than 1.8 declares such a locator. From 1.8.0 on a rotation-less locator object
+/// has no shape at all (the 1.8 shape has no locator object, the shapes from 1.12 require
+/// the member) and the write is refused with `NotRepresentable` at the locator's
+/// `rotation`. A legacy-shape write reads back equal, except that a cube whose `pivot`
+/// is `None` reads back with its centre, and it refuses a value its shape cannot hold at the
+/// member (a cube without any member).
+impl ToJson for GeometryFile {
+    fn write_to(&self, w: &mut Writer) -> Result<(), EncodeError> {
         if self.has_legacy_members() {
-            return legacy(self);
+            return legacy(self, w);
         }
         if let Some(at) = self.locator_without_rotation() {
             // Only the shape older than 1.8 declares a locator object without `rotation`.
             if self.format_version < known::V1_8_0 {
-                return legacy(self);
+                return legacy(self, w);
             }
             return Err(at);
         }
         if self.geometries.is_empty() {
-            return self.no_geometry();
+            return self.no_geometry(w);
         }
-        modern(
-            self.format_version.max(LATEST),
-            self.debug,
-            &self.geometries,
-        )
+        w.write(&Modern {
+            format_version: self.format_version.max(LATEST),
+            debug: self.debug,
+            geometries: &self.geometries,
+        })
     }
+}
 
+impl GeometryFile {
     /// A file without a geometry: one below 1.19.30 whose every element of
     /// `minecraft:geometry` was left out as no geometry. It is written at the
     /// version it was read in, with ONE element that is no geometry, `null`: the text loads
     /// to the same file (the element is left out again, with its warning) and is written
     /// the same. No schema has a file of no geometry, and the elements themselves are
     /// not held. From 1.19.30 no file loads without a geometry, and none is written.
-    fn no_geometry(&self) -> Written {
+    fn no_geometry(&self, w: &mut Writer) -> Result<(), EncodeError> {
+        w.begin_object()?;
+        w.member("format_version", &self.format_version)?;
+        w.member_opt("debug", &self.debug)?;
+        w.key("minecraft:geometry")?;
         if self.format_version >= crate::read::V1_19_30 {
-            return Err(below(
-                refused(Unrepresentable::Unsupported),
-                Step::Key("minecraft:geometry"),
-            ));
+            return Err(w.refuse(Unrepresentable::Unsupported));
         }
-        let mut o = Object::new();
-        o.put("format_version", version(self.format_version));
-        o.opt("debug", self.debug.as_ref(), boolean)?;
-        let mut elements = VArray::new();
-        elements.push(Value::NULL);
-        o.put("minecraft:geometry", elements.into());
-        Ok(o.done())
+        w.begin_array()?;
+        w.null()?;
+        w.end_array()?;
+        w.end_object()
     }
 
     /// The refusal of the first locator object without `rotation`, at that member: every schema
@@ -300,30 +175,41 @@ impl GeometryFile {
 
 /// The refusal of the member `member`: the shape being written has no place for its value.
 fn no_place(member: &str) -> EncodeError {
-    below(refused(Unrepresentable::Unsupported), Step::Key(member))
+    below(EncodeError::unsupported(JsonPath::new()), Step::Key(member))
 }
 
-/// `Err` at `member` when `present`.
-fn absent(present: bool, member: &str) -> Result<(), EncodeError> {
+/// Refuses the member `member` of the open object when `present`: the shape being written has
+/// no place for its value.
+fn absent(w: &mut Writer, present: bool, member: &str) -> Result<(), EncodeError> {
     if present {
-        Err(no_place(member))
-    } else {
-        Ok(())
+        w.key(member)?;
+        return Err(w.refuse(Unrepresentable::Unsupported));
     }
+    Ok(())
+}
+
+/// [`absent`] for a member of the side-car `__legacy` of the open object.
+fn absent_in_side_car(w: &mut Writer, present: bool, member: &str) -> Result<(), EncodeError> {
+    if present {
+        w.key("__legacy")?;
+        w.begin_object()?;
+        return absent(w, true, member);
+    }
+    Ok(())
 }
 
 /// A file with legacy members as the root object of the shape older than 1.12.0: the 1.8 shape
 /// for a file read at 1.8.0 or later, the one before it otherwise. A member the shape cannot
 /// hold, or would not give back as it is, is refused at its path in the file as held
 /// (`minecraft:geometry/<i>/…`): the file never becomes text that reads back as something else.
-fn legacy(file: &GeometryFile) -> Written {
+fn legacy(file: &GeometryFile, w: &mut Writer) -> Result<(), EncodeError> {
     if file.format_version >= FormatVersion::new(1, 12, 0) {
         return Err(first_side_car(file));
     }
     let v1_8 = file.format_version >= known::V1_8_0;
-    let mut o = Object::new();
-    o.put("format_version", version(file.format_version));
-    o.opt("debug", file.debug.as_ref(), boolean)?;
+    w.begin_object()?;
+    w.member("format_version", &file.format_version)?;
+    w.member_opt("debug", &file.debug)?;
     let mut previous: Option<String> = None;
     for (index, g) in file.geometries.iter().enumerate() {
         let here = |e| {
@@ -333,11 +219,12 @@ fn legacy(file: &GeometryFile) -> Written {
             )
         };
         let key = legacy_key(g, previous.as_deref()).map_err(here)?;
-        let value = legacy_geometry(g, v1_8).map_err(here)?;
-        o.put(&key, value);
+        // Written alone, so a refusal is at the member as held and not at the key it is written under.
+        let value = whole(&LegacyGeometry(g, v1_8)).map_err(here)?;
+        w.member(&key, &value)?;
         previous = Some(key);
     }
-    Ok(o.done())
+    w.end_object()
 }
 
 /// The refusal of a file of 1.12.0 or later that carries a side-car, which no shape from 1.12.0
@@ -379,260 +266,201 @@ fn legacy_key(g: &Geometry, previous: Option<&str>) -> Result<String, EncodeErro
     Ok(key)
 }
 
-fn legacy_geometry(g: &Geometry, v1_8: bool) -> Written {
-    // No shape before 1.12.0 holds the newer members.
-    absent(g.cape.is_some(), "cape")?;
-    absent(
-        g.item_display_transforms.is_some(),
-        "item_display_transforms",
-    )?;
-    let side = |e| below(e, Step::Key("__legacy"));
-    let mut m = Object::new();
-    if v1_8 {
+/// A geometry of the older shapes.
+struct LegacyGeometry<'a>(&'a Geometry, bool);
+
+impl ToJson for LegacyGeometry<'_> {
+    fn write_to(&self, w: &mut Writer) -> Result<(), EncodeError> {
+        let Self(g, v1_8) = *self;
+        w.begin_object()?;
+        // No shape before 1.12.0 holds the newer members.
+        absent(w, g.cape.is_some(), "cape")?;
         absent(
-            g.legacy.preserve_model_pose.is_some(),
-            "preserve_model_pose",
+            w,
+            g.item_display_transforms.is_some(),
+            "item_display_transforms",
+        )?;
+        if v1_8 {
+            absent_in_side_car(
+                w,
+                g.legacy.preserve_model_pose.is_some(),
+                "preserve_model_pose",
+            )?;
+            w.member_opt("debug", &g.legacy.debug)?;
+        } else {
+            absent_in_side_car(w, g.legacy.debug.is_some(), "debug")?;
+        }
+        let d = &g.description;
+        bounds(
+            w,
+            d.visible_bounds_width,
+            d.visible_bounds_height,
+            d.visible_bounds_offset,
         )
-        .map_err(side)?;
-        m.opt("debug", g.legacy.debug.as_ref(), boolean)?;
-    } else {
-        absent(g.legacy.debug.is_some(), "debug").map_err(side)?;
+        .map_err(|e| below(e, Step::Key("description")))?;
+        w.member_opt("texturewidth", &d.texture_width)?;
+        w.member_opt("textureheight", &d.texture_height)?;
+        w.member_opt("preserve_model_pose", &g.legacy.preserve_model_pose)?;
+        if let Some(bones) = &g.bones {
+            w.key("bones")?;
+            w.begin_array()?;
+            for bone in bones {
+                w.write(&LegacyBone(bone, v1_8))?;
+            }
+            w.end_array()?;
+        }
+        w.end_object()
     }
-    let d = &g.description;
-    bounds(
-        &mut m,
-        d.visible_bounds_width,
-        d.visible_bounds_height,
-        d.visible_bounds_offset,
-    )
-    .map_err(|e| below(e, Step::Key("description")))?;
-    m.opt("texturewidth", d.texture_width.as_ref(), int)?;
-    m.opt("textureheight", d.texture_height.as_ref(), int)?;
-    m.opt(
-        "preserve_model_pose",
-        g.legacy.preserve_model_pose.as_ref(),
-        boolean,
-    )?;
-    m.opt("bones", g.bones.as_ref(), |bones| {
-        list(bones, |bone| legacy_bone(bone, v1_8))
-    })?;
-    Ok(m.done())
 }
 
-fn legacy_bone(b: &Bone, v1_8: bool) -> Written {
-    absent(b.binding.is_some(), "binding")?;
-    let side = |e| below(e, Step::Key("__legacy"));
-    if !v1_8 {
-        absent(b.parent.is_some(), "parent")?;
-        absent(b.poly_mesh.is_some(), "poly_mesh")?;
-        absent(b.texture_meshes.is_some(), "texture_meshes")?;
-        // The step from this shape removes a `reset` that is not `true`.
-        absent(b.legacy.reset == Some(false), "reset").map_err(side)?;
-        absent(b.legacy.bind_pose_rotation.is_some(), "bind_pose_rotation").map_err(side)?;
+/// A bone of the older shapes.
+struct LegacyBone<'a>(&'a Bone, bool);
+
+impl ToJson for LegacyBone<'_> {
+    fn write_to(&self, w: &mut Writer) -> Result<(), EncodeError> {
+        let Self(b, v1_8) = *self;
+        w.begin_object()?;
+        absent(w, b.binding.is_some(), "binding")?;
+        if !v1_8 {
+            absent(w, b.parent.is_some(), "parent")?;
+            absent(w, b.poly_mesh.is_some(), "poly_mesh")?;
+            absent(w, b.texture_meshes.is_some(), "texture_meshes")?;
+            // The step from this shape removes a `reset` that is not `true`.
+            absent_in_side_car(w, b.legacy.reset == Some(false), "reset")?;
+            absent_in_side_car(
+                w,
+                b.legacy.bind_pose_rotation.is_some(),
+                "bind_pose_rotation",
+            )?;
+        }
+        w.member("name", &b.name)?;
+        w.member_opt("reset", &b.legacy.reset)?;
+        w.member_opt("neverRender", &b.legacy.never_render)?;
+        w.member_opt("parent", &b.parent)?;
+        w.member_opt("pivot", &b.pivot)?;
+        w.member_opt("rotation", &b.rotation)?;
+        w.member_opt("bind_pose_rotation", &b.legacy.bind_pose_rotation)?;
+        w.member_opt("mirror", &b.mirror)?;
+        w.member_opt("inflate", &b.inflate)?;
+        w.member_opt("debug", &b.debug)?;
+        w.member_opt("render_group_id", &b.render_group_id)?;
+        if let Some(cubes) = &b.cubes {
+            w.key("cubes")?;
+            w.begin_array()?;
+            for cube in cubes {
+                w.write(&LegacyCube(cube, v1_8))?;
+            }
+            w.end_array()?;
+        }
+        if let Some(locators) = &b.locators {
+            w.key("locators")?;
+            w.begin_object()?;
+            for (name, locator) in locators {
+                w.key(name)?;
+                // The 1.8 schema declares the vector alone.
+                if v1_8 && matches!(locator, Locator::Placed { .. }) {
+                    return Err(w.refuse(Unrepresentable::Unsupported));
+                }
+                w.write(locator)?;
+            }
+            w.end_object()?;
+        }
+        w.member_opt("poly_mesh", &b.poly_mesh)?;
+        w.member_opt("texture_meshes", &b.texture_meshes)?;
+        w.end_object()
     }
-    let mut o = Object::new();
-    o.put("name", Value::from(b.name.as_str()));
-    o.opt("reset", b.legacy.reset.as_ref(), boolean)?;
-    o.opt("neverRender", b.legacy.never_render.as_ref(), boolean)?;
-    o.opt("parent", b.parent.as_ref(), string)?;
-    o.opt("pivot", b.pivot.as_ref(), floats)?;
-    o.opt("rotation", b.rotation.as_ref(), floats)?;
-    o.opt(
-        "bind_pose_rotation",
-        b.legacy.bind_pose_rotation.as_ref(),
-        floats,
-    )?;
-    o.opt("mirror", b.mirror.as_ref(), boolean)?;
-    o.opt("inflate", b.inflate.as_ref(), |x| float(*x))?;
-    o.opt("debug", b.debug.as_ref(), boolean)?;
-    o.opt("render_group_id", b.render_group_id.as_ref(), unsigned)?;
-    o.opt("cubes", b.cubes.as_ref(), |cubes| {
-        list(cubes, |cube| legacy_cube(cube, v1_8))
-    })?;
-    o.opt("locators", b.locators.as_ref(), |locators| {
-        map(locators, |l| match l {
-            // The 1.8 schema declares the vector alone.
-            Locator::Placed { .. } if v1_8 => Err(refused(Unrepresentable::Unsupported)),
-            other => whole(other),
-        })
-    })?;
-    o.opt("poly_mesh", b.poly_mesh.as_ref(), whole)?;
-    o.opt("texture_meshes", b.texture_meshes.as_ref(), whole)?;
-    Ok(o.done())
 }
 
 /// A cube of the older shapes: `origin`, `size`, a box `uv`, `inflate`, `mirror`. The upgrade
 /// writes the cube's centre as its `pivot`, so that pivot (or none) is the one the shape gives
 /// back; the step from the oldest shape removes a cube without members.
-fn legacy_cube(c: &Cube, v1_8: bool) -> Written {
-    absent(c.rotation.is_some(), "rotation")?;
-    let centre = c.centre().map(f32::to_bits);
-    absent(
-        c.pivot
-            .is_some_and(|pivot| pivot.map(f32::to_bits) != centre),
-        "pivot",
-    )?;
-    let mut o = Object::new();
-    o.opt("origin", c.origin.as_ref(), floats)?;
-    o.opt("size", c.size.as_ref(), floats)?;
-    o.opt("uv", c.uv.as_ref(), |uv| match uv {
-        CubeUv::Box(uv) => floats(uv),
-        CubeUv::Faces(_) => Err(refused(Unrepresentable::Unsupported)),
-    })?;
-    o.opt("inflate", c.inflate.as_ref(), |x| float(*x))?;
-    o.opt("mirror", c.mirror.as_ref(), boolean)?;
-    if o.is_empty() && !v1_8 {
-        // The oldest step removes a cube without members. The one cube the reader leaves
-        // without one is a cube whose only member was a `mirror` that is a string it does
-        // not read (any other value of another type takes the cube with it); it has the
-        // pivot the upgrade gave it. It is written with the member it had, as a string
-        // that is not read either, the empty one: the text loads to the same cube and adds
-        // no member the author did not write. A cube built without
-        // anything is no cube of this shape.
-        if c.pivot.is_none() {
-            return Err(refused(Unrepresentable::Unsupported));
+struct LegacyCube<'a>(&'a Cube, bool);
+
+impl ToJson for LegacyCube<'_> {
+    fn write_to(&self, w: &mut Writer) -> Result<(), EncodeError> {
+        let Self(c, v1_8) = *self;
+        w.begin_object()?;
+        absent(w, c.rotation.is_some(), "rotation")?;
+        let centre = c.centre().map(f32::to_bits);
+        absent(
+            w,
+            c.pivot
+                .is_some_and(|pivot| pivot.map(f32::to_bits) != centre),
+            "pivot",
+        )?;
+        w.member_opt("origin", &c.origin)?;
+        w.member_opt("size", &c.size)?;
+        match &c.uv {
+            Some(CubeUv::Box(uv)) => w.member("uv", uv)?,
+            Some(CubeUv::Faces(_)) => {
+                w.key("uv")?;
+                return Err(w.refuse(Unrepresentable::Unsupported));
+            }
+            None => {}
         }
-        o.put("mirror", Value::from(""));
+        w.member_opt("inflate", &c.inflate)?;
+        w.member_opt("mirror", &c.mirror)?;
+        let empty = c.origin.is_none()
+            && c.size.is_none()
+            && c.uv.is_none()
+            && c.inflate.is_none()
+            && c.mirror.is_none();
+        if empty && !v1_8 {
+            // The oldest step removes a cube without members. The one cube the reader leaves
+            // without one is a cube whose only member was a `mirror` that is a string it does
+            // not read (any other value of another type takes the cube with it); it has the
+            // pivot the upgrade gave it. It is written with the member it had, as a string
+            // that is not read either, the empty one: the text loads to the same cube and adds
+            // no member the author did not write. A cube built without
+            // anything is no cube of this shape.
+            if c.pivot.is_none() {
+                return Err(w.refuse(Unrepresentable::Unsupported));
+            }
+            w.member("mirror", "")?;
+        }
+        w.end_object()
     }
-    Ok(o.done())
 }
 
 fn bounds(
-    o: &mut Object,
+    w: &mut Writer,
     width: Option<f32>,
     height: Option<f32>,
     offset: Option<[f32; 3]>,
 ) -> Result<(), EncodeError> {
-    o.opt("visible_bounds_width", width.as_ref(), |x| float(*x))?;
-    o.opt("visible_bounds_height", height.as_ref(), |x| float(*x))?;
-    o.opt("visible_bounds_offset", offset.as_ref(), floats)
+    w.member_opt("visible_bounds_width", &width)?;
+    w.member_opt("visible_bounds_height", &height)?;
+    w.member_opt("visible_bounds_offset", &offset)
 }
 
 // ---- the two shapes older than 1.12.0 ----------------------------------------------------------
 
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "the shape every member writer has"
-)]
-fn flag(f: &v0_0_0::Flag) -> Written {
-    Ok(match f {
-        v0_0_0::Flag::Bool(b) => Value::from(*b),
-        v0_0_0::Flag::Text(text) => Value::from(text.as_str()),
-    })
+/// A file older than 1.12.0: `format_version`, `debug` and the geometries under their keys.
+fn old_file<'a, G: ToJson + 'a>(
+    w: &mut Writer,
+    format_version: FormatVersion,
+    debug: Option<bool>,
+    geometries: impl IntoIterator<Item = (&'a String, &'a G)>,
+) -> Result<(), EncodeError> {
+    w.begin_object()?;
+    w.member("format_version", &format_version)?;
+    w.member_opt("debug", &debug)?;
+    for (key, geometry) in geometries {
+        w.member(key, geometry)?;
+    }
+    w.end_object()
 }
 
-impl v0_0_0::GeometryFile {
-    /// The file as JSON in the shape older than 1.8.0.
-    pub(crate) fn to_value(&self) -> Written {
-        let mut o = Object::new();
-        o.put("format_version", version(self.format_version));
-        o.opt("debug", self.debug.as_ref(), boolean)?;
-        for (key, g) in &self.geometries {
-            let mut m = Object::new();
-            bounds(
-                &mut m,
-                g.visible_bounds_width,
-                g.visible_bounds_height,
-                g.visible_bounds_offset,
-            )?;
-            m.opt("texturewidth", g.texturewidth.as_ref(), int)?;
-            m.opt("textureheight", g.textureheight.as_ref(), int)?;
-            m.opt(
-                "preserve_model_pose",
-                g.preserve_model_pose.as_ref(),
-                boolean,
-            )?;
-            m.opt("cape", g.cape.as_ref(), string)?;
-            m.opt("bones", g.bones.as_ref(), |bones| list(bones, old_bone))?;
-            o.put(key, m.done());
-        }
-        Ok(o.done())
+/// The file in the shape older than 1.8.0.
+impl ToJson for v0_0_0::GeometryFile {
+    fn write_to(&self, w: &mut Writer) -> Result<(), EncodeError> {
+        old_file(w, self.format_version, self.debug, &self.geometries)
     }
 }
 
-fn old_bone(b: &v0_0_0::Bone) -> Written {
-    let mut o = Object::new();
-    o.put("name", Value::from(b.name.as_str()));
-    o.opt("reset", b.reset.as_ref(), flag)?;
-    o.opt("neverRender", b.never_render.as_ref(), boolean)?;
-    o.opt("pivot", b.pivot.as_ref(), floats)?;
-    o.opt("rotation", b.rotation.as_ref(), floats)?;
-    o.opt("mirror", b.mirror.as_ref(), flag)?;
-    o.opt("inflate", b.inflate.as_ref(), |x| float(*x))?;
-    o.opt("debug", b.debug.as_ref(), boolean)?;
-    o.opt("render_group_id", b.render_group_id.as_ref(), unsigned)?;
-    o.opt("cubes", b.cubes.as_ref(), |cubes| {
-        list(cubes, |slot| match slot {
-            v0_0_0::CubeSlot::NotACube => Ok(Value::NULL),
-            v0_0_0::CubeSlot::Cube(c) => {
-                let mut o = Object::new();
-                o.opt("origin", c.origin.as_ref(), floats)?;
-                o.opt("size", c.size.as_ref(), floats)?;
-                o.opt("uv", c.uv.as_ref(), floats)?;
-                o.opt("inflate", c.inflate.as_ref(), |x| float(*x))?;
-                o.opt("mirror", c.mirror.as_ref(), flag)?;
-                Ok(o.done())
-            }
-        })
-    })?;
-    o.opt("locators", b.locators.as_ref(), whole)?;
-    Ok(o.done())
-}
-
-impl v1_8_0::GeometryFile {
-    /// The file as JSON in the 1.8 shape.
-    pub(crate) fn to_value(&self) -> Written {
-        let mut o = Object::new();
-        o.put("format_version", version(self.format_version));
-        o.opt("debug", self.debug.as_ref(), boolean)?;
-        for (key, g) in &self.geometries {
-            let mut m = Object::new();
-            m.opt("debug", g.debug.as_ref(), boolean)?;
-            bounds(
-                &mut m,
-                g.visible_bounds_width,
-                g.visible_bounds_height,
-                g.visible_bounds_offset,
-            )?;
-            m.opt("texturewidth", g.texturewidth.as_ref(), int)?;
-            m.opt("textureheight", g.textureheight.as_ref(), int)?;
-            m.opt("cape", g.cape.as_ref(), string)?;
-            m.opt("bones", g.bones.as_ref(), |bones| list(bones, bone_1_8))?;
-            if !g.legacy.is_empty() {
-                m.req("__legacy", whole(&g.legacy))?;
-            }
-            o.put(key, m.done());
-        }
-        Ok(o.done())
+/// The file in the 1.8 shape.
+impl ToJson for v1_8_0::GeometryFile {
+    fn write_to(&self, w: &mut Writer) -> Result<(), EncodeError> {
+        old_file(w, self.format_version, self.debug, &self.geometries)
     }
-}
-
-fn bone_1_8(b: &v1_8_0::Bone) -> Written {
-    let mut o = Object::new();
-    o.put("name", Value::from(b.name.as_str()));
-    o.opt("reset", b.reset.as_ref(), boolean)?;
-    o.opt("neverRender", b.never_render.as_ref(), boolean)?;
-    o.opt("parent", b.parent.as_ref(), string)?;
-    o.opt("pivot", b.pivot.as_ref(), floats)?;
-    o.opt("rotation", b.rotation.as_ref(), floats)?;
-    o.opt("bind_pose_rotation", b.bind_pose_rotation.as_ref(), floats)?;
-    o.opt("mirror", b.mirror.as_ref(), boolean)?;
-    o.opt("inflate", b.inflate.as_ref(), |x| float(*x))?;
-    o.opt("debug", b.debug.as_ref(), boolean)?;
-    o.opt("render_group_id", b.render_group_id.as_ref(), unsigned)?;
-    o.opt("cubes", b.cubes.as_ref(), |cubes| {
-        list(cubes, |c| {
-            let mut o = Object::new();
-            o.opt("origin", c.origin.as_ref(), floats)?;
-            o.opt("size", c.size.as_ref(), floats)?;
-            o.opt("uv", c.uv.as_ref(), floats)?;
-            o.opt("inflate", c.inflate.as_ref(), |x| float(*x))?;
-            o.opt("mirror", c.mirror.as_ref(), boolean)?;
-            Ok(o.done())
-        })
-    })?;
-    o.opt("locators", b.locators.as_ref(), whole)?;
-    o.opt("poly_mesh", b.poly_mesh.as_ref(), whole)?;
-    o.opt("texture_meshes", b.texture_meshes.as_ref(), whole)?;
-    Ok(o.done())
 }

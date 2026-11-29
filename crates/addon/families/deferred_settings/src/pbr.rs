@@ -2,10 +2,10 @@
 
 use super::read;
 use super::value::{Rgb8, Rgba8};
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::kit::{Expected, Node, Read};
-use bedrock_addon_core::schema::{FromJson, Schema};
-use facet::Facet;
+use bedrock_addon_core::read::{Expected, Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema};
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{EncodeError, Unrepresentable, Writer};
 
 /// The four-value member of a kind.
 const MERS: &str = "global_metalness_emissive_roughness_subsurface";
@@ -19,7 +19,7 @@ const MER: &str = "global_metalness_emissive_roughness";
 /// "actors"?: {…}, "particles"?: {…}, "items"?: {…}}}`; each kind is a [`PbrFallback`]. A kind
 /// the document leaves out is not written back. The highest-priority pack whose file loads
 /// decides, whole.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 #[doc(alias = "minecraft:pbr_fallback_settings")]
 #[doc(alias = "pbr")]
 pub struct PbrFallbackSettings {
@@ -41,7 +41,8 @@ pub struct PbrFallbackSettings {
 /// form `{"global_metalness_emissive_roughness": [m, e, r]}`. Each value is `0`–`255`; the
 /// four-value form may be written `"#SSMMEERR"` (subsurface first), the three-value form
 /// `"#MMEERR"`. An object with both members is read by the four-value one.
-#[derive(Clone, Debug, Default, PartialEq, Facet)]
+#[derive(Clone, Debug, Default, PartialEq, Json)]
+#[json(write_with = write_kind)]
 pub struct PbrFallback {
     /// The values as written; `None` when the object names neither member (see
     /// [`PbrFallback::mers`]).
@@ -51,7 +52,7 @@ pub struct PbrFallback {
 }
 
 /// The two forms of a kind's fallback values.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Json)]
 #[repr(u8)]
 pub enum PbrValue {
     /// `global_metalness_emissive_roughness_subsurface`.
@@ -61,7 +62,7 @@ pub enum PbrValue {
 }
 
 /// Metalness, emissive, roughness and subsurface, each 0–255.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Json)]
 pub struct Mers {
     /// How metallic the surface is.
     pub metalness: u8,
@@ -84,7 +85,7 @@ impl Mers {
 }
 
 /// Metalness, emissive and roughness, each 0–255.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Json)]
 pub struct Mer {
     /// How metallic the surface is.
     pub metalness: u8,
@@ -194,49 +195,50 @@ impl PbrFallbackSettings {
     }
 }
 
+/// One kind's object, in the form it was read in, then its unknown members. One named like the
+/// three-value member is one only beside the four-value member, which the reader takes first;
+/// one named like the four-value member is refused whatever the form.
+fn write_kind(kind: &PbrFallback, w: &mut Writer) -> Result<(), EncodeError> {
+    w.begin_object()?;
+    let known: &[&str] = match kind.value {
+        Some(PbrValue::Mers(mers)) => {
+            let Mers {
+                metalness,
+                emissive,
+                roughness,
+                subsurface,
+            } = mers;
+            w.member(
+                MERS,
+                &Rgba8::new(metalness, emissive, roughness, subsurface),
+            )?;
+            &[MERS]
+        }
+        Some(PbrValue::Mer(mer)) => {
+            w.member(MER, &Rgb8::new(mer.metalness, mer.emissive, mer.roughness))?;
+            &[MERS, MER]
+        }
+        None => &[MERS, MER],
+    };
+    for (key, value) in kind.extra.iter() {
+        w.key(key)?;
+        if known.contains(&key) {
+            return Err(w.refuse(Unrepresentable::Unsupported));
+        }
+        w.write(value)?;
+    }
+    w.end_object()
+}
+
 mod codec {
     //! Reading and writing `minecraft:pbr_fallback_settings`.
 
-    use super::{MER, MERS, PbrFallback, PbrFallbackSettings, PbrValue};
+    use super::PbrFallbackSettings;
     use crate::read;
-    use crate::value::{Rgb8, Rgba8};
-    use crate::write::{self, Object, Written};
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+    use crate::write;
+    use bedrock_addon_core::diagnostic::Diagnostics;
     use bedrock_addon_core::versioning::{ParseCx, VersionStruct};
-
-    /// The kinds, in the order the game reads them.
-    const KINDS: &[&str] = &["blocks", "actors", "particles", "items"];
-
-    /// One kind's object, in the form it was read in.
-    fn write_kind(kind: &PbrFallback, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        match kind.value {
-            Some(PbrValue::Mers(mers)) => object.req(
-                MERS,
-                &Rgba8::new(
-                    mers.metalness,
-                    mers.emissive,
-                    mers.roughness,
-                    mers.subsurface,
-                ),
-                write::rgba,
-            )?,
-            Some(PbrValue::Mer(mer)) => object.req(
-                MER,
-                &Rgb8::new(mer.metalness, mer.emissive, mer.roughness),
-                write::rgb,
-            )?,
-            None => {}
-        }
-        // An unknown member named like the three-value member is one only beside the
-        // four-value member, which the reader takes first.
-        let known: &[&str] = match kind.value {
-            Some(PbrValue::Mers(_)) => &[MERS],
-            _ => &[MERS, MER],
-        };
-        object.finish(&kind.extra, known)
-    }
+    use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
     impl VersionStruct for PbrFallbackSettings {
         fn parse(payload: JsonSlice<'_>, cx: &ParseCx<'_>, d: &mut Diagnostics) -> Option<Self> {
@@ -244,12 +246,7 @@ mod codec {
         }
 
         fn write(&self) -> Result<Value, EncodeError> {
-            let mut object = Object::new(&write::payload("minecraft:pbr_fallback_settings"));
-            object.opt("blocks", self.blocks.as_ref(), write_kind)?;
-            object.opt("actors", self.actors.as_ref(), write_kind)?;
-            object.opt("particles", self.particles.as_ref(), write_kind)?;
-            object.opt("items", self.items.as_ref(), write_kind)?;
-            object.finish(&self.extra, KINDS)
+            write::json(self, "minecraft:pbr_fallback_settings")
         }
     }
 }

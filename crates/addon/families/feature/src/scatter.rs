@@ -1,20 +1,18 @@
 //! `minecraft:scatter_feature`: a feature placed at positions scattered around the input
 //! position, and the scatter parameters it shares with feature rules.
 
-use facet::Facet;
-
 use super::Description;
 use super::codes;
 use super::read::required_child;
 use super::strict_struct;
 use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::id::FeatureId;
-use bedrock_addon_core::json::kit::{Node, Pass, Read};
-use bedrock_addon_core::json::{EncodeError, Value};
 use bedrock_addon_core::molang::Molang;
-use bedrock_addon_core::schema::{self, FromJson, Schema, SchemaCx};
+use bedrock_addon_core::read::{Node, Pass, Read};
+use bedrock_addon_core::schema::{FromJson, Schema, SchemaCx};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::VersionStruct;
+use bedrock_addon_json::{EncodeError, Value};
 use bedrock_addon_shared_scatter::{CoordinateRange, ScatterChance, ScatterParams};
 
 /// The format of the `distribution` layout.
@@ -23,7 +21,7 @@ pub(crate) const SCATTER_FORMAT: FormatVersion = FormatVersion::new(1, 21, 10);
 /// `minecraft:scatter_feature`: places a feature at positions scattered around the input
 /// position. Format 1.21.10 moved the scatter parameters into `distribution`; an older
 /// document's root parameters are moved there when it loads.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ScatterFeature {
     /// JSON `description`.
     pub description: Description,
@@ -33,7 +31,7 @@ pub struct ScatterFeature {
     /// absent is `false`.
     pub project_input_to_floor: Option<bool>,
     /// The scatter parameters (JSON `distribution`).
-    #[facet(schema::read_with = distribution, schema::check_with = scatter_rules)]
+    #[json(read_with = distribution, check_with = scatter_rules)]
     pub distribution: ScatterParams,
 }
 

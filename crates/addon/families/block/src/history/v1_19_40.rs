@@ -3,8 +3,8 @@
 use super::legacy::{BlockPayload, component_path};
 use crate::codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, Phase};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
+use bedrock_addon_json::Value;
 
 /// A block document of `[1.19.40, 1.19.80)`.
 pub type Block = Legacy<BlockPayload, 1, 19, 40>;

@@ -59,21 +59,19 @@ pub mod v1_26_30;
 pub mod v1_26_40;
 pub mod v1_26_50;
 pub mod v1_8_0;
-
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity,
-};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Location, Phase, Severity};
 use bedrock_addon_core::id::EntityId;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::molang::{MolangContext, pass_one};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::ops::{members, to_object};
 use bedrock_addon_core::versioning::{
     Family, Identity, Legacy, LegacyPayload, ParseCx, UpgradeCx, read_payload,
 };
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 use indexmap::IndexMap;
 
 use super::{Beta, Entity};
@@ -195,8 +193,8 @@ pub struct Payload {
 }
 
 /// What a [`Payload`] is read from.
-#[derive(Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "keep")]
+#[derive(Debug, PartialEq, Schema)]
+#[json(unknown = "keep")]
 struct Shell {
     description: Option<Value>,
     components: Option<Value>,
@@ -322,7 +320,7 @@ impl LegacyPayload for Payload {
 impl Payload {
     /// The payload as JSON.
     pub(crate) fn to_value(&self) -> Value {
-        let mut object = facet_value::VObject::new();
+        let mut object = Object::new();
         object.insert("description", self.description.clone());
         if let Some(components) = &self.components {
             object.insert("components", to_object(components));
@@ -362,7 +360,7 @@ pub(crate) fn into_latest(payload: &Payload, cx: &mut UpgradeCx<'_>) -> Entity {
             object.insert(&*key, value);
         }
     }
-    let Ok(text) = bedrock_addon_core::json::to_json(&written) else {
+    let Ok(text) = bedrock_addon_json::to_text(&written) else {
         // A non-finite number cannot come from JSON text, so this is not reached.
         cx.diagnostics.push(
             Diagnostic::of(&core_codes::INTERNAL_ERROR)
@@ -401,8 +399,8 @@ fn placeholder(payload: &Payload) -> Entity {
         .description
         .as_object()
         .and_then(|d| d.get("identifier"))
-        .and_then(Value::as_string)
-        .map_or_else(String::new, |s| s.as_str().to_owned());
+        .and_then(Value::as_str)
+        .map_or_else(String::new, std::borrow::ToOwned::to_owned);
     Entity::new(EntityId::parse(identifier))
 }
 
@@ -462,8 +460,8 @@ impl EntityHistory {
 pub(crate) fn identity(any: &EntityHistory) -> (Identity, bool) {
     let text = |value: Option<&Value>| {
         value
-            .and_then(Value::as_string)
-            .map(|s| s.as_str().to_owned())
+            .and_then(Value::as_str)
+            .map(std::borrow::ToOwned::to_owned)
     };
     if let Some(payload) = any.payload() {
         let description = payload.description.as_object();

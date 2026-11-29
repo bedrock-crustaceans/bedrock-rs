@@ -9,7 +9,8 @@
 
 use std::collections::HashMap;
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::{Content, Origin};
 use bedrock_addon_core::pack_identity::PackSide;
 

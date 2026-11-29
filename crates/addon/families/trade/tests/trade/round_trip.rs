@@ -5,11 +5,11 @@ use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Kind, Severity};
 use bedrock_addon_core::document::{Content, JsonDocument};
 use bedrock_addon_core::id::ItemId;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_family_trade::history::{self, TradeHistory, v0};
 use bedrock_addon_family_trade::{Group, ItemList, Quantity, Tier, Trade, TradeItem, TradeTable};
+use bedrock_addon_json::Value;
 
 use super::common::{above_info, cx, doc, fixture, loads, with};
 use bedrock_addon_test_support::json;
@@ -60,8 +60,7 @@ fn vanillas_1_26_10_files_are_written_back_member_for_member() {
         assert_eq!(member(&written, "format_version"), &json(r#""1.21.30""#));
         assert_eq!(written.as_object().unwrap().len(), 2);
         // `Value` equality does not look at member order; the texts of the two `tiers` do.
-        let text_of =
-            |value: &Value| bedrock_addon_core::json::to_json(member(value, "tiers")).unwrap();
+        let text_of = |value: &Value| bedrock_addon_json::to_text(member(value, "tiers")).unwrap();
         assert_eq!(text_of(&written), text_of(&original), "{name}");
     }
 }
@@ -479,7 +478,7 @@ fn a_legacy_documents_unknown_members_are_written_back_in_its_own_shape() {
     // The document keeps them, each at its object.
     let unknown = as_written.unknown();
     let at = |path: &str| {
-        let mut at = bedrock_addon_core::diagnostic::JsonPath::new();
+        let mut at = bedrock_addon_json::JsonPath::new();
         for segment in path.split('/').filter(|s| !s.is_empty()) {
             match segment.parse::<usize>() {
                 Ok(index) => at.push_index(index),

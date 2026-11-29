@@ -1,24 +1,23 @@
 //! Per-entry isolation on the reader: the members of a map whose entries fail one by one are the
 //! slices of the text the parse gives (`json::parse::members_of`), each entry is read from its
-//! own slice, and a failure is told at file offsets with its JSON path. (What `json_slice.rs`
-//! pinned of the old door's `parse_at` over `RawJson` entries; it told a failure at the
-//! member's key, the reader tells it at the member's value.)
+//! own slice, and a failure is told at file offsets with its JSON path. (A failure is told at the
+//! member's value.)
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity, Span};
-use bedrock_addon_core::json::JsonSlice;
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::parse::{Options, members_of, parse_slice};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{FromJson, Schema, read_document};
 use bedrock_addon_core::versioning::Reading;
-use facet::Facet;
+use bedrock_addon_json::JsonSlice;
+use bedrock_addon_json::parse::{Options, members_of, parse_slice};
+use bedrock_addon_json::{JsonPath, Span};
 use indexmap::IndexMap;
 
-#[derive(Debug, Facet, Schema)]
+#[derive(Debug, Schema)]
 struct Friction {
     value: f32,
 }
 
-#[derive(Debug, Facet, Schema)]
+#[derive(Debug, Schema)]
 struct Light {
     level: u8,
 }
@@ -80,15 +79,15 @@ fn a_failing_entry_is_reported_at_its_file_offset() {
     assert_eq!(path, "level");
 }
 
-#[derive(Debug, Facet, Schema)]
+#[derive(Debug, Schema)]
 struct Layers {
     layers: Vec<IndexMap<String, Light>>,
     renamed: Option<Renamed>,
 }
 
-#[derive(Debug, Facet, Schema)]
+#[derive(Debug, Schema)]
 struct Renamed {
-    #[facet(rename = "minecraft:level")]
+    #[json(rename = "minecraft:level")]
     level: u8,
 }
 

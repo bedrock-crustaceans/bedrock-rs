@@ -1,13 +1,13 @@
 //! Writing a side file back: the JSON it was read from.
 
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::Object;
 
 use super::{
     AsepriteSheet, NINESLICE_KEYS, Nineslice, UiTextureInfo, floats, read_base_size,
     read_slice_size, slice_size_value,
 };
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 
 /// A side file: the members the game reads, then the others.
 pub(super) fn texture_info_value(info: &UiTextureInfo) -> Value {
@@ -18,7 +18,7 @@ pub(super) fn texture_info_value(info: &UiTextureInfo) -> Value {
     }
 }
 
-fn extend(object: &mut VObject, extra: &UnknownMembers) {
+fn extend(object: &mut Object, extra: &UnknownMembers) {
     for (key, value) in extra.iter() {
         if !object.contains_key(key) {
             object.insert(key, value.clone());
@@ -27,7 +27,7 @@ fn extend(object: &mut VObject, extra: &UnknownMembers) {
 }
 
 fn nineslice_value(nineslice: &Nineslice) -> Value {
-    let mut root = VObject::new();
+    let mut root = Object::new();
     // A member kept as written is written back while the typed field still is its reading.
     let mut put = |key: &str, typed: Option<Value>, unchanged: bool| {
         let value = match nineslice.extra.get(key) {
@@ -60,12 +60,12 @@ fn nineslice_value(nineslice: &Nineslice) -> Value {
             root.insert(key, value.clone());
         }
     }
-    root.into_value()
+    Value::from(root)
 }
 
 fn sheet_value(sheet: &AsepriteSheet) -> Value {
     // A typed object with the unread members of the same object after its read ones.
-    let nested = |read: VObject, extra: &UnknownMembers, key: &str| {
+    let nested = |read: Object, extra: &UnknownMembers, key: &str| {
         let mut object = read;
         if let Some(others) = extra.get(key).and_then(Value::as_object) {
             for (name, value) in others {
@@ -76,27 +76,27 @@ fn sheet_value(sheet: &AsepriteSheet) -> Value {
         }
         object
     };
-    let mut frames = VArray::new();
+    let mut frames = Vec::new();
     for frame in &sheet.frames {
-        let mut position = VObject::new();
+        let mut position = Object::new();
         position.insert("x", i64::from(frame.position[0]));
         position.insert("y", i64::from(frame.position[1]));
-        let mut object = VObject::new();
+        let mut object = Object::new();
         object.insert("frame", nested(position, &frame.extra, "frame"));
         object.insert("duration", i64::from(frame.duration));
         extend(&mut object, &frame.extra);
-        frames.push(object);
+        frames.push(Value::from(object));
     }
-    let mut size = VObject::new();
+    let mut size = Object::new();
     size.insert("w", i64::from(sheet.meta.size[0]));
     size.insert("h", i64::from(sheet.meta.size[1]));
-    let mut meta = VObject::new();
+    let mut meta = Object::new();
     meta.insert("image", sheet.meta.image.as_str());
     meta.insert("size", nested(size, &sheet.meta.extra, "size"));
     extend(&mut meta, &sheet.meta.extra);
-    let mut root = VObject::new();
+    let mut root = Object::new();
     root.insert("frames", frames);
     root.insert("meta", meta);
     extend(&mut root, &sheet.extra);
-    root.into_value()
+    Value::from(root)
 }

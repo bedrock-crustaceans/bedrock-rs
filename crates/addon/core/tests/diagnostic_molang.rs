@@ -4,8 +4,9 @@
 #![cfg(feature = "molang")]
 
 use bedrock_addon_core::diagnostic::{
-    Diagnostic, DiagnosticDetail, JsonPath, Location, Phase, Severity, codes,
+    Diagnostic, DiagnosticDetail, Location, Phase, Severity, codes,
 };
+use bedrock_addon_json::JsonPath;
 use molang::compile::{CompileOptions, compile};
 use molang::version::MolangVersion;
 

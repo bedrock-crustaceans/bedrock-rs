@@ -6,11 +6,10 @@
 use indexmap::IndexMap;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Location, Phase, Severity};
 use bedrock_addon_core::load::{ListedFile, StackPack};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef};
+use bedrock_addon_json::JsonPath;
 
 /// The kind [`BuiltIns`](bedrock_addon_core::load::BuiltIns) is asked about for an audio file
 /// no pack of the stack ships: the file's path with its extension

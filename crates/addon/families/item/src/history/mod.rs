@@ -27,11 +27,11 @@ pub(crate) use document::{
 pub(crate) use gates::{GateRow, gate_with, release_threshold};
 pub(crate) use gates::{HISTORY_ROWS, gate};
 
-use bedrock_addon_core::diagnostic::JsonPath;
 use bedrock_addon_core::document::{Document, Rejected};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::version::FormatVersionInput;
 use bedrock_addon_core::versioning::{self, Family, Loaded};
+use bedrock_addon_json::JsonPath;
 
 use crate::Item;
 

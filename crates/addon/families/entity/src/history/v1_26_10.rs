@@ -1,11 +1,11 @@
 //! Format 1.26.10: the struct and the step to 1.26.20.
 
-use bedrock_addon_core::diagnostic::JsonPath;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::ops::empty_object;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx, Versioned};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 use super::Payload;
 use super::fragments;

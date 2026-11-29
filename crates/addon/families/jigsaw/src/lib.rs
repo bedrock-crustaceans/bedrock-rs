@@ -48,7 +48,7 @@ use std::collections::{HashMap, HashSet};
 use std::convert::Infallible;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{CodeDef, Diagnostic, Diagnostics, JsonPath, Phase, Severity};
+use bedrock_addon_core::diagnostic::{CodeDef, Diagnostic, Diagnostics, Phase, Severity};
 use bedrock_addon_core::document::{
     CombineRule, Content, Contribution, Definition, Document, FilesBuilder, FilesRule,
     JsonDefinition, JsonDocument, JsonPlaced, NoBeta, Notice, RegistryBuilder, Rejected,
@@ -58,17 +58,18 @@ use bedrock_addon_core::document::{Files, Registry};
 use bedrock_addon_core::id::{
     Id, JigsawStructureId, Kind, ProcessorListId, StructureSetId, TemplatePoolId, kind,
 };
-use bedrock_addon_core::json::kit::Read;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Unrepresentable, WriteStyle};
 use bedrock_addon_core::load::Reported;
 use bedrock_addon_core::load::{self, DocumentSource};
 use bedrock_addon_core::load::{Accept, CollectionLoader, LoadContext, StackCx, Walk, WalkFile};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
+use bedrock_addon_core::read::Read;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{
     BelowFloor, Envelope, Family, InputKind, Loaded, NoComponents, Reading, Single, StructIndex,
     ValidateCx,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, WriteStyle};
 use history::{
     MetadataFamily, MetadataHistory, PoolFamily, ProcessorListFamily, StructureFamily,
     StructureSetFamily,
@@ -153,209 +154,90 @@ pub(crate) fn typed_read(read: Read<'_>) -> Read<'_> {
     read.keeps_unknown(true)
 }
 
-impl Family for StructureFamily {
-    const NAME: &'static str = "jigsaw structure";
-    const PAYLOAD_KEY: &'static str = "minecraft:jigsaw";
-    const FLOOR: FormatVersion = V1_21_20;
-    const ENVELOPE: Envelope = JSON_ENVELOPE;
-    type Latest = JigsawStructure;
-    type Beta = NoBeta<kind::JigsawStructure>;
-    type Component = NoComponents;
-    type History = Single<Self>;
+/// The family of one of the four JSON documents, with the document's placement and identity.
+macro_rules! json_document {
+    (
+        $family:ident, $document:ident, $id:ident,
+        name: $name:literal, key: $key:literal, dir: $dir:ident, place: $place:literal,
+        validate: $validate:ident, failed: $failed:ident
+    ) => {
+        impl Family for $family {
+            const NAME: &'static str = $name;
+            const PAYLOAD_KEY: &'static str = $key;
+            const FLOOR: FormatVersion = V1_21_20;
+            const ENVELOPE: Envelope = JSON_ENVELOPE;
+            type Latest = $document;
+            type Beta = NoBeta<kind::$document>;
+            type Component = NoComponents;
+            type History = Single<Self>;
 
-    fn reading(_: StructIndex, _: DocumentSource) -> Reading {
-        JSON_READING
-    }
+            fn reading(_: StructIndex, _: DocumentSource) -> Reading {
+                JSON_READING
+            }
 
-    fn validate(v: &mut Loaded<Self>, cx: &mut ValidateCx<'_>) {
-        if let Loaded::Stable(value) = v {
-            validate::structure(value, &cx.at, cx.diagnostics);
+            fn validate(v: &mut Loaded<Self>, cx: &mut ValidateCx<'_>) {
+                if let Loaded::Stable(value) = v {
+                    validate::$validate(value, &cx.at, cx.diagnostics);
+                }
+            }
+
+            fn close(
+                diagnostics: &mut Diagnostics,
+                _: Option<JsonSlice<'_>>,
+                path: &PackPath,
+                failed: bool,
+            ) {
+                if failed {
+                    failure_line(diagnostics, path, &codes::$failed);
+                }
+            }
         }
-    }
 
-    fn close(
-        diagnostics: &mut Diagnostics,
-        _: Option<JsonSlice<'_>>,
-        path: &PackPath,
-        failed: bool,
-    ) {
-        if failed {
-            failure_line(diagnostics, path, &codes::STRUCTURE_FAILED);
+        impl JsonDocument for $document {
+            type Family = $family;
+            const SIDES: &'static [PackSide] = &[PackSide::Behavior];
         }
-    }
-}
 
-impl JsonDocument for JigsawStructure {
-    type Family = StructureFamily;
-    const SIDES: &'static [PackSide] = &[PackSide::Behavior];
-}
-
-impl JsonPlaced for JigsawStructure {
-    /// `worldgen/structures/<namespace>/<name>.json`.
-    fn place(&self) -> PackPath {
-        default_path(STRUCTURES, &self.description.identifier)
-    }
-}
-
-impl JsonDefinition for JigsawStructure {
-    type Kind = kind::JigsawStructure;
-    fn identifier(&self) -> &JigsawStructureId {
-        &self.description.identifier
-    }
-}
-
-impl Family for PoolFamily {
-    const NAME: &'static str = "template pool";
-    const PAYLOAD_KEY: &'static str = "minecraft:template_pool";
-    const FLOOR: FormatVersion = V1_21_20;
-    const ENVELOPE: Envelope = JSON_ENVELOPE;
-    type Latest = TemplatePool;
-    type Beta = NoBeta<kind::TemplatePool>;
-    type Component = NoComponents;
-    type History = Single<Self>;
-
-    fn reading(_: StructIndex, _: DocumentSource) -> Reading {
-        JSON_READING
-    }
-
-    fn validate(v: &mut Loaded<Self>, cx: &mut ValidateCx<'_>) {
-        if let Loaded::Stable(value) = v {
-            validate::pool(value, &cx.at, cx.diagnostics);
+        impl JsonPlaced for $document {
+            #[doc = $place]
+            fn place(&self) -> PackPath {
+                default_path($dir, &self.description.identifier)
+            }
         }
-    }
 
-    fn close(
-        diagnostics: &mut Diagnostics,
-        _: Option<JsonSlice<'_>>,
-        path: &PackPath,
-        failed: bool,
-    ) {
-        if failed {
-            failure_line(diagnostics, path, &codes::POOL_FAILED);
+        impl JsonDefinition for $document {
+            type Kind = kind::$document;
+            fn identifier(&self) -> &$id {
+                &self.description.identifier
+            }
         }
-    }
+    };
 }
 
-impl JsonDocument for TemplatePool {
-    type Family = PoolFamily;
-    const SIDES: &'static [PackSide] = &[PackSide::Behavior];
-}
-
-impl JsonPlaced for TemplatePool {
-    /// `worldgen/template_pools/<namespace>/<name>.json`.
-    fn place(&self) -> PackPath {
-        default_path(POOLS, &self.description.identifier)
-    }
-}
-
-impl JsonDefinition for TemplatePool {
-    type Kind = kind::TemplatePool;
-    fn identifier(&self) -> &TemplatePoolId {
-        &self.description.identifier
-    }
-}
-
-impl Family for StructureSetFamily {
-    const NAME: &'static str = "structure set";
-    const PAYLOAD_KEY: &'static str = "minecraft:structure_set";
-    const FLOOR: FormatVersion = V1_21_20;
-    const ENVELOPE: Envelope = JSON_ENVELOPE;
-    type Latest = StructureSet;
-    type Beta = NoBeta<kind::StructureSet>;
-    type Component = NoComponents;
-    type History = Single<Self>;
-
-    fn reading(_: StructIndex, _: DocumentSource) -> Reading {
-        JSON_READING
-    }
-
-    fn validate(v: &mut Loaded<Self>, cx: &mut ValidateCx<'_>) {
-        if let Loaded::Stable(value) = v {
-            validate::set(value, &cx.at, cx.diagnostics);
-        }
-    }
-
-    fn close(
-        diagnostics: &mut Diagnostics,
-        _: Option<JsonSlice<'_>>,
-        path: &PackPath,
-        failed: bool,
-    ) {
-        if failed {
-            failure_line(diagnostics, path, &codes::SET_FAILED);
-        }
-    }
-}
-
-impl JsonDocument for StructureSet {
-    type Family = StructureSetFamily;
-    const SIDES: &'static [PackSide] = &[PackSide::Behavior];
-}
-
-impl JsonPlaced for StructureSet {
-    /// `worldgen/structure_sets/<namespace>/<name>.json`.
-    fn place(&self) -> PackPath {
-        default_path(SETS, &self.description.identifier)
-    }
-}
-
-impl JsonDefinition for StructureSet {
-    type Kind = kind::StructureSet;
-    fn identifier(&self) -> &StructureSetId {
-        &self.description.identifier
-    }
-}
-
-impl Family for ProcessorListFamily {
-    const NAME: &'static str = "processor list";
-    const PAYLOAD_KEY: &'static str = "minecraft:processor_list";
-    const FLOOR: FormatVersion = V1_21_20;
-    const ENVELOPE: Envelope = JSON_ENVELOPE;
-    type Latest = ProcessorList;
-    type Beta = NoBeta<kind::ProcessorList>;
-    type Component = NoComponents;
-    type History = Single<Self>;
-
-    fn reading(_: StructIndex, _: DocumentSource) -> Reading {
-        JSON_READING
-    }
-
-    fn validate(v: &mut Loaded<Self>, cx: &mut ValidateCx<'_>) {
-        if let Loaded::Stable(value) = v {
-            validate::processors(value, &cx.at, cx.diagnostics);
-        }
-    }
-
-    fn close(
-        diagnostics: &mut Diagnostics,
-        _: Option<JsonSlice<'_>>,
-        path: &PackPath,
-        failed: bool,
-    ) {
-        if failed {
-            failure_line(diagnostics, path, &codes::PROCESSORS_FAILED);
-        }
-    }
-}
-
-impl JsonDocument for ProcessorList {
-    type Family = ProcessorListFamily;
-    const SIDES: &'static [PackSide] = &[PackSide::Behavior];
-}
-
-impl JsonPlaced for ProcessorList {
-    /// `worldgen/processors/<namespace>/<name>.json`.
-    fn place(&self) -> PackPath {
-        default_path(PROCESSORS, &self.description.identifier)
-    }
-}
-
-impl JsonDefinition for ProcessorList {
-    type Kind = kind::ProcessorList;
-    fn identifier(&self) -> &ProcessorListId {
-        &self.description.identifier
-    }
-}
+json_document!(
+    StructureFamily, JigsawStructure, JigsawStructureId,
+    name: "jigsaw structure", key: "minecraft:jigsaw", dir: STRUCTURES,
+    place: "`worldgen/structures/<namespace>/<name>.json`.",
+    validate: structure, failed: STRUCTURE_FAILED
+);
+json_document!(
+    PoolFamily, TemplatePool, TemplatePoolId,
+    name: "template pool", key: "minecraft:template_pool", dir: POOLS,
+    place: "`worldgen/template_pools/<namespace>/<name>.json`.",
+    validate: pool, failed: POOL_FAILED
+);
+json_document!(
+    StructureSetFamily, StructureSet, StructureSetId,
+    name: "structure set", key: "minecraft:structure_set", dir: SETS,
+    place: "`worldgen/structure_sets/<namespace>/<name>.json`.",
+    validate: set, failed: SET_FAILED
+);
+json_document!(
+    ProcessorListFamily, ProcessorList, ProcessorListId,
+    name: "processor list", key: "minecraft:processor_list", dir: PROCESSORS,
+    place: "`worldgen/processors/<namespace>/<name>.json`.",
+    validate: processors, failed: PROCESSORS_FAILED
+);
 
 impl Family for MetadataFamily {
     const NAME: &'static str = "jigsaw structure metadata";
@@ -411,10 +293,7 @@ impl Content for JigsawMetadata {
 
 /// Why a metadata file has no JSON form.
 fn no_json() -> EncodeError {
-    EncodeError::NotRepresentable {
-        at: JsonPath::new(),
-        what: Unrepresentable::Unsupported,
-    }
+    EncodeError::unsupported(JsonPath::new())
 }
 
 // ---- the group -----------------------------------------------------------------------------

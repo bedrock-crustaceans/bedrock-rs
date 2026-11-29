@@ -7,7 +7,7 @@ use std::fmt::Write as _;
 use bytes::Bytes;
 use uuid::Uuid;
 
-use bedrock_addon_core::json::first_wins;
+use bedrock_addon_json::first_wins;
 use indexmap::IndexMap;
 
 use super::{
@@ -15,8 +15,8 @@ use super::{
     ScriptConfigFiles, ServerNet, ServerProperties, UnreadableFile,
 };
 use bedrock_addon_core::diagnostic::{Diagnostics, Kind};
-use bedrock_addon_core::json::{EncodeError, Value};
 use bedrock_addon_core::test_cost::{assert_each_linear_at, assert_linear_at};
+use bedrock_addon_json::{EncodeError, Value};
 
 // ---- first_wins ----
 
@@ -105,10 +105,6 @@ fn the_known_keys_of_server_properties_are_sorted_for_the_search() {
 // ---- the stack ----
 
 #[test]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "the test needs a thread of a known stack size"
-)]
 fn values_nested_to_the_depth_limit_load_write_and_drop_on_a_small_stack() {
     // A megabyte of stack is what a world load has (crates/addon/std/tests/small_stack.rs),
     // and `MAX_JSON_DEPTH` (128) is what a file may nest: every reader of this module takes a
@@ -116,7 +112,7 @@ fn values_nested_to_the_depth_limit_load_write_and_drop_on_a_small_stack() {
     let run = || {
         // A value `above` levels below its file's root, nested so that the file has 128.
         let deep = |above: usize| {
-            let arrays = bedrock_addon_core::json::MAX_JSON_DEPTH - above;
+            let arrays = bedrock_addon_json::MAX_JSON_DEPTH - above;
             format!("{}1{}", "[".repeat(arrays), "]".repeat(arrays))
         };
         let member = deep(1);
@@ -192,7 +188,7 @@ fn values_nested_to_the_depth_limit_load_write_and_drop_on_a_small_stack() {
 /// when it stripped the mark: the mark blanked for the spans does not move the number.
 #[test]
 fn the_too_deep_byte_of_a_file_with_a_bom_counts_from_after_the_mark() {
-    let depth = bedrock_addon_core::json::MAX_JSON_DEPTH;
+    let depth = bedrock_addon_json::MAX_JSON_DEPTH;
     for (bom, name) in [(&b""[..], "plain"), (&b"\xEF\xBB\xBF"[..], "bom")] {
         let mut bytes = bom.to_vec();
         bytes.extend("[".repeat(depth + 1).bytes());
@@ -223,8 +219,7 @@ fn the_too_deep_byte_of_a_file_with_a_bom_counts_from_after_the_mark() {
 fn permissions_with_a_deep_net_entry(arrays: usize, server_net: ServerNet) -> PackPermissions {
     let mut value = Value::from(1_i64);
     for _ in 0..arrays {
-        let mut array = facet_value::VArray::new();
-        array.push(value);
+        let array = vec![value];
         value = Value::from(array);
     }
     let mut permissions = PackPermissions {
@@ -239,10 +234,6 @@ fn permissions_with_a_deep_net_entry(arrays: usize, server_net: ServerNet) -> Pa
 }
 
 #[test]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "the test needs a thread of a known stack size"
-)]
 fn a_held_server_net_entry_is_written_as_held_only_while_its_file_stays_within_the_depth_limit() {
     let refused_at = |result: Result<String, EncodeError>| match result {
         Err(EncodeError::NotRepresentable { at, .. }) => at.to_string(),
@@ -291,18 +282,13 @@ fn a_held_server_net_entry_is_written_as_held_only_while_its_file_stays_within_t
 fn nested(arrays: usize) -> Value {
     let mut value = Value::from(1_i64);
     for _ in 0..arrays {
-        let mut array = facet_value::VArray::new();
-        array.push(value);
+        let array = vec![value];
         value = Value::from(array);
     }
     value
 }
 
 #[test]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "the test needs a thread of a known stack size"
-)]
 fn no_writer_writes_a_file_the_reader_refuses_for_its_depth() {
     use super::CommandsConfig;
     // The refusal names the place that is too deep: the held value's member, then the
@@ -310,7 +296,7 @@ fn no_writer_writes_a_file_the_reader_refuses_for_its_depth() {
     let refused_below = |result: Result<String, EncodeError>, member: &str| match result {
         Err(EncodeError::NotRepresentable {
             at,
-            what: bedrock_addon_core::json::Unrepresentable::TooDeep,
+            what: bedrock_addon_json::Unrepresentable::TooDeep,
         }) => {
             let text = at.to_string();
             assert!(

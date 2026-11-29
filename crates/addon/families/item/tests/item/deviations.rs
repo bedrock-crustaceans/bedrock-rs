@@ -3,9 +3,9 @@
 //! `upgrade.rs::deviation_i18b_the_legacy_use_duration_keeps_tick_precision`).
 
 use bedrock_addon_core::document::{ComponentRef, Content};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::pack_identity::PackType;
 use bedrock_addon_family_item::component::{Digger, UseModifiers};
+use bedrock_addon_json::Value;
 
 use super::common::*;
 
@@ -38,16 +38,15 @@ fn deviation_a_listed_custom_component_name_gets_empty_data() {
     let list = document.deprecated.custom_components_v1.clone().unwrap();
     assert_eq!(
         list,
-        bedrock_addon_core::json::from_str_jsonc(r#"[{"name": "demo:shake", "data": {}}]"#)
-            .unwrap()
+        bedrock_addon_json::from_str_jsonc(r#"[{"name": "demo:shake", "data": {}}]"#).unwrap()
     );
 }
 
-/// A listed custom component name that is no string: a number is the text facet makes of it
+/// A listed custom component name that is no string: a number is the text the typed reader made of it
 /// (`1.0` is `1`, `1e2` is `100`) and a `null` is the empty name, each told as an information;
 /// a bool or a list is a type error that refuses the item (unverified in vanilla).
 #[test]
-fn deviation_a_listed_custom_component_name_that_is_no_string_reads_as_facet_made_it() {
+fn deviation_a_listed_custom_component_name_that_is_no_string_reads_as_the_typed_reader_made_it() {
     let json = item(
         "1.21.50",
         "demo:x",
@@ -63,7 +62,7 @@ fn deviation_a_listed_custom_component_name_that_is_no_string_reads_as_facet_mad
         .iter()
         .map(|entry| {
             let name = entry.as_object().unwrap().get("name").unwrap();
-            name.as_string().unwrap().as_str().to_owned()
+            name.as_str().unwrap().to_owned()
         })
         .collect();
     assert_eq!(names, ["demo:a", "7", "1.5", "1", "100", ""]);
@@ -115,7 +114,7 @@ fn deviation_a_triggered_digger_is_copied_to_legacy_on_dig_trigger() {
     // 1.26.0 root binds the side-car as a deprecated name the game refuses: the
     // item has no text that reads back, and is refused at the side-car.
     match document.to_json() {
-        Err(bedrock_addon_core::json::EncodeError::NotRepresentable { at, .. }) => {
+        Err(bedrock_addon_json::EncodeError::NotRepresentable { at, .. }) => {
             assert_eq!(at.to_string(), "minecraft:item/__deprecated_components");
         }
         other => panic!("{other:?}"),
@@ -143,8 +142,7 @@ fn deviation_the_custom_component_list_moves_to_custom_components_v1() {
     assert_eq!(
         document.deprecated.custom_components_v1,
         Some(
-            bedrock_addon_core::json::from_str_jsonc(r#"[{"name": "demo:shake", "data": {}}]"#)
-                .unwrap()
+            bedrock_addon_json::from_str_jsonc(r#"[{"name": "demo:shake", "data": {}}]"#).unwrap()
         )
     );
     assert!(

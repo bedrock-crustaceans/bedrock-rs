@@ -1,8 +1,6 @@
 //! Feature types placed against the terrain: structure templates, beards and shavers, and
 //! snapping to a surface.
 
-use facet::Facet;
-
 use super::Description;
 use super::codes;
 use super::molang::{DESCRIPTOR_TAGS, refers};
@@ -11,7 +9,7 @@ use super::strict_struct;
 use super::values::JsonInt;
 use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::id::FeatureId;
-use bedrock_addon_core::schema::{self, Schema, SchemaCx};
+use bedrock_addon_core::schema::{Schema, SchemaCx};
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_shared_shapes::BlockDescriptor;
 
@@ -25,8 +23,8 @@ pub(crate) const SNAP_FORMAT: FormatVersion = known::V1_26_50;
 // ---- structure template ------------------------------------------------------------------------
 
 /// `minecraft:structure_template_feature`: places a structure file where its constraints hold.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct StructureTemplateFeature {
     /// JSON `description`.
     pub description: Description,
@@ -34,25 +32,25 @@ pub struct StructureTemplateFeature {
     pub structure_name: String,
     /// How far the position may move to satisfy the constraints, 0 to 16 (JSON
     /// `adjustment_radius`); absent is 0.
-    #[facet(schema::min = 0, schema::max = 16)]
+    #[json(min = 0, max = 16)]
     pub adjustment_radius: Option<JsonInt>,
     /// The structure's rotation (JSON `facing_direction`); absent is `random`.
     pub facing_direction: Option<FacingDirection>,
     /// Whether the structure rotates around its centre (JSON `rotate_around_center`, engine
     /// 1.26.20); absent is `false`.
-    #[facet(schema::since_engine = "1.26.20")]
+    #[json(since_engine = "1.26.20")]
     pub rotate_around_center: Option<bool>,
     /// The structure's layer that sits at the input position, at least 0 (JSON
     /// `ground_level`, engine 1.26.30); absent is 0.
-    #[facet(schema::since_engine = "1.26.30", schema::min = 0)]
+    #[json(since_engine = "1.26.30", min = 0)]
     pub ground_level: Option<JsonInt>,
     /// What must hold where the structure is placed (JSON `constraints`).
     pub constraints: StructureConstraints,
 }
 
 /// `structure_template_feature.facing_direction`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum FacingDirection {
@@ -70,7 +68,7 @@ pub enum FacingDirection {
 }
 
 /// `structure_template_feature.constraints`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct StructureConstraints {
     /// The structure must rest on the ground (JSON `grounded`, an empty object).
     pub grounded: Option<EmptyConstraint>,
@@ -79,17 +77,17 @@ pub struct StructureConstraints {
     /// The structure may intersect only the listed blocks (JSON `block_intersection`).
     pub block_intersection: Option<BlockIntersection>,
     /// The ground below must be level enough (JSON `leveled`, engine 1.26.30).
-    #[facet(schema::since_engine = "1.26.30")]
+    #[json(since_engine = "1.26.30")]
     pub leveled: Option<LeveledConstraint>,
 }
 
 /// A constraint without members: JSON `{}`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
 pub struct EmptyConstraint {}
 
 /// `constraints.block_intersection`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::rule = one_list_is_required)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(rule = one_list_is_required)]
 pub struct BlockIntersection {
     /// The blocks the structure may intersect (JSON `block_allowlist`). One of this and
     /// `block_whitelist` is required.
@@ -99,16 +97,16 @@ pub struct BlockIntersection {
     pub block_whitelist: Option<Vec<BlockDescriptor>>,
     /// Whether only motion-blocking blocks count as intersecting (JSON
     /// `only_check_intersection_for_motion_blocking_blocks`, engine 1.26.30); absent is `true`.
-    #[facet(schema::since_engine = "1.26.30")]
+    #[json(since_engine = "1.26.30")]
     pub only_check_intersection_for_motion_blocking_blocks: Option<bool>,
 }
 
 /// `constraints.leveled` (engine 1.26.30).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LeveledConstraint {
     /// How steep the ground may be, 0 to 8 from engine 1.26.50 (JSON `max_steepness`); absent
     /// is 2.
-    #[facet(schema::check_with = max_steepness)]
+    #[json(check_with = max_steepness)]
     pub max_steepness: Option<JsonInt>,
 }
 
@@ -116,19 +114,19 @@ pub struct LeveledConstraint {
 
 /// `minecraft:beards_and_shavers` (base-game packs only): builds terrain up below a feature's
 /// box ("beard") and cuts it away above ("shaver").
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
-#[facet(schema::rule = beard_setters)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
+#[json(rule = beard_setters)]
 pub struct BeardsAndShaversFeature {
     /// JSON `description`.
     pub description: Description,
     /// The feature placed (JSON `places_feature`).
     pub places_feature: FeatureId,
     /// `[x, y, z]` (JSON `bounding_box_min`).
-    #[facet(schema::min_len = 3, schema::max_len = 3)]
+    #[json(min_len = 3, max_len = 3)]
     pub bounding_box_min: Vec<f32>,
     /// `[x, y, z]`, above the minimum (JSON `bounding_box_max`).
-    #[facet(schema::min_len = 3, schema::max_len = 3)]
+    #[json(min_len = 3, max_len = 3)]
     pub bounding_box_max: Vec<f32>,
     /// JSON `y_delta`.
     pub y_delta: f32,
@@ -148,8 +146,8 @@ pub struct BeardsAndShaversFeature {
 /// feature there. Format 1.26.50 renamed `vertical_search_range` to `search_range` (an older
 /// document's member is renamed when it loads); every other member, `allow_non_air_placement`
 /// and the `wall` surface included, is read at every format.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct SnapToSurfaceFeature {
     /// JSON `description`.
     pub description: Description,
@@ -158,7 +156,7 @@ pub struct SnapToSurfaceFeature {
     /// How far it searches for the surface (JSON `search_range`).
     pub search_range: JsonInt,
     /// Which surface (JSON `surface`); absent is `floor`.
-    #[facet(schema::invalid = codes::SNAP_SURFACE)]
+    #[json(invalid = codes::SNAP_SURFACE)]
     pub surface: Option<Surface>,
     /// Whether it may snap to air (JSON `allow_air_placement`); absent is `true`.
     pub allow_air_placement: Option<bool>,
@@ -172,13 +170,13 @@ pub struct SnapToSurfaceFeature {
     pub allowed_surface_blocks: Option<Vec<BlockDescriptor>>,
     /// Whether the feature is placed in the surface instead of on it (JSON `embed_in_surface`,
     /// engine 1.26.20); absent is `false`.
-    #[facet(schema::since_engine = "1.26.20")]
+    #[json(since_engine = "1.26.20")]
     pub embed_in_surface: Option<bool>,
 }
 
 /// `snap_to_surface_feature.surface`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum Surface {

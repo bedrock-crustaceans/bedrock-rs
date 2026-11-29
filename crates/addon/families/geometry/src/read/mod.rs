@@ -12,17 +12,16 @@ use crate::molang;
 use crate::validate::{Place, first_bad_identifier, parse_time};
 use crate::walk::{root_member, written_text};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Severity,
-};
+use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, Severity};
 use bedrock_addon_core::document::{Document, Origin, Rejected, VersionInfo};
-use bedrock_addon_core::json::parse::{Options, Parsed as Text, parse};
-use bedrock_addon_core::json::{JsonSlice, MAX_JSON_DEPTH, Winner, check_depth, strip_bom};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, SemVersion};
 use bedrock_addon_core::versioning::{ParseCx, UpgradeCx};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Options, Parsed as Text, parse};
+use bedrock_addon_json::{JsonSlice, MAX_JSON_DEPTH, Winner, check_depth, strip_bom};
 
 /// 1.12.0: the first version with the `minecraft:geometry` list; below it the geometries are
 /// `geometry.<name>` members of the root.
@@ -55,7 +54,7 @@ pub(crate) struct Envelope {
     pub(crate) written: Option<FormatVersion>,
     /// The version the file is read as.
     pub(crate) effective: FormatVersion,
-    /// The version the file states, when the keyed door reads it by an earlier one.
+    /// The version the file states, when the keyed entry reads it by an earlier one.
     pub(crate) stated: FormatVersion,
 }
 
@@ -98,7 +97,7 @@ fn text_of<'a>(bytes: &'a [u8], diagnostics: &mut Diagnostics) -> Outcome<Cow<'a
     }
     // Of a member written twice the last one stands, whole and at its place:
     // the walk and the version peek read the text without the earlier copies.
-    Outcome::Loaded(bedrock_addon_core::json::last_wins(text))
+    Outcome::Loaded(bedrock_addon_json::last_wins(text))
 }
 
 /// The member's version: 1.0.0 with an information when it is absent (vanilla is silent: it
@@ -114,8 +113,8 @@ fn read_version(
             .push(Diagnostic::of(&core_codes::MISSING_FORMAT_VERSION).severity(Severity::Info));
         return (None, DEFAULT_VERSION, "1.0".to_owned());
     };
-    let as_written = match node.as_string() {
-        Some(text) => text.as_str().to_owned(),
+    let as_written = match node.as_str() {
+        Some(text) => text.to_owned(),
         None => written_text(text, "format_version")
             .unwrap_or_default()
             .to_owned(),
@@ -149,7 +148,7 @@ pub(crate) fn read_written(
 ) -> Outcome<Envelope> {
     // A leading byte-order mark is blanked, not cut, so every span is an offset into the file
     // as written.
-    let bytes = &*bedrock_addon_core::json::blank_bom(bytes);
+    let bytes = &*bedrock_addon_json::blank_bom(bytes);
     let source = match text_of(bytes, diagnostics) {
         Outcome::Loaded(source) => source,
         Outcome::Empty => return Outcome::Empty,
@@ -186,7 +185,7 @@ pub(crate) fn read_written(
             .push(Diagnostic::of(&codes::INTERNAL_BLOCKS_FLOOR).at(member("format_version")));
         return Outcome::Failed;
     }
-    // The keyed door: a file that states a version the keyed layout ended before is read by
+    // The keyed entry: a file that states a version the keyed layout ended before is read by
     // the last keyed struct's rules; the gates above held for the version it states.
     let stated = effective;
     let effective = if keyed {
@@ -307,7 +306,7 @@ pub(crate) fn load(path: &PackPath, bytes: &[u8], cx: &LoadContext) -> Loaded {
     load_as(path, bytes, cx, false)
 }
 
-/// [`load`], through the file door or the keyed one.
+/// [`load`], through the file entry or the keyed one.
 fn load_as(path: &PackPath, bytes: &[u8], cx: &LoadContext, keyed: bool) -> Loaded {
     let mut diagnostics = Diagnostics::default();
     let unread = version_info(None, DEFAULT_VERSION);
@@ -338,7 +337,7 @@ fn load_as(path: &PackPath, bytes: &[u8], cx: &LoadContext, keyed: bool) -> Load
             );
             let mut version = version_info(written.written, written.effective);
             if written.stated != written.effective {
-                // The keyed door: the document is of the version its file states.
+                // The keyed entry: the document is of the version its file states.
                 if let Some(finished) = &mut finished {
                     finished.file.format_version = written.stated;
                 }

@@ -6,7 +6,6 @@
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Kind, Severity};
 use bedrock_addon_core::document::{ComponentRef, VersionInfo};
-use bedrock_addon_core::json::JsonSlice;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::molang::format_molang_version;
 use bedrock_addon_core::vanilla::ActorType;
@@ -14,6 +13,7 @@ use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::{
     ComponentTable, Family, LoadOutcome, Loaded, finish, load, member_version, parse_as_written,
 };
+use bedrock_addon_json::JsonSlice;
 
 use crate::chain::Routed;
 use crate::envelope::{Stable, Strict, codes, load_toy};

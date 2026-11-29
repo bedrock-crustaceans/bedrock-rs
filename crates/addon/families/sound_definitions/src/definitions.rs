@@ -2,25 +2,24 @@
 //! and its rules.
 #![allow(
     clippy::unnecessary_wraps,
-    reason = "a `schema::read_with` function reads to an `Option`, which these never fail"
+    reason = "a `read_with` function reads to an `Option`, which these never fail"
 )]
 
 use super::codes;
-use facet::Facet;
 use indexmap::IndexMap;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics};
-use bedrock_addon_core::document::UnknownMembers;
 use bedrock_addon_core::id::SoundEventName;
-use bedrock_addon_core::json::jsoncpp;
-use bedrock_addon_core::json::jsoncpp::fork::{self, Stored};
-use bedrock_addon_core::json::kit::write::{self, Object};
-use bedrock_addon_core::json::kit::{Node, Present, Read, Written};
-use bedrock_addon_core::json::{EncodeError, Value};
 use bedrock_addon_core::load::sound::read_merged;
-use bedrock_addon_core::schema::{self, FromJson, Schema};
+use bedrock_addon_core::read::write::{self, Object};
+use bedrock_addon_core::read::{Node, Present, Read, Written};
+use bedrock_addon_core::schema::{self, FromJson, Json, Schema};
 use bedrock_addon_core::version::SemVersion;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::jsoncpp;
+use bedrock_addon_json::jsoncpp::fork::{self, Stored};
+use bedrock_addon_json::{EncodeError, Value};
 
 /// The longest sound path vanilla's 1024-byte stack string holds.
 const MAX_NAME_BYTES: usize = 1023;
@@ -190,38 +189,38 @@ fn list<T>(
 /// The scalar members read as the game reads them; the three lists, which depend on the
 /// definition (an external event replaces `sounds`, a category sets the default of an entry's
 /// `is3D`), are read by [`after_read`] once the members are.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(schema::quiet = "volume pitch", schema::after_read = after_read)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(quiet = "volume pitch", after_read = after_read)]
 #[non_exhaustive]
 pub struct SoundDefinition {
     /// `category`, as written (vanilla does not check it); `""` when absent or no string.
-    #[facet(default, schema::read_with = text_or_empty)]
+    #[json(default, read_with = text_or_empty)]
     pub category: String,
     /// `min_distance`; 0.0 (the engine's default) when absent or `null`.
-    #[facet(default)]
+    #[json(default)]
     pub min_distance: f32,
     /// `max_distance`; 0.0 (the engine's default) when absent or `null`.
-    #[facet(default)]
+    #[json(default)]
     pub max_distance: f32,
     /// `__use_legacy_max_distance`, which the 1.14.0 step sets on every definition of an
     /// older file; `false` when absent.
-    #[facet(default, rename = "__use_legacy_max_distance", schema::read_with = legacy_flag)]
+    #[json(default, rename = "__use_legacy_max_distance", read_with = legacy_flag)]
     pub use_legacy_max_distance: bool,
     /// `subtitle`; `""` when absent or no string.
-    #[facet(default, schema::read_with = text_or_empty)]
+    #[json(default, read_with = text_or_empty)]
     pub subtitle: String,
     /// `sounds`: the entries one of which is played. Empty when the definition names an
     /// external event.
-    #[facet(default, schema::read_with = schema::read_later)]
+    #[json(default, read_with = schema::read_later)]
     pub sounds: Vec<SoundEntry>,
     /// `external_event_name`, when it is a string; `sounds` is then not read.
-    #[facet(schema::or_kept = "silent", schema::read_with = text_only)]
+    #[json(or_kept = "silent", read_with = text_only)]
     pub external_event_name: Option<String>,
     /// `external_event_parameters`, read only with an external event.
-    #[facet(default, schema::read_with = schema::read_later)]
+    #[json(default, read_with = schema::read_later)]
     pub external_event_parameters: Vec<ExternalEventParameter>,
     /// `actions`.
-    #[facet(default, schema::read_with = schema::read_later)]
+    #[json(default, read_with = schema::read_later)]
     pub actions: Vec<SoundAction>,
     /// The members the client does not read, and those it reads that the definition did not:
     /// `sounds` and `external_event_parameters` beside an external event, an
@@ -229,7 +228,7 @@ pub struct SoundDefinition {
     /// as written (the typed list holds its reading).
     pub extra: UnknownMembers,
     /// The members the definition was read with.
-    #[facet(skip)]
+    #[json(skip)]
     pub(crate) read: Present,
 }
 
@@ -295,7 +294,7 @@ impl SoundDefinition {
 }
 
 /// How an entry of `sounds` is written.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Json)]
 #[non_exhaustive]
 #[repr(u8)]
 pub enum SoundEntryForm {
@@ -307,8 +306,8 @@ pub enum SoundEntryForm {
 }
 
 /// One entry of a definition's `sounds`, with vanilla's defaults filled in.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::quiet = "load_on_low_memory pitch:")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(quiet = "load_on_low_memory pitch:")]
 #[allow(
     clippy::struct_excessive_bools,
     reason = "four independent bool members of vanilla's entry"
@@ -317,39 +316,39 @@ pub enum SoundEntryForm {
 pub struct SoundEntry {
     /// How the entry is written. The two forms differ in one default:
     /// [`interruptible`](Self::interruptible).
-    #[facet(skip)]
+    #[json(skip)]
     pub form: SoundEntryForm,
     /// `name`: the path of the audio file without its extension, which the client appends
     /// (`.fsb`, `.ogg`, `.wav`) when the sound is first played.
-    #[facet(default)]
+    #[json(default)]
     pub name: String,
     /// `volume`; 1.0 by default.
-    #[facet(default = 1.0)]
+    #[json(default = 1.0)]
     pub volume: f32,
     /// `pitch`; 1.0 by default. A file below format 1.14.0 loses it.
-    #[facet(default = 1.0)]
+    #[json(default = 1.0)]
     pub pitch: f32,
     /// `weight`; 1 by default.
-    #[facet(default = 1)]
+    #[json(default = 1)]
     pub weight: i32,
     /// `is3D`; by default whether the definition's category is neither `music` nor `ui`.
-    #[facet(default = true, rename = "is3D")]
+    #[json(default = true, rename = "is3D")]
     pub is_3d: bool,
     /// `stream`; `false` by default.
-    #[facet(default)]
+    #[json(default)]
     pub stream: bool,
     /// `interruptible`; `true` by default for an object entry and `false` for a path string.
-    #[facet(default = true)]
+    #[json(default = true)]
     pub interruptible: bool,
     /// `allow_concurrent_streaming`: whether a streamed entry may play while another stream
     /// plays; `true` by default. The 1.26.50 step writes `false` into every streamed object
     /// entry of an older file that does not say. A path string does not say and reads `true`.
-    #[facet(default = true)]
+    #[json(default = true)]
     pub allow_concurrent_streaming: bool,
     /// The members the client does not read.
     pub extra: UnknownMembers,
     /// The members an object entry was read with.
-    #[facet(skip)]
+    #[json(skip)]
     pub(crate) read: Present,
 }
 
@@ -394,19 +393,19 @@ impl SoundEntry {
 }
 
 /// One entry of `external_event_parameters`.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 #[non_exhaustive]
 pub struct ExternalEventParameter {
     /// `parameter`.
-    #[facet(default)]
+    #[json(default)]
     pub parameter: String,
     /// `value`; 0.0 unless it is written with a fraction (an integer such as `1` is 0.0).
-    #[facet(default, schema::read_with = real)]
+    #[json(default, read_with = real)]
     pub value: f32,
     /// The members the client does not read.
     pub extra: UnknownMembers,
     /// The members the parameter was read with.
-    #[facet(skip)]
+    #[json(skip)]
     pub(crate) read: Present,
 }
 
@@ -423,31 +422,31 @@ impl ExternalEventParameter {
 }
 
 /// One entry of `actions` (used by vanilla's own packs only).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 #[non_exhaustive]
 pub struct SoundAction {
     /// `action_type`; −1 unless it is an integer.
-    #[facet(default = -1, schema::read_with = action_type)]
+    #[json(default = -1, read_with = action_type)]
     pub action_type: i32,
     /// `name`.
-    #[facet(default)]
+    #[json(default)]
     pub name: String,
     /// `target`.
-    #[facet(default)]
+    #[json(default)]
     pub target: String,
     /// `enabled`; `false` by default.
-    #[facet(default)]
+    #[json(default)]
     pub enabled: bool,
     /// `param`; 0.0 unless it is written with a fraction.
-    #[facet(default, schema::read_with = real)]
+    #[json(default, read_with = real)]
     pub param: f32,
     /// `delay`; 0.0 unless it is written with a fraction.
-    #[facet(default, schema::read_with = real)]
+    #[json(default, read_with = real)]
     pub delay: f32,
     /// The members the client does not read.
     pub extra: UnknownMembers,
     /// The members the action was read with.
-    #[facet(skip)]
+    #[json(skip)]
     pub(crate) read: Present,
 }
 
@@ -543,7 +542,7 @@ fn text_or_empty(node: &Node<'_>, _: &mut Read<'_>) -> Option<String> {
 }
 
 /// A text member that is none when it is no string, and then kept as written
-/// (`schema::or_kept`).
+/// (`or_kept`).
 fn text_only(node: &Node<'_>, _: &mut Read<'_>) -> Option<String> {
     fork::text(node.value()).map(str::to_owned)
 }
@@ -720,7 +719,7 @@ fn read_entry(node: &Node<'_>, is_3d: bool, read: &mut Read<'_>) -> Option<Sound
 #[cfg(test)]
 mod tests {
     use super::*;
-    use facet::{Type, UserType};
+    use bedrock_addon_json::Described;
 
     /// The keys of a written object, in order.
     fn keys(value: &Value) -> Vec<&str> {
@@ -734,15 +733,12 @@ mod tests {
 
     /// The members the derived read takes of a type (its fields but the three that are no
     /// member), sorted.
-    fn read_keys<'a, T: Facet<'a>>() -> Vec<&'static str> {
-        let Type::User(UserType::Struct(shape)) = T::SHAPE.ty else {
-            unreachable!("a struct");
-        };
-        let mut keys: Vec<&str> = shape
-            .fields
+    fn read_keys<T: Described>() -> Vec<&'static str> {
+        let mut keys: Vec<&str> = T::DESCRIPTOR
+            .fields()
             .iter()
-            .filter(|field| !matches!(field.name, "extra" | "read" | "form"))
-            .map(|field| field.rename.unwrap_or(field.name))
+            .filter(|field| !matches!(field.rust_name, "extra" | "read" | "form"))
+            .map(|field| field.name)
             .collect();
         keys.sort_unstable();
         keys
@@ -836,8 +832,8 @@ mod tests {
         // version, so the written text has to hold it to read as what it was written from.
         let empty = SoundDefinitions::from_json(Value::NULL);
         let written =
-            bedrock_addon_core::json::to_json(&empty.to_value().expect("written")).expect("text");
-        let json = |text: &str| bedrock_addon_core::json::from_str_jsonc(text).expect("JSON");
+            bedrock_addon_json::to_text(&empty.to_value().expect("written")).expect("text");
+        let json = |text: &str| bedrock_addon_json::from_str_jsonc(text).expect("JSON");
         assert_eq!(json(&written), json(r#"{"format_version": "1.26.50"}"#));
         let path = PackPath::new("sounds/sound_definitions.json").expect("a pack path");
         let again = SoundDefinitions::parse(&path, written.as_bytes(), &LoadContext::detached())

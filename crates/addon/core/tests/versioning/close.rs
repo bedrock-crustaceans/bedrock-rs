@@ -5,7 +5,6 @@ use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
     Code, Diagnostic, Diagnostics, Kind, Location, Phase, Severity,
 };
-use bedrock_addon_core::json::JsonSlice;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::FormatVersion;
@@ -13,6 +12,7 @@ use bedrock_addon_core::versioning::{
     BelowFloor, ComponentTable, Envelope, Family, finish_file, load, load_file, parse_as_written,
     parse_file_as_written,
 };
+use bedrock_addon_json::JsonSlice;
 
 use crate::toy::{Toy120, ToyBeta, ToyComponent, v1_0_0};
 

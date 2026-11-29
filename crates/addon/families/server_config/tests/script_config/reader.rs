@@ -1,12 +1,13 @@
 //! The per-folder files: `permissions.json`, `variables.json`, `secrets.json` (fixtures
 //! sc11–sc15, sc17–sc32, sc46; validation F1–F6, M1–M9, V1–V2, S1–S2).
 
-use bedrock_addon_core::diagnostic::{Severity, Span};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_family_server_config::{
     CommandPermissionLevel, ConfigFolder, ConfigSource, ScriptConfig, ScriptConfigFiles,
     UnreadableFile,
 };
+use bedrock_addon_json::Span;
+use bedrock_addon_json::Value;
 use bytes::Bytes;
 
 use crate::common::{MODULE, VARS, check_config, files};
@@ -513,12 +514,12 @@ fn sc27_variable_types_are_kept_as_written() {
         ]
     );
     assert_eq!(variables["str"], Value::from("a".to_owned()));
-    assert_eq!(variables["num"].as_number().unwrap().to_i64(), Some(5));
+    assert_eq!(variables["num"].as_number().unwrap().as_i64(), Some(5));
     assert!(!variables["num"].as_number().unwrap().is_float());
-    assert_eq!(variables["float"].as_number().unwrap().to_f64(), Some(1.5));
-    assert_eq!(variables["neg"].as_number().unwrap().to_i64(), Some(-3));
+    assert_eq!(variables["float"].as_number().unwrap().as_f64(), 1.5);
+    assert_eq!(variables["neg"].as_number().unwrap().as_i64(), Some(-3));
     assert_eq!(
-        variables["big"].as_number().unwrap().to_i64(),
+        variables["big"].as_number().unwrap().as_i64(),
         Some(12_345_678_901_234)
     );
     assert_eq!(variables["bool"].as_bool(), Some(true));
@@ -533,7 +534,7 @@ fn sc27_variable_types_are_kept_as_written() {
 fn sc28_duplicate_names_keep_the_last() {
     let config = check_config("sc28_duplicate_names");
     let pack = &config.packs[VARS];
-    assert_eq!(pack.variables["a"].as_number().unwrap().to_i64(), Some(2));
+    assert_eq!(pack.variables["a"].as_number().unwrap().as_i64(), Some(2));
     assert_eq!(pack.variables.len(), 1);
     assert_eq!(pack.secrets["s"].expose(), "two");
     assert_eq!(pack.secrets.len(), 1);
@@ -543,12 +544,7 @@ fn sc28_duplicate_names_keep_the_last() {
 fn v2_of_two_nested_objects_of_one_name_the_last_stands_whole() {
     let config = variables(r#"{"a": {"x": 1, "y": 2}, "a": {"z": 3}}"#);
     let a = config.default.variables["a"].as_object().unwrap();
-    assert_eq!(
-        a.keys()
-            .map(facet_value::VString::as_str)
-            .collect::<Vec<_>>(),
-        ["z"]
-    );
+    assert_eq!(a.keys().map(String::as_str).collect::<Vec<_>>(), ["z"]);
 }
 
 #[test]
@@ -558,8 +554,8 @@ fn a_number_too_large_for_a_double_is_held_to_the_largest_deviation() {
     let text = r#"{"a": 1, "huge": [1e999, -1e999]}"#;
     let config = variables(text);
     let huge = config.default.variables["huge"].as_array().unwrap();
-    assert_eq!(huge[0].as_number().unwrap().to_f64(), Some(f64::MAX));
-    assert_eq!(huge[1].as_number().unwrap().to_f64(), Some(f64::MIN));
+    assert_eq!(huge[0].as_number().unwrap().as_f64(), f64::MAX);
+    assert_eq!(huge[1].as_number().unwrap().as_f64(), f64::MIN);
     let findings: Vec<_> = config.diagnostics().iter().collect();
     assert_eq!(findings.len(), 2);
     for (finding, path) in findings.iter().zip(["huge/0", "huge/1"]) {
@@ -576,7 +572,7 @@ fn an_integer_wider_than_64_bits_is_a_number() {
     let config = variables(r#"{"wide": 123456789012345678901234567890}"#);
     assert!(config.diagnostics().is_empty());
     let wide = config.default.variables["wide"].as_number().unwrap();
-    assert_eq!(wide.to_f64_lossy(), 1.234_567_890_123_456_8e29);
+    assert_eq!(wide.as_f64(), 1.234_567_890_123_456_8e29);
 }
 
 #[test]

@@ -4,9 +4,9 @@
 //!
 //! Every type derives `Schema`: core's reader reads its document member by member, and the
 //! derived check is the family's validate stage (the bounds, lengths and engine gates the types
-//! state as `schema::` attributes, worded as the game's older schema tree words them). What is
-//! not one attribute on one field stays a small function named by `schema::rule` or
-//! `schema::check_with` beside its type: the rules that read two members, or the engine or the
+//! state as `#[json(..)]` keys, worded as the game's older schema tree words them). What is
+//! not one attribute on one field stays a small function named by `rule` or
+//! `check_with` beside its type: the rules that read two members, or the engine or the
 //! format. The leaf types with a syntax of their own (`JsonInt`, the block and chance lists, the
 //! weighted entries) read and check themselves.
 
@@ -72,16 +72,18 @@ use bedrock_addon_core::diagnostic::{Code, Diagnostic, Phase, Severity};
 use bedrock_addon_core::document::unversioned::origin_of;
 use bedrock_addon_core::document::{
     CombineRule, Content, Contribution, Definition, Document, JsonContent, NoBeta, Origin, Placed,
-    Registry, RegistryBuilder, Rejected, UnknownMembers, default_path,
+    Registry, RegistryBuilder, Rejected, default_path,
 };
 use bedrock_addon_core::id::{FeatureId, kind};
-use bedrock_addon_core::json::{EncodeError, Value, WriteStyle, write_json};
 use bedrock_addon_core::load::{
     AppDataPlace, CollectionLoader, LoadContext, StackCx, Walk, WalkFile,
 };
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::write_envelope;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, Value, WriteStyle, write_text};
 use family::{Fam, FeatureFn, FeatureType};
 use read::{DuplicateText, FileSource, parse_file, parse_file_as_written, upgrade_document};
 
@@ -109,7 +111,7 @@ impl Content for Feature {
 
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
         let document = self.dispatch(WholeDocument)?;
-        write_json(&document, out, style)
+        write_text(&document, out, style, Writing::REAL)
     }
 }
 
@@ -117,7 +119,7 @@ impl Content for Feature {
 pub(crate) fn newest_json<T: FeatureType>(value: &T) -> Result<String, EncodeError> {
     let document = WholeDocument.call(value)?;
     let mut out = Vec::new();
-    write_json(&document, &mut out, WriteStyle::default())?;
+    write_text(&document, &mut out, WriteStyle::default(), Writing::REAL)?;
     // The JSON writer emits only UTF-8.
     Ok(String::from_utf8(out).unwrap_or_default())
 }

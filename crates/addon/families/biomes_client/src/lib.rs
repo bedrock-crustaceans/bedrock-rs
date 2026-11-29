@@ -11,31 +11,29 @@
 //! behind a flag), every finding an information.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
-
-use facet::Facet;
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::Object;
 use indexmap::IndexMap;
 
 use bedrock_addon_core::__private::Sealed;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Phase, Severity, builders,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Phase, Severity, builders};
 use bedrock_addon_core::document::{
-    Content, Document, JsonContent, Merge, Merged, Origin, Placed, RawLayer, Rejected,
-    UnknownMembers, VersionInfo,
+    Content, Document, JsonContent, Merge, Merged, Origin, Placed, RawLayer, Rejected, VersionInfo,
 };
 use bedrock_addon_core::id::{BiomeId, FogId};
-use bedrock_addon_core::json::kit::{Members, Node, Profile, Read};
-use bedrock_addon_core::json::{
-    EncodeError, PrepareError, Prepared, Value, WriteStyle, last_wins, write_json,
-};
 use bedrock_addon_core::load::{Accept, CollectionLoader, LoadContext, StackCx, Walk, WalkFile};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
+use bedrock_addon_core::read::{Members, Node, Profile, Read};
 use bedrock_addon_core::schema::derive_support::Fields;
 use bedrock_addon_core::schema::{self, Schema, UnknownRule};
 use bedrock_addon_core::version::SemVersion;
 use bedrock_addon_core::versioning::{MemberFailure, NullHandling, Reading, Scalars};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{
+    EncodeError, PrepareError, Prepared, Value, WriteStyle, last_wins, write_text,
+};
 
 use bedrock_addon_shared_shapes::color::hex_bytes;
 use bedrock_addon_support::biome_json::child;
@@ -212,7 +210,7 @@ impl Content for LegacyClientBiomes {
 
     /// Writes the merged JSON.
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        write_json(&self.merged, out, style)
+        write_text(&self.merged, out, style, Writing::REAL)
     }
 }
 
@@ -267,7 +265,7 @@ fn read_copy(origin: Origin, bytes: &[u8]) -> BiomesCopy {
         }
     };
     let text = prepared.as_str();
-    match bedrock_addon_core::json::from_str_jsonc(&last_wins(text)) {
+    match bedrock_addon_json::from_str_jsonc(&last_wins(text)) {
         Ok(json) if json.is_object() => {
             BiomesCopy::Layer(RawLayer::new(origin, json), Diagnostics::default())
         }
@@ -304,7 +302,7 @@ fn parse_walk_file(file: &WalkFile, cx: &LoadContext) -> BiomesCopy {
 
 /// The member `key` as a boolean with a default of `false`: absent and `null` are `false`; a
 /// value that is no boolean reads `false`, with an information of the crate's own.
-fn flag(object: &VObject, key: &str, at: &JsonPath, notes: &mut Notes<'_>) -> bool {
+fn flag(object: &Object, key: &str, at: &JsonPath, notes: &mut Notes<'_>) -> bool {
     match object.get(key) {
         None => false,
         Some(value) if value.is_null() => false,
@@ -385,7 +383,7 @@ fn namespace_keys(json: &mut Value) {
 
 /// The merge predicate, called on every pair of objects the merge meets: `true` when it merged
 /// the level itself.
-fn predicate(dst: &mut VObject, src: &VObject, at: &JsonPath, notes: &mut Notes<'_>) -> bool {
+fn predicate(dst: &mut Object, src: &Object, at: &JsonPath, notes: &mut Notes<'_>) -> bool {
     // 1. A file whose `default` says `remove_all_prior_fog` discards everything merged so far.
     if let Some(default) = src.get(DEFAULT).and_then(Value::as_object)
         && flag(
@@ -404,7 +402,7 @@ fn predicate(dst: &mut VObject, src: &VObject, at: &JsonPath, notes: &mut Notes<
     }
     // 3. Old-style fog members without a fog name: the entry becomes a back-compat fog.
     if !has("fog_identifier") {
-        dst.insert("fog_ids_to_merge", VArray::new());
+        dst.insert("fog_ids_to_merge", Vec::<Value>::new());
         dst.insert("make_back_compat_fog", true);
         return false;
     }
@@ -415,7 +413,7 @@ fn predicate(dst: &mut VObject, src: &VObject, at: &JsonPath, notes: &mut Notes<
             match key.as_str() {
                 "fog_identifier" => {
                     if !dst.get("fog_ids_to_merge").is_some_and(Value::is_array) {
-                        dst.insert("fog_ids_to_merge", VArray::new());
+                        dst.insert("fog_ids_to_merge", Vec::<Value>::new());
                     }
                     if let Some(ids) = dst
                         .get_mut("fog_ids_to_merge")
@@ -432,8 +430,7 @@ fn predicate(dst: &mut VObject, src: &VObject, at: &JsonPath, notes: &mut Notes<
         }
     } else {
         // 5. The fog name replaces the ones below it, and any old-style fog.
-        let mut ids = VArray::new();
-        ids.push(fog_identifier);
+        let ids = vec![fog_identifier];
         dst.insert("fog_ids_to_merge", ids);
         dst.remove("make_back_compat_fog");
         for key in OLD_FOG {
@@ -450,7 +447,7 @@ fn predicate(dst: &mut VObject, src: &VObject, at: &JsonPath, notes: &mut Notes<
 
 /// The recursive merge: the predicate first; then each member of `src`
 /// replaces `dst`'s, unless both are objects, which merge the same way.
-fn recursive_merge(dst: &mut VObject, src: &VObject, at: &JsonPath, notes: &mut Notes<'_>) {
+fn recursive_merge(dst: &mut Object, src: &Object, at: &JsonPath, notes: &mut Notes<'_>) {
     if predicate(dst, src, at, notes) {
         return;
     }
@@ -470,7 +467,7 @@ fn recursive_merge(dst: &mut VObject, src: &VObject, at: &JsonPath, notes: &mut 
 
 /// What a file's entries say that the merge will not act on, judged
 /// against what the lower files merged to.
-fn check_copy(file: &VObject, below: &VObject, read: &mut Read<'_>) {
+fn check_copy(file: &Object, below: &Object, read: &mut Read<'_>) {
     for (key, value) in file {
         let key = key.as_str();
         // The file has no version: a `format_version` written here is read by nothing, and
@@ -487,7 +484,7 @@ fn check_copy(file: &VObject, below: &VObject, read: &mut Read<'_>) {
         .get(DEFAULT)
         .and_then(Value::as_object)
         .and_then(|default| default.get("remove_all_prior_fog"))
-        .is_some_and(Value::is_true);
+        .is_some_and(|flag| flag.as_bool() == Some(true));
     let prior = below
         .get(BIOMES)
         .and_then(Value::as_object)
@@ -508,7 +505,7 @@ fn check_copy(file: &VObject, below: &VObject, read: &mut Read<'_>) {
         if key != DEFAULT
             && members
                 .get("remove_all_prior_fog")
-                .is_some_and(|flag| flag.value().is_true())
+                .is_some_and(|flag| flag.value().as_bool() == Some(true))
         {
             read.push(
                 Diagnostic::of(&core_codes::NO_EFFECT).at(child(at, &["remove_all_prior_fog"])),
@@ -527,7 +524,7 @@ fn check_copy(file: &VObject, below: &VObject, read: &mut Read<'_>) {
 
 /// Merges the copies, lowest pack first, and reads the result.
 pub(crate) fn merge(copies: Vec<BiomesCopy>) -> Merged<LegacyClientBiomes, RawLayer> {
-    let mut merged = VObject::new();
+    let mut merged = Object::new();
     let mut origins: IndexMap<BiomeId, Origin> = IndexMap::new();
     let mut diagnostics = Diagnostics::default();
     let mut layers: Vec<RawLayer> = Vec::new();
@@ -556,7 +553,7 @@ pub(crate) fn merge(copies: Vec<BiomesCopy>) -> Merged<LegacyClientBiomes, RawLa
                 .and_then(|biomes| biomes.get(DEFAULT))
                 .and_then(Value::as_object)
                 .and_then(|default| default.get("remove_all_prior_fog"))
-                .is_some_and(Value::is_true);
+                .is_some_and(|flag| flag.as_bool() == Some(true));
             if cleared {
                 // every entry of the lower files is gone.
                 for lower in &layers {
@@ -566,7 +563,7 @@ pub(crate) fn merge(copies: Vec<BiomesCopy>) -> Merged<LegacyClientBiomes, RawLa
                 }
                 origins.clear();
             }
-            for (key, _) in biomes.into_iter().flat_map(VObject::iter) {
+            for (key, _) in biomes.into_iter().flat_map(Object::iter) {
                 origins.insert(BiomeId::parse(key.as_str()), layer.origin.clone());
             }
         }
@@ -583,31 +580,31 @@ pub(crate) fn merge(copies: Vec<BiomesCopy>) -> Merged<LegacyClientBiomes, RawLa
 /// One entry as written: every member the game reads of it, in the merge or from the merged
 /// value (it looks at no other key), those of the merged value in the order it reads them (the
 /// findings follow this order, not the members'), mapped into [`LegacyClientBiome`].
-#[derive(Debug, Default, Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Debug, Default, Schema)]
+#[json(unknown = "silent")]
 struct Entry {
-    #[facet(schema::read_with = color)]
+    #[json(read_with = color)]
     water_surface_color: Option<[f32; 4]>,
-    #[facet(schema::read_with = color)]
+    #[json(read_with = color)]
     fog_color: Option<[f32; 4]>,
-    #[facet(schema::read_with = color)]
+    #[json(read_with = color)]
     water_fog_color: Option<[f32; 4]>,
-    #[facet(schema::read_with = transparency)]
+    #[json(read_with = transparency)]
     water_surface_transparency: Option<f32>,
-    #[facet(schema::read_with = float)]
+    #[json(read_with = float)]
     water_fog_distance: Option<f32>,
     /// An element of the wrong type is dropped alone.
-    #[facet(default, schema::drop)]
+    #[json(default, drop)]
     fog_ids_to_merge: Vec<FogId>,
-    #[facet(default)]
+    #[json(default)]
     make_back_compat_fog: bool,
     /// One of another type is silently none.
-    #[facet(schema::or_kept = "silent")]
+    #[json(or_kept = "silent")]
     fog_identifier: Option<FogId>,
     /// The merge's alone.
-    #[facet(default, schema::read_with = schema::read_later)]
+    #[json(default, read_with = schema::read_later)]
     inherit_from_prior_fog: bool,
-    #[facet(default, schema::read_with = schema::read_later)]
+    #[json(default, read_with = schema::read_later)]
     remove_all_prior_fog: bool,
     /// The members the read takes no value from.
     rest: UnknownMembers,
@@ -667,7 +664,7 @@ impl From<Entry> for LegacyClientBiome {
 
 /// Reads the merged JSON: `default` when it is an object, every other key as a biome's entry.
 fn read(
-    merged: VObject,
+    merged: Object,
     origins: &IndexMap<BiomeId, Origin>,
     any: bool,
     diagnostics: &mut Diagnostics,

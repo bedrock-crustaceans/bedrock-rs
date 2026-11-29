@@ -1,39 +1,36 @@
 //! Parsing and writing one version struct the plain way: typed from its slice of the text,
 //! unknown members kept in the document's table; and the findings' paths placed below the payload.
 
-use facet::Facet;
-
 use super::ParseCx;
-use crate::diagnostic::{
-    Class, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity, Span,
-};
-use crate::json::{EncodeError, JsonSlice, Unrepresentable, Value};
+use crate::diagnostic::{Class, Diagnostic, Diagnostics, Location, Phase, Severity};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_json::{JsonPath, Span};
 
 /// Reads a version struct from `payload` on the new reader ([`FromJson`](crate::schema::FromJson),
-/// member by member), under the slice's reading (`cx.load.reading`), by the profile of
-/// facet-json's typed read
-/// ([`Profile::FIRST_FAILURE`](crate::json::kit::Profile::FIRST_FAILURE)): what the old
-/// `parse_payload` told for the same text, at the same paths, each finding with the span of the
+/// member by member), under the slice's reading (`cx.load.reading`), by the first-failure
+/// profile ([`Profile::FIRST_FAILURE`](crate::read::Profile::FIRST_FAILURE)), which keeps the
+/// findings of the typed reader this one replaced: what its `parse_payload` told for the same text, at the same paths, each finding with the span of the
 /// value it is about. The read stops at its first failure, which is then all it tells; a
 /// document that reads tells, after it, the members written `null` that its reading refuses,
 /// those read as absent, its unknown members (kept ones in `d`'s table) and the scalars read as
 /// another value. `None` when a member failed (or a member written `null` was refused); a value
-/// whose only errors are its unknown members or its converted scalars is built, as the old
+/// whose only errors are its unknown members or its converted scalars is built, as the replaced
 /// `parse_payload` built it, for the pipeline to drop. No bound is checked here: the family runs
 /// `Schema::check` where it runs it today.
 ///
 /// ```
-/// use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-/// use bedrock_addon_core::json::JsonSlice;
+/// use bedrock_addon_core::diagnostic::Diagnostics;
+/// use bedrock_addon_json::JsonPath;
+/// use bedrock_addon_json::JsonSlice;
 /// use bedrock_addon_core::load::LoadContext;
 /// use bedrock_addon_core::schema::{self, Schema};
 /// use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
 /// use bedrock_addon_core::versioning::{ParseCx, read_payload};
 ///
-/// #[derive(Debug, PartialEq, facet::Facet, Schema)]
+/// #[derive(Debug, PartialEq, Schema)]
 /// struct Lamp {
 ///     level: u8,
-///     #[facet(schema::fallback = false)]
+///     #[json(fallback = false)]
 ///     lit: Option<bool>,
 /// }
 ///
@@ -61,18 +58,19 @@ pub fn read_payload<T: crate::schema::FromJson>(
 }
 
 /// [`read_payload`] with the read set by `configure` before it reads: a family whose game
-/// tells every failure reads by [`Profile::EVERY_FAILURE`](crate::json::kit::Profile::EVERY_FAILURE), one that
-/// words the kit's findings its own way gives its [`Texts`](crate::json::kit::Texts).
+/// tells every failure reads by [`Profile::EVERY_FAILURE`](crate::read::Profile::EVERY_FAILURE), one that
+/// words the kit's findings its own way gives its [`Texts`](crate::read::Texts).
 ///
 /// ```
-/// # use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-/// # use bedrock_addon_core::json::JsonSlice;
+/// # use bedrock_addon_core::diagnostic::Diagnostics;
+/// # use bedrock_addon_json::JsonPath;
+/// # use bedrock_addon_json::JsonSlice;
 /// # use bedrock_addon_core::load::LoadContext;
 /// # use bedrock_addon_core::schema::{self, Schema};
 /// # use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
 /// # use bedrock_addon_core::versioning::{ParseCx, read_payload_with};
-/// use bedrock_addon_core::json::kit::Profile;
-/// #[derive(Debug, PartialEq, facet::Facet, Schema)]
+/// use bedrock_addon_core::read::Profile;
+/// #[derive(Debug, PartialEq, Schema)]
 /// struct Pair {
 ///     a: u8,
 ///     b: u8,
@@ -95,22 +93,24 @@ pub fn read_payload_with<T: crate::schema::FromJson>(
     payload: JsonSlice<'_>,
     cx: &ParseCx<'_>,
     d: &mut Diagnostics,
-    configure: impl for<'r> FnOnce(crate::json::kit::Read<'r>) -> crate::json::kit::Read<'r>,
+    configure: impl for<'r> FnOnce(crate::read::Read<'r>) -> crate::read::Read<'r>,
 ) -> Option<T> {
     // One pass over the text gives the value and every span the read needs.
-    let parsed =
-        match crate::json::parse::parse_slice(payload, crate::json::parse::Options::default()) {
-            Ok(parsed) => parsed,
-            Err(fault) => {
-                // Not reached for a payload the envelope has read.
-                d.push(fault_finding(&fault, &cx.at, payload, Severity::Error));
-                return None;
-            }
-        };
-    let node = crate::json::kit::Node::parsed(&parsed, cx.at.clone());
-    let read = crate::json::kit::Read::new(cx.load.reading, d)
+    let parsed = match bedrock_addon_json::parse::parse_slice(
+        payload,
+        bedrock_addon_json::parse::Options::default(),
+    ) {
+        Ok(parsed) => parsed,
+        Err(fault) => {
+            // Not reached for a payload the envelope has read.
+            d.push(fault_finding(&fault, &cx.at, payload, Severity::Error));
+            return None;
+        }
+    };
+    let node = crate::read::Node::parsed(&parsed, cx.at.clone());
+    let read = crate::read::Read::new(cx.load.reading, d)
         .unknown_severity(cx.load.grade(Class::Unknown))
-        .profile(crate::json::kit::Profile::FIRST_FAILURE)
+        .profile(crate::read::Profile::FIRST_FAILURE)
         .load(cx.load)
         .format(Some(cx.original_version));
     let mut read = configure(read);
@@ -122,16 +122,16 @@ pub fn read_payload_with<T: crate::schema::FromJson>(
 }
 
 /// The finding of a root that is no object where `T` reads one, when the read stops at its
-/// first failure: that is facet's typed read, which names no member for a value of another
-/// kind than the struct's (a `null` is the null rule's), but tells its malformed input in its
-/// words.
+/// first failure: that is the first-failure profile's read, which names no member for a value of
+/// another kind than the struct's (a `null` is the null rule's), but tells its malformed input in
+/// its words.
 pub(super) fn no_object<T: crate::schema::FromJson>(
-    node: &crate::json::kit::Node<'_>,
-    read: &crate::json::kit::Read<'_>,
+    node: &crate::read::Node<'_>,
+    read: &crate::read::Read<'_>,
 ) -> Option<Diagnostic> {
     let json = node.value();
     if !read.telling().stops()
-        || T::EXPECTED != Some(crate::json::kit::Expected::Object)
+        || T::EXPECTED != Some(crate::read::Expected::Object)
         || json.is_object()
         || json.is_null()
     {
@@ -150,37 +150,34 @@ pub(super) fn no_object<T: crate::schema::FromJson>(
     Some(finding)
 }
 
-/// A version struct as JSON, written as the crate writes documents (`json::to_json`).
+/// A version struct as JSON, written as the crate writes documents (`bedrock_addon_json::to_text`).
 ///
 /// # Errors
 ///
 /// Returns `EncodeError` when the struct has no JSON form.
-pub fn write_payload<'f, T: Facet<'f>>(value: &T) -> Result<Value, EncodeError> {
-    let text = crate::json::to_json(value)?;
-    // The writer's output is JSON this reader accepts; were it not, the value has no JSON form.
-    crate::json::from_str_jsonc(&text).map_err(|_| EncodeError::NotRepresentable {
-        at: JsonPath::new(),
-        what: Unrepresentable::Unsupported,
-    })
+pub fn write_payload<T: bedrock_addon_json::ToJson + ?Sized>(
+    value: &T,
+) -> Result<Value, EncodeError> {
+    crate::schema::write_value(value)
 }
 
 /// The finding of a syntax fault of `slice`, at `base`.
 pub(super) fn fault_finding(
-    fault: &crate::json::parse::Fault,
+    fault: &bedrock_addon_json::parse::Fault,
     base: &JsonPath,
     slice: JsonSlice<'_>,
     severity: Severity,
 ) -> Diagnostic {
     let blank = slice.text.trim().is_empty();
     Diagnostic::new(
-        fault.code(blank),
+        crate::diagnostic::builders::fault_code(fault, blank),
         severity,
         Phase::Parse,
         Location::new(
             None,
             None,
             base.clone(),
-            Some(crate::json::slice_fault_span(fault, slice)),
+            Some(crate::read::slice_fault_span(fault, slice)),
         ),
     )
 }

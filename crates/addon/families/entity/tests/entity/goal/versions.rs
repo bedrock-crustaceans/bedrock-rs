@@ -91,7 +91,7 @@ fn e29c_charge_speed_multiplier_is_live_below_1_26_0() {
     assert_eq!(g.charge_speed(), 0.5);
     assert!(
         d.unknown()
-            .members_at(&bedrock_addon_core::diagnostic::JsonPath::new())
+            .members_at(&bedrock_addon_json::JsonPath::new())
             .next()
             .is_none()
     );
@@ -391,11 +391,11 @@ fn written<T>(key: &str, json: &str) -> String
 where
     T: bedrock_addon_core::document::Component<
             Set = bedrock_addon_family_entity::component::EntityComponent,
-        > + for<'a> facet::Facet<'a>,
+        > + bedrock_addon_json::ToJson,
 {
     let (g, d) = goal::<T>(key, json, ConvertMode::Strict);
     assert!(errors(&d).is_empty(), "{d:?}");
-    let text = bedrock_addon_core::json::to_json(&g.expect("kept")).expect("writes");
+    let text = bedrock_addon_json::to_text(g.as_ref().expect("kept")).expect("writes");
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
@@ -421,20 +421,16 @@ fn molang_specs<T: molang::MolangFields>(
     value: &mut T,
 ) -> Vec<(String, ReaderKind, Severity, MolangFailure, bool)> {
     let mut found = Vec::new();
-    molang::visit_fields(
-        value,
-        &bedrock_addon_core::diagnostic::JsonPath::new(),
-        |field| {
-            let source = matches!(field.value, MolangFieldMut::Source(_));
-            found.push((
-                field.path.to_string(),
-                field.spec.reader,
-                field.spec.error_severity,
-                field.spec.on_failure,
-                source,
-            ));
-        },
-    );
+    molang::visit_fields(value, &bedrock_addon_json::JsonPath::new(), |field| {
+        let source = matches!(field.value, MolangFieldMut::Source(_));
+        found.push((
+            field.path.to_string(),
+            field.spec.reader,
+            field.spec.error_severity,
+            field.spec.on_failure,
+            source,
+        ));
+    });
     found
 }
 

@@ -3,40 +3,37 @@
 //!
 //! Both reads are the reader's (`FromJson`, member by member). A document at or above a
 //! component's typed version is read strictly: the first member of the wrong type is an error
-//! and the component is dropped, as facet-json read it; a value outside its range is an
+//! and the component is dropped, as the typed reader read it; a value outside its range is an
 //! error of the component's check. A component converted from an older document's JSON
 //! (`ConvertMode::Lenient`, the lenient conversion) keeps going: a bad member is an information
 //! and takes its default ([`Recovery`]), and only a value that is not an object drops the
 //! component. Unknown members are kept among the document's unknown members, by the path of
 //! their level, with an `UnrecognizedField` at the slice's grade in both modes.
-
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Class, Code, Diagnostic, Diagnostics, JsonPath, JsonPathSegment, Severity, Told,
-};
-use bedrock_addon_core::json::kit::{Node, Passes, Profile, Read, Recovery, Texts};
-use bedrock_addon_core::json::parse::{Options, Parsed, parse_slice};
-use bedrock_addon_core::json::{JsonSlice, Value};
+use bedrock_addon_core::diagnostic::{Class, Code, Diagnostic, Diagnostics, Severity, Told};
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_core::read::{Node, Passes, Profile, Read, Recovery, Texts};
 use bedrock_addon_core::schema::{FromJson, Schema, SchemaCx, read_document};
 use bedrock_addon_core::versioning::{ConvertMode, MemberFailure, RangeMembers};
-use facet::Facet;
-use facet_value::VObject;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::parse::{Options, Parsed, parse_slice};
+use bedrock_addon_json::{Described, JsonSlice, Value};
+use bedrock_addon_json::{JsonPath, JsonPathSegment};
 
 use super::EntityComponent;
 
 /// A typed entity component: its JSON fix-ups before the typed read and its rule checks after
 /// it. Both default to nothing.
-pub(crate) trait Typed: for<'a> Facet<'a> + FromJson {
+pub(crate) trait Typed: Described + FromJson {
     /// The object a value that is not an object stands for, if the reader accepts that form
     /// (vanilla's legacy parsers take some scalars as "all defaults"); `None` rejects it.
-    fn shorthand(_json: &Value, _mode: ConvertMode) -> Option<VObject> {
+    fn shorthand(_json: &Value, _mode: ConvertMode) -> Option<Object> {
         None
     }
 
     /// Rewrites the component's JSON object before the typed read: an alias or a value
     /// spelling the reader maps. Returns whether anything changed.
-    fn prepare(_json: &mut VObject, _cx: &mut ComponentCheck<'_>) -> bool {
+    fn prepare(_json: &mut Object, _cx: &mut ComponentCheck<'_>) -> bool {
         false
     }
 
@@ -149,7 +146,7 @@ impl<'d> ComponentCheck<'d> {
         }
     }
 
-    /// The bounds `value`'s `Schema` states (`schema::min`, `max`, `above`, `below`), at `at`,
+    /// The bounds `value`'s `Schema` states (`min`, `max`, `above`, `below`), at `at`,
     /// graded as [`ComponentCheck::invalid`] grades a broken rule: an error that drops the component in
     /// a strict read; in the lenient conversion an information, and the member takes its
     /// default.
@@ -230,7 +227,7 @@ impl<'d> ComponentCheck<'d> {
 /// error (vanilla's cereal text, an error at every level: the document is rejected): the value is
 /// not used. Returns whether one was there.
 pub(crate) fn drop_deprecated(
-    json: &mut VObject,
+    json: &mut Object,
     names: &[&str],
     cx: &mut ComponentCheck<'_>,
 ) -> bool {
@@ -251,7 +248,7 @@ pub(crate) fn drop_deprecated(
 /// version each is renamed to the member it spells where that member is absent, the move recorded
 /// so that what is told of it is told where the file has it. Returns whether anything moved.
 pub(crate) fn legacy_spellings(
-    json: &mut VObject,
+    json: &mut Object,
     at: &JsonPath,
     spellings: &[(&str, &str)],
     cx: &mut ComponentCheck<'_>,
@@ -300,7 +297,7 @@ pub(crate) fn read_prepared<T: Typed>(
     mode: ConvertMode,
     cx: &LoadContext,
     d: &mut Diagnostics,
-    before: impl FnOnce(&mut VObject, &mut ComponentCheck<'_>) -> bool,
+    before: impl FnOnce(&mut Object, &mut ComponentCheck<'_>) -> bool,
 ) -> Option<T> {
     let mut found = Diagnostics::default();
     let value = read_shaped::<T>(slice, mode, cx, &mut found, before);
@@ -317,7 +314,7 @@ pub(crate) fn read_prepared<T: Typed>(
     let written = found
         .iter()
         .any(wrapped)
-        .then(|| bedrock_addon_core::json::from_str_jsonc(slice.text).ok())
+        .then(|| bedrock_addon_json::from_str_jsonc(slice.text).ok())
         .flatten();
     let kept = found.take_unknown();
     for told in found.into_told() {
@@ -363,10 +360,10 @@ fn as_written(written: &Value, path: &JsonPath) -> JsonPath {
 
 /// The object without its `null` members (the game reads them as absent), the absent ones told,
 /// and whether there were any.
-fn without_null_members<T: Typed>(object: VObject, d: &mut Diagnostics) -> (VObject, bool) {
+fn without_null_members<T: Typed>(object: Object, d: &mut Diagnostics) -> (Object, bool) {
     let mut value = Value::from(object);
-    let absent = bedrock_addon_core::json::remove_null_members(T::SHAPE, &mut value);
-    bedrock_addon_core::json::tell_null_members(&absent, &JsonPath::new(), d);
+    let absent = bedrock_addon_core::read::remove_null_members(T::DESCRIPTOR, &mut value);
+    bedrock_addon_core::read::tell_null_members(&absent, &JsonPath::new(), d);
     (
         value.as_object().cloned().unwrap_or_default(),
         !absent.is_empty(),
@@ -379,7 +376,7 @@ fn read_shaped<T: Typed>(
     mode: ConvertMode,
     cx: &LoadContext,
     d: &mut Diagnostics,
-    before: impl FnOnce(&mut VObject, &mut ComponentCheck<'_>) -> bool,
+    before: impl FnOnce(&mut Object, &mut ComponentCheck<'_>) -> bool,
 ) -> Option<T> {
     let Ok(mut parsed) = parse_slice(slice, Options::default()) else {
         // Not reached: the payload's parse has read the component's text.
@@ -390,12 +387,7 @@ fn read_shaped<T: Typed>(
     let shorthand = (!parsed.value.is_object())
         .then(|| T::shorthand(&parsed.value, mode))
         .flatten();
-    if shorthand.is_some()
-        && parsed
-            .value
-            .as_string()
-            .is_some_and(|text| !text.as_str().is_empty())
-    {
+    if shorthand.is_some() && parsed.value.as_str().is_some_and(|text| !text.is_empty()) {
         // The legacy parser reads any string as the component of defaults; vanilla's own
         // files write `""`. A string that says something is read the same, and told
         // (an information: the game does it without a word).
@@ -462,7 +454,7 @@ fn read_component<T: Typed>(
 }
 
 /// Reads `T` from `parsed`, from its text when `as_written`: strictly, the first failure an
-/// error that drops it, as facet-json read; in the lenient conversion every value that does
+/// error that drops it, as the typed reader read; in the lenient conversion every value that does
 /// not read takes its default and is told (`recovery`: what a failed value gives up), as the
 /// crate's own information. The entity's scalar and null rules at every slice, whatever the
 /// context says, its structs keeping their unknown members ([`TYPED_READING`](crate::TYPED_READING));
@@ -530,7 +522,7 @@ pub(crate) fn written_back(value: &mut Value) {
     } else if let Some(number) = value.as_number()
         && !number.is_integer()
     {
-        let real = number.to_f64_lossy();
+        let real = number.as_f64();
         #[allow(clippy::cast_possible_truncation, reason = "an integral real in range")]
         if real.fract() == 0.0
             && real.is_finite()
@@ -547,7 +539,7 @@ pub(crate) fn written_back(value: &mut Value) {
 /// The place carries an information, since the write-back leaves the component out.
 fn not_null(json: Option<&Value>, d: &mut Diagnostics) -> Option<()> {
     if json.is_some_and(Value::is_null) {
-        bedrock_addon_core::json::tell_null_members(&[JsonPath::new()], &JsonPath::new(), d);
+        bedrock_addon_core::read::tell_null_members(&[JsonPath::new()], &JsonPath::new(), d);
         return None;
     }
     Some(())
@@ -555,7 +547,7 @@ fn not_null(json: Option<&Value>, d: &mut Diagnostics) -> Option<()> {
 
 #[cfg(test)]
 mod tests {
-    use bedrock_addon_core::diagnostic::Span;
+    use bedrock_addon_json::Span;
 
     use super::*;
     use crate::component::Attack;

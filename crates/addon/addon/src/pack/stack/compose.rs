@@ -11,11 +11,12 @@
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Location, Phase, Severity,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Location, Phase, Severity,
 };
 use bedrock_addon_core::load::LoadOptions;
 use bedrock_addon_core::pack_identity::{PackIdVersion, PackOrigin, PackPath, PackSide, PackType};
 use bedrock_addon_core::version::BaseGameVersion;
+use bedrock_addon_json::JsonPath;
 
 use super::vanilla::{
     IN_PACKAGE_VERSION, SERVER_LIBRARY, SERVER_UI_LIBRARY, VANILLA_BEHAVIOR,

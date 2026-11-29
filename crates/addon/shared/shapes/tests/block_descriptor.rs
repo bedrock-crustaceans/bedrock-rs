@@ -3,9 +3,10 @@
 
 use bedrock_addon_test_support::value as common;
 
-use bedrock_addon_core::diagnostic::{JsonPath, Kind, Severity};
+use bedrock_addon_core::diagnostic::{Kind, Severity};
 use bedrock_addon_core::id::BlockId;
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::{BlockDescriptor, BlockSpecifier, StateValue};
 use common::{compact, read, round_trip};
 
@@ -207,10 +208,11 @@ fn constructors_write_the_plain_forms() {
 }
 
 mod walked_by_a_derived_check {
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
+    use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
     use bedrock_addon_core::schema::{Schema, SchemaCx};
     use bedrock_addon_core::shared::IntRange;
     use bedrock_addon_core::versioning::Reading;
+    use bedrock_addon_json::JsonPath;
     use bedrock_addon_shared_shapes::{BlockDescriptor, BlockSpecifier};
 
     /// `text` read as `T`.
@@ -218,7 +220,7 @@ mod walked_by_a_derived_check {
         super::read(text).expect("JSON of the type")
     }
 
-    #[derive(facet::Facet, Schema)]
+    #[derive(Schema)]
     struct Holder {
         block: BlockDescriptor,
         specifier: Option<BlockSpecifier>,

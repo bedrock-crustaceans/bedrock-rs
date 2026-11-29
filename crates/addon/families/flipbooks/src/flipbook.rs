@@ -1,28 +1,27 @@
 //! Flipbooks: `textures/flipbook_textures.json`, the animated tiles of the terrain atlas.
 //! The game merges every pack's array entry by entry and reads the merged array once.
-
+use bedrock_addon_json::Object;
+use indexmap::IndexMap;
 use std::collections::{HashMap, HashSet};
 
-use facet::Facet;
-use facet_value::{VArray, VObject};
-use indexmap::IndexMap;
-
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Severity, builders};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity, builders};
 use bedrock_addon_core::document::{
-    Content, Document, JsonContent, Merge, Merged, Origin, Placed, RawLayer, Rejected,
-    UnknownMembers, unversioned,
+    Content, Document, JsonContent, Merge, Merged, Origin, Placed, RawLayer, Rejected, unversioned,
 };
 use bedrock_addon_core::id::AtlasKey;
-use bedrock_addon_core::json::jsoncpp::lenient::{as_int, read_lenient};
-use bedrock_addon_core::json::jsoncpp::to_text;
-use bedrock_addon_core::json::kit::{Node, Profile, Read, UnknownAt};
-use bedrock_addon_core::json::{EncodeError, Value, WriteStyle, write_json};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::load::WalkFile;
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
+use bedrock_addon_core::read::{Node, Profile, Read, UnknownAt};
 use bedrock_addon_core::schema::{self, FromJson, Schema};
 use bedrock_addon_core::versioning::{MemberFailure, NullHandling, Reading, Scalars};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::jsoncpp::lenient::{as_int, read_lenient};
+use bedrock_addon_json::jsoncpp::to_text;
+use bedrock_addon_json::{EncodeError, Value, WriteStyle, Writer, write_text};
 
 /// The file's path in a resource pack.
 pub(crate) const PATH: &str = "textures/flipbook_textures.json";
@@ -79,7 +78,10 @@ impl FromIterator<Flipbook> for Flipbooks {
 /// vanilla's default. Read as the game reads it: each member coerced as jsoncpp's `asInt`,
 /// `asString` and `asBool` coerce it, a `null` an absent member, the members it does not read kept in
 /// [`extra`](Self::extra); what the game coerces or ignores in silence is told as an information.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+/// The members are declared in the order the game reads them, which is the order findings come
+/// in; the entry is written in the order vanilla's own file has them.
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(write_with = write_entry)]
 pub struct Flipbook {
     /// `flipbook_texture`: the strip image, pack-relative and without extension. Its frames
     /// are squares stacked top to bottom.
@@ -96,14 +98,31 @@ pub struct Flipbook {
     /// `replicate`: the size of the atlas area drawn into, in tiles per axis; 1 when absent.
     pub replicate: Option<i32>,
     /// `blend_frames`: interpolate between frames; true when absent.
-    #[facet(schema::read_with = blend_frames)]
+    #[json(read_with = blend_frames)]
     pub blend_frames: Option<bool>,
     /// `frames`: the frame indices in playback order. Absent (or empty, or no array), the
     /// frames play in the image's order.
-    #[facet(schema::read_with = frames)]
+    #[json(read_with = frames)]
     pub frames: Option<Vec<i32>>,
     /// Members vanilla does not read.
     pub extra: UnknownMembers,
+}
+
+/// One entry in the member order of vanilla's own file, `frames` before `replicate`.
+fn write_entry(entry: &Flipbook, w: &mut Writer) -> Result<(), EncodeError> {
+    w.begin_object()?;
+    w.member_opt("flipbook_texture", &entry.flipbook_texture)?;
+    w.member_opt("atlas_tile", &entry.atlas_tile)?;
+    w.member_opt("atlas_index", &entry.atlas_index)?;
+    w.member_opt("atlas_tile_variant", &entry.atlas_tile_variant)?;
+    w.member_opt("ticks_per_frame", &entry.ticks_per_frame)?;
+    w.member_opt("frames", &entry.frames)?;
+    w.member_opt("replicate", &entry.replicate)?;
+    w.member_opt("blend_frames", &entry.blend_frames)?;
+    for (key, value) in entry.extra.iter() {
+        w.member(key, value)?;
+    }
+    w.end_object()
 }
 
 /// `blend_frames`: the game reads a number as a bool too, and the crate tells it.
@@ -192,7 +211,7 @@ impl Merge for Flipbooks {
 }
 
 /// The merge key of a raw entry, as the game's merge reads it.
-fn raw_key(entry: &VObject) -> FlipbookKey {
+fn raw_key(entry: &Object) -> FlipbookKey {
     FlipbookKey {
         tile: entry.get("atlas_tile").map_or_else(String::new, to_text),
         index: as_int(entry.get("atlas_index"), 0),
@@ -234,7 +253,7 @@ fn read_entry(entry: &Value, at: JsonPath, d: &mut Diagnostics) -> Flipbook {
 }
 
 /// The typed entries of a merged array.
-fn read_entries(root: &VArray) -> Vec<Flipbook> {
+fn read_entries(root: &Vec<Value>) -> Vec<Flipbook> {
     let mut silence = Diagnostics::default();
     root.as_slice()
         .iter()
@@ -320,7 +339,7 @@ pub(crate) fn parse_copy(file: &WalkFile) -> FlipbookCopy {
 /// kept up to date, so a file of any length merges in one pass (a merge never changes an
 /// entry's key: both sides have the same one).
 fn merge_copy(
-    root: &mut VArray,
+    root: &mut Vec<Value>,
     places: &mut HashMap<FlipbookKey, usize>,
     copy: &Value,
     mut wrote: impl FnMut(FlipbookKey),
@@ -352,7 +371,7 @@ fn merge_copy(
 pub(crate) fn merge_flipbooks(copies: Vec<FlipbookCopy>) -> Merged<Flipbooks, RawLayer> {
     let mut diagnostics = Diagnostics::default();
     let mut layers = Vec::new();
-    let mut root = VArray::new();
+    let mut root = Vec::new();
     let mut places = HashMap::new();
     let mut origins: IndexMap<FlipbookKey, Origin> = IndexMap::new();
     for copy in copies {
@@ -394,7 +413,7 @@ impl Content for Flipbooks {
             if !check_file(&read.value, &origin, &mut diagnostics) {
                 return Err(unversioned::rejected(origin, diagnostics));
             }
-            let mut root = VArray::new();
+            let mut root = Vec::new();
             merge_copy(&mut root, &mut HashMap::new(), &read.value, |_| {});
             let value = Flipbooks {
                 entries: read_entries(&root),
@@ -404,11 +423,7 @@ impl Content for Flipbooks {
     }
 
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        let mut root = VArray::new();
-        for entry in &self.entries {
-            root.push(entry_json(entry));
-        }
-        write_json(&root.into_value(), out, style)
+        write_text(&self.entries, out, style, Writing::REAL)
     }
 }
 
@@ -419,44 +434,6 @@ impl Placed for Flipbooks {
     fn default_path(&self) -> PackPath {
         PackPath::from_static(PATH)
     }
-}
-
-/// One entry as JSON, in the member order of vanilla's own file.
-fn entry_json(entry: &Flipbook) -> Value {
-    let mut object = VObject::new();
-    if let Some(path) = &entry.flipbook_texture {
-        object.insert("flipbook_texture", path.as_str());
-    }
-    if let Some(tile) = &entry.atlas_tile {
-        object.insert("atlas_tile", tile.as_str());
-    }
-    let ints = [
-        ("atlas_index", entry.atlas_index),
-        ("atlas_tile_variant", entry.atlas_tile_variant),
-        ("ticks_per_frame", entry.ticks_per_frame),
-    ];
-    for (key, value) in ints {
-        if let Some(value) = value {
-            object.insert(key, i64::from(value));
-        }
-    }
-    if let Some(frames) = &entry.frames {
-        let mut array = VArray::new();
-        for frame in frames {
-            array.push(i64::from(*frame));
-        }
-        object.insert("frames", array.into_value());
-    }
-    if let Some(replicate) = entry.replicate {
-        object.insert("replicate", i64::from(replicate));
-    }
-    if let Some(blend) = entry.blend_frames {
-        object.insert("blend_frames", blend);
-    }
-    for (key, value) in entry.extra.iter() {
-        object.insert(key, value.clone());
-    }
-    object.into_value()
 }
 
 #[cfg(test)]

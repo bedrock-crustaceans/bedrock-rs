@@ -19,19 +19,17 @@ pub mod v1_19_30;
 pub mod v1_21_0;
 pub mod v1_8_0;
 
-use facet::Facet;
-
 use super::GeometryFile;
 use super::walk::{geometries, read_payload};
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::{Document, Rejected};
-use bedrock_addon_core::json::kit::Node;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value, WriteStyle};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
-use bedrock_addon_core::schema::{self, Schema, read_document};
+use bedrock_addon_core::read::Node;
+use bedrock_addon_core::schema::{Schema, read_document};
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value, WriteStyle};
 
 /// The newest struct under its chain name: format 1.26.40 and later.
 pub mod v1_26_40 {
@@ -56,14 +54,14 @@ pub const STRICT_FROM: FormatVersion = super::walk::STRICT_FROM;
 
 /// A file of 1.12.0 or later as its schema reads it: the version (read before the schema was
 /// chosen, whatever it holds), `debug` and the geometries. The members a later schema declares
-/// are gated by the document's format (`schema::since_format`), which the era's struct starts
+/// are gated by the document's format (`since_format`), which the era's struct starts
 /// at.
-#[derive(Facet, Schema)]
-#[facet(schema::molang_with = super::molang::none)]
+#[derive(Schema)]
+#[json(molang_with = super::molang::none)]
 struct Modern {
     format_version: Value,
     debug: Option<bool>,
-    #[facet(rename = "minecraft:geometry", schema::read_with = geometries)]
+    #[json(rename = "minecraft:geometry", read_with = geometries)]
     geometries: Vec<super::Geometry>,
 }
 
@@ -105,7 +103,7 @@ macro_rules! modern_file {
 
         impl ::bedrock_addon_core::versioning::VersionStruct for GeometryFile {
             fn parse(
-                payload: ::bedrock_addon_core::json::JsonSlice<'_>,
+                payload: ::bedrock_addon_json::JsonSlice<'_>,
                 cx: &::bedrock_addon_core::versioning::ParseCx<'_>,
                 d: &mut ::bedrock_addon_core::diagnostic::Diagnostics,
             ) -> Option<Self> {
@@ -117,7 +115,7 @@ macro_rules! modern_file {
                 })
             }
 
-            fn write(&self) -> Result<::bedrock_addon_core::json::Value, ::bedrock_addon_core::json::EncodeError> {
+            fn write(&self) -> Result<::bedrock_addon_json::Value, ::bedrock_addon_json::EncodeError> {
                 $crate::write::modern(self.format_version, self.debug, &self.geometries)
             }
         }
@@ -242,7 +240,12 @@ impl GeometryHistory {
             Self::V1_26_40(file) => file.write(),
         }?;
         let mut out = Vec::new();
-        bedrock_addon_core::json::write_json(&value, &mut out, WriteStyle::default())?;
+        bedrock_addon_json::write_text(
+            &value,
+            &mut out,
+            WriteStyle::default(),
+            bedrock_addon_json::Writing::REAL,
+        )?;
         Ok(String::from_utf8(out).unwrap_or_default())
     }
 }

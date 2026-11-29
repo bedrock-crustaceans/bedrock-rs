@@ -20,7 +20,7 @@ use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::document::{ComponentMap, Origin, VersionInfo};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 
-use crate::diagnostic::{Code, Diagnostic, JsonPath, ReferenceHint, Severity, sentence};
+use crate::{diagnostic::{Code, Diagnostic, ReferenceHint, Severity, sentence}, json::JsonPath};
 #[cfg(feature = "biomes_client")]
 use crate::families::biomes_client::{LegacyClientBiome, LegacyClientBiomes};
 use crate::families::client_biome::component::ClientBiomeComponent;

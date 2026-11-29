@@ -3,21 +3,24 @@
 
 use bedrock_addon_test_support::value as common;
 
-use bedrock_addon_core::diagnostic::JsonPath;
-use bedrock_addon_core::document::Unknown;
-use bedrock_addon_core::json::{self, StrictBool, Value};
+use bedrock_addon_core::read::StrictBool;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Unknown;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::{CreativeCategory, MenuCategory};
 use common::{compact, read, round_trip};
 
 /// [`compact`] with a document's unknown members.
 fn compact_with(value: &MenuCategory, unknown: &Unknown) -> String {
-    let mut out = Vec::new();
-    let style = json::WriteStyle {
-        indent: json::Indent::Compact,
-        trailing_newline: false,
-    };
-    json::write_json_with(value, unknown, &mut out, style).unwrap();
-    String::from_utf8(out).unwrap()
+    {
+        let mut out = Vec::new();
+        let style = bedrock_addon_json::WriteStyle {
+            indent: bedrock_addon_json::Indent::Compact,
+            trailing_newline: false,
+        };
+        bedrock_addon_core::document::write_json_with(value, unknown, &mut out, style).unwrap();
+        String::from_utf8(out).unwrap()
+    }
 }
 
 #[test]
@@ -69,7 +72,7 @@ fn undefined_is_written_as_none_and_all_cannot_be_written() {
         category: Some(CreativeCategory::All),
         ..MenuCategory::default()
     };
-    assert!(json::to_json(&m).is_err());
+    assert!(bedrock_addon_json::to_text(&m).is_err());
     assert_eq!(CreativeCategory::All.name(), None);
 }
 
@@ -98,8 +101,10 @@ fn d7_the_family_constraints_are_not_the_types() {
 
 /// `text` read as a `MenuCategory` by the document reading: the unknown members it keeps.
 fn kept_unknown(text: &str) -> (usize, Unknown) {
-    use bedrock_addon_core::json::kit::{Node, Read};
-    let parsed = json::parse::parse(text, json::parse::Options::default()).unwrap();
+    use bedrock_addon_core::read::{Node, Read};
+    let parsed =
+        bedrock_addon_json::parse::parse(text, bedrock_addon_json::parse::Options::default())
+            .unwrap();
     let mut d = bedrock_addon_core::diagnostic::Diagnostics::default();
     {
         let mut read = Read::new(bedrock_addon_core::versioning::Reading::DOCUMENT, &mut d);

@@ -7,24 +7,22 @@
 //! subject; the hand code below the envelope is the fields' `read_with` functions and the
 //! structs' guards and rule. Every finding is built here without pack and file; the loader
 //! locates them.
-
 use super::codes;
 use super::command::command_version;
 use super::{Button, DialogueScene, DialogueText, StoredCommand};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Severity,
-};
-use bedrock_addon_core::document::Unknown;
-use bedrock_addon_core::json::kit::{Elements, Failures, Members, Node, Profile, Read, UnknownAt};
-use bedrock_addon_core::json::{Prepared, Value};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, DiagnosticDetail, Diagnostics, Severity};
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_core::read::{Elements, Failures, Members, Node, Profile, Read, UnknownAt};
 use bedrock_addon_core::schema::{
     ElementFailure, FromJson, UnknownRule, read_document, read_each, read_list,
 };
 use bedrock_addon_core::version::{FormatVersion, SemVersion};
 use bedrock_addon_core::versioning::{NullHandling, Reading};
-use facet_value::VObject;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Unknown;
+use bedrock_addon_json::{Prepared, Value};
 
 /// The payload member.
 pub(crate) const PAYLOAD: &str = "minecraft:npc_dialogue";
@@ -224,10 +222,8 @@ impl Reader<'_> {
         let prepared = Prepared::new(bytes).ok();
         let parsed = match prepared.as_ref().map(Prepared::as_str) {
             // Of a member written twice the last stands.
-            Some(text) => {
-                bedrock_addon_core::json::from_str_jsonc(&bedrock_addon_core::json::last_wins(text))
-                    .map_err(|error| error.kind.to_string())
-            }
+            Some(text) => bedrock_addon_json::from_str_jsonc(&bedrock_addon_json::last_wins(text))
+                .map_err(|error| error.kind.to_string()),
             None => Err("not UTF-8 JSON within the nesting limit".to_owned()),
         };
         let root = match parsed {
@@ -269,8 +265,8 @@ impl Reader<'_> {
         let written = written.value();
         // A version is a string (no wildcards), or an array of exactly three elements
         // convertible to unsigned; anything else is unreadable and gets the same text as absent.
-        let version = match written.as_string() {
-            Some(text) => version_string(text.as_str()),
+        let version = match written.as_str() {
+            Some(text) => version_string(text),
             None => written
                 .as_array()
                 // Core's reader of the array form, shared with the manifest.
@@ -284,10 +280,7 @@ impl Reader<'_> {
             );
             return None;
         };
-        if written
-            .as_string()
-            .is_some_and(|text| text.as_str() == "beta")
-        {
+        if written.as_str().is_some_and(|text| text == "beta") {
             // The literal `beta` is read as the sentinel 9999.9999.9999-beta. The game writes no
             // content-log line for it, so the crate reports it as an information.
             read.push(
@@ -346,7 +339,7 @@ const SCENE: Profile = Profile::DECLARED_ORDER
 
 /// An object without members, for a value jsoncpp reads as one.
 fn empty_object() -> Value {
-    Value::from(VObject::new())
+    Value::from(Object::new())
 }
 
 /// `node` as jsoncpp's const `operator[]` sees it: itself when it is an object, else `empty`
@@ -368,8 +361,8 @@ fn dropped_tag(scene: &Node<'_>, diagnostics: &Diagnostics) -> Option<String> {
     if matches!(at, Some("npc_name" | "scene_tag")) {
         return None;
     }
-    let tag = scene.value().as_object()?.get("scene_tag")?.as_string()?;
-    Some(tag.as_str().to_owned())
+    let tag = scene.value().as_object()?.get("scene_tag")?.as_str()?;
+    Some(tag.to_owned())
 }
 
 /// The member `key` of the object `node` when it is written and not `null`.
@@ -385,14 +378,14 @@ fn stem<'d>(read: &Read<'d>) -> &'d str {
     read.subject_text().unwrap_or_default()
 }
 
-/// `schema::guard` of a scene: a scene that parsed with an empty tag is dropped without a word.
+/// `guard` of a scene: a scene that parsed with an empty tag is dropped without a word.
 pub(crate) fn tagged(scene: &Node<'_>, _: &mut Read<'_>) -> bool {
     written(scene, "scene_tag")
-        .and_then(Value::as_string)
+        .and_then(Value::as_str)
         .is_none_or(|tag| !tag.is_empty())
 }
 
-/// `schema::guard` of a button, before its commands: a button with both commands and a URL
+/// `guard` of a button, before its commands: a button with both commands and a URL
 /// (both present and not `null`, checked before either type is looked at) is dropped.
 pub(crate) fn one_action(button: &Node<'_>, read: &mut Read<'_>) -> bool {
     let both = written(button, "commands").is_some() && written(button, "url").is_some();
@@ -402,15 +395,15 @@ pub(crate) fn one_action(button: &Node<'_>, read: &mut Read<'_>) -> bool {
     !both
 }
 
-/// `schema::guard` of a button, after its members: a button that parsed with an empty name is
+/// `guard` of a button, after its members: a button that parsed with an empty name is
 /// dropped without a word.
 pub(crate) fn named(button: &Node<'_>, _: &mut Read<'_>) -> bool {
     written(button, "name")
-        .and_then(Value::as_string)
+        .and_then(Value::as_str)
         .is_none_or(|name| !name.is_empty())
 }
 
-/// `schema::after_read` of a button: a label the game cuts. The label is cut, not the name; the
+/// `after_read` of a button: a label the game cuts. The label is cut, not the name; the
 /// game says nothing, so the crate reports an information.
 pub(crate) fn label_rule(button: &mut Button, node: &Node<'_>, read: &mut Read<'_>) {
     if button.label_is_cut() {
@@ -465,7 +458,7 @@ pub(crate) fn buttons(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<Button
 /// A button's `commands`: a command that is no string drops the button.
 pub(crate) fn button_commands(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<StoredCommand>> {
     let commands = read_each(node, read, |command, read| {
-        if command.value().as_string().is_none() {
+        if command.value().as_str().is_none() {
             read.refuse(command, codes::COMMAND_TYPE.with([stem(read)]));
             return None;
         }
@@ -481,7 +474,7 @@ pub(crate) fn scene_commands(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec
     let key = node.path().last_key().unwrap_or_default();
     let name = key.strip_suffix('s').unwrap_or(key);
     let commands = read_each(node, read, |command, read| {
-        if command.value().as_string().is_none() {
+        if command.value().as_str().is_none() {
             let mut finding = Diagnostic::of(codes::SCENE_COMMAND_TYPE.with([stem(read), name]))
                 .at(command.path().clone());
             finding.location.span = command.span();
@@ -556,8 +549,8 @@ fn version_string(text: &str) -> Option<SemVersion> {
 
 /// A string or an object as a dialogue text.
 fn text(value: &Value) -> Option<DialogueText> {
-    if let Some(text) = value.as_string() {
-        return Some(DialogueText::Plain(text.as_str().to_owned()));
+    if let Some(text) = value.as_str() {
+        return Some(DialogueText::Plain(text.to_owned()));
     }
     value.as_object().map(|_| DialogueText::Raw(value.clone()))
 }

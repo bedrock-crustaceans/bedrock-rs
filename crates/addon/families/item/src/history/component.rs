@@ -1,16 +1,19 @@
 //! The components of the older item formats: the newest types where the shape did not change,
 //! and the old shapes below.
+use bedrock_addon_json::Object;
+use std::any::TypeId;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, Severity};
 use bedrock_addon_core::document::CustomComponent;
-use bedrock_addon_core::json::kit::{Node, Read};
 use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::UnknownRule;
 use bedrock_addon_core::shared::{EventTrigger, IntRange};
 use bedrock_addon_derive::Components;
+use bedrock_addon_json::descriptor::Kind;
+use bedrock_addon_json::{Described, Descriptor, descriptor_of};
 use bedrock_addon_shared_shapes::{BlockDescriptor, ItemDescriptor};
-use facet::Facet;
 use indexmap::IndexMap;
 
 use crate::component::{
@@ -25,8 +28,8 @@ use crate::component::{
 use crate::component::{
     ValueComponent, visit_block_descriptor, visit_item_descriptors, visit_optional_item_descriptor,
 };
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::schema::{self, ElementFailure, FromJson, Schema, read_each, read_list};
+use bedrock_addon_core::schema::{ElementFailure, FromJson, Schema, read_each, read_list};
+use bedrock_addon_json::Value;
 
 /// One component of an older item format: a component of the newest format whose shape it
 /// already had, an old shape, a custom component or a key the format does not bind.
@@ -108,7 +111,7 @@ pub enum Component {
 
 /// `minecraft:armor` (up to 1.20.0): a marker vanilla's component binds no member of; the
 /// 1.20.20 upgrade reads `protection` into `minecraft:wearable`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Armor {
     /// The armour points (JSON `protection`).
     pub protection: Option<i32>,
@@ -117,7 +120,7 @@ pub struct Armor {
 }
 
 /// `minecraft:chargeable` (up to 1.20.40).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Chargeable {
     /// The movement speed factor while charging (JSON `movement_modifier`).
     pub movement_modifier: Option<f32>,
@@ -126,14 +129,14 @@ pub struct Chargeable {
 }
 
 /// `minecraft:on_use` (up to 1.20.30).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct OnUse {
     /// The trigger (JSON `on_use`).
     pub on_use: Option<EventTrigger>,
 }
 
 /// `minecraft:on_use_on` (up to 1.20.30).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct OnUseOn {
     /// The trigger (JSON `on_use_on`).
     pub on_use_on: Option<EventTrigger>,
@@ -147,6 +150,16 @@ pub struct RenderOffsets {
     pub value: Value,
 }
 
+/// Any JSON value, as written.
+impl Described for RenderOffsets {
+    const DESCRIPTOR: &'static Descriptor = &Descriptor {
+        name: "bedrock_addon_family_item::history::RenderOffsets",
+        type_id: TypeId::of::<Self>,
+        kind: Kind::Value,
+        ..Descriptor::EMPTY
+    };
+}
+
 impl FromJson for RenderOffsets {
     fn from_json(node: &Node<'_>, read: &mut Read<'_>) -> Option<Self> {
         Value::from_json(node, read).map(|value| Self { value })
@@ -154,7 +167,7 @@ impl FromJson for RenderOffsets {
 }
 
 /// `minecraft:weapon` (up to 1.20.30).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Weapon {
     /// The trigger on hurting an entity (JSON `on_hurt_entity`).
     pub on_hurt_entity: Option<EventTrigger>,
@@ -165,10 +178,10 @@ pub struct Weapon {
 }
 
 /// `minecraft:use_duration` (up to 1.20.40): seconds, `{"value": n}` or `n`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct UseDuration {
     /// The use duration in seconds (JSON `value`).
-    #[facet(default, schema::min = 0.0)]
+    #[json(default, min = 0.0)]
     pub value: f32,
 }
 
@@ -181,7 +194,7 @@ impl ValueComponent for UseDuration {
 
 /// `minecraft:food` up to 1.20.20: an `on_consume` trigger, and (below 1.18.0) a named
 /// `saturation_modifier`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LegacyFoodComponent {
     /// JSON `nutrition`.
     pub nutrition: Option<i32>,
@@ -190,14 +203,14 @@ pub struct LegacyFoodComponent {
     /// JSON `can_always_eat`.
     pub can_always_eat: Option<bool>,
     /// JSON `using_converts_to`.
-    #[facet(schema::molang_with = visit_optional_item_descriptor)]
+    #[json(molang_with = visit_optional_item_descriptor)]
     pub using_converts_to: Option<ItemDescriptor>,
     /// JSON `on_consume`.
     pub on_consume: Option<EventTrigger>,
 }
 
 /// `minecraft:durability` of 1.16.100: `max_damage` before the 1.18 rename.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LegacyDurability {
     /// JSON `max_damage` (below 1.18.0).
     pub max_damage: Option<i32>,
@@ -209,17 +222,17 @@ pub struct LegacyDurability {
 
 /// `minecraft:repairable` of 1.16.100: `repair_items` may be a list of item names (removed by
 /// the 1.18 fixer), as written.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LegacyRepairable {
     /// JSON `repair_items`, as written.
     pub repair_items: Option<Value>,
 }
 
 /// `minecraft:digger` up to 1.20.40: `on_dig` triggers.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LegacyDigger {
     /// JSON `destroy_speeds`.
-    #[facet(default, skip_serializing_if = Vec::is_empty)]
+    #[json(default, omit_empty)]
     pub destroy_speeds: Vec<LegacyDestroySpeed>,
     /// JSON `use_efficiency`.
     pub use_efficiency: Option<bool>,
@@ -228,10 +241,10 @@ pub struct LegacyDigger {
 }
 
 /// One entry of a [`LegacyDigger`].
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LegacyDestroySpeed {
     /// JSON `block` (required).
-    #[facet(schema::molang_with = visit_block_descriptor)]
+    #[json(molang_with = visit_block_descriptor)]
     pub block: BlockDescriptor,
     /// JSON `speed` (required).
     pub speed: i32,
@@ -240,10 +253,10 @@ pub struct LegacyDestroySpeed {
 }
 
 /// `minecraft:icon` up to 1.20.50: one texture key, `{"texture": key}` or `key`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LegacyIcon {
     /// JSON `texture`.
-    #[facet(default)]
+    #[json(default)]
     pub texture: String,
 }
 
@@ -255,25 +268,25 @@ impl ValueComponent for LegacyIcon {
 }
 
 /// `minecraft:storage_item` of 1.21.30–1.21.50: the weight members before the 1.21.60 split.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LegacyStorageItem {
     /// JSON `max_slots`.
-    #[facet(default = 64, schema::max = 64)]
+    #[json(default = 64, max = 64)]
     pub max_slots: i32,
     /// JSON `allow_nested_storage_items`.
-    #[facet(default = true)]
+    #[json(default = true)]
     pub allow_nested_storage_items: bool,
     /// JSON `banned_items`.
-    #[facet(default, skip_serializing_if = Vec::is_empty, schema::molang_with = visit_item_descriptors)]
+    #[json(default, omit_empty, molang_with = visit_item_descriptors)]
     pub banned_items: Vec<ItemDescriptor>,
     /// JSON `allowed_items`.
-    #[facet(default, skip_serializing_if = Vec::is_empty, schema::molang_with = visit_item_descriptors)]
+    #[json(default, omit_empty, molang_with = visit_item_descriptors)]
     pub allowed_items: Vec<ItemDescriptor>,
     /// JSON `max_weight_limit` (default 64).
-    #[facet(default = 64, schema::max = 64)]
+    #[json(default = 64, max = 64)]
     pub max_weight_limit: i32,
     /// JSON `weight_in_storage_item` (default 4).
-    #[facet(default = 4, schema::min = 0)]
+    #[json(default = 4, min = 0)]
     pub weight_in_storage_item: i32,
 }
 
@@ -284,15 +297,25 @@ pub struct CustomComponentList {
     pub names: Vec<String>,
 }
 
-/// The list of names. An element that is no string but a number or a `null` is the name facet
+/// An array of names.
+impl Described for CustomComponentList {
+    const DESCRIPTOR: &'static Descriptor = &Descriptor {
+        name: "bedrock_addon_family_item::history::CustomComponentList",
+        type_id: TypeId::of::<Self>,
+        kind: Kind::List(descriptor_of::<String>),
+        ..Descriptor::EMPTY
+    };
+}
+
+/// The list of names. An element that is no string but a number or a `null` is the name the typed reader
 /// makes of it (`7` is `"7"`, `null` is `""`), told at the element as an information of the
 /// crate's own (it is not known whether the game's non-strict reader coerces it or fails).
 impl FromJson for CustomComponentList {
     fn from_json(node: &Node<'_>, read: &mut Read<'_>) -> Option<Self> {
         read_each(node, read, |element, read| {
             let value = element.value();
-            if let Some(name) = value.as_string() {
-                return Some(name.as_str().to_owned());
+            if let Some(name) = value.as_str() {
+                return Some(name.to_owned());
             }
             if !(value.is_number() || value.is_null()) {
                 read.wrong_type(element);
@@ -306,7 +329,7 @@ impl FromJson for CustomComponentList {
             Some(if value.is_null() {
                 String::new()
             } else {
-                bedrock_addon_core::json::to_facet_json(value).unwrap_or_default()
+                bedrock_addon_json::compact_text(value).unwrap_or_default()
             })
         })
         .map(|names| Self { names })
@@ -327,6 +350,15 @@ pub struct CustomComponentEntry {
     pub name: String,
     /// The parameters (`{}` when written as a name).
     pub data: Value,
+}
+
+/// An array whose elements are a name or `{name, data}`, which the descriptor does not say.
+impl Described for CustomComponents {
+    const DESCRIPTOR: &'static Descriptor = &Descriptor {
+        name: "bedrock_addon_family_item::history::CustomComponents",
+        type_id: TypeId::of::<Self>,
+        ..Descriptor::EMPTY
+    };
 }
 
 /// A list of entries, each a name or `{name, data}`; one that is neither is a type error that
@@ -351,10 +383,10 @@ impl CustomComponentEntry {
     /// An entry written as its name, or as `{name, data}`; any other member of the object has
     /// no place in it, and is told where it is (a member the schema does not know).
     fn read(node: &Node<'_>, read: &mut Read<'_>) -> Option<Self> {
-        let empty = || Value::from(facet_value::VObject::new());
-        if let Some(name) = node.value().as_string() {
+        let empty = || Value::from(Object::new());
+        if let Some(name) = node.value().as_str() {
             return Some(Self {
-                name: name.as_str().to_owned(),
+                name: name.to_owned(),
                 data: empty(),
             });
         }
@@ -362,12 +394,7 @@ impl CustomComponentEntry {
             return None;
         }
         let members = read.object(node)?;
-        let name = members
-            .get("name")?
-            .value()
-            .as_string()?
-            .as_str()
-            .to_owned();
+        let name = members.get("name")?.value().as_str()?.to_owned();
         let data = members
             .get("data")
             .map_or_else(empty, |data| data.value().clone());
@@ -383,9 +410,9 @@ impl CustomComponentEntry {
 impl CustomComponents {
     /// The list as JSON: `[{"name", "data"}]`.
     pub(crate) fn to_value(&self) -> Value {
-        let mut array = facet_value::VArray::new();
+        let mut array = Vec::new();
         for entry in &self.components {
-            let mut object = facet_value::VObject::new();
+            let mut object = Object::new();
             object.insert("name", Value::from(entry.name.as_str()));
             object.insert("data", entry.data.clone());
             array.push(Value::from(object));

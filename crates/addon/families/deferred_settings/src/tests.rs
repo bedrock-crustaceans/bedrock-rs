@@ -11,6 +11,7 @@ use bedrock_addon_core::load::{LoadContext, LoadOptions};
 use bedrock_addon_core::load::{StackCx, WalkFile};
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::pack_identity::{PackRef, PackSide};
+use bedrock_addon_test_support::assert_located;
 
 /// A group from `(path, text)` files of one pack, through the loader's own parse and combine.
 fn group(files: &[(&str, &str)]) -> DeferredSettings {
@@ -533,10 +534,11 @@ fn keyframe_text(n: usize) -> String {
 fn the_keyframes_of_one_member_are_read_and_merged_in_near_linear_time() {
     use super::read;
     use super::value::Keyframes;
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::json::kit::{Node, Read};
-    use bedrock_addon_core::json::{Value, from_str_jsonc};
+    use bedrock_addon_core::diagnostic::Diagnostics;
+    use bedrock_addon_core::read::{Node, Read};
     use bedrock_addon_core::versioning::Reading;
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::{Value, from_str_jsonc};
     near_linear(
         "keyframes of one member",
         2_000,
@@ -568,10 +570,11 @@ fn the_keyframes_of_one_member_are_read_and_merged_in_near_linear_time() {
 fn the_keyframes_of_one_member_are_merged_in_near_linear_time() {
     use super::read;
     use super::value::Keyframe;
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::json::Value;
-    use bedrock_addon_core::json::kit::{Node, Read};
+    use bedrock_addon_core::diagnostic::Diagnostics;
+    use bedrock_addon_core::read::{Node, Read};
     use bedrock_addon_core::versioning::Reading;
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::Value;
     // The merge alone, on keyframes already read: `n` of them, the times descending and each
     // time twice, so that the reader's own (linear) cost does not hide the merge's.
     let one: &'static Value = Box::leak(Box::new(Value::from(1)));
@@ -742,23 +745,6 @@ fn the_files_of_a_stack_are_combined_in_near_linear_time() {
             ]
         );
     });
-}
-
-/// Every finding of `found` is in the app-data pack's file `path`.
-fn assert_located(found: &bedrock_addon_core::diagnostic::Diagnostics, path: &'static str) {
-    assert!(!found.is_empty(), "no finding to place");
-    for finding in found {
-        assert_eq!(
-            finding.location.pack,
-            Some(PackRef::app_data()),
-            "{finding:?}"
-        );
-        assert_eq!(
-            finding.location.path,
-            Some(PackPath::from_static(path)),
-            "{finding:?}"
-        );
-    }
 }
 
 #[test]

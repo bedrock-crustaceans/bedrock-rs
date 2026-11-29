@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use facet_value::Value;
+use bedrock_addon_json::Value;
 
 use super::{Body, assert_unsupported, document};
 use crate::mcb::to_json_text;
@@ -83,7 +83,7 @@ fn bake(name: &str) -> Value {
     )))
     .unwrap();
     let text = to_json_text(&bytes).unwrap_or_else(|e| panic!("{name}: {e:?}"));
-    bedrock_addon_core::json::from_str_jsonc(&text).unwrap()
+    bedrock_addon_json::from_str_jsonc(&text).unwrap()
 }
 
 #[test]
@@ -108,9 +108,7 @@ fn every_vanilla_bake_decodes_to_its_last_byte() {
         let value = bake(name);
         let root = value.as_object().unwrap();
         assert_eq!(
-            root.get("format_version")
-                .and_then(Value::as_string)
-                .map(facet_value::VString::as_str),
+            root.get("format_version").and_then(Value::as_str),
             Some(version),
             "{name}"
         );
@@ -120,7 +118,7 @@ fn every_vanilla_bake_decodes_to_its_last_byte() {
 #[test]
 fn the_1_26_40_bake_is_its_loose_twin() {
     let twin = std::fs::read_to_string(catalog_fixture("cat14_line_comments.json")).unwrap();
-    let twin: Value = bedrock_addon_core::json::from_str_jsonc(&twin).unwrap();
+    let twin: Value = bedrock_addon_json::from_str_jsonc(&twin).unwrap();
     assert_eq!(bake("vanilla_1.26.40"), twin);
 }
 
@@ -130,6 +128,6 @@ fn the_1_26_50_bake_is_the_decoded_fixture() {
         "vanilla_1_26_50/crafting_item_catalog.decoded.json",
     ))
     .unwrap();
-    let twin: Value = bedrock_addon_core::json::from_str_jsonc(&twin).unwrap();
+    let twin: Value = bedrock_addon_json::from_str_jsonc(&twin).unwrap();
     assert_eq!(bake("vanilla_1.26.50"), twin);
 }

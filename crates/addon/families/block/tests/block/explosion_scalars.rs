@@ -50,7 +50,7 @@ fn line(version: &str, value: &str) -> String {
                 .and_then(|b| b.get("components"))
                 .and_then(|c| c.as_object())
                 .and_then(|c| c.get("minecraft:destructible_by_explosion"))
-                .map(|v| bedrock_addon_core::json::to_facet_json(v).unwrap_or_default());
+                .map(|v| bedrock_addon_json::compact_text(v).unwrap_or_default());
             (
                 format!("loaded {}", written.unwrap_or_else(|| "-".to_owned())),
                 document.diagnostics().clone(),

@@ -1,11 +1,12 @@
 //! The dimension document's types and their inherent items.
 
 use super::codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Diagnostic, Phase};
 use bedrock_addon_core::document::Document;
 use bedrock_addon_core::id::{BiomeId, DimensionId};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::FormatVersion;
+use bedrock_addon_json::JsonPath;
 
 /// A dimension document (`minecraft:dimension`), at the newest format version.
 ///
@@ -27,7 +28,7 @@ pub struct Dimension {
 }
 
 /// `minecraft:dimension/description`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DimensionDescription {
     /// The dimension (JSON `identifier`): one of the three vanilla dimensions, exactly, or a
     /// custom dimension `namespace:name`.
@@ -36,30 +37,30 @@ pub struct DimensionDescription {
 
 /// `minecraft:dimension/components` from format 1.26.50: a fixed set of members, not a
 /// component registry.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DimensionComponents {
     /// The height (JSON `minecraft:dimension_height`).
-    #[facet(rename = "minecraft:dimension_height")]
+    #[json(rename = "minecraft:dimension_height", skip_write_if = unwritable_height)]
     pub dimension_height: Option<DimensionHeight>,
     /// The biome generated where no other is (JSON `minecraft:default_biome`).
-    #[facet(rename = "minecraft:default_biome")]
+    #[json(rename = "minecraft:default_biome")]
     pub default_biome: Option<DefaultBiome>,
     /// The cloud height (JSON `minecraft:clouds`; a custom dimension's only).
-    #[facet(rename = "minecraft:clouds")]
+    #[json(rename = "minecraft:clouds")]
     pub clouds: Option<Clouds>,
     /// The generator (JSON `minecraft:generation`).
-    #[facet(rename = "minecraft:generation")]
+    #[json(rename = "minecraft:generation")]
     pub generation: Generation,
 }
 
 /// `minecraft:dimension_height`: where the dimension starts and how tall it is.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DimensionHeight {
     /// The lowest y (JSON `min_y`), in `[-512, 512]`.
-    #[facet(schema::min = -512, schema::max = 512)]
+    #[json(min = -512, max = 512)]
     pub min_y: i16,
     /// The height (JSON `height_range`), in `[16, 1024]` and a multiple of 16.
-    #[facet(schema::min = 16, schema::max = 1024, schema::multiple_of = 16)]
+    #[json(min = 16, max = 1024, multiple_of = 16)]
     pub height_range: i16,
 }
 
@@ -77,24 +78,33 @@ impl DimensionHeight {
     }
 }
 
+/// Whether the writer leaves the height out ([`DimensionHeight::is_writable`]).
+#[allow(
+    clippy::ref_option,
+    reason = "the signature `skip_write_if` calls: a reference to the field"
+)]
+fn unwritable_height(height: &Option<DimensionHeight>) -> bool {
+    height.as_ref().is_some_and(|height| !height.is_writable())
+}
+
 /// `minecraft:default_biome`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DefaultBiome {
     /// JSON `biome`.
     pub biome: BiomeId,
 }
 
 /// `minecraft:clouds`: "Defines the cloud height in the custom dimension."
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Clouds {
     /// "The Y coordinate at which clouds are rendered in the custom dimension. Defaults to 128
     /// if this component is omitted." (JSON `height`, required), in `[-512, 512]`.
-    #[facet(schema::min = -512, schema::max = 512)]
+    #[json(min = -512, max = 512)]
     pub height: i16,
 }
 
 /// `minecraft:generation`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Generation {
     /// The generator as written (JSON `generator_type`); only `void` names one (see
     /// [`Generation::generator`]), any other text is a warning and the document loads.
@@ -151,13 +161,13 @@ impl Generation {
 }
 
 /// `minecraft:dimension_bounds` of a document below 1.26.50: the lowest and highest y.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DimensionBounds {
     /// JSON `min`, in `[-512, 512]` and a multiple of 16.
-    #[facet(schema::min = -512, schema::max = 512, schema::multiple_of = 16)]
+    #[json(min = -512, max = 512, multiple_of = 16)]
     pub min: i32,
     /// JSON `max`, in `[-512, 512]` and a multiple of 16.
-    #[facet(schema::min = -512, schema::max = 512, schema::multiple_of = 16)]
+    #[json(min = -512, max = 512, multiple_of = 16)]
     pub max: i32,
 }
 

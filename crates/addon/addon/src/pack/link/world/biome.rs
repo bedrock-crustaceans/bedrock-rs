@@ -4,7 +4,7 @@
 //! The game does not register a biome with such a miss, so each is an error. The pass tells
 //! it and leaves the registry as it was loaded.
 
-use crate::diagnostic::{JsonPath, Severity, sentence};
+use crate::{json::JsonPath, diagnostic::{Severity, sentence}};
 use crate::document::{ComponentMap, ComponentRef, Origin};
 use crate::families::biome::component::{
     BiomeComponent, NameOrWeight, OverworldGenerationRules, ReplaceBiomes, WeightedBiome,

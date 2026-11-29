@@ -6,7 +6,8 @@ use std::collections::HashSet;
 
 use super::codes;
 use super::{CullingRules, Facing, Rule};
-use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostic, Diagnostics, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostic, Diagnostics, Phase};
+use bedrock_addon_json::JsonPath;
 
 /// Why vanilla's `Util::validateIdentifier` refuses `identifier`: its messages, in order (none
 /// for an empty identifier, which fails without a reason). `Ok` when it passes.

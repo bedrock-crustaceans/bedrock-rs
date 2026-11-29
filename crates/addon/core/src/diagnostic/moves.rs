@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 
-use super::JsonPath;
+use bedrock_addon_json::JsonPath;
 
 /// The moves of a chain's steps, in the order they were made, each with the number of
 /// findings told before it.

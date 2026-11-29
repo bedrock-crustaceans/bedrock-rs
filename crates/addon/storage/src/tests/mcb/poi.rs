@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use facet_value::Value;
+use bedrock_addon_json::Value;
 
 use super::{Body, assert_unsupported, document};
 use crate::mcb::to_json_text;
@@ -90,8 +90,8 @@ fn every_vanilla_poi_document_decodes_to_its_last_byte_as_its_decoded_twin() {
                 "poi/poi42_experimental_poi/poi/{kind}/{name}"
             )))
             .unwrap();
-            let decoded: Value = bedrock_addon_core::json::from_str_jsonc(&text).unwrap();
-            let twin: Value = bedrock_addon_core::json::from_str_jsonc(&twin).unwrap();
+            let decoded: Value = bedrock_addon_json::from_str_jsonc(&text).unwrap();
+            let twin: Value = bedrock_addon_json::from_str_jsonc(&twin).unwrap();
             assert_eq!(decoded, twin, "{kind}/{name}");
             count += 1;
         }

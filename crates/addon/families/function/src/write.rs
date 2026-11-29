@@ -1,12 +1,11 @@
 //! Writing a function back as `.mcfunction` text (its command lines only) and a tick list back
 //! as JSON.
-
-use facet_value::{VArray, VObject};
-
 use super::read::VALUES;
 use super::{Function, FunctionLine, TickList};
-use bedrock_addon_core::diagnostic::JsonPath;
-use bedrock_addon_core::json::{EncodeError, Unrepresentable, Value, WriteStyle, write_json};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, Value, WriteStyle, write_text};
 
 impl Function {
     /// Writes the command lines to `out`, each as written, ended by a line feed; the last one
@@ -24,10 +23,7 @@ impl Function {
         });
         if let Some(index) = unwritable {
             let at = JsonPath::new().child("commands").index(index);
-            return Err(EncodeError::NotRepresentable {
-                at,
-                what: Unrepresentable::Unsupported,
-            });
+            return Err(EncodeError::unsupported(at));
         }
         for (index, line) in self.commands.iter().enumerate() {
             if index > 0 {
@@ -65,14 +61,14 @@ impl TickList {
             .iter()
             .map(|entry| Value::from(entry.function.as_str()))
             .collect();
-        let mut root = VObject::new();
-        root.insert(VALUES, VArray::from(names));
+        let mut root = Object::new();
+        root.insert(VALUES, names);
         for (key, value) in self.extra.iter() {
             // `values` is the list's own member.
             if key != VALUES {
                 root.insert(key, value.clone());
             }
         }
-        write_json(&Value::from(root), out, style)
+        write_text(&Value::from(root), out, style, Writing::REAL)
     }
 }

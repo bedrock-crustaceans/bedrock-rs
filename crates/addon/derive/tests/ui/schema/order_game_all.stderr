@@ -1,11 +1,11 @@
-error[E0080]: evaluation panicked: `schema::order = "game"`: the enum's `ALL` leaves out a variant
- --> tests/ui/schema/order_game_all.rs:4:17
+error[E0080]: evaluation panicked: `order = "game"`: the enum's `ALL` leaves out a variant
+ --> tests/ui/schema/order_game_all.rs:3:10
   |
-4 | #[derive(Facet, Schema)]
-  |                 ^^^^^^ evaluation of `_` failed here
+3 | #[derive(Schema)]
+  |          ^^^^^^ evaluation of `_` failed here
 
-error[E0080]: evaluation panicked: `schema::order = "game"`: the enum's `ALL` names a variant twice
-  --> tests/ui/schema/order_game_all.rs:17:17
+error[E0080]: evaluation panicked: `order = "game"`: the enum's `ALL` names a variant twice
+  --> tests/ui/schema/order_game_all.rs:16:10
    |
-17 | #[derive(Facet, Schema)]
-   |                 ^^^^^^ evaluation of `_` failed here
+16 | #[derive(Schema)]
+   |          ^^^^^^ evaluation of `_` failed here

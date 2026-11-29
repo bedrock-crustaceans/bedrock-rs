@@ -77,7 +77,7 @@ fn split<T: Definition<Kind = kind::Animation>, F>(
     let mut rest: Vec<Diagnostic> = document.diagnostics().iter().cloned().collect();
     let mut contributions = Vec::new();
     for (key, value) in definitions(document.into_value()) {
-        let prefix = bedrock_addon_core::diagnostic::JsonPath::of_keys([member, key.as_str()]);
+        let prefix = bedrock_addon_json::JsonPath::of_keys([member, key.as_str()]);
         let (mine, others): (Vec<_>, Vec<_>) = rest
             .into_iter()
             .partition(|d| d.location.json_path.starts_with(&prefix));

@@ -41,7 +41,7 @@ fn vanilla(name: &str) -> String {
 
 /// `text` as the writer lays JSON out: what a write-back that changes nothing gives.
 fn json_text(text: &str) -> String {
-    bedrock_addon_core::json::to_json(&json(text)).unwrap()
+    bedrock_addon_json::to_text(&json(text)).unwrap()
 }
 
 /// The determinism fragment's slice loads.

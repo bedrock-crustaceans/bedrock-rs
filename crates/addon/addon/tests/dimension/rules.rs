@@ -140,7 +140,7 @@ fn d14_a_custom_dimension_the_world_could_not_create_is_a_warning_for_the_host()
 #[test]
 fn rule_2_every_parse_error_is_its_own_finding_below_1_21_60_deviation() {
     // Vanilla folds them into "DimensionLegacyParser expects jsonString input format: …" (TOML
-    // `vanilla = "one joined Error text …"`); facet stops at the first, which is ours.
+    // `vanilla = "one joined Error text …"`); the crate stops at the first, which is ours.
     let text = dimension("1.20.0", "minecraft:overworld", &bounds(-64, 320))
         .replace(r#""min": -64"#, r#""min": "-64""#);
     let d = rejects(&text);
@@ -210,8 +210,7 @@ fn every_document_round_trips() {
     assert!(!written.contains("dimension_bounds"), "{written}");
 }
 
-// Facet reports an object given to an identifier
-// as `Unsupported`; it is a wrong type at the member and must not panic.
+// An object given to an identifier is a wrong type at the member and must not panic.
 #[test]
 fn an_identifier_that_is_an_object_is_a_type_error_and_no_panic() {
     let json =

@@ -17,8 +17,9 @@ use super::{
     QueryAllowList, QueryCatalog, QuerySetMask, RawVersion, Side, SourceForm, VersionFrom,
 };
 use crate::diagnostic::{
-    Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Location, Phase, Severity, codes,
+    Diagnostic, DiagnosticDetail, Diagnostics, Location, Phase, Severity, codes,
 };
+use bedrock_addon_json::JsonPath;
 
 /// The load-time compile check: the query catalogue of each side and the compile cache a load
 /// compiles its expressions against (`LoadOptions::molang`).

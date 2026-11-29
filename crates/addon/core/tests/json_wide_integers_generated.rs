@@ -9,17 +9,16 @@
 // The crate's one protocol for cost tests, and this binary's one lock.
 use bedrock_addon_core::test_cost as cost;
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::parse::{
-    Options, elements_of, members_of, parse, parse_bytes, parse_slice,
-};
-use bedrock_addon_core::json::{
-    JsonSlice, Value, from_str, from_str_jsonc, last_wins, probe_envelope, scan, to_json,
-};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
+use bedrock_addon_core::read::probe_envelope;
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{Schema, read_document, read_value};
 use bedrock_addon_core::versioning::Reading;
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{
+    Options, elements_of, members_of, parse, parse_bytes, parse_slice,
+};
+use bedrock_addon_json::{JsonSlice, Value, from_str, from_str_jsonc, last_wins, scan, to_text};
 use indexmap::IndexMap;
 
 /// xorshift64*: a fixed sequence per seed.
@@ -184,8 +183,8 @@ const MEMBERS: &[&str] = &[
 ];
 
 /// A string or a number.
-#[derive(Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 enum Either {
     Text(String),
@@ -193,7 +192,7 @@ enum Either {
 }
 
 /// A typed target with a member of every kind a pack document has.
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Typed {
     double: Option<f64>,
     float: Option<f32>,
@@ -207,10 +206,10 @@ struct Typed {
     strict_float: Option<f32>,
     strict_int: Option<i64>,
     strict_text: Option<String>,
-    #[facet(default)]
+    #[json(default)]
     list: Vec<f64>,
     raw: Option<Value>,
-    #[facet(default)]
+    #[json(default)]
     map: IndexMap<String, f64>,
     any: Option<Value>,
     nested: Option<Box<Typed>>,
@@ -364,8 +363,8 @@ fn typed_read(slice: JsonSlice<'_>) -> Result<Typed, (String, String, (usize, us
         let mut read = Read::new(Reading::OWN, &mut d).profile(Profile::FIRST_FAILURE);
         read_document::<Typed>(&Node::parsed(&parsed, JsonPath::new()), &mut read)
     };
-    // A value the read built is the read's (a converted scalar is told and the value kept, as
-    // the old typed read kept it); else the first error.
+    // A value the read built is the read's (a converted scalar is told and the value kept);
+    // else the first error.
     match (value, d.iter().find(|f| f.severity >= Severity::Error)) {
         (Some(value), _) => Ok(value),
         (None, Some(error)) => {
@@ -398,7 +397,7 @@ fn generated_untyped_documents_read_as_their_references() {
         let read = from_str_jsonc(text).unwrap_or_else(|e| panic!("`{text}`: {e}"));
         assert_eq!(read, expected, "`{text}`");
         // `Value` holds 1 and 1.0 equal: the written text tells an integer from a real.
-        assert_eq!(to_json(&read).ok(), to_json(&expected).ok(), "`{text}`");
+        assert_eq!(to_text(&read).ok(), to_text(&expected).ok(), "`{text}`");
         assert_eq!(
             parse(text, Options::default()).unwrap().value,
             expected,
@@ -426,10 +425,10 @@ fn generated_untyped_documents_read_as_their_references() {
         let strings = tokens.iter().filter(|t| t.starts_with('"')).count();
         let colons = tokens.iter().filter(|t| *t == ":").count();
         assert!(count_strings(&read) <= strings - colons, "`{text}`");
-        if let Ok(written) = to_json(&read) {
+        if let Ok(written) = to_text(&read) {
             let again = from_str_jsonc(&written).unwrap();
             assert_eq!(again, read, "`{text}` written as {written}");
-            assert_eq!(to_json(&again).unwrap(), written, "`{text}`");
+            assert_eq!(to_text(&again).unwrap(), written, "`{text}`");
         } else {
             beyond += 1;
         }
@@ -444,7 +443,7 @@ fn generated_untyped_documents_read_as_their_references() {
 
 /// The string values in `value` (keys are not counted).
 fn count_strings(value: &Value) -> usize {
-    if value.as_string().is_some() {
+    if value.as_str().is_some() {
         1
     } else if let Some(array) = value.as_array() {
         array.iter().map(count_strings).sum()
@@ -549,12 +548,12 @@ fn a_megabyte_of_wide_integers_is_read_in_linear_time() {
 /// value (infinity), skipped as an unread member, and held raw.
 #[test]
 fn an_integer_of_a_million_digits_is_read_in_linear_time() {
-    #[derive(Facet, Schema)]
+    #[derive(Schema)]
     struct Read {
         a: f64,
         b: u8,
     }
-    #[derive(Facet, Schema)]
+    #[derive(Schema)]
     struct Skipped {
         b: u8,
     }

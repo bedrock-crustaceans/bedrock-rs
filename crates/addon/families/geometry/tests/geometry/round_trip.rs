@@ -3,9 +3,9 @@
 //! write appears.
 
 use bedrock_addon_core::document::{Content, Placed};
-use bedrock_addon_core::json::{EncodeError, Unrepresentable};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_family_geometry::{Bone, Cube, Geometry, GeometryFile, TextureMesh};
+use bedrock_addon_json::{EncodeError, Unrepresentable};
 
 use crate::common::{base_game, clean, load, load_at, loaded, round_trip};
 use bedrock_addon_test_support::json::strict as json;
@@ -425,7 +425,7 @@ fn a_built_file_writes_the_newest_format_and_loads_again() {
     clean(again.diagnostics());
     assert_eq!(*again.value(), file);
     let mut bytes = Vec::new();
-    file.write_json(&mut bytes, bedrock_addon_core::json::WriteStyle::default())
+    file.write_json(&mut bytes, bedrock_addon_json::WriteStyle::default())
         .unwrap();
     assert_eq!(String::from_utf8(bytes).unwrap(), text);
 }
@@ -600,7 +600,7 @@ fn the_1_26_60_files_load_clean_through_the_1_26_40_step_and_round_trip() {
 /// another version it is refused at the member.
 #[test]
 fn a_locator_object_without_rotation_is_written_in_the_shape_that_holds_it() {
-    use bedrock_addon_core::json::EncodeError;
+    use bedrock_addon_json::EncodeError;
     for version in ["1.1.0", "1.7.0"] {
         let text = format!(
             r#"{{"format_version": "{version}", "geometry.x": {{"bones": [{{"name": "a", "locators": {{"k": {{"offset": [0, 1, 0]}}}}}}]}}}}"#

@@ -3,7 +3,7 @@
 use indexmap::IndexMap;
 
 use bedrock_addon_core::id::{AimAssistCategoryId, AimAssistPresetId, BlockId, EntityId, ItemId};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 
 /// The category an item without an `item_settings` entry uses when a preset names none.
 pub(crate) const DEFAULT_CATEGORY: &str = "minecraft:default";
@@ -19,7 +19,7 @@ pub(crate) const EMPTY_HAND_CATEGORY: &str = "minecraft:empty_hand";
 /// "item_settings"?: {item: category, …}, "default_item_settings"?: category,
 /// "hand_settings"?: category}}`. Only `identifier` is required; a member the document leaves
 /// out is not written back. Any unknown member or wrong type rejects the file.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 #[doc(alias = "minecraft:aim_assist_preset")]
 #[doc(alias = "aim_assist_preset")]
 pub struct AimAssistPreset {
@@ -34,17 +34,17 @@ pub struct AimAssistPreset {
     /// The category of an item not in `item_settings` (JSON `default_item_settings`; see
     /// [`AimAssistPreset::default_item_settings`], `minecraft:default` when the document leaves
     /// it out, what the game uses at run time).
-    #[facet(schema::fallback = AimAssistCategoryId::parse(DEFAULT_CATEGORY))]
+    #[json(fallback = AimAssistCategoryId::parse(DEFAULT_CATEGORY))]
     pub default_item_settings: Option<AimAssistCategoryId>,
     /// The category of an empty hand (JSON `hand_settings`; see
     /// [`AimAssistPreset::hand_settings`], `minecraft:empty_hand` when the document leaves it
     /// out, what the game uses at run time).
-    #[facet(schema::fallback = AimAssistCategoryId::parse(EMPTY_HAND_CATEGORY))]
+    #[json(fallback = AimAssistCategoryId::parse(EMPTY_HAND_CATEGORY))]
     pub hand_settings: Option<AimAssistCategoryId>,
 }
 
 /// What aim assist never targets (`exclusion_settings`); every list is optional.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ExclusionSettings {
     /// Blocks (JSON `blocks`).
     pub blocks: Option<Vec<BlockId>>,

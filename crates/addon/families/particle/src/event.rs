@@ -13,29 +13,30 @@ use super::derived::{
 use super::read::defaults;
 use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Node, Read};
 use bedrock_addon_core::molang::Molang;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{Json, Schema};
+use bedrock_addon_json::Number;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 
 /// What kind of effect an event starts (`particle_effect.type`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, facet::Facet)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Json)]
 #[non_exhaustive]
 #[repr(u8)]
 pub enum ParticleEffectType {
     /// A single particle at the event's position (JSON `"particle"`).
-    #[facet(rename = "particle")]
+    #[json(rename = "particle")]
     Particle,
     /// A single particle that takes the velocity of what fired the event (JSON
     /// `"particle_with_velocity"`).
-    #[facet(rename = "particle_with_velocity")]
+    #[json(rename = "particle_with_velocity")]
     ParticleWithVelocity,
     /// A new emitter at the event's position (JSON `"emitter"`).
-    #[facet(rename = "emitter")]
+    #[json(rename = "emitter")]
     Emitter,
     /// A new emitter bound to the same entity (JSON `"emitter_bound"`).
-    #[facet(rename = "emitter_bound")]
+    #[json(rename = "emitter_bound")]
     EmitterBound,
 }
 
@@ -70,7 +71,7 @@ impl ParticleEffectType {
 
 /// `particle_effect.type`, with the legacy parser's line for a value that is no type.
 fn effect_type(node: &Node<'_>, read: &mut Read<'_>) -> Option<ParticleEffectType> {
-    let text = node.value().as_string().map(facet_value::VString::as_str);
+    let text = node.value().as_str();
     let kind = text.and_then(ParticleEffectType::from_name);
     if kind.is_none() {
         if text.is_some() && !legacy(read) {
@@ -83,35 +84,35 @@ fn effect_type(node: &Node<'_>, read: &mut Read<'_>) -> Option<ParticleEffectTyp
 }
 
 /// `particle_effect` of an event: another effect the event starts.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(schema::unknown = "report", schema::molang = KEPT)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report", molang = KEPT)]
 pub struct VisualEffectEvent {
     /// The identifier of the effect (JSON `effect`, required).
-    #[facet(
+    #[json(
         default,
-        schema::era(
+        era(
             LEGACY,
             missing = codes::EFFECT_MISSING,
             wrong_type = codes::EFFECT_MISSING
         ),
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub effect: String,
     /// How it is started (JSON `type`, required).
-    #[facet(
+    #[json(
         rename = "type",
         default = ParticleEffectType::Particle,
-        schema::read_with = effect_type,
-        schema::era(LEGACY, missing = codes::TYPE_MISSING),
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        read_with = effect_type,
+        era(LEGACY, missing = codes::TYPE_MISSING),
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub kind: ParticleEffectType,
     /// Molang run on the new emitter before it starts (JSON `pre_effect_expression`;
     /// default 0).
-    #[facet(schema::era(LEGACY, molang = EVENT))]
+    #[json(era(LEGACY, molang = EVENT))]
     pub pre_effect_expression: Option<Molang>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -120,18 +121,18 @@ defaults!(VisualEffectEvent {
 });
 
 /// `sound_effect` of an event: a sound the event plays.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(schema::unknown = "report")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report")]
 pub struct SoundEffectEvent {
     /// The level sound event (JSON `event_name`, required).
-    #[facet(
+    #[json(
         default,
-        schema::era(LEGACY, missing = codes::SOUND_NAME, wrong_type = codes::SOUND_NAME),
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        era(LEGACY, missing = codes::SOUND_NAME, wrong_type = codes::SOUND_NAME),
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub event_name: String,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -151,50 +152,50 @@ pub struct SoundEffectEvent {
 /// be deeper: it is dropped without a stack frame per level, but `Clone`, `PartialEq` and
 /// `Debug` recurse once per level, as derived impls do, so a chain of many thousands of
 /// nodes is one to drop or to hand to the writer, not to clone, compare or print.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(
-    schema::unknown = "report",
-    schema::molang = KEPT,
-    schema::after_read = sections
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(
+    unknown = "report",
+    molang = KEPT,
+    after_read = sections
 )]
 pub struct EventNode {
     /// Nodes run one after the other (JSON `sequence`).
-    #[facet(schema::read_with = sequence)]
+    #[json(read_with = sequence)]
     pub sequence: Option<Vec<EventNode>>,
     /// Nodes of which one is picked by weight (JSON `randomize`).
-    #[facet(schema::read_with = randomize)]
+    #[json(read_with = randomize)]
     pub randomize: Option<Vec<RandomEventNode>>,
     /// Molang run on the emitter that fired the event (JSON `expression`).
-    #[facet(schema::era(LEGACY, molang = EVENT))]
+    #[json(era(LEGACY, molang = EVENT))]
     pub expression: Option<Molang>,
     /// An effect to start (JSON `particle_effect`).
-    #[facet(schema::era(LEGACY, wrong_type = codes::EFFECT_SECTION))]
+    #[json(era(LEGACY, wrong_type = codes::EFFECT_SECTION))]
     pub particle_effect: Option<VisualEffectEvent>,
     /// A sound to play (JSON `sound_effect`).
-    #[facet(schema::era(LEGACY, wrong_type = codes::SOUND_SECTION))]
+    #[json(era(LEGACY, wrong_type = codes::SOUND_SECTION))]
     pub sound_effect: Option<SoundEffectEvent>,
     /// A line for the content log (JSON `log`).
     pub log: Option<String>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
 /// One option of `randomize`: a node and its weight.
 ///
 /// JSON: the node's members and `weight` in one object.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(schema::unknown = "report", schema::after_read = option_sections)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report", after_read = option_sections)]
 pub struct RandomEventNode {
     /// The option's share of the picks (JSON `weight`, required from format 1.20.80).
-    #[facet(
+    #[json(
         default = 0.0,
-        schema::guard = weighted,
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        guard = weighted,
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub weight: f32,
     /// What the option does.
-    #[facet(flatten)]
+    #[json(flatten)]
     pub node: EventNode,
 }
 
@@ -283,8 +284,8 @@ fn drop_sections(node: &mut EventNode, at: &Node<'_>, read: &mut Read<'_>) {
         m.get("particle_effect")
             .and_then(Value::as_object)
             .and_then(|section| section.get("type"))
-            .and_then(Value::as_string)
-            .is_some_and(|text| text.as_str() == kind.as_str())
+            .and_then(Value::as_str)
+            .is_some_and(|text| text == kind.as_str())
     };
     if !section("particle_effect", &["effect", "type"])
         || node
@@ -311,10 +312,7 @@ fn weighted(option: &Node<'_>, read: &mut Read<'_>) -> bool {
     }
     let at = option.path().child("weight");
     let written = option.value().as_object().and_then(|m| m.get("weight"));
-    match written
-        .and_then(Value::as_number)
-        .map(facet_value::VNumber::to_f64_lossy)
-    {
+    match written.and_then(Value::as_number).map(Number::as_f64) {
         Some(weight) if weight >= 0.0 => return true,
         Some(weight) => {
             #[allow(

@@ -4,9 +4,10 @@
 use std::sync::Arc;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, JsonPath, Location, Phase, Severity};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Location, Phase, Severity};
 use bedrock_addon_core::load::{Limits, Place};
 use bedrock_addon_core::pack_identity::PackPath;
+use bedrock_addon_json::JsonPath;
 use bytes::Bytes;
 
 use super::super::io::Io;

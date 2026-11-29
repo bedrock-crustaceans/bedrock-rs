@@ -8,6 +8,7 @@ use bedrock_addon::diagnostic::{
 use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::{LinkOptions, StackSet};
 
+use super::{Told, told};
 use crate::common::{hosted, link, link_with, resource_pack, stacks_of};
 
 const FILE: &str = "biomes/glade.client_biome.json";
@@ -39,44 +40,6 @@ fn biome(identifier: &str) -> String {
 fn fog(identifier: &str) -> String {
     format!(
         r#"{{"format_version": "1.26.20", "minecraft:fog_settings": {{"description": {{"identifier": "{identifier}"}}}}}}"#
-    )
-}
-
-/// What a finding says: its code, severity, phase, pack, file, JSON path and the kind and
-/// name of its detail.
-type Told = (
-    &'static str,
-    Severity,
-    Phase,
-    String,
-    String,
-    String,
-    &'static str,
-    String,
-);
-
-fn told(finding: &Diagnostic) -> Told {
-    let (kind, id) = match finding.detail.as_deref() {
-        Some(DiagnosticDetail::Reference { kind, id, .. }) => (*kind, id.clone()),
-        _ => ("", String::new()),
-    };
-    (
-        finding.code.id(),
-        finding.severity,
-        finding.phase,
-        finding
-            .location
-            .pack
-            .as_ref()
-            .map_or_default(|pack| pack.name().to_owned()),
-        finding
-            .location
-            .path
-            .as_ref()
-            .map_or_default(|path| path.as_str().to_owned()),
-        finding.location.json_path.to_string(),
-        kind,
-        id,
     )
 }
 

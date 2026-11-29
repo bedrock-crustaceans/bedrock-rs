@@ -1,7 +1,8 @@
 //! A client entity draws an entity, one of a behaviour pack or one of the game's.
 //! (The other half of the pairing, an entity without a client entity, is in the entity group.)
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::Severity;
 
 use crate::pack::link::prelude::*;
 

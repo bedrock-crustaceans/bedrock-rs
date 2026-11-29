@@ -1,20 +1,18 @@
 //! `v1_10_0`: the legacy item format of 1.10, and every document the game's
 //! component-based check rejects (below 1.16.100, 1.16.101–1.16.x, and later documents
 //! whose `components` name no registered component).
-
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::json::kit::{Members, Node, Profile, Read};
-use bedrock_addon_core::json::parse::{Options, parse_slice};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_core::read::{Members, Node, Profile, Read};
 use bedrock_addon_core::schema::{FromJson, Schema, read_document};
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{
     MemberFailure, NullHandling, ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned,
     read_payload_with, write_payload,
 };
-use facet::Facet;
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::parse::{Options, parse_slice};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_json::{Number, Object};
 use indexmap::IndexMap;
 
 use super::document::Description;
@@ -42,7 +40,7 @@ impl Versioned for Item {
 }
 
 /// What the legacy item is parsed from.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Shell {
     description: Description,
     components: Option<Raw>,
@@ -101,7 +99,7 @@ impl VersionStruct for Item {
     }
 
     fn write(&self) -> Result<Value, EncodeError> {
-        let mut object = VObject::new();
+        let mut object = Object::new();
         object.insert("description", write_payload(&self.description)?);
         object.insert("components", format_item_value(&self.components));
         if let Some(events) = &self.events {
@@ -131,7 +129,7 @@ fn wrong_type(read: &mut Read<'_>, node: &Node<'_>) {
 
 /// A JSON number as the double it spells.
 fn double(value: &Value) -> Option<f64> {
-    value.as_number().map(facet_value::VNumber::to_f64_lossy)
+    value.as_f64()
 }
 
 /// `asInt`: a number truncated toward zero, a bool as 0 or 1. A fraction is truncated and a
@@ -184,7 +182,7 @@ pub(crate) fn as_bool(node: &Node<'_>, read: &mut Read<'_>) -> Option<bool> {
 
 /// A string member; another value is not taken, with an `InvalidType` information.
 pub(crate) fn as_string(node: &Node<'_>, read: &mut Read<'_>) -> Option<String> {
-    let text = node.value().as_string().map(|s| s.as_str().to_owned());
+    let text = node.value().as_str().map(str::to_owned);
     if text.is_none() {
         wrong_type(read, node);
     }
@@ -290,7 +288,7 @@ fn told_unknown_effect(read: &mut Read<'_>, node: &Node<'_>, what: &str, name: &
 /// `effects` of a legacy food as the game's legacy reader reads it: an element that is no object
 /// is told and left out; of the others it asks `name`, checks it, then `chance`, `duration`
 /// and `amplifier`, and nothing else.
-#[allow(clippy::unnecessary_wraps)] // a `schema::read_with` fn: every list reads
+#[allow(clippy::unnecessary_wraps)] // a `read_with` fn: every list reads
 pub(crate) fn effects(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<LegacyEffect>> {
     let mut effects = Vec::new();
     for effect in elements_of(node, read) {
@@ -319,7 +317,7 @@ pub(crate) fn effects(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<Legacy
 }
 
 /// `remove_effects` of a legacy food: each element read as a name and checked.
-#[allow(clippy::unnecessary_wraps)] // a `schema::read_with` fn: every list reads
+#[allow(clippy::unnecessary_wraps)] // a `read_with` fn: every list reads
 pub(crate) fn remove_effects(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<String>> {
     let mut names = Vec::new();
     for entry in elements_of(node, read) {
@@ -334,18 +332,18 @@ pub(crate) fn remove_effects(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec
 
 /// A real number as JSON.
 fn real(n: f32) -> Value {
-    Value::from(facet_value::VNumber::from_f64(f64::from(n)))
+    Value::from(Number::from(f64::from(n)))
 }
 
 /// An integer as JSON.
 fn int(n: i32) -> Value {
-    Value::from(facet_value::VNumber::from_i64(i64::from(n)))
+    Value::from(Number::from(i64::from(n)))
 }
 
 /// The legacy key set as JSON: the members that differ from their defaults, then the client
 /// keys and the unknown ones.
 pub(crate) fn format_item_value(item: &LegacyFormatItem) -> Value {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     if item.max_damage != 0 {
         object.insert("minecraft:max_damage", int(item.max_damage));
     }
@@ -371,7 +369,7 @@ pub(crate) fn format_item_value(item: &LegacyFormatItem) -> Value {
         object.insert("minecraft:food", food_value(food));
     }
     if let Some(seed) = &item.seed {
-        let mut out = VObject::new();
+        let mut out = Object::new();
         if let Some(crop) = &seed.crop_result {
             out.insert("crop_result", Value::from(crop.as_str()));
         }
@@ -390,7 +388,7 @@ pub(crate) fn format_item_value(item: &LegacyFormatItem) -> Value {
         object.insert("minecraft:seed", Value::from(out));
     }
     if let Some(camera) = &item.camera {
-        let mut out = VObject::new();
+        let mut out = Object::new();
         for (key, n) in [
             ("black_bars_duration", camera.black_bars_duration),
             ("black_bars_screen_ratio", camera.black_bars_screen_ratio),
@@ -417,7 +415,7 @@ pub(crate) fn format_item_value(item: &LegacyFormatItem) -> Value {
 
 /// A legacy food as JSON.
 fn food_value(food: &LegacyFood) -> Value {
-    let mut out = VObject::new();
+    let mut out = Object::new();
     out.insert("nutrition", int(food.nutrition));
     if let Some(saturation) = &food.saturation_modifier {
         out.insert("saturation_modifier", saturation.clone());
@@ -441,9 +439,9 @@ fn food_value(food: &LegacyFood) -> Value {
         out.insert("can_always_eat", Value::from(true));
     }
     if !food.effects.is_empty() {
-        let mut effects = VArray::new();
+        let mut effects = Vec::new();
         for effect in &food.effects {
-            let mut e = VObject::new();
+            let mut e = Object::new();
             e.insert("name", Value::from(effect.name.as_str()));
             e.insert("chance", real(effect.chance));
             e.insert("duration", int(effect.duration));
@@ -453,7 +451,7 @@ fn food_value(food: &LegacyFood) -> Value {
         out.insert("effects", Value::from(effects));
     }
     if !food.remove_effects.is_empty() {
-        let mut names = VArray::new();
+        let mut names = Vec::new();
         for name in &food.remove_effects {
             names.push(Value::from(name.as_str()));
         }
@@ -492,9 +490,10 @@ impl Upgrade for Item {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+    use bedrock_addon_core::diagnostic::Severity;
     use bedrock_addon_core::load::BuiltIns;
     use bedrock_addon_core::versioning::Reading;
+    use bedrock_addon_json::JsonPath;
 
     /// A provider that knows the effects of its list, compared as `known_effect` compared
     /// before the provider: bare and without ASCII case.
@@ -524,7 +523,7 @@ mod tests {
     /// text, the effect kept.
     #[test]
     fn rule_19d_unknown_legacy_effect_names_warn() {
-        let json: Value = bedrock_addon_core::json::from_str_jsonc(
+        let json: Value = bedrock_addon_json::from_str_jsonc(
             r#"{"minecraft:food": {"nutrition": 1, "effects": [{"name": "speed"}, {"name": "zoom"}], "remove_effects": ["poison", "fizz"]}}"#,
         )
         .unwrap();

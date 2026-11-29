@@ -4,15 +4,15 @@
 
 use bedrock_addon_test_support::value as common;
 
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::molang::JsonType;
 use bedrock_addon_core::shared::ShapeErrorKind;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::HexOr;
 use common::{compact, read, round_trip};
 
-/// The read error of `HexOr<C>` for `json` (the value itself, not through facet).
+/// The read error of `HexOr<C>` for `json` (the value itself, not through a typed reader).
 fn error<C: bedrock_addon_shared_shapes::Channels + std::fmt::Debug>(json: &str) -> ShapeErrorKind {
-    let value: Value = bedrock_addon_core::json::from_str_jsonc(json).expect("JSON");
+    let value: Value = bedrock_addon_json::from_str_jsonc(json).expect("JSON");
     HexOr::<C>::try_from(value).expect_err("must be rejected")
 }
 

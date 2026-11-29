@@ -39,11 +39,11 @@ fn color(visitor: &mut MolangVisitor<'_>, key: &str, color: &mut Option<Rgba>) {
     visitor.leave();
 }
 
-/// The Molang walk of a value its controller's walk reaches by its own (`schema::molang_with`):
+/// The Molang walk of a value its controller's walk reaches by its own (`molang_with`):
 /// nothing of its own.
 pub(crate) fn by_controller<T>(_: &mut T, _: &mut MolangVisitor<'_>) {}
 
-/// The Molang walk of a controller (`schema::molang_with`).
+/// The Molang walk of a controller (`molang_with`).
 pub(crate) fn controller(this: &mut RenderController, visitor: &mut MolangVisitor<'_>) {
     visitor.field("geometry", &PARSED_SOURCE, &mut this.geometry);
     visitor.field("textures", &PARSED_SOURCE, &mut this.textures);
@@ -163,12 +163,11 @@ mod check {
     use super::{MolangOutcome, MolangRun, PARSED_SOURCE, SCHEMA_VALUE};
     use crate::read::controller_of;
     use bedrock_addon_core::diagnostic::codes as core_codes;
-    use bedrock_addon_core::diagnostic::{
-        Diagnostic, Diagnostics, JsonPath, JsonPathSegment, Location, Phase, Severity,
-    };
+    use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Location, Phase, Severity};
     use bedrock_addon_core::molang::{
         MolangCheck, MolangContext, MolangFieldMut, MolangFields, ReportRules, Side, visit_fields,
     };
+    use bedrock_addon_json::{JsonPath, JsonPathSegment};
 
     /// `Error parsing: %s`: the line the array parser adds after a failing element's own.
     const ERROR_PARSING: &str = "Error parsing: ";

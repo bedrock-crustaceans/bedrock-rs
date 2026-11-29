@@ -209,26 +209,7 @@ pub fn silent(diagnostics: &Diagnostics) {
 
 /// Every file below fixture directory `dir`, as pack-relative paths.
 pub fn files_below(dir: &str) -> Vec<(String, Vec<u8>)> {
-    fn walk(root: &std::path::Path, dir: &std::path::Path, out: &mut Vec<(String, Vec<u8>)>) {
-        for entry in std::fs::read_dir(dir).unwrap() {
-            let path = entry.unwrap().path();
-            if path.is_dir() {
-                walk(root, &path, out);
-            } else {
-                let relative = path
-                    .strip_prefix(root)
-                    .unwrap()
-                    .to_string_lossy()
-                    .replace('\\', "/");
-                out.push((relative, std::fs::read(&path).unwrap()));
-            }
-        }
-    }
-    let root = fixtures().join(dir);
-    let mut out = Vec::new();
-    walk(&root, &root, &mut out);
-    out.sort();
-    out
+    bedrock_addon_test_support::files_below(&fixtures().join(dir))
 }
 
 /// The unknown member `key` the document keeps in its table at the object `at`.
@@ -236,8 +217,8 @@ pub fn kept<'d>(
     document: &'d Document<Recipe>,
     at: &[&str],
     key: &str,
-) -> Option<&'d bedrock_addon_core::json::Value> {
+) -> Option<&'d bedrock_addon_json::Value> {
     document
         .unknown()
-        .get(&bedrock_addon_core::diagnostic::JsonPath::of_keys(at), key)
+        .get(&bedrock_addon_json::JsonPath::of_keys(at), key)
 }

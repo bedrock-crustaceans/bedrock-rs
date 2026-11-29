@@ -13,7 +13,6 @@ mod event;
 mod list;
 mod location;
 mod moves;
-mod path;
 mod report;
 mod severity;
 pub mod testing;
@@ -25,8 +24,7 @@ pub use event::EVENT_BOTH_RANDOMIZE_AND_SEQUENCE;
 
 pub use detail::{DiagnosticDetail, NotFoundHint, ReferenceHint, ShadowReason};
 pub use list::{Diagnostics, Told};
-pub use location::{Location, Span};
-pub use path::{JsonPath, JsonPathSegment};
+pub use location::Location;
 pub use report::PackReport;
 pub use severity::{Phase, Severity};
 

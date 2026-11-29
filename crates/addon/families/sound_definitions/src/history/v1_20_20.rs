@@ -2,8 +2,8 @@
 
 use super::super::SoundDefinitions as Latest;
 use super::{
-    Diagnostics, EncodeError, FormatVersion, JsonSlice, MolangFields, MolangVisitor, ParseCx,
-    Upgrade, UpgradeCx, Upgraded, Value, VersionStruct, Versioned, document, upgrade,
+    Diagnostics, EncodeError, FormatVersion, JsonSlice, ParseCx, Upgrade, UpgradeCx, Upgraded,
+    Value, VersionStruct, Versioned, document, upgrade,
 };
 
 /// The envelope with integer distances read, and a streamed entry that does not say
@@ -14,12 +14,10 @@ pub struct SoundDefinitions {
     pub document: Value,
 }
 
+bedrock_addon_core::impl_no_molang!(SoundDefinitions);
+
 impl Versioned for SoundDefinitions {
     const VERSION: FormatVersion = upgrade::V1_20_20;
-}
-
-impl MolangFields for SoundDefinitions {
-    fn visit_molang(&mut self, _: &mut MolangVisitor<'_>) {}
 }
 
 impl VersionStruct for SoundDefinitions {

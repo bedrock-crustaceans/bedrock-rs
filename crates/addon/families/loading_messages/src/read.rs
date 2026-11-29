@@ -5,12 +5,13 @@ use super::{
     codes,
 };
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::build::{Object, array};
-use bedrock_addon_core::json::kit::fixed_path::{Authored, reader, to_text};
-use bedrock_addon_core::json::kit::{Node, Read};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity};
+use bedrock_addon_core::read::fixed_path::{Authored, reader, to_text};
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::{ElementFailure, FromJson, read_document, read_iterated};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 /// `InvalidValue` without a vanilla text: a finding of the crate's own, an information.
 fn invalid() -> Diagnostic {
@@ -69,11 +70,11 @@ impl LoadingMessage {
         match self {
             Self::Text(text) => Value::from(text.as_str()),
             Self::Conditional(message) => {
-                let mut object = Object::default();
-                object.put("message", Some(Value::from(message.message.as_str())));
-                object.put("condition", message.condition.as_deref().map(Value::from));
-                object.extra(&message.extra);
-                object.finish()
+                let mut object = Object::new();
+                object.put_opt("message", Some(Value::from(message.message.as_str())));
+                object.put_opt("condition", message.condition.as_deref().map(Value::from));
+                message.extra.append_to(&mut object);
+                Value::Object(object)
             }
             Self::Other(written) => written.clone(),
         }
@@ -90,8 +91,8 @@ impl FromJson for LoadingMessage {
             return None;
         }
         let element = node.value();
-        if let Some(text) = element.as_string() {
-            return Some(Self::Text(text.as_str().to_owned()));
+        if let Some(text) = element.as_str() {
+            return Some(Self::Text(text.to_owned()));
         }
         // Another kind is the crate's own finding, not a wrong type.
         let members = element.is_object().then(|| read.object(node)).flatten();
@@ -154,22 +155,22 @@ impl Authored for LoadingMessages {
 
     /// The lists as the JSON object they are written as.
     fn fields_value(&self) -> Value {
-        let mut object = Object::default();
+        let mut object = Object::new();
         for list in MessageList::ALL {
             let elements = self.list(list);
-            object.put(
+            object.put_opt(
                 list.key(),
-                elements.map(|list| array(list.iter().map(LoadingMessage::to_value))),
+                elements.map(|list| Value::from_iter(list.iter().map(LoadingMessage::to_value))),
             );
         }
-        object.put(
+        object.put_opt(
             TOOLTIPS,
             self.store_progress_tooltips
                 .as_ref()
-                .map(|list| array(list.iter().cloned())),
+                .map(|list| Value::from_iter(list.iter().cloned())),
         );
-        object.extra(&self.extra);
-        object.finish()
+        self.extra.append_to(&mut object);
+        Value::Object(object)
     }
 
     fn written_mut(&mut self) -> &mut Option<Value> {
@@ -265,8 +266,8 @@ impl LoadingMessages {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bedrock_addon_core::json::jsoncpp::read;
     use bedrock_addon_core::test_cost::assert_linear_at;
+    use bedrock_addon_json::jsoncpp::read;
 
     /// A list is read in time linear in its elements.
     #[test]
@@ -294,7 +295,7 @@ mod tests {
                 root.as_object()
                     .and_then(|o| o.values().next())
                     .and_then(Value::as_array)
-                    .map(|a| a.iter().count())
+                    .map(Vec::len)
             );
         });
     }
@@ -303,15 +304,13 @@ mod tests {
 #[cfg(test)]
 mod kept_root_tests {
     use super::*;
-    use bedrock_addon_core::json::kit::fixed_path::testing::{
-        assert_kept_root_written_linearly, list,
-    };
+    use bedrock_addon_core::read::fixed_path::testing::{assert_kept_root_written_linearly, list};
 
     /// The root kept beside the fields is left out of equality: a loaded value that kept one
     /// equals the value built by hand with the same fields, and is still written as authored.
     #[test]
     fn a_kept_root_is_left_out_of_equality() {
-        let root = bedrock_addon_core::json::jsoncpp::read(
+        let root = bedrock_addon_json::jsoncpp::read(
             br#"{"beginner_loading_messages": ["a"], "mid_game_loading_messages": 5}"#,
         )
         .expect("JSON");

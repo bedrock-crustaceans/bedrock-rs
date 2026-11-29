@@ -1,15 +1,12 @@
 //! The family rules on the loaded entity, run once on
 //! the newest struct (or the beta struct) against the document's original version.
-
 use crate::codes;
+use bedrock_addon_json::Object;
 use std::collections::HashSet;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Location, Phase, Severity};
 use bedrock_addon_core::document::{ComponentMap, ComponentRef};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::load::{Experiment, LoadRequirement};
 use bedrock_addon_core::molang::{
     Molang, MolangContext, MolangFieldSpec, MolangFields, MolangVisitor, ReaderKind, Step,
@@ -19,6 +16,8 @@ use bedrock_addon_core::shared::{EventTrigger, Filter};
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, known};
 use bedrock_addon_core::versioning::ValidateCx;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::{BlockDescriptor, event};
 use indexmap::IndexMap;
 
@@ -442,12 +441,7 @@ fn unknown_response(key: &str, at: JsonPath, cx: &mut ValidateCx<'_>) {
 /// A failed collection parses no response: the node's responses go, each with the crate's
 /// information (the game writes no line for the dropped ones); what the loader read before the
 /// collection stays.
-fn drop_responses(
-    object: &mut facet_value::VObject,
-    keys: &[String],
-    at: &JsonPath,
-    cx: &mut ValidateCx<'_>,
-) {
+fn drop_responses(object: &mut Object, keys: &[String], at: &JsonPath, cx: &mut ValidateCx<'_>) {
     for key in keys {
         if BEFORE_RESPONSES.contains(&key.as_str()) {
             continue;
@@ -519,10 +513,10 @@ fn group_references(value: &Value, at: &JsonPath, groups: &HashSet<&str>, cx: &m
     };
     let list_at = at.child("component_groups");
     for (index, name) in names.iter().enumerate() {
-        let Some(name) = name.as_string() else {
+        let Some(name) = name.as_str() else {
             continue;
         };
-        if !groups.contains(name.as_str()) {
+        if !groups.contains(name) {
             let path = list_at.index(index);
             // The game stores the names and says nothing at load: the crate reports an
             // information.
@@ -697,10 +691,10 @@ fn collect(
     };
     if let Some(properties) = object.get("set_property").and_then(Value::as_object) {
         for (name, value) in properties {
-            let is_enum_value = value.as_string().is_some_and(|s| {
+            let is_enum_value = value.as_str().is_some_and(|s| {
                 enums
                     .get(name.as_str())
-                    .is_some_and(|values| values.iter().any(|v| v == s.as_str()))
+                    .is_some_and(|values| values.iter().any(|v| v == s))
             });
             if !(is_enum_value || value.is_bool() || value.is_number()) {
                 out.push((steps.clone(), name.as_str().to_owned(), value.clone()));
@@ -948,7 +942,7 @@ fn same_block(a: &BlockDescriptor, b: &BlockDescriptor) -> bool {
 fn block_name(block: &BlockDescriptor) -> String {
     match block {
         BlockDescriptor::Block { name, .. } => name.as_str().to_owned(),
-        other => bedrock_addon_core::json::to_json(other).unwrap_or_default(),
+        other => bedrock_addon_json::to_text(other).unwrap_or_default(),
     }
 }
 
@@ -965,7 +959,7 @@ mod tests {
             r#"{{"add": {{"component_groups": [{}]}}}}"#,
             named.join(",")
         );
-        let event = bedrock_addon_core::json::from_str_jsonc(&text).expect("json");
+        let event = bedrock_addon_json::from_str_jsonc(&text).expect("json");
         (groups, event)
     }
 
@@ -996,7 +990,7 @@ mod tests {
     /// `set_property`, then `sequence`, `first_valid` and `randomize`, whatever the document's.
     #[test]
     fn set_property_expressions_are_collected_sequence_first_valid_randomize() {
-        let node = bedrock_addon_core::json::from_str_jsonc(
+        let node = bedrock_addon_json::from_str_jsonc(
             r#"{
                 "randomize": [{"set_property": {"demo:r": "q.r"}}],
                 "first_valid": [{"set_property": {"demo:f": "q.f"}}],

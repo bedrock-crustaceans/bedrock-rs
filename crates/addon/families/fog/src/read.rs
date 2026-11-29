@@ -7,12 +7,13 @@
 
 use super::{ColorNorm, FogColor, FogSettings, Keyframed, same_zero};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::JsonSlice;
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::parse::{Options, parse_slice};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Severity};
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{FromJson, read_document};
 use bedrock_addon_core::versioning::Reading;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::JsonSlice;
+use bedrock_addon_json::parse::{Options, parse_slice};
 use bedrock_addon_shared_shapes::Keyframe;
 use bedrock_addon_shared_shapes::color::is_hex;
 
@@ -343,10 +344,10 @@ mod tests {
             .iter()
             .filter_map(|path| {
                 let text = std::fs::read_to_string(path).ok()?;
-                let json: bedrock_addon_core::json::Value =
-                    bedrock_addon_core::json::from_str_jsonc(&text).ok()?;
+                let json: bedrock_addon_json::Value =
+                    bedrock_addon_json::from_str_jsonc(&text).ok()?;
                 let payload = json.as_object()?.get("minecraft:fog_settings")?;
-                bedrock_addon_core::json::to_json(payload).ok()
+                bedrock_addon_json::to_text(payload).ok()
             })
             .collect()
     }

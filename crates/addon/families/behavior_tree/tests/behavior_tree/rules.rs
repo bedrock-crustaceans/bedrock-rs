@@ -4,12 +4,13 @@
 use std::fmt::Write as _;
 use std::time::{Duration, Instant};
 
-use bedrock_addon_core::diagnostic::{Code, JsonPath, Severity, codes};
+use bedrock_addon_core::diagnostic::{Code, Severity, codes};
 use bedrock_addon_core::document::Content;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_family_behavior_tree::codes as bt_codes;
 use bedrock_addon_family_behavior_tree::{BehaviorTree, Node, Param};
+use bedrock_addon_json::JsonPath;
 
 use super::common::*;
 

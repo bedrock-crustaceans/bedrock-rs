@@ -1,24 +1,24 @@
 //! The `Upgrade` impl of `v0` (the legacy parser's table) one behaviour at a time: the step runs
 //! on a hand-built legacy document and its output is checked.
 
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::testing::{Checks, Run, StepOutput, step_output};
 use bedrock_addon_family_trade::history::v0;
+use bedrock_addon_json::Value;
 use bedrock_addon_test_support::json::strict as json;
 
 /// The JSON at `path` (`/`-separated; a number indexes an array) of `value`.
 fn at<'a>(value: &'a Value, path: &str) -> Option<&'a Value> {
     path.split('/')
         .try_fold(value, |v, key| match v.as_array() {
-            Some(array) => array.get(key.parse().ok()?),
+            Some(array) => array.get(key.parse::<usize>().ok()?),
             None => v.as_object()?.get(key),
         })
 }
 
 /// A legacy document with one flat trade whose wanted item is `item` (JSON).
 fn wanting(item: &str) -> Value {
-    bedrock_addon_core::json::from_str_jsonc(&format!(
+    bedrock_addon_json::from_str_jsonc(&format!(
         r#"{{"tiers": [{{"trades": [{{"wants": [{item}], "gives": [{{"item": "minecraft:emerald"}}]}}]}}]}}"#
     ))
     .unwrap()

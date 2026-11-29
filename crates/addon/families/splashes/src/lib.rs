@@ -4,7 +4,7 @@
 //!
 //! The members are kept as written (the game iterates and converts whatever it finds), so the
 //! document holds raw values and the read is the checks the game's reader makes of them:
-//! [`Splashes`] derives its read, its members read by `schema::read_with` functions that tell
+//! [`Splashes`] derives its read, its members read by `read_with` functions that tell
 //! the crate's own findings, and the entries of `conditional` are walked by a rule over the
 //! value read, after the members and the unknown ones.
 
@@ -14,21 +14,21 @@ mod read;
 
 use bedrock_addon_core::diagnostic::builders::file_finding;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Severity, builders};
-use bedrock_addon_core::document::UnknownMembers;
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Severity, builders};
 use bedrock_addon_core::document::{
     Content, Document, JsonContent, Merge, Merged, Origin, Placed, Rejected, unversioned,
 };
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::build::json_text;
-use bedrock_addon_core::json::jsoncpp::read;
-use bedrock_addon_core::json::kit::Written;
-use bedrock_addon_core::json::kit::fixed_path::Authored;
-use bedrock_addon_core::json::{EncodeError, WriteStyle};
 use bedrock_addon_core::load::{self, CollectionLoader, FileCopy, LoadContext, StackCx, Walk};
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::read::Written;
+use bedrock_addon_core::read::fixed_path::Authored;
+use bedrock_addon_core::schema::Schema;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::jsoncpp::read;
+use bedrock_addon_json::{EncodeError, WriteStyle};
+use bedrock_addon_json::{Writing, write_text};
 use indexmap::IndexMap;
 
 /// The path of the splash texts, in every resource pack.
@@ -45,17 +45,17 @@ pub const SPLASHES_PATH: &str = "splashes.json";
 ///
 /// On a stack ([`splash_pool`], `rp.splashes()`) the merged value holds the collected pool in
 /// `splashes` and nothing else.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 #[doc(alias = "splashes.json")]
 pub struct Splashes {
     /// JSON `canMerge`. Only the boolean `true` keeps the lower packs' splashes.
-    #[facet(rename = "canMerge", schema::reads_null, schema::read_with = read::can_merge)]
+    #[json(rename = "canMerge", reads_null, read_with = read::can_merge)]
     pub can_merge: Option<Value>,
     /// JSON `splashes`: an array of strings.
-    #[facet(schema::reads_null, schema::read_with = read::splash_texts)]
+    #[json(reads_null, read_with = read::splash_texts)]
     pub splashes: Option<Value>,
     /// JSON `conditional`: an array of [`ConditionalSplashes`] objects.
-    #[facet(schema::reads_null)]
+    #[json(reads_null)]
     pub conditional: Option<Value>,
     /// The other members.
     pub extra: UnknownMembers,
@@ -66,7 +66,7 @@ pub struct Splashes {
     /// the written file, not only those beside the edited member. `Debug` shows the root;
     /// `PartialEq` leaves it out: a loaded value that kept one equals a hand-built value with
     /// the same fields.
-    #[facet(skip)]
+    #[json(skip)]
     pub written: Written,
 }
 
@@ -133,7 +133,7 @@ fn read_splashes(origin: Origin, bytes: &[u8]) -> Result<Document<Splashes>, Rej
     };
     let mut diagnostics = Diagnostics::default();
     // A number no double holds is read as the largest finite one, with a warning.
-    bedrock_addon_core::json::clamp_non_finite_warned(
+    bedrock_addon_core::read::clamp_non_finite_warned(
         &mut root,
         None,
         &JsonPath::new(),
@@ -155,7 +155,7 @@ impl Content for Splashes {
     }
 
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        json_text(&self.to_value(), out, style)
+        write_text(&self.to_value(), out, style, Writing::REAL)
     }
 }
 

@@ -1,9 +1,8 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Radius {
-    #[facet(default = 2.0, schema::min = 0)]
+    #[json(default = 2.0, min = 0)]
     radius: f32,
 }
 

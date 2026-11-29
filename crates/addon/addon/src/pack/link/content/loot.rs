@@ -1,7 +1,8 @@
 //! The loot tables a loot table names, and the walk over a table's entries,
 //! functions and conditions that every loot rule of this group uses.
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::Document;
 
 use crate::pack::link::prelude::*;

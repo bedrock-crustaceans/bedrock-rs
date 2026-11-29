@@ -4,9 +4,8 @@
 //! `history::ToyHistory` methods.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostics, JsonPath, Severity};
+use bedrock_addon_core::diagnostic::{Code, Diagnostics, Severity};
 use bedrock_addon_core::document::{ComponentMap, ComponentRef, Document, Origin, VersionInfo};
-use bedrock_addon_core::json::{JsonSlice, Value};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::molang::format_molang_version;
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
@@ -16,6 +15,8 @@ use bedrock_addon_core::versioning::{
     MissingVersion, NoComponents, NoStable, VersionChain, check_chain, file_version,
     validate_components,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{JsonSlice, Value};
 
 use crate::envelope::{codes, load_toy, load_with};
 use crate::toy::{Marker, Toy, Toy120, ToyBeta, ToyComponent, history, v1_0_0, v1_1_0};
@@ -23,22 +24,8 @@ use crate::toy::{Marker, Toy, Toy120, ToyBeta, ToyComponent, history, v1_0_0, v1
 /// `text` read as `T` by the crate's typed reader (`schema::read_value`); `Err` when it does
 /// not read.
 fn typed<T: bedrock_addon_core::schema::FromJson>(text: &str) -> Result<T, ()> {
-    let value = bedrock_addon_core::json::from_str_jsonc(text).map_err(|_| ())?;
+    let value = bedrock_addon_json::from_str_jsonc(text).map_err(|_| ())?;
     bedrock_addon_core::schema::read_value::<T>(&value).ok_or(())
-}
-
-/// `value` written on one line by the crate's writer.
-#[allow(dead_code, reason = "not every file writes")]
-fn compact_text<'f, T: facet::Facet<'f>>(
-    value: &T,
-) -> Result<String, bedrock_addon_core::json::EncodeError> {
-    let mut out = Vec::new();
-    let style = bedrock_addon_core::json::WriteStyle {
-        indent: bedrock_addon_core::json::Indent::Compact,
-        trailing_newline: false,
-    };
-    bedrock_addon_core::json::write_json(value, &mut out, style)?;
-    Ok(String::from_utf8(out).unwrap_or_default())
 }
 
 const V100: FormatVersion = FormatVersion::new(1, 0, 0);
@@ -258,7 +245,7 @@ fn the_chain_parses_a_struct_without_upgrading_it() {
         "1.1.0",
         r#"{"description": {"identifier": "demo:x"}, "speed": 4.0, "color": "green"}"#,
     );
-    let envelope = bedrock_addon_core::json::probe_envelope(JsonSlice::new(&text)).unwrap();
+    let envelope = bedrock_addon_core::read::probe_envelope(JsonSlice::new(&text)).unwrap();
     let payload = envelope.payload("minecraft:toy").unwrap();
     let mut d = Diagnostics::default();
     let any = <history::ToyHistory as VersionChain<Toy>>::parse(
@@ -298,7 +285,7 @@ fn the_chain_parses_a_struct_without_upgrading_it() {
         "1.1.0",
         r#"{"description": {"identifier": "demo:x"}, "speed": "fast"}"#,
     );
-    let envelope = bedrock_addon_core::json::probe_envelope(JsonSlice::new(&text)).unwrap();
+    let envelope = bedrock_addon_core::read::probe_envelope(JsonSlice::new(&text)).unwrap();
     let mut d = Diagnostics::default();
     let none = <history::ToyHistory as VersionChain<Toy>>::parse(
         envelope.payload("minecraft:toy").unwrap(),
@@ -318,10 +305,7 @@ fn a_beta_struct_is_written_with_the_beta_literal() {
     let any = history::ToyHistory::Beta(ToyBeta::default());
     let written: Value = typed(&any.to_json().unwrap()).unwrap();
     let version = written.as_object().unwrap().get("format_version").unwrap();
-    assert_eq!(
-        version.as_string().map(facet_value::VString::as_str),
-        Some("beta")
-    );
+    assert_eq!(version.as_str(), Some("beta"));
     assert_eq!(
         any.parsed_version(),
         bedrock_addon_core::versioning::BETA_VERSION

@@ -4,8 +4,10 @@
 use std::fmt;
 
 use super::moves::{self, Moves};
-use super::{Diagnostic, JsonPath, Severity};
-use crate::document::{Origin, Unknown};
+use super::{Diagnostic, Severity};
+use crate::document::Origin;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Unknown;
 
 /// An ordered list of findings.
 #[derive(Clone, Default)]
@@ -65,7 +67,7 @@ impl Diagnostics {
     /// The findings in order, each open to a change in place.
     #[allow(
         clippy::iter_without_into_iter,
-        reason = "a loader's door: `&mut Diagnostics` is no public iterator"
+        reason = "a loader's entry point: `&mut Diagnostics` is no public iterator"
     )]
     pub fn iter_mut(&mut self) -> std::slice::IterMut<'_, Diagnostic> {
         match self.0.as_mut() {
@@ -457,8 +459,11 @@ mod tests {
     )]
     fn into_iter_of_a_list_with_unknown_members_is_refused() {
         let mut d = Diagnostics::default();
-        d.unknown_mut()
-            .put(&JsonPath::new(), "zz", crate::json::Value::from(1i64));
+        d.unknown_mut().put(
+            &JsonPath::new(),
+            "zz",
+            bedrock_addon_json::Value::from(1i64),
+        );
         for _ in d {}
     }
 

@@ -1,5 +1,5 @@
 //! The legacy parser: vanilla's legacy reader of the table, its groups, trades and items, as
-//! the derived read of the [`v0`](super::v0) types (`#[derive(Facet, Schema)]`): members in
+//! the derived read of the [`v0`](super::v0) types (`#[derive(Schema)]`): members in
 //! declaration order, the unknown ones first (an information each, kept in the document's
 //! table), a `null` member absent. Scalars are read the way `Json::Value::as*` converts them
 //! (the `read_with` functions below); a value no conversion takes is an information and reads
@@ -11,12 +11,14 @@ use crate::codes;
 use crate::validate as rules;
 use bedrock_addon_core::diagnostic::builders;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::parse::{Options, parse_slice};
-use bedrock_addon_core::json::{JsonSlice, Value};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Severity};
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{ElementFailure, FromJson, UnknownRule, read_document, read_list};
 use bedrock_addon_core::versioning::{MemberFailure, NullHandling, Reading};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::parse::{Options, parse_slice};
+use bedrock_addon_json::{JsonSlice, Value};
 
 /// How the legacy parser reads: a `null` member is absent, and a member it cannot read is
 /// absent too (told by the reads below).
@@ -104,7 +106,7 @@ fn member<'v>(node: &Node<'v>, read: &mut Read<'_>, key: &str) -> Option<Node<'v
     read.object(node)?.get(key)
 }
 
-/// The root's rules (`schema::after_read` of [`TradeTable`]): `tiers` missing, or `null`
+/// The root's rules (`after_read` of [`TradeTable`]): `tiers` missing, or `null`
 /// (read as absent, so the read did not see it), rejects the table.
 pub(super) fn table_rules(_: &mut TradeTable, node: &Node<'_>, read: &mut Read<'_>) {
     if read.stopped() {
@@ -137,7 +139,7 @@ pub(super) fn tiers(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<Tier>> {
     })
 }
 
-/// A tier's rule (`schema::after_read` of [`Tier`]): `trades` is read only when `groups` is
+/// A tier's rule (`after_read` of [`Tier`]): `trades` is read only when `groups` is
 /// absent or `null`, as one group that offers every trade (`num_to_select` -1). Beside
 /// `groups` it has no effect, which the crate notes.
 pub(super) fn tier_rules(tier: &mut Tier, node: &Node<'_>, read: &mut Read<'_>) {
@@ -170,7 +172,7 @@ fn group(node: &Node<'_>, read: &mut Read<'_>) -> Option<Group> {
     if read.stopped() {
         return None;
     }
-    let empty = Value::from(facet_value::VObject::new());
+    let empty = Value::from(Object::new());
     let node = object_or_empty(node, &empty);
     let mut group = Group::from_json(&node, read)?;
     // A missing or unreadable count selects -1, every trade.
@@ -227,7 +229,7 @@ fn trade(node: &Node<'_>, read: &mut Read<'_>, selects: i32) -> Option<Trade> {
         return None;
     }
     let written = node.value();
-    let empty = Value::from(facet_value::VObject::new());
+    let empty = Value::from(Object::new());
     let node = object_or_empty(node, &empty);
     let at = node.path();
     let mut attempt = read.fork();
@@ -256,8 +258,8 @@ fn trade(node: &Node<'_>, read: &mut Read<'_>, selects: i32) -> Option<Trade> {
     // the largest finite one, as it is read.
     let styled = || {
         let mut shown = written.clone();
-        bedrock_addon_core::json::clamp_non_finite(&mut shown, None);
-        bedrock_addon_core::json::to_json(&shown).unwrap_or_default()
+        bedrock_addon_core::read::clamp_non_finite(&mut shown, None);
+        bedrock_addon_json::to_text(&shown).unwrap_or_default()
     };
     let drops = |read: &mut Read<'_>, code: Code, key: &str| {
         kept_error(read, code, at.child(key));
@@ -310,11 +312,7 @@ pub(super) fn entries(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<ItemLi
         }
         // An entry whose `choice` is empty is dropped. The crate tells the empty list where
         // other entries stay (an element that is no item has said so itself).
-        if choice
-            .value()
-            .as_array()
-            .is_some_and(facet_value::VArray::is_empty)
-        {
+        if choice.value().as_array().is_some_and(Vec::is_empty) {
             let mut finding =
                 Diagnostic::info(Code::from(&core_codes::INVALID_VALUE)).at(choice.path().clone());
             finding.location.span = choice.span();
@@ -350,11 +348,11 @@ pub(super) fn quantity(node: &Node<'_>, read: &mut Read<'_>) -> Option<Value> {
 /// information at the number, so the loaded table holds no infinity that no writer spells.
 #[allow(
     clippy::unnecessary_wraps,
-    reason = "a `schema::read_with` function: it reads every value"
+    reason = "a `read_with` function: it reads every value"
 )]
 pub(super) fn kept(node: &Node<'_>, read: &mut Read<'_>) -> Option<Value> {
     let mut value = node.value().clone();
-    bedrock_addon_core::json::clamp_non_finite_warned(
+    bedrock_addon_core::read::clamp_non_finite_warned(
         &mut value,
         None,
         node.path(),
@@ -372,7 +370,7 @@ pub(super) fn kept(node: &Node<'_>, read: &mut Read<'_>) -> Option<Value> {
 
 /// `format_version`, read only when it is a string; another value is told and absent.
 pub(super) fn text(node: &Node<'_>, read: &mut Read<'_>) -> Option<String> {
-    let text = node.value().as_string().map(|s| s.as_str().to_owned());
+    let text = node.value().as_str().map(std::borrow::ToOwned::to_owned);
     if text.is_none() {
         note(read, node, Code::from(&core_codes::INVALID_TYPE));
     }
@@ -387,8 +385,8 @@ pub(super) fn float(node: &Node<'_>, read: &mut Read<'_>) -> Option<f32> {
         note(read, node, Code::from(&core_codes::INVALID_TYPE));
         return None;
     };
-    let nearest = narrow(number.to_f64_lossy());
-    if bedrock_addon_core::json::lossy::narrows(number.to_f64_lossy()) {
+    let nearest = narrow(number.as_f64());
+    if bedrock_addon_json::lossy::narrows(number.as_f64()) {
         // Held as a float, as in the game, and written so: noted.
         let mut finding = Diagnostic::of(&core_codes::LOSSY_CONVERSION).at(node.path().clone());
         finding.location.span = node.span();
@@ -417,13 +415,13 @@ fn integer(node: &Node<'_>, read: &mut Read<'_>) -> Option<i64> {
         return None;
     };
     if !number.is_float()
-        && let Some(n) = number.to_i64()
+        && let Some(n) = number.as_i64()
     {
         return Some(n);
     }
     // A real is truncated toward zero; one beyond `i64` saturates and then fits no
     // integer member, which says so.
-    let x = number.to_f64_lossy();
+    let x = number.as_f64();
     #[allow(clippy::cast_possible_truncation)]
     let n = x.trunc() as i64;
     if x.fract() != 0.0 {
@@ -449,15 +447,15 @@ pub(super) fn boolean(node: &Node<'_>, read: &mut Read<'_>) -> Option<bool> {
         return Some(flag);
     }
     note(read, node, Code::from(&core_codes::INVALID_TYPE));
-    json.as_number().map(|n| n.to_f64_lossy() != 0.0)
+    json.as_number().map(|n| n.as_f64() != 0.0)
 }
 
 /// A string (`asString("")`): a number or a boolean reads as its text, with an `InvalidType`
 /// information.
 pub(super) fn string(node: &Node<'_>, read: &mut Read<'_>) -> Option<String> {
     let json = node.value();
-    if let Some(text) = json.as_string() {
-        return Some(text.as_str().to_owned());
+    if let Some(text) = json.as_str() {
+        return Some(text.to_owned());
     }
     // Not a string: said, whatever it reads as.
     note(read, node, Code::from(&core_codes::INVALID_TYPE));
@@ -466,7 +464,7 @@ pub(super) fn string(node: &Node<'_>, read: &mut Read<'_>) -> Option<String> {
     }
     if json.as_number().is_some() {
         // A number no double holds has no text: the member reads as absent.
-        return bedrock_addon_core::json::to_json(json)
+        return bedrock_addon_json::to_text(json)
             .ok()
             .map(|t| t.trim().to_owned());
     }

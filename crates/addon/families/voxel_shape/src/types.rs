@@ -3,11 +3,12 @@
 use super::FLOOR;
 use super::read::{constraints, corner};
 use super::validate::rules;
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
+use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::id::VoxelShapeId;
 use bedrock_addon_core::load::LoadContext;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::FormatVersion;
+use bedrock_addon_json::JsonPath;
 
 /// A voxel shape (`minecraft:voxel_shape`): a named set of boxes, in pixels, that a block's
 /// geometry uses to cull the faces of its neighbours.
@@ -17,7 +18,7 @@ use bedrock_addon_core::version::FormatVersion;
 /// is required and an unknown member fails the file. A shape has 1 to 32 boxes; each lies within
 /// -14 to 30 pixels, at least one overlaps the block itself (0 to 16 on every axis), and the
 /// whole shape spans at most 30 pixels on any axis.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 #[doc(alias = "minecraft:voxel_shape")]
 #[doc(alias = "shapes")]
 pub struct VoxelShape {
@@ -27,14 +28,14 @@ pub struct VoxelShape {
     pub shape: Shape,
     /// The document's `format_version`. Not a JSON member; the writer writes it as
     /// `format_version`.
-    // A skipped field still takes the JSON member of its name in facet rc.7: a NUL-prefixed
+    // A skipped field can still take the JSON member of its name: a NUL-prefixed
     // name no document has.
-    #[facet(skip)]
+    #[json(skip)]
     pub source_format_version: FormatVersion,
 }
 
 /// `minecraft:voxel_shape/description`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Description {
     /// The shape's identifier, `namespace:name` or a bare name, at most 256 bytes (JSON
     /// `identifier`). The `minecraft` namespace is the base game's: a base-game pack must use
@@ -43,7 +44,7 @@ pub struct Description {
 }
 
 /// `minecraft:voxel_shape/shape`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Shape {
     /// The boxes, 1 to 32 of them; they may overlap each other (JSON `boxes`).
     pub boxes: Vec<ShapeBox>,
@@ -54,14 +55,14 @@ pub struct Shape {
 ///
 /// JSON: `{"min": [x, y, z], "max": [x, y, z]}`; a corner may also be written `{"x", "y", "z"}`
 /// with absent members 0, and is written back as the array.
-#[derive(Clone, Copy, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Copy, Debug, PartialEq, Schema)]
 pub struct ShapeBox {
     /// The corner with the smallest coordinates, each below `max`'s and at least -14 (JSON
     /// `min`).
-    #[facet(schema::read_with = corner)]
+    #[json(read_with = corner)]
     pub min: [f32; 3],
     /// The corner with the largest coordinates, each at most 30 (JSON `max`).
-    #[facet(schema::read_with = corner)]
+    #[json(read_with = corner)]
     pub max: [f32; 3],
 }
 

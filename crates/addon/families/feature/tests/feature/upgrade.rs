@@ -1,8 +1,8 @@
 //! The steps of the feature chains, run on a hand-built input: what the step leaves absent.
 
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::versioning::testing::{Checks, Run, step_output};
 use bedrock_addon_family_feature::history::v1_13_0;
+use bedrock_addon_json::Value;
 
 /// The JSON at `path` (`/`-separated) of `value`.
 fn at<'a>(value: &'a Value, path: &str) -> Option<&'a Value> {
@@ -11,7 +11,7 @@ fn at<'a>(value: &'a Value, path: &str) -> Option<&'a Value> {
 }
 
 fn input(json: &str) -> Value {
-    bedrock_addon_core::json::from_str_jsonc(json).unwrap()
+    bedrock_addon_json::from_str_jsonc(json).unwrap()
 }
 
 #[test]

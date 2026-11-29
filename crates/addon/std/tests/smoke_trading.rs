@@ -25,33 +25,19 @@ use bedrock_addon::storage::PackPath;
 use bedrock_addon::version::FormatVersion;
 use bedrock_addon_std::{DirSource, Driver, Options, Strategy};
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
 use common::world::world_list;
-
-/// The pack folders directly below `dir`.
-fn pack_roots(dir: &Path) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect());
-    roots.retain(|path| path.is_dir());
-    roots.sort();
-    roots
-}
 
 /// The trade-table MCB documents on disk in the packs below `dirs` (`trading/` and the
 /// `trading` brarchives).
 fn trading_mcb(dirs: &[&Path]) -> usize {
-    dirs.iter()
-        .flat_map(|dir| pack_roots(dir))
-        .flat_map(|root| {
-            [
-                root.join("trading"),
-                root.join("__brarchive").join("trading"),
-                root.join("__brarchive").join("trading.brarchive"),
-            ]
-        })
-        .filter(|path| path.exists())
-        .map(|path| game_files::mcb_on_disk(&path).total())
-        .sum()
+    game_files::mcb_in(
+        dirs.iter().flat_map(|dir| pack_roots(dir)),
+        &["trading"],
+        true,
+    )
+    .total()
 }
 
 /// Every `.json` file below `dir`, sorted.

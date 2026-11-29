@@ -1,13 +1,13 @@
 //! Format 1.13.0: the struct and the step to 1.15.0.
-
 use crate::codes;
-use bedrock_addon_core::diagnostic::{Code, JsonPath};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::ops::empty_object;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
-use facet_value::VObject;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 use super::Payload;
 use super::ops::{
@@ -51,7 +51,7 @@ impl LegacyStep<1, 13, 0> for Payload {
                             .as_object()
                             .is_some_and(|o| !o.contains_key("entities"));
                     if wrap {
-                        let mut wrapped = VObject::new();
+                        let mut wrapped = Object::new();
                         wrapped.insert("entities", spawn.clone());
                         *spawn = wrapped.into();
                         let at = section.at.child("minecraft:spawn_entity");

@@ -80,8 +80,8 @@ pub fn listed(d: &Diagnostics) -> Vec<(String, String, String)> {
 
 /// The `(code, severity, text)` rows of the expected-diagnostics fixture `path`.
 pub fn expected_list(path: &str) -> Vec<(String, String, String)> {
-    let value: facet_value::Value =
-        bedrock_addon_core::json::from_str_jsonc(&fixture(path)).unwrap();
+    let value: bedrock_addon_json::Value =
+        bedrock_addon_json::from_str_jsonc(&fixture(path)).unwrap();
     value
         .as_array()
         .unwrap()
@@ -92,9 +92,8 @@ pub fn expected_list(path: &str) -> Vec<(String, String, String)> {
                     .unwrap()
                     .get(key)
                     .unwrap()
-                    .as_string()
-                    .unwrap()
                     .as_str()
+                    .unwrap()
                     .to_owned()
             };
             (member("code"), member("severity"), member("text"))

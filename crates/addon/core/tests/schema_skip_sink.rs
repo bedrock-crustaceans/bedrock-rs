@@ -1,19 +1,19 @@
 //! A `skip` field of type `UnknownMembers` is not the sink of the unknown members: the one
 //! that is not `skip` keeps them, and the `skip` one is what its `Default` makes it.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{Value, from_str_jsonc};
+use bedrock_addon_core::diagnostic::Diagnostics;
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::{FromJson, Schema};
 use bedrock_addon_core::versioning::Reading;
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{Value, from_str_jsonc};
 
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 struct Held {
-    #[facet(default)]
+    #[json(default)]
     name: String,
-    #[facet(skip)]
+    #[json(skip)]
     apart: UnknownMembers,
     extra: UnknownMembers,
 }

@@ -1,7 +1,5 @@
 //! The group's own parts: the cost of a pass and its order.
 
-#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
-
 use crate::pack::link::tests::support::{all_said, block, pack, set_of};
 use crate::pack::link::{LinkOptions, link_with_rules};
 

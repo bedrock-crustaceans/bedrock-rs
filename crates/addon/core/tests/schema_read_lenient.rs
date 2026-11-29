@@ -1,11 +1,11 @@
 //! The jsoncpp variant of the texture files: `Scalars::Lenient`.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::{Value, from_str_jsonc};
+use bedrock_addon_core::diagnostic::Diagnostics;
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{FromJson, Schema};
 use bedrock_addon_core::versioning::{Reading, Scalars};
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{Value, from_str_jsonc};
 
 /// Reads `text` as `T` under the lenient profile, every failure told: the value and each
 /// finding as `severity path code`.
@@ -24,17 +24,17 @@ fn read_lenient<T: FromJson>(text: &str) -> (Option<T>, Vec<String>) {
     (value, told)
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Coerced {
-    #[facet(default)]
+    #[json(default)]
     size: f32,
-    #[facet(default)]
+    #[json(default)]
     on: bool,
-    #[facet(default)]
+    #[json(default)]
     count: i32,
-    #[facet(default)]
+    #[json(default)]
     name: String,
-    #[facet(default)]
+    #[json(default)]
     frames: Vec<i32>,
 }
 

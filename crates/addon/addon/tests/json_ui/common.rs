@@ -3,6 +3,7 @@
 //! `expected.json` that says what the merge must give.
 
 #![allow(dead_code, reason = "each test module uses part of the helpers")]
+use bedrock_addon_json::Object;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
@@ -12,6 +13,7 @@ use bedrock_addon::families::json_ui::{Control, UiDefinitions, UiFile};
 use bedrock_addon::json::Value;
 use bedrock_addon::pack::{OpenOptions, Pack, PackStack, Resource};
 use bedrock_addon::storage::PackPath;
+use bedrock_addon_test_support::files_below;
 
 #[allow(unused_imports, reason = "each test file uses part of the helpers")]
 pub use bedrock_addon_test_support::json;
@@ -19,29 +21,6 @@ pub use bedrock_addon_test_support::json;
 /// The fixture directory of the family.
 pub fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/ui/ui")
-}
-
-/// Every file below `dir`, as paths relative to it, sorted.
-fn files_below(dir: &std::path::Path) -> Vec<(String, Vec<u8>)> {
-    fn walk(root: &std::path::Path, dir: &std::path::Path, out: &mut Vec<(String, Vec<u8>)>) {
-        for entry in std::fs::read_dir(dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display())) {
-            let path = entry.unwrap().path();
-            if path.is_dir() {
-                walk(root, &path, out);
-            } else {
-                let relative = path
-                    .strip_prefix(root)
-                    .unwrap()
-                    .to_string_lossy()
-                    .replace('\\', "/");
-                out.push((relative, std::fs::read(&path).unwrap()));
-            }
-        }
-    }
-    let mut out = Vec::new();
-    walk(dir, dir, &mut out);
-    out.sort();
-    out
 }
 
 /// A format-2 resource-pack manifest for pack `n`.
@@ -142,21 +121,20 @@ fn pack_number(diagnostic: &Diagnostic, count: usize) -> Option<usize> {
 }
 
 fn text_of(value: &Value, key: &str) -> Option<String> {
-    value
-        .as_object()?
-        .get(key)?
-        .as_string()
-        .map(|text| text.as_str().to_owned())
+    value.as_object()?.get(key)?.as_str().map(str::to_owned)
 }
 
 /// Every `uiPackError` of the stack, in order, as the expectation file spells it.
-fn pack_errors_of(ui: &Merged<UiDefinitions, RawLayer>, count: usize) -> facet_value::VArray {
-    let mut actual_errors = facet_value::VArray::new();
+fn pack_errors_of(
+    ui: &Merged<UiDefinitions, RawLayer>,
+    count: usize,
+) -> Vec<bedrock_addon_json::Value> {
+    let mut actual_errors = Vec::new();
     let mut reports: Vec<_> = ui.reports.iter().collect();
     reports.sort_by_key(|report| count - 1 - report.pack.index().unwrap());
     for report in reports {
         for error in &report.errors {
-            let mut entry = facet_value::VObject::new();
+            let mut entry = Object::new();
             entry.insert(
                 "pack",
                 i64::try_from(count - 1 - report.pack.index().unwrap()).unwrap(),
@@ -165,13 +143,13 @@ fn pack_errors_of(ui: &Merged<UiDefinitions, RawLayer>, count: usize) -> facet_v
                 "type",
                 error.kind.key().strip_prefix("uiPackError.").unwrap(),
             );
-            let mut args = facet_value::VArray::new();
+            let mut args = Vec::new();
             for arg in &error.args {
-                args.push(arg.as_str());
+                args.push(Value::from(arg.as_str()));
             }
             entry.insert("args", args);
             entry.insert("severity", severity_name(error.severity));
-            actual_errors.push(entry);
+            actual_errors.push(Value::from(entry));
         }
     }
     actual_errors
@@ -193,7 +171,7 @@ fn check_diagnostics(
         let pack = want
             .as_object()
             .and_then(|object| object.get("pack"))
-            .and_then(|pack| pack.as_number()?.to_u64());
+            .and_then(Value::as_u64);
         let found = actual.iter().position(|diagnostic| {
             diagnostic.code.id() == code
                 && severity_name(diagnostic.severity) == severity
@@ -249,31 +227,35 @@ pub fn check(case: &str) -> PackStack<Resource> {
     let ui: &Merged<UiDefinitions, RawLayer> = stack.ui();
 
     if let Some(files) = expected.get("files") {
-        let mut actual = facet_value::VObject::new();
+        let mut actual = Object::new();
         for (path, file) in &ui.files {
             actual.insert(path.as_str(), file_json(file));
         }
-        assert_eq!(&actual.into_value(), files, "{case}: merged files");
+        assert_eq!(&Value::Object(actual), files, "{case}: merged files");
     }
     if let Some(defs) = expected.get("defs") {
-        let mut actual = facet_value::VObject::new();
+        let mut actual = Object::new();
         for control in ui.controls() {
             actual.insert(def_name(control), control.body());
         }
-        assert_eq!(&actual.into_value(), defs, "{case}: flattened definitions");
+        assert_eq!(
+            &Value::Object(actual),
+            defs,
+            "{case}: flattened definitions"
+        );
     }
     if let Some(globals) = expected.get("globals") {
-        let mut actual = facet_value::VObject::new();
+        let mut actual = Object::new();
         for (name, value) in &ui.global_variables.variables {
             actual.insert(name.as_str(), value.clone());
         }
-        assert_eq!(&actual.into_value(), globals, "{case}: global variables");
+        assert_eq!(&Value::Object(actual), globals, "{case}: global variables");
     }
 
     let actual_errors = pack_errors_of(ui, count);
-    let empty = facet_value::VArray::new().into_value();
+    let empty = Value::Array(Vec::new());
     // An argument written `"*"` stands for any text (the reader's message of a parse error).
-    let mut actual_errors = actual_errors.into_value();
+    let mut actual_errors = Value::Array(actual_errors);
     let wanted_errors = expected.get("pack_errors").unwrap_or(&empty);
     let wanted_list = wanted_errors.as_array().expect("an array").as_slice();
     if let Some(actual_list) = actual_errors.as_array_mut() {
@@ -288,7 +270,7 @@ pub fn check(case: &str) -> PackStack<Resource> {
                     .iter_mut()
                     .zip(wanted_args.as_slice())
                 {
-                    if wanted.as_string().is_some_and(|text| text.as_str() == "*") {
+                    if wanted.as_str().is_some_and(|text| text == "*") {
                         *actual = Value::from("*");
                     }
                 }

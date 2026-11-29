@@ -172,7 +172,7 @@ mod tests {
     use super::*;
     use crate::pack_identity::PackType;
 
-    /// Each typed payload a legacy code carries, as a detail.
+    /// Each typed payload a code carries, as a detail.
     fn typed_details() -> Vec<DiagnosticDetail> {
         let pack = |n: u128| {
             PackIdVersion::new(

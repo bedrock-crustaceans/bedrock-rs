@@ -13,8 +13,6 @@
 //! are checked separately. The accessor of a history enum (`history::<Name>History`) is `parsed_version` for that
 //! reason.
 
-#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
-
 use std::fs;
 use std::path::{Path, PathBuf};
 

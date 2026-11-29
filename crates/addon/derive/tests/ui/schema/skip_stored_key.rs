@@ -1,14 +1,13 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
 // A `skip` field is not read, so the reader never reads its stored keys either.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Skipped {
-    #[facet(skip, schema::since_format = "1.21.60")]
+    #[json(skip, since_format = "1.21.60")]
     a: Option<i32>,
-    #[facet(skip, schema::since_engine = "1.20.0")]
+    #[json(skip, since_engine = "1.20.0")]
     b: Option<i32>,
-    #[facet(skip, schema::unknown = "keep")]
+    #[json(skip, unknown = "keep")]
     c: Option<i32>,
 }
 

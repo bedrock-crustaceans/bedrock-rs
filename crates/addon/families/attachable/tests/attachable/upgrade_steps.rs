@@ -3,7 +3,6 @@
 
 use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
 use bedrock_addon_core::document::JsonDocument as _;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::vanilla::ActorType;
@@ -16,6 +15,7 @@ use bedrock_addon_family_attachable::Attachable;
 use bedrock_addon_family_attachable::history::{
     self, AttachableFamily, AttachableHistory, v1_8_0, v1_10_0,
 };
+use bedrock_addon_json::Value;
 
 use super::common::*;
 use bedrock_addon_test_support::json::strict as json;
@@ -35,9 +35,7 @@ fn at<'v>(value: &'v Value, path: &str) -> Option<&'v Value> {
 }
 
 fn text_at<'v>(value: &'v Value, path: &str) -> Option<&'v str> {
-    at(value, path)?
-        .as_string()
-        .map(facet_value::VString::as_str)
+    at(value, path)?.as_str()
 }
 
 const DESCRIPTION: &str = "minecraft:attachable/description";
@@ -84,7 +82,7 @@ fn the_1_10_step_keeps_the_string_elements_of_a_script_list_and_drops_the_rest()
         at(p, &format!("{DESCRIPTION}/scripts/{name}"))?
             .as_array()?
             .iter()
-            .map(|v| v.as_string().map(|s| s.as_str().to_owned()))
+            .map(|v| v.as_str().map(str::to_owned))
             .collect()
     };
     assert_eq!(
@@ -116,7 +114,7 @@ const SCRIPTS: &str = r#""animations": {"Walk": "animation.x.walk"}, "render_con
 fn the_1_10_step_lowercases_every_named_script_below_1_18_20_and_nothing_else() {
     let script = |out: &StepOutput, name: &str| {
         at(&out.payload, &format!("{DESCRIPTION}/scripts/{name}"))
-            .and_then(|v| v.as_string().map(|s| s.as_str().to_owned()))
+            .and_then(|v| v.as_str().map(str::to_owned))
     };
     // Just below 1.18.20 every named script is folded, quoted literals included.
     let below = step_1_10(&ghost("1.18.10", SCRIPTS), FormatVersion::new(1, 18, 10));

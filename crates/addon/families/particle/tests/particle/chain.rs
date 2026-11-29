@@ -1,7 +1,6 @@
 //! The 1.10.0 → 1.20.80 step, the chain and the history path.
 
 use bedrock_addon_core::document::JsonDocument as _;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::testing::{Checks, Run, step_output};
 use bedrock_addon_core::versioning::{
@@ -10,6 +9,7 @@ use bedrock_addon_core::versioning::{
 use bedrock_addon_family_particle::ParticleEffect;
 use bedrock_addon_family_particle::component::ParticleComponent;
 use bedrock_addon_family_particle::history::{self, ParticleFamily, ParticleHistory, v1_10_0};
+use bedrock_addon_json::Value;
 
 use super::common::{CEREAL, LEGACY, at, context, effect, fixture, json, loaded, path};
 
@@ -228,7 +228,7 @@ fn the_component_table_has_the_29_rows_of_the_metadata() {
     );
     // A row's parser reads its component from its slice, leniently or strictly.
     let row = table.get("minecraft:emitter_rate_instant").unwrap();
-    let slice = bedrock_addon_core::json::JsonSlice::new("{}");
+    let slice = bedrock_addon_json::JsonSlice::new("{}");
     let mut found = bedrock_addon_core::diagnostic::Diagnostics::default();
     let lenient = (row.parse)(
         slice,

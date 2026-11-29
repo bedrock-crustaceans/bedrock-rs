@@ -2,12 +2,12 @@
 //! file the finding names. The copies of a material file are merged before they are read, so
 //! the span is of the copy that wrote the member, not of the highest copy.
 
-use bedrock_addon::diagnostic::{Diagnostic, JsonPathSegment};
 use bedrock_addon::document::Content;
 use bedrock_addon::families::material::{MaterialFile, MaterialList};
 use bedrock_addon::json::Value;
 use bedrock_addon::load::LoadContext;
 use bedrock_addon::storage::PackPath;
+use bedrock_addon::{diagnostic::Diagnostic, json::JsonPathSegment};
 
 use crate::common::{flat, pack_name, wrapped};
 use crate::stacks::{Files, stack};

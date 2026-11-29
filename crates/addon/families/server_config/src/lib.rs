@@ -6,7 +6,7 @@
 //! server's administrator writes it, a driver reads the files (`bedrock_addon_std`) and the
 //! functions here parse their contents.
 //!
-//! Each JSON file is a type that derives its read (`#[derive(Facet, Schema)]`), read under
+//! Each JSON file is a type that derives its read (`#[derive(Schema)]`), read under
 //! the reading the server's own reader has: the per-folder files' jsoncpp walk, in which a
 //! member of the wrong type counts as absent, and the strict cereal loads of `commands.json`
 //! and the server-net entry. What stays by hand is the front every file shares (`read.rs`),
@@ -44,11 +44,11 @@ use uuid::Uuid;
 
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Expected, Node, Read};
-use bedrock_addon_core::schema::{FromJson, Schema};
+use bedrock_addon_core::read::{Expected, Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema};
 use bedrock_addon_core::version::FormatVersion;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 
 /// The folder a dedicated server reads its script configuration from, in its working
 /// directory.
@@ -342,7 +342,8 @@ impl fmt::Display for SecretString {
 /// JSON: one of the lower-case names `any`, `game_directors`, `admin`, `host`, `owner`,
 /// `internal`.
 // The levels are numbered 0 to 5 in this order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, facet::Facet)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Json)]
+#[json(rename_all = "snake_case")]
 #[non_exhaustive]
 #[repr(u8)]
 pub enum CommandPermissionLevel {
@@ -410,14 +411,14 @@ bedrock_addon_core::impl_no_molang!(CommandPermissionLevel);
 ///
 /// JSON: `{"default_permission_level": "...", "permission_levels": {"<command>": "..."}}`.
 /// An invalid level name refuses the whole file. Of a member written twice the first stands.
-#[derive(Clone, Debug, Default, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 #[doc(alias = "commands.json")]
 pub struct CommandsConfig {
     /// The level of every command `permission_levels` does not name (JSON
     /// `default_permission_level`); `None` leaves them at their normal level.
     pub default_permission_level: Option<CommandPermissionLevel>,
     /// Command name → level (JSON `permission_levels`), in the file's order.
-    #[facet(default)]
+    #[json(default, omit_empty)]
     pub permission_levels: IndexMap<String, CommandPermissionLevel>,
     /// Unknown members, kept for writing. The server accepts them silently.
     pub extra: UnknownMembers,

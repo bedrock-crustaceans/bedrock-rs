@@ -2,15 +2,15 @@
 //! written document against its input with (FAMILY-NOTES, wave 4: "write-back is checked as
 //! authored").
 //!
-//! Both texts are read by the parser the loaders read by (`bedrock_addon_core::json`), so a
+//! Both texts are read by the parser the loaders read by (`bedrock_addon_json`), so a
 //! number is the number a loader sees: numbers are compared as numbers, each with its kind (an
 //! integer or a real), and a quoted string never equals a number. Each number keeps the token
 //! it was written as: where two numbers are equal and of one kind, their tokens are compared
 //! too, so that a number written in another spelling is seen and named.
 
-use bedrock_addon_core::diagnostic::JsonPath;
-use bedrock_addon_core::json::parse::{Options, parse_slice};
-use bedrock_addon_core::json::{JsonSlice, Value};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Options, parse_slice};
+use bedrock_addon_json::{JsonSlice, Value};
 
 /// A number as a loader sees it, with the token it was written as.
 #[derive(Clone, Debug)]
@@ -59,7 +59,7 @@ impl Json {
     /// value, as every loader does.
     #[track_caller]
     pub fn of_text(text: &str) -> Self {
-        let value: Value = bedrock_addon_core::json::from_str_jsonc(text)
+        let value: Value = bedrock_addon_json::from_str_jsonc(text)
             .unwrap_or_else(|e| panic!("no JSON: {e}\n{text}"));
         Self::of(&value, text, &mut JsonPath::new())
     }
@@ -90,16 +90,16 @@ impl Json {
                     })
                     .collect(),
             )
-        } else if let Some(text) = value.as_string() {
-            Self::Str(text.as_str().to_owned())
+        } else if let Some(text) = value.as_str() {
+            Self::Str(text.to_owned())
         } else if let Some(flag) = value.as_bool() {
             Self::Bool(flag)
         } else if let Some(number) = value.as_number() {
             let int = if number.is_integer() {
                 number
-                    .to_i64()
+                    .as_i64()
                     .map(i128::from)
-                    .or_else(|| number.to_u64().map(i128::from))
+                    .or_else(|| number.as_u64().map(i128::from))
             } else {
                 None
             };
@@ -110,7 +110,7 @@ impl Json {
             let (from, len) = (span.offset as usize, span.len as usize);
             Self::Num(Number {
                 int,
-                real: number.to_f64_lossy(),
+                real: number.as_f64(),
                 token: text[from..from + len].to_owned(),
             })
         } else {

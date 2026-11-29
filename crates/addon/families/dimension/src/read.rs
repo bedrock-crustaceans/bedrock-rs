@@ -2,45 +2,44 @@
 //! checks the envelope: each slice parses the whole document as one struct that binds
 //! `minecraft:dimension`. Unknown members warn, every other failure skips the file.
 
-use facet::Facet;
-
 use super::{DimensionComponents, DimensionDescription};
 use crate::history::v1_18_0::Components as ComponentsV1;
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::{JsonSlice, Value};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
 use bedrock_addon_core::schema::{FromJson, Schema, SchemaCx};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{NullHandling, ParseCx, read_payload_with};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{JsonSlice, Value};
 
 /// The whole document of `[1.18.0, 1.26.50)` (vanilla `v1_21_60::DimensionDocument`). The root's
 /// `format_version` is the envelope's: bound here so it is no unknown member, though vanilla
 /// binds none and would report it.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 pub(crate) struct RootV1 {
-    #[facet(rename = "minecraft:dimension")]
+    #[json(rename = "minecraft:dimension")]
     pub(crate) dimension: InnerV1,
-    #[facet(rename = "format_version")]
+    #[json(rename = "format_version")]
     version: Option<Value>,
 }
 
 /// `minecraft:dimension` of `[1.18.0, 1.26.50)`.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 pub(crate) struct InnerV1 {
     pub(crate) description: DimensionDescription,
     pub(crate) components: ComponentsV1,
 }
 
 /// The whole document from 1.26.50 (vanilla `v1_26_50::DimensionDocument`).
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 pub(crate) struct RootLatest {
-    #[facet(rename = "minecraft:dimension")]
+    #[json(rename = "minecraft:dimension")]
     pub(crate) dimension: InnerLatest,
-    #[facet(rename = "format_version")]
+    #[json(rename = "format_version")]
     version: Option<Value>,
 }
 
 /// `minecraft:dimension` from 1.26.50.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 pub(crate) struct InnerLatest {
     pub(crate) description: DimensionDescription,
     pub(crate) components: DimensionComponents,

@@ -1,17 +1,16 @@
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Shapes {
-    #[facet(schema::iterated)]
+    #[json(iterated)]
     one: Option<u8>,
-    #[facet(schema::or_kept = "told")]
+    #[json(or_kept = "told")]
     plain: u8,
-    #[facet(schema::reads_null)]
+    #[json(reads_null)]
     never_null: u8,
-    #[facet(schema::drop)]
+    #[json(drop)]
     not_a_list: Option<u8>,
-    #[facet(schema::if_kind)]
+    #[json(if_kind)]
     always_read: u8,
 }
 

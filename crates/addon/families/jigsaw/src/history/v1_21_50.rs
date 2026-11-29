@@ -6,22 +6,23 @@ use indexmap::IndexMap;
 pub use super::super::JigsawBlockMetadata;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath, Phase};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::diagnostic::{Diagnostic, Phase};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{Upgrade, UpgradeCx, Versioned};
+use bedrock_addon_json::JsonPath;
 
 /// The metadata registry at 1.21.50 (JSON `minecraft:jigsaw_structure_metadata`).
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MetadataRegistry {
     /// The metadata of each structure element, by its metadata key in decimal (JSON
     /// `metadata`).
-    #[facet(schema::unknown = "keep")]
+    #[json(unknown = "keep")]
     pub metadata: IndexMap<String, StructureMetadata>,
 }
 
 /// The metadata of one generated structure template at 1.21.50.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct StructureMetadata {
     /// The template's bounding size (JSON `size`).
     pub size: [i32; 3],

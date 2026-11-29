@@ -6,19 +6,15 @@ use bedrock_addon_core::schema::Schema;
 ///
 /// Every member is kept as written; [`SpawnEgg::resolved`] gives the values vanilla reads,
 /// with its defaults. The same shape at every format version.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SpawnEgg {
     /// `texture`: the egg's item texture name.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub texture: Option<String>,
     /// `texture_index`: which frame of that texture.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub texture_index: Option<i64>,
     /// `base_color`: `"#RRGGBB"` or `"#AARRGGBB"`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub base_color: Option<String>,
     /// `overlay_color`: the spots, same form as `base_color`.
-    #[facet(skip_serializing_if = Option::is_none)]
     pub overlay_color: Option<String>,
 }
 

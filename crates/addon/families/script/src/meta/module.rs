@@ -8,7 +8,7 @@ use super::model::script::{
     Class, Dependency, Enum, ErrorClass, Function, Interface, ModuleConstant, Object, ParentModule,
     PeerDependency, RawModuleFile, TypeAlias,
 };
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Value;
 
 /// One script-module file (`metadata/script_modules/@minecraft/<module>_<version>.json`): a
 /// native module, which declares the API, or a stub, which a pack names in its manifest and

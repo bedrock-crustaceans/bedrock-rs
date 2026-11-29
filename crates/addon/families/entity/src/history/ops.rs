@@ -1,13 +1,9 @@
 //! The JSON operations the steps are made of: reading and rewriting components in `components`
 //! and in every component group, the way vanilla's upgrade and rename steps
 //! visit them, and the findings of a removal.
-
 use crate::codes;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    self, Code, Diagnostic, Diagnostics, JsonPath, Phase, Severity,
-};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::{self, Code, Diagnostic, Diagnostics, Phase, Severity};
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
@@ -17,7 +13,9 @@ pub(crate) use bedrock_addon_core::versioning::ops::jsoncpp::{
 };
 pub(crate) use bedrock_addon_core::versioning::ops::{Members, f32_value, same, single_to_array};
 use bedrock_addon_core::versioning::{Family, UpgradeCx};
-use facet_value::VObject;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 use indexmap::IndexMap;
 
 use super::Payload;
@@ -122,7 +120,7 @@ pub(crate) fn components(payload: &mut Payload) -> &mut IndexMap<String, Value> 
 }
 
 /// The group `name` as an object, when it exists.
-pub(crate) fn group<'a>(payload: &'a mut Payload, name: &str) -> Option<&'a mut VObject> {
+pub(crate) fn group<'a>(payload: &'a mut Payload, name: &str) -> Option<&'a mut Object> {
     payload
         .component_groups
         .as_mut()?
@@ -290,7 +288,7 @@ pub(crate) fn rename(
 /// `new` of the file with another value is noted as replaced, and the move recorded.
 /// Returns whether there was an `old`.
 pub(crate) fn rename_member(
-    object: &mut VObject,
+    object: &mut Object,
     old: &str,
     new: &str,
     at: &JsonPath,
@@ -311,7 +309,7 @@ pub(crate) fn rename_member(
 /// other half is kept; a number beyond a float is the largest finite float of its sign
 /// (`InvalidValue`); both warnings at the member. A `null` member is an absent one.
 pub(crate) fn half(
-    object: &mut VObject,
+    object: &mut Object,
     name: &str,
     at: &JsonPath,
     told: &mut Told,
@@ -322,7 +320,7 @@ pub(crate) fn half(
         return None;
     };
     #[allow(clippy::cast_possible_truncation, reason = "the range's f32")]
-    let float = number.to_f64_lossy() as f32;
+    let float = number.as_f64() as f32;
     if float.is_infinite() {
         told.deviation(Code::from(&core_codes::INVALID_VALUE), at.child(name));
         return Some(f32_value(f32::MAX.copysign(float)));
@@ -334,7 +332,7 @@ pub(crate) fn half(
 /// member of the document that held another value is told as dropped at `at` (the object's
 /// path), a `null` one not.
 pub(crate) fn overwrite(
-    object: &mut VObject,
+    object: &mut Object,
     key: &str,
     value: Value,
     at: &JsonPath,
@@ -377,7 +375,7 @@ pub(crate) fn section_b(payload: &Payload, cx: &UpgradeCx<'_>) -> bool {
 
 /// [`single_to_array`] of the member `key` of `object` (at `at`), with the move recorded:
 /// what is told of the one element is told of the member the file has.
-pub(crate) fn single_to_array_at(object: &mut VObject, key: &str, at: &JsonPath, told: &mut Told) {
+pub(crate) fn single_to_array_at(object: &mut Object, key: &str, at: &JsonPath, told: &mut Told) {
     if object.get(key).is_some_and(|member| !member.is_array()) {
         let member = at.child(key);
         told.moved(member.clone(), member.index(0));

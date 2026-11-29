@@ -13,7 +13,7 @@ macro_rules! text {
 }
 
 /// A syntax error: the prefix and the reader's message. Vanilla's second argument is the JSON
-/// reader's formatted error messages; the crate's own is facet-json's message.
+/// reader's formatted error messages; the crate's own is the typed reader's message.
 pub static READER: CodeDef<2> = CodeDef::new(
     "dialogue/reader",
     Kind::Syntax,

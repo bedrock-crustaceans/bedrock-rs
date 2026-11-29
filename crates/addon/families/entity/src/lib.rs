@@ -5,7 +5,7 @@
 //! the brain, each component and goal) derives `Schema` and is read by its derived `FromJson`
 //! (`read.rs`, `component/parse.rs`, `goal/check.rs`); a component or goal at its typed version
 //! strictly, by the first-failure profile, one converted from an older document under
-//! `DefaultAndTell` with the recovery of its legacy reader (`json::kit::Recovery`). What stays
+//! `DefaultAndTell` with the recovery of its legacy reader (`bedrock_addon_core::read::Recovery`). What stays
 //! by hand is the entity's own: the fix-ups before a read (`Typed::shorthand`, `prepare`, the
 //! goals' `lenient_shape`), the leaf reads of the goals' closed name sets and sound names, the
 //! checks after it, and the older eras (`history`), which hold their components as JSON and
@@ -49,13 +49,12 @@ pub use types::{
 
 use bedrock_addon_core::__private::Sealed;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase, Severity};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase, Severity};
 use bedrock_addon_core::document::{
     Content, Contribution, Definition, Document, JsonContent, JsonDefinition, JsonDocument,
     JsonPlaced, NoBeta, Origin, Placed, Registry, Rejected, default_path,
 };
 use bedrock_addon_core::id::{EntityId, kind};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value, WriteStyle, write_json};
 use bedrock_addon_core::load::DocumentSource;
 use bedrock_addon_core::load::{self, CollectionLoader, LoadContext, Walk};
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
@@ -67,6 +66,9 @@ use bedrock_addon_core::versioning::{
     ValidateCx, VersionChain, VersionStruct, Versioned, finish, member_version, parse_as_written,
     write_envelope,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value, WriteStyle, write_text};
 
 use component::EntityComponent;
 use read::{close_refusal, decode, detached_origin, identifier_of, load_document, place};
@@ -378,9 +380,9 @@ impl Content for Beta {
         let document = write_envelope::<Entity>(
             BETA_VERSION,
             write::payload(&self.0)?,
-            &bedrock_addon_core::document::UnknownMembers::default(),
+            &bedrock_addon_json::UnknownMembers::default(),
         );
-        write_json(&document, out, style)
+        write_text(&document, out, style, Writing::REAL)
     }
 }
 

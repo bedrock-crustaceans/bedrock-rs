@@ -3,14 +3,14 @@
 
 use bedrock_addon_test_support::value as common;
 
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::molang::JsonType;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::{Vec2, Vec3, VecForm, VectorError};
 use common::round_trip;
 
 /// The read error of a `Vec3` for `json`.
 fn error(json: &str) -> VectorError {
-    let value: Value = bedrock_addon_core::json::from_str_jsonc(json).expect("JSON");
+    let value: Value = bedrock_addon_json::from_str_jsonc(json).expect("JSON");
     Vec3::<f32>::try_from(value).expect_err("must be rejected")
 }
 

@@ -16,16 +16,17 @@
 mod common;
 
 use bedrock_addon::diagnostic::codes as core_codes;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use bedrock_addon::diagnostic::Severity;
 use bedrock_addon::load::{LoadOptions, StackOptions};
 use bedrock_addon::pack::{PackOrigin, PackRepository};
-use bedrock_addon_std::{Driver, Options};
+use bedrock_addon_std::Driver;
 use bedrock_addon_test_support::corpus;
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
-use common::world::base_game_world;
+use common::world::{base_game_driver, base_game_world};
 
 /// The folders, in the order the game loads them.
 const FOLDERS: [&str; 8] = [
@@ -58,15 +59,6 @@ struct Outcome {
     errors: Vec<String>,
     warnings: Vec<String>,
     infos: Vec<String>,
-}
-
-/// The pack folders directly below `dir`.
-fn pack_roots(dir: &Path) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect());
-    roots.retain(|path| path.is_dir());
-    roots.sort();
-    roots
 }
 
 /// The `.json` files directly below `dir`.
@@ -263,13 +255,6 @@ fn counts(
     assert_eq!(outcome.local_lights, local_lights);
     assert_eq!(tally(&outcome.warnings), warnings);
     assert_eq!(tally(&outcome.infos), infos);
-}
-
-/// A driver whose packs are base-game packs.
-fn base_game_driver() -> Driver {
-    let mut options = Options::default();
-    options.open.origin = PackOrigin::Package;
-    Driver::new(options).expect("a driver")
 }
 
 /// Loads every pack folder below `dir`.

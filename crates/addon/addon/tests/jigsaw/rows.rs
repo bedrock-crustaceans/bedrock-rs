@@ -86,7 +86,7 @@ fn jig03_unknown_members_warn_and_load() {
         .structures
         .get(&structure("demo:ruin"))
         .expect("the structure");
-    let payload = bedrock_addon::diagnostic::JsonPath::of_keys(["minecraft:jigsaw"]);
+    let payload = bedrock_addon::json::JsonPath::of_keys(["minecraft:jigsaw"]);
     assert!(ruin.unknown().get(&payload, "demo_note").is_some());
     assert!(
         ruin.unknown()

@@ -9,12 +9,12 @@ use std::sync::Arc;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Location, PackReport, Phase,
-    Severity,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Location, PackReport, Phase, Severity,
 };
 use bedrock_addon_core::document::{Document, Rejected};
 use bedrock_addon_core::load::{ListDepth, Place, ReadRange, RootId};
 use bedrock_addon_core::pack_identity::{PackOrigin, PackPath, PackType};
+use bedrock_addon_json::JsonPath;
 use bytes::Bytes;
 
 use super::Stage as ProgressStage;

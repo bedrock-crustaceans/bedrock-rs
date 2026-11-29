@@ -53,7 +53,7 @@ fn refused_at_components(
 ) -> bool {
     matches!(
         document.to_json(),
-        Err(bedrock_addon_core::json::EncodeError::NotRepresentable { at, .. })
+        Err(bedrock_addon_json::EncodeError::NotRepresentable { at, .. })
             if at.to_string() == "minecraft:item/components"
     )
 }
@@ -66,7 +66,7 @@ fn written_or_refused(
 ) -> String {
     match document.to_json() {
         Ok(written) => written,
-        Err(bedrock_addon_core::json::EncodeError::NotRepresentable { at, .. }) => {
+        Err(bedrock_addon_json::EncodeError::NotRepresentable { at, .. }) => {
             format!("REFUSED at {at}: {}", newest_payload(document))
         }
         Err(error) => panic!("the item writes: {error:?}"),

@@ -1,23 +1,28 @@
 //! The proc-macros of the `bedrock_addon` crate family.
 //!
-//! A proc-macro crate exports only its macros, so the two items here are derives at the crate
-//! root. `#[derive(Schema)]` emits the impls a typed document struct's `schema::` attributes
-//! state; it is reached through `bedrock_addon_core::schema`. `#[derive(Components)]`: on a
+//! A proc-macro crate exports only its macros, so the three items here are derives at the crate
+//! root. `#[derive(Schema)]` emits the impls a typed document struct's `#[json(..)]` attributes
+//! state; it is reached through `bedrock_addon_core::schema`. `#[derive(Json)]` validates a
+//! type's JSON attributes and emits its writer (`ToJson`) and its wire shape (`Described`),
+//! which `Schema` and `Components` emit too. `#[derive(Components)]`: on a
 //! family's component enum it emits a
 //! `Component` impl per variant type, `From<T>` for the enum and the sorted component table
-//! the version-chain machinery looks components up in. What it emits names items of five
-//! modules of `bedrock_addon_core`: `document`, `versioning`, `version`, `molang` (the
-//! Molang walk, `MolangFields` and `MolangVisitor`) and `json` (`Value`, the payload of the
-//! `unknown` and `dynamic` variants). `bedrock_addon` derives its own component enums with it and
+//! the version-chain machinery looks components up in. What it emits names items of four
+//! modules of `bedrock_addon_core`: `document`, `versioning`, `version` and `molang` (the
+//! Molang walk, `MolangFields` and `MolangVisitor`), and of `bedrock_addon_json`: `Value`, the
+//! payload of the `unknown` and `dynamic` variants, and the writer and descriptor items every
+//! derive emits. A type that derives only `Json` names `bedrock_addon_json` alone. `bedrock_addon` derives its own component enums with it and
 //! does not re-export it: users depend on `bedrock_addon`.
 //!
-//! Modules: none are public. Features: none.
+//! Modules: none are public. Each derive reads its input once into one model (`ir`, built by
+//! `parse`), holds it to the derive's rules in one pass (`validate`), and emits from it
+//! (`emit`). Features: none.
 //!
 //! The README lists the attributes and has a compiled example of a family's component enum.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
-/// The crate exports its derive macro and nothing else; no type resolves at the root.
+/// The crate exports its derive macros and nothing else; no type resolves at the root.
 ///
 /// ```compile_fail,E0432
 /// use bedrock_addon_derive::Component;
@@ -33,13 +38,24 @@ struct NoItemAtTheRoot;
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;
 
-mod attr;
-mod expand;
-mod rows;
-mod schema;
+mod emit;
+mod ir;
+mod parse;
+mod rename;
+mod validate;
 
 use proc_macro::TokenStream;
 use syn::{DeriveInput, parse_macro_input};
+
+use crate::ir::Mode;
+
+/// The expansion of the derive `mode` on `input`: the model of the item, read once, held to
+/// every rule of the mode, then what the mode emits from it.
+fn expand(input: &DeriveInput, mode: Mode) -> syn::Result<proc_macro2::TokenStream> {
+    let item = parse::item(input, mode)?;
+    validate::validate(&item, mode)?;
+    Ok(emit::emit(&item, mode))
+}
 
 /// Derives the component machinery of a family's component enum.
 ///
@@ -69,8 +85,9 @@ use syn::{DeriveInput, parse_macro_input};
 ///
 /// An older version's enum (`vX::Component`) shares its component types with the newest one,
 /// which already owns their `Component` impls; `#[component(from_only)]` derives only the
-/// `From` impls for it (no `family`, no variant attributes, no table, no `MolangFields`: a
-/// version struct that holds such an enum implements its walk by hand).
+/// `From` impls and the `Described` impl for it (no `family`, no variant attributes, no table,
+/// no `MolangFields`: a version struct that holds such an enum implements its walk by hand; no
+/// `ToJson`: an older version's enum is read and upgraded, never written).
 ///
 /// # Enum attributes
 ///
@@ -83,8 +100,7 @@ use syn::{DeriveInput, parse_macro_input};
 /// | `unknown` | a variant | The variant for keys no table knows: no impl, no table row. |
 /// | `dynamic` | a variant | The entity variant for keys vanilla parses at runtime: each `#[component(...)]` on it is one table row with no Rust type. |
 /// | `from_only` | (flag) | Emit `From<Type> for <Enum>` per typed variant, with the payload type checks of the `custom`, `unknown` and `dynamic` variants, and nothing of the table. |
-/// | `write` | (flag) | Emit `write_component(&self)`, the write dispatch: each typed variant through `versioning::write_payload`, the custom one as its parameters, the unknown and dynamic ones as written. |
-/// | `write_with` | a function path | The write dispatch with `path(component)` for each typed variant instead (biome's null-stripping writer). One of `write` and `write_with`. |
+/// | `write_with` | a function path | The enum's `ToJson` writes each typed variant as `path(component)` instead of through the variant's own `ToJson` (biome's null-stripping writer). |
 /// | `versioned` | a generic function path | The goal parse by version, `fn<T: GoalMeta>(JsonSlice, FormatVersion, &LoadContext, &mut Diagnostics) -> Option<Enum>`: each `goal` row puts `path::<T>` in `VERSIONED`. Required by a `goal` row. |
 /// | `typed_table` | a function path (a name in scope, or `crate::`/`::`) | `fn(&str) -> Option<Option<FormatVersion>>`, the generated game table's typed version of a key (`None`: the table does not list it): emit a test that holds every row's `typed` to it. |
 /// | `triggers` | (flag) | Emit `triggers()`: `(key, member)` of every trigger member, from each payload's `Schema::trigger_members` and each row's `triggers = [..]`, sorted. |
@@ -109,7 +125,7 @@ use syn::{DeriveInput, parse_macro_input};
 /// | `molang` | (flag) | not in `ComponentMeta`: the type implements `MolangFields`, and the enum's walk forwards to it | the variant holds no Molang |
 /// | `typed` | `"1.26.30"` | not in `ComponentMeta`: `SCHEMA_ROWS` `typed`, `typed_since(key)`, and a goal's `GoalMeta::TYPED` | `None` |
 /// | `shorthand` | `scalar` | `SCHEMA_ROWS` `shorthand`: a bare scalar stands for the component's one value | `None` |
-/// | `goal` | (flag) | `SCHEMA_ROWS` `goal`; emits `impl GoalMeta for <Type>` (`TYPED` from `typed`, `priority()` from the goal's `schema::fallback`), its `VERSIONED` entry and its `visit_goals` line (the key, `typed` and the type, to a `schema::GoalVisitor`); needs `typed` and the enum's `versioned` | not a goal |
+/// | `goal` | (flag) | `SCHEMA_ROWS` `goal`; emits `impl GoalMeta for <Type>` (`TYPED` from `typed`, `priority()` from the goal's `fallback`), its `VERSIONED` entry and its `visit_goals` line (the key, `typed` and the type, to a `schema::GoalVisitor`); needs `typed` and the enum's `versioned` | not a goal |
 /// | `triggers` | `["member", …]` | `SCHEMA_ROWS` `triggers`: trigger members the payload does not list (an untyped row's) | `[]` |
 ///
 /// `molang`, `goal` and `shorthand` are a typed variant's keys only: on a `dynamic` row (JSON,
@@ -119,7 +135,7 @@ use syn::{DeriveInput, parse_macro_input};
 /// With `family` and not `from_only`, the enum also gets `SCHEMA_ROWS` (one
 /// `schema::ComponentRow` per row, sorted by name), `schema_row(key)` and `typed_since(key)`. A
 /// goal row's `priority` fallback is checked at compile time: a goal struct whose `priority`
-/// has no `schema::fallback = <integer>` fails the build.
+/// has no `fallback = <integer>` fails the build.
 ///
 /// Versions are `"major.minor.patch"` literals of decimal digits, checked at expansion time. A
 /// missing required key, an unknown or repeated key, a malformed version, a variant that is
@@ -133,18 +149,23 @@ use syn::{DeriveInput, parse_macro_input};
 /// ```
 /// # use std::convert::Infallible;
 /// # use bedrock_addon_core::diagnostic::Diagnostics;
-/// # use bedrock_addon_core::json::JsonSlice;
+/// # use bedrock_addon_json::JsonSlice;
 /// # use bedrock_addon_core::load::LoadContext;
 /// # use bedrock_addon_core::version::FormatVersion;
 /// # use bedrock_addon_core::versioning::{
 /// #     ComponentTable, Family, Loaded, NoStable, UpgradeCx, VersionChain,
 /// # };
 /// use bedrock_addon_core::document::{Component, CustomComponent};
-/// use bedrock_addon_core::json::Value;
+/// use bedrock_addon_json::Value;
 /// use bedrock_addon_core::versioning::{ContextArea, ConvertMode};
-/// use bedrock_addon_derive::Components;
+/// use bedrock_addon_derive::{Components, Json};
 ///
+/// // A payload writes and describes itself: the enum's writer and descriptor name it.
+/// #[derive(Json)]
+/// #[json(transparent)]
 /// pub struct Friction(pub f32);
+/// #[derive(Json)]
+/// #[json(transparent)]
 /// pub struct Glint(pub bool);
 ///
 /// #[derive(Components)]
@@ -193,10 +214,10 @@ use syn::{DeriveInput, parse_macro_input};
 /// assert_eq!(glint.area, ContextArea::Vanilla);
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
-#[proc_macro_derive(Components, attributes(component))]
+#[proc_macro_derive(Components, attributes(component, json))]
 pub fn derive_components(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
-    expand::derive(&input)
+    expand(&input, Mode::Components)
         .unwrap_or_else(syn::Error::into_compile_error)
         .into()
 }
@@ -204,50 +225,52 @@ pub fn derive_components(input: TokenStream) -> TokenStream {
 /// Derives the impls a typed document struct's attributes state; reached as
 /// `bedrock_addon_core::schema::Schema`, beside the trait of the same name.
 ///
-/// It reads facet's own `default`, `rename`, `rename_all`, `transparent`, `flatten` and `skip`
-/// and the `schema::` keys of `#[facet(..)]` (the grammar is `bedrock_addon_schema`), and emits
-/// impls only, never the item:
+/// It reads the keys of `#[json(..)]`: those of the JSON shape (`default`, `rename`,
+/// `rename_all`, `transparent`, `flatten`, `skip`, `skip_read`, `skip_write`, `skip_write_if`,
+/// `omit_empty`, `via`, `write_with`, `untagged`, `tag`, ..) and the add-on's (the versions,
+/// the bounds, the Molang walk, the rules of the read, ..), and emits impls only, never the
+/// item:
 ///
-/// - on a struct: `impl Schema` (`FIELDS`, the row table; `check`, each field's bounds as one
+/// - on a struct: `impl Schema` (`check`, each field's bounds as one
 ///   range graded by the slice through `SchemaCx` (cross-field ones last), then its
 ///   `multiple_of` step for a value inside the range, graded alike, then the walk into every
 ///   field;
 ///   `trigger_members`); `impl MolangFields` (a Molang field under the walk's default spec or
-///   its `schema::molang`, every other field nested, under its `schema::molang` as the nested
+///   its `molang`, every other field nested, under its `molang` as the nested
 ///   walk's default spec if it has one); `impl Default` when no field is required, with a
 ///   `#[cfg(test)]` test beside it that the default is the value `{}` reads (but for a
 ///   transparent newtype) and reads back unchanged from what the writer makes of it (the
 ///   test's module reaches the struct through `super::`, so a struct declared inside a
 ///   function body does not compile in a test build: declare it at module level); an accessor
-///   `fn x(&self) -> T` (not the game's getter `schema::getter` names) per `Option` field
-///   with a `schema::fallback` (`-> &str` for a text fallback, the two ends a range resolves
+///   `fn x(&self) -> T` (not the game's getter `getter` names) per `Option` field
+///   with a `fallback` (`-> &str` for a text fallback, the two ends a range resolves
 ///   to for a pair `(low, high)`); `impl FromJson` (core's
 ///   `schema::FromJson`: the object, then each member in file order by its JSON name, through
-///   the field type's `FromJson` or its `schema::read_with`, an absent one by its declaration,
-///   a failed one by the reading, the unknown ones by `schema::unknown`, an `extra: Extra` or
+///   the field type's `FromJson` or its `read_with`, an absent one by its declaration,
+///   a failed one by the reading, the unknown ones by `unknown`, an `extra: Extra` or
 ///   `UnknownMembers` field and the reading) and the hidden `derive_support::Fields` (the same read
 ///   from an object it shares with a struct that flattens it); a transparent newtype reads as
 ///   its field;
-/// - on a unit-only enum: `ALL` (none with `schema::order = "game"`, where the enum states
+/// - on a unit-only enum: `ALL` (none with `order = "game"`, where the enum states
 ///   its own in the game's order and a compile-time check holds it to every variant once),
 ///   `NAMES` and `EXPECTED` (in declaration order either way), `name`, `from_name`,
 ///   `parse_name`, `Display`, empty `Schema` and `MolangFields` impls, and `impl FromJson` by
 ///   name;
-/// - on an untagged enum (`#[facet(untagged)]`) whose variants are units, newtypes or struct
-///   variants: `impl Schema` (empty `FIELDS`; `check` and the Molang walk of the active
+/// - on an untagged enum (`#[json(untagged)]`) whose variants are units, newtypes or struct
+///   variants: `impl Schema` (`check` and the Molang walk of the active
 ///   variant's fields at the enum's own path, a newtype's value as the enum's; every
 ///   variant's trigger members, a shared one once), `impl MolangFields`, and `impl FromJson`
 ///   (the arm the reader
 ///   chooses: an object by its keys, an array the first list arm, a scalar the first arm its
 ///   profile takes). No `Default` and no getters: no variant is the default one;
-/// - on an internally tagged enum (`#[facet(tag = "type")]`) and an externally tagged one
+/// - on an internally tagged enum (`#[json(tag = "type")]`) and an externally tagged one
 ///   (any other enum with data: `{"name": payload}`, a unit variant its name): the same impls
 ///   as an untagged one (an externally tagged variant's fields one key down, under its name),
 ///   and `impl FromJson` by the tag member or the one key.
 ///
-/// A field is required (plain `T`), filled on read (plain `T` with facet's `default = x`, the
+/// A field is required (plain `T`), filled on read (plain `T` with `default = x`, the
 /// value in the field's own type) or optional (`Option<T>`, with or without
-/// `schema::fallback`). What the derive refuses at compile time: facet's `default` on an
+/// `fallback`). What the derive refuses at compile time: `default` on an
 /// `Option` or on the container, `fallback` on a plain field, a bound that is neither a number
 /// nor another field's name (or names the field itself, or a field that does not exist, or
 /// doubles a side), a `multiple_of` that is not a positive number literal, a stored key whose
@@ -258,33 +281,102 @@ pub fn derive_components(input: TokenStream) -> TokenStream {
 /// `EventTrigger`, `molang` on a plain value (a number, `bool` or string) or beside
 /// `molang_with`, `read_with` on a flattened field or an `UnknownMembers` one, generics, a tuple
 /// struct that is not transparent, a variant of several unnamed fields, an internally tagged
-/// newtype variant around a plain value, a `schema::` key on a variant of an enum with data
-/// other than `unknown`, and `unknown` on one that is not a struct variant. A misspelt key is
-/// facet's error.
+/// newtype variant around a plain value, an add-on key on a variant of an enum with data
+/// other than `unknown`, and `unknown` on one that is not a struct variant. A key of neither
+/// set, one written with a path (`min`) and a shape key out of its place (`skip` on a
+/// struct, `transparent` on a field) are errors at the key; so are `via` beside `write_with`
+/// and `omit_empty` beside `skip_write_if`.
 ///
-/// The emitted paths are `::bedrock_addon_core::…`, so the user crate depends on core.
+/// The emitted paths are `::bedrock_addon_core::…` for the add-on items and
+/// `::bedrock_addon_json::…` for the writer and the descriptors, so the user crate depends on
+/// both.
 ///
 /// ```
-/// use bedrock_addon_core::schema::{self, Schema};
-/// use facet::Facet;
+/// use bedrock_addon_core::schema::Schema;
+/// use bedrock_addon_json::descriptor::Described;
 ///
-/// #[derive(Clone, Debug, PartialEq, Facet, Schema)]
+/// #[derive(Clone, Debug, PartialEq, Schema)]
 /// pub struct BreakDoor {
-///     #[facet(schema::fallback = 0)]
+///     #[json(fallback = 0)]
 ///     pub priority: Option<i32>,
-///     #[facet(schema::fallback = 1.0, schema::min = 0.0)]
+///     #[json(fallback = 1.0, min = 0.0)]
 ///     pub speed: Option<f32>,
 /// }
 ///
 /// let door = BreakDoor::default();
 /// assert_eq!((door.priority, door.priority()), (None, 0));
 /// assert_eq!(door.speed(), 1.0);
-/// assert_eq!(BreakDoor::FIELDS[1].json, "speed");
+/// assert_eq!(<BreakDoor as Described>::DESCRIPTOR.fields()[1].name, "speed");
 /// ```
-#[proc_macro_derive(Schema, attributes(facet))]
+#[proc_macro_derive(Schema, attributes(json))]
 pub fn derive_schema(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
-    schema::derive(&input)
+    expand(&input, Mode::Schema)
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+/// Derives `MolangFields` alone: the walk of a type's Molang values, for a type whose reader and
+/// writer are its own (a hand `FromJson`, a `Json` derive) and that holds Molang in its fields.
+///
+/// It walks as `Schema` does and reads the same JSON-shape keys `Json` does (`rename`,
+/// `flatten`, `skip`, `transparent`, `untagged`, `tag`, ..): each field by its JSON key, a
+/// Molang slot under the walk's default spec and any other type through its own
+/// `MolangFields`; an externally tagged variant's fields one key down, under its name. It reads
+/// no add-on key: a type that sets a spec or a hand walk derives `Schema`. Reached as
+/// `bedrock_addon_core::molang::MolangFields`, beside the trait of the same name.
+///
+/// ```
+/// use bedrock_addon_core::molang::{Molang, MolangFields};
+///
+/// #[derive(MolangFields)]
+/// pub struct Wait {
+///     pub seconds: Molang,
+///     pub label: Option<String>,
+/// }
+/// ```
+#[proc_macro_derive(MolangFields, attributes(json))]
+pub fn derive_molang_fields(input: TokenStream) -> TokenStream {
+    let input = parse_macro_input!(input as DeriveInput);
+    expand(&input, Mode::Molang)
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+/// Validates a type's JSON attributes and emits its writer (`ToJson`) and its wire shape
+/// (`Described`). A type with a lifetime parameter (a view that borrows what it writes) gets
+/// the writer alone: a `Descriptor` names only `'static` types.
+///
+/// It is the derive the JSON traits are emitted by (a writer and a description of the shape
+/// today, a reader to come, from the same model `Schema` reads), held to the rules of the JSON
+/// shape alone. It reads the shape's keys of `#[json(..)]` (`rename`, `rename_all`, `default`,
+/// `skip`, `skip_read`, `skip_write`, `skip_write_if`, `omit_empty`, `flatten`, `via`,
+/// `write_with`, `transparent`, `untagged`, `tag`, ..) and the add-on keys the JSON shape
+/// states: `fallback`, the bounds `min`, `max`, `above` and `below`, `multiple_of`, `min_len`
+/// and `max_len`, each held to the placement and value rules `Schema` holds it to.
+///
+/// Every other add-on key (versions, Molang, the unknown-member rule, the getters, ..) is
+/// refused at the key, naming `Schema`, the derive that reads it.
+///
+/// The emitted paths are `::bedrock_addon_json::…` only, so the user crate depends on
+/// `bedrock_addon_json` and nothing else; with its `derive` feature the macro is reached as
+/// `bedrock_addon_json::Json`.
+///
+/// ```
+/// use bedrock_addon_derive::Json;
+///
+/// #[derive(Json)]
+/// pub struct Range {
+///     #[json(min = 0)]
+///     pub low: Option<i32>,
+///     #[json(rename = "max", omit_empty)]
+///     pub high: Vec<i32>,
+/// }
+/// ```
+#[proc_macro_derive(Json, attributes(json))]
+pub fn derive_json(input: TokenStream) -> TokenStream {
+    let input = parse_macro_input!(input as DeriveInput);
+    expand(&input, Mode::Json)
         .unwrap_or_else(syn::Error::into_compile_error)
         .into()
 }

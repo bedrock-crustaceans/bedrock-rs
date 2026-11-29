@@ -2,8 +2,9 @@
 //! first failure: the file is not loaded and one line says why.
 
 use super::{ShapeBox, VoxelShape, codes};
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Phase};
 use bedrock_addon_core::id::syntax::split_namespace;
+use bedrock_addon_json::JsonPath;
 
 /// Runs the namespace, box, bounds, overlap and width checks on `shape` as a file of a base-game
 /// pack or of any other; the first failure is the one error pushed to `d`, at a path below `at`

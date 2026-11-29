@@ -2,8 +2,8 @@
 
 use indexmap::IndexMap;
 
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::version::FormatVersion;
+use bedrock_addon_json::Value;
 
 use super::super::version;
 

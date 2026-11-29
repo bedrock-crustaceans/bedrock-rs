@@ -2,12 +2,11 @@
 //! nothing written that the client's strict parse refuses (the same rules `read.rs` reads by,
 //! here over the value).
 
-use facet_value::{VArray, VObject};
-
 use super::{Binding, Catalogue, ChildSet, Control, Layout, UiComposition, UiRoot};
-use bedrock_addon_core::diagnostic::JsonPath;
 use bedrock_addon_core::id::syntax::has_namespace;
-use bedrock_addon_core::json::{EncodeError, MAX_JSON_DEPTH, Unrepresentable, Value};
+use bedrock_addon_core::schema::write_value;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, MAX_JSON_DEPTH, Value};
 
 const ROOT_KEY: &str = "minecraft:ui-root";
 const COMPOSITION_KEY: &str = "minecraft:ui-composition";
@@ -21,10 +20,7 @@ fn refusal(key: &str, members: &[&str]) -> EncodeError {
     for member in members {
         at.push(member);
     }
-    EncodeError::NotRepresentable {
-        at,
-        what: Unrepresentable::Unsupported,
-    }
+    EncodeError::unsupported(at)
 }
 
 /// How deep `value` nests arrays and objects (a scalar is 0), counted no further than
@@ -159,55 +155,12 @@ fn check_tree(key: &str, layout: &Layout, set: ChildSet) -> Result<(), EncodeErr
     if let Some(below) = newest {
         at.append(&below);
     }
-    Err(EncodeError::NotRepresentable {
-        at,
-        what: Unrepresentable::Unsupported,
-    })
-}
-
-/// One control as JSON: `component`, then `attribs` and `children` when it holds them. The
-/// tree passed `check_tree`, which bounds this recursion by the reader's depth limit.
-fn control(control: &Control) -> Value {
-    let mut object = VObject::new();
-    object.insert("component", Value::from(control.component.name()));
-    if let Some(attribs) = &control.attribs {
-        object.insert("attribs", attribs.clone());
-    }
-    if let Some(children) = &control.children {
-        object.insert("children", controls(children));
-    }
-    Value::from(object)
-}
-
-/// An array of controls as JSON.
-fn controls(list: &[Control]) -> Value {
-    let mut array = VArray::new();
-    for element in list {
-        array.push(control(element));
-    }
-    Value::from(array)
-}
-
-/// `{"<key>": <value>}`.
-fn single(key: &str, value: Value) -> Value {
-    let mut object = VObject::new();
-    object.insert(key, value);
-    Value::from(object)
-}
-
-/// The payload from its three members.
-fn payload(identifier: &str, attribs: Value, layout: &Layout) -> Value {
-    let mut object = VObject::new();
-    object.insert("description", single("identifier", Value::from(identifier)));
-    object.insert("attribs", attribs);
-    object.insert("layout", single("markup", controls(&layout.markup)));
-    Value::from(object)
+    Err(EncodeError::unsupported(at))
 }
 
 /// The payload of a root.
 pub(crate) fn root_payload(root: &UiRoot) -> Result<Value, EncodeError> {
-    let identifier = root.description.identifier.as_str();
-    if !has_namespace(identifier) {
+    if !has_namespace(root.description.identifier.as_str()) {
         return Err(refusal(ROOT_KEY, &["description", "identifier"]));
     }
     if root.attribs.root_point.is_empty() {
@@ -215,27 +168,22 @@ pub(crate) fn root_payload(root: &UiRoot) -> Result<Value, EncodeError> {
         return Err(refusal(ROOT_KEY, &["attribs", "root_point"]));
     }
     check_tree(ROOT_KEY, &root.layout, ChildSet::RootControl)?;
-    let attribs = single("root_point", Value::from(root.attribs.root_point.as_str()));
-    Ok(payload(identifier, attribs, &root.layout))
+    write_value(root)
 }
 
 /// The payload of a composition.
 pub(crate) fn composition_payload(composition: &UiComposition) -> Result<Value, EncodeError> {
-    let identifier = composition.description.identifier.as_str();
-    if !has_namespace(identifier) {
+    if !has_namespace(composition.description.identifier.as_str()) {
         return Err(refusal(COMPOSITION_KEY, &["description", "identifier"]));
     }
-    let mut attribs = VObject::new();
-    if let Some(extension_point) = &composition.attribs.extension_point {
-        if extension_point.is_empty() {
-            return Err(refusal(COMPOSITION_KEY, &["attribs", "extension_point"]));
-        }
-        attribs.insert("extension_point", Value::from(extension_point.as_str()));
+    if composition
+        .attribs
+        .extension_point
+        .as_ref()
+        .is_some_and(String::is_empty)
+    {
+        return Err(refusal(COMPOSITION_KEY, &["attribs", "extension_point"]));
     }
     check_tree(COMPOSITION_KEY, &composition.layout, ChildSet::PanelContent)?;
-    Ok(payload(
-        identifier,
-        Value::from(attribs),
-        &composition.layout,
-    ))
+    write_value(composition)
 }

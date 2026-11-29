@@ -29,17 +29,9 @@ use bedrock_addon::storage::PackPath;
 use bedrock_addon_std::{DirSource, Driver, Options, Strategy};
 use bedrock_addon_test_support::corpus;
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
 use common::world::world_list;
-
-/// The pack folders directly below `dir`.
-fn pack_roots(dir: &Path) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect());
-    roots.retain(|path| path.is_dir());
-    roots.sort();
-    roots
-}
 
 /// The MCB documents on disk in the `cameras` and `aim_assist` folders and brarchives of the
 /// packs below `dirs`.

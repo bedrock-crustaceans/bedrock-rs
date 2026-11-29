@@ -20,15 +20,12 @@ mod validate;
 pub use binding::{Condition, ItemBinding, ItemBindingEntry, ItemBindings, ItemMember};
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, CodeDef, Diagnostic, Diagnostics, JsonPath, Phase, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostic, Diagnostics, Phase, Severity};
 use bedrock_addon_core::document::{
     CombineRule, Contribution, Definition, Document, JsonDocument, JsonPlaced, NoBeta, Origin,
     Registry, RegistryBuilder, Rejected, default_path,
 };
 use bedrock_addon_core::id::{AttachableId, ItemId, kind};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Prepared, Value};
 use bedrock_addon_core::load::DocumentSource;
 use bedrock_addon_core::load::{
     AppDataPlace, CollectionLoader, LoadContext, StackCx, Walk, WalkFile,
@@ -41,6 +38,8 @@ use bedrock_addon_core::versioning::{
     DocumentRead, Envelope, Family, Loaded, NoComponents, ParseCx, Reading, StructIndex,
     ValidateCx, VersionStruct, Versioned,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Prepared, Value};
 // One enum for both families, declared in the shared `visual` crate.
 pub use bedrock_addon_shared_visual::AnimationKind;
 use bedrock_addon_shared_visual::family::{
@@ -295,7 +294,7 @@ impl Visual for AttachableFamily {
 /// The wording of a wrong type of an attachable: `item` is neither a string nor an object, its
 /// conditions are Molang, and every other member and list entry is worded by its place.
 fn wording<const NAMES_ONLY: bool>(path: &JsonPath) -> Code {
-    use bedrock_addon_core::diagnostic::JsonPathSegment::Key;
+    use bedrock_addon_json::JsonPathSegment::Key;
     let mut below = path.segments().skip(2);
     match (below.next(), below.next()) {
         (Some(Key("item")), None) => codes::UNKNOWN_ITEM_TYPE.with(["string, object"]),
@@ -365,7 +364,7 @@ impl JsonDocument for Attachable {
         bytes: &[u8],
         cx: &LoadContext,
     ) -> Result<Document<AttachableHistory>, Rejected> {
-        let bytes = &*bedrock_addon_core::json::blank_bom(bytes);
+        let bytes = &*bedrock_addon_json::blank_bom(bytes);
         let root = root_of(bytes);
         refuse_client_entity(
             root.as_ref(),
@@ -418,7 +417,7 @@ pub(crate) fn root_of(bytes: &[u8]) -> Option<Value> {
     // Of a member written twice the last stands, whole. An untyped read of the text
     // as written merges two objects of one key, so the peek reads the cleaned text, as the
     // load does.
-    bedrock_addon_core::json::from_str_jsonc(&bedrock_addon_core::json::last_wins(text)).ok()
+    bedrock_addon_json::from_str_jsonc(&bedrock_addon_json::last_wins(text)).ok()
 }
 
 // ---- the collection ----------------------------------------------------------------------

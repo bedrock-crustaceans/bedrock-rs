@@ -12,7 +12,7 @@
 
 #![allow(dead_code, reason = "each binary uses the part its tree needs")]
 
-#[path = "kinds.rs"]
+#[path = "../../../addon/tests/writer_round_trip/rows.rs"]
 mod rows;
 
 use std::any::Any;
@@ -941,7 +941,7 @@ pub fn rewrite(packs: Vec<Pack>, options: &LoadOptions) -> Rewritten {
     }
 }
 
-/// The document types of the rows, for the test that the table is the writer suite's.
+/// The document types of the rows, for the test that no type is named twice.
 pub fn kind_names() -> Vec<&'static str> {
     rows::rows()
         .iter()

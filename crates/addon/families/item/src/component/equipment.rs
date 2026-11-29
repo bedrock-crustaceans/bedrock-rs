@@ -5,30 +5,29 @@ use bedrock_addon_core::id::SoundEventName;
 use bedrock_addon_core::molang::Molang;
 use bedrock_addon_core::shared::IntRange;
 use bedrock_addon_shared_shapes::ItemDescriptor;
-use facet::Facet;
 
 use super::{FORMAT_VERSION_MOLANG, visit_item_descriptors};
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
+use bedrock_addon_json::Value;
 
 /// `minecraft:damage_absorption`: worn armour absorbs damage of these causes, spending
 /// durability.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DamageAbsorption {
     /// The damage causes (JSON `absorbable_causes`, required, at least one).
-    #[facet(schema::min_len = 1)]
+    #[json(min_len = 1)]
     pub absorbable_causes: Vec<String>,
 }
 
 /// `minecraft:durability`: how much use the item takes before it breaks.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Durability {
     /// The durability, at least 0 (JSON `max_durability`, required).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub max_durability: i32,
     /// The chance in percent, 0–100, that a use spends durability (JSON `damage_chance`;
     /// default 100).
-    #[facet(schema::min = 0, schema::max = 100)]
+    #[json(min = 0, max = 100)]
     pub damage_chance: Option<IntRange>,
 }
 
@@ -44,10 +43,10 @@ impl Durability {
 
 /// `minecraft:durability_sensor`: particles and sounds when the durability falls to a
 /// threshold.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DurabilitySensor {
     /// The thresholds (JSON `durability_thresholds`, required, at least one).
-    #[facet(schema::min_len = 1)]
+    #[json(min_len = 1)]
     pub durability_thresholds: Vec<DurabilityThreshold>,
 }
 
@@ -55,10 +54,10 @@ pub struct DurabilitySensor {
 ///
 /// A member the document leaves out stays unset (and is not written); the game gives it the
 /// value the constants and accessors below state.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DurabilityThreshold {
     /// The durability at which it fires (JSON `durability`).
-    #[facet(default)]
+    #[json(default)]
     pub durability: i32,
     /// The particle shown (JSON `particle_type`; unset: the particle type value
     /// [`DEFAULT_PARTICLE_TYPE`](Self::DEFAULT_PARTICLE_TYPE)).
@@ -80,7 +79,7 @@ impl DurabilityThreshold {
 }
 
 /// `minecraft:dyeable`: the item can be dyed in a cauldron.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Dyeable {
     /// The colour before dyeing (JSON `default_color`: a `#RRGGBB` string or `[r, g, b]`), as
     /// written.
@@ -88,10 +87,10 @@ pub struct Dyeable {
 }
 
 /// `minecraft:enchantable`: which enchantments the item takes and how well.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Enchantable {
     /// The enchantability, at least 0 (JSON `value`, required).
-    #[facet(schema::min = 0)]
+    #[json(min = 0)]
     pub value: i32,
     /// The enchant slot (JSON `slot`, required); an unknown name is read as `none`.
     pub slot: String,
@@ -129,32 +128,32 @@ pub(crate) const ENCHANT_SLOTS: &[&str] = &[
 ];
 
 /// `minecraft:repairable`: the items that repair this one, and by how much.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Repairable {
     /// The repair entries (JSON `repair_items`).
-    #[facet(default, skip_serializing_if = Vec::is_empty)]
+    #[json(default, omit_empty)]
     pub repair_items: Vec<RepairItem>,
 }
 
 /// One entry of a [`Repairable`].
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RepairItem {
     /// The items that repair (JSON `items`, required).
-    #[facet(schema::molang_with = visit_item_descriptors)]
+    #[json(molang_with = visit_item_descriptors)]
     pub items: Vec<ItemDescriptor>,
     /// The durability restored (JSON `repair_amount`): a number, a Molang string or
     /// `{"expression", "version"}`, compiled at the item's version.
-    #[facet(schema::molang = FORMAT_VERSION_MOLANG)]
+    #[json(molang = FORMAT_VERSION_MOLANG)]
     pub repair_amount: Option<Molang>,
 }
 
 /// `minecraft:wearable`: the item is worn in `slot`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Wearable {
     /// The slot (JSON `slot`, required).
     pub slot: WearableSlot,
     /// The armour points, at least 0 (JSON `protection`; default 0).
-    #[facet(default, schema::min = 0)]
+    #[json(default, min = 0)]
     pub protection: i32,
     /// The wearer is hidden from the locator bar (JSON `hides_player_location`, from 1.21.90).
     pub hides_player_location: Option<bool>,
@@ -173,24 +172,24 @@ impl Wearable {
 
 /// The slot a [`Wearable`] goes in.
 // The five-value "Wearable Slot" enum
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet, Schema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum WearableSlot {
     /// The off hand (JSON `slot.weapon.offhand`).
-    #[facet(rename = "slot.weapon.offhand")]
+    #[json(rename = "slot.weapon.offhand")]
     Offhand,
     /// The head (JSON `slot.armor.head`).
     #[default]
-    #[facet(rename = "slot.armor.head")]
+    #[json(rename = "slot.armor.head")]
     Head,
     /// The chest (JSON `slot.armor.chest`).
-    #[facet(rename = "slot.armor.chest")]
+    #[json(rename = "slot.armor.chest")]
     Chest,
     /// The legs (JSON `slot.armor.legs`).
-    #[facet(rename = "slot.armor.legs")]
+    #[json(rename = "slot.armor.legs")]
     Legs,
     /// The feet (JSON `slot.armor.feet`).
-    #[facet(rename = "slot.armor.feet")]
+    #[json(rename = "slot.armor.feet")]
     Feet,
 }

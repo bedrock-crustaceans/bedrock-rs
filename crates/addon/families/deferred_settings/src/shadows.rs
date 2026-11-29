@@ -1,9 +1,9 @@
 //! `minecraft:shadow_settings`: the pack-wide shadow style.
 
 use super::read;
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use super::write;
+use bedrock_addon_core::schema::Schema;
+use bedrock_addon_json::UnknownMembers;
 
 /// The bounds of `texel_size`.
 const TEXEL_SIZE: (u16, u16) = (1, 1024);
@@ -14,7 +14,7 @@ const TEXEL_SIZE: (u16, u16) = (1, 1024);
 /// JSON: `{"format_version": "1.21.80", "minecraft:shadow_settings": {"shadow_style"?:
 /// "soft_shadows" | "blocky_shadows", "texel_size"?: 1–1024}}`. A member the document leaves
 /// out is not written back. The highest-priority pack whose file loads decides, whole.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 #[doc(alias = "minecraft:shadow_settings")]
 #[doc(alias = "shadows")]
 pub struct ShadowSettings {
@@ -22,15 +22,18 @@ pub struct ShadowSettings {
     pub shadow_style: Option<ShadowStyle>,
     /// The size of the texel that blocky shadows align to (JSON `texel_size`, 1–1024; see
     /// [`ShadowSettings::texel_size`]).
-    #[facet(schema::read_with = read::whole_in(TEXEL_SIZE))]
+    #[json(
+        read_with = read::whole_in(TEXEL_SIZE),
+        write_with = write::whole_in(TEXEL_SIZE)
+    )]
     pub texel_size: Option<u16>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
 }
 
 /// How the deferred renderer draws shadows.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(schema::string_only, rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(string_only, rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum ShadowStyle {
@@ -51,15 +54,12 @@ super::defaults! {
 mod codec {
     //! Reading and writing `minecraft:shadow_settings`.
 
-    use super::{ShadowSettings, TEXEL_SIZE};
+    use super::ShadowSettings;
     use crate::read;
-    use crate::write::{self, Object};
+    use crate::write;
     use bedrock_addon_core::diagnostic::Diagnostics;
-    use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
     use bedrock_addon_core::versioning::{ParseCx, VersionStruct};
-
-    /// The members the struct declares.
-    const MEMBERS: &[&str] = &["shadow_style", "texel_size"];
+    use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
     impl VersionStruct for ShadowSettings {
         fn parse(payload: JsonSlice<'_>, cx: &ParseCx<'_>, d: &mut Diagnostics) -> Option<Self> {
@@ -67,15 +67,7 @@ mod codec {
         }
 
         fn write(&self) -> Result<Value, EncodeError> {
-            let (min, max) = TEXEL_SIZE;
-            let mut object = Object::new(&write::payload("minecraft:shadow_settings"));
-            object.opt("shadow_style", self.shadow_style.as_ref(), |style, _| {
-                Ok(Value::from(style.name()))
-            })?;
-            object.opt("texel_size", self.texel_size.as_ref(), |size, at| {
-                write::integer_in(i64::from(min), i64::from(max), i64::from(*size), at)
-            })?;
-            object.finish(&self.extra, MEMBERS)
+            write::json(self, "minecraft:shadow_settings")
         }
     }
 }

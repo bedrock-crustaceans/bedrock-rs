@@ -8,10 +8,11 @@ use uuid::Uuid;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Location, Phase, Severity,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Location, Phase, Severity,
 };
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::FormatVersion;
+use bedrock_addon_json::JsonPath;
 
 use super::net::MAX_WEBSOCKET_PAYLOAD_SIZE;
 use super::read::is_lookup_key;

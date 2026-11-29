@@ -3,9 +3,13 @@
 //! - [`corpus`]: the line a test prints when the game's files it needs are absent.
 //! - [`diagnostics`]: findings as lines and by code.
 //! - [`document`]: the outcome of a document read, loaded or refused, and its round trip.
+//! - [`files`]: the files below a folder and the pack folders in one.
 //! - [`fixture`]: the `tests/fixtures` folder a package's tests read, from its manifest directory.
 //! - [`json`](mod@json): test JSON, read by the parser, with comments or strictly.
+//! - [`located`]: findings of a file read alone sit in its pack and path.
+//! - [`packs`]: the packs of a stack, as the tests name them.
 //! - [`package`]: what a package's test files include from outside the package.
+//! - [`scalars`]: the scalar tables, a document place read from every JSON type.
 //! - [`value`]: a shared-type value read from JSON text, written back and compared.
 //! - [`write_back`]: a document written back as the JSON value it was read from.
 //! - [`written_pins`]: the pinned write-back of the sound documents.
@@ -29,14 +33,22 @@
 pub mod corpus;
 pub mod diagnostics;
 pub mod document;
+pub mod files;
 pub mod fixture;
 pub mod json;
+pub mod located;
 pub mod package;
+pub mod packs;
+pub mod scalars;
 pub mod value;
 pub mod write_back;
 pub mod written_pins;
 
-pub use diagnostics::{clean, errors, line, lines, with_code};
+pub use diagnostics::{clean, errors, line, lines, none_of_kind, with_code};
 pub use document::{loaded, rejected, round_trip};
-pub use json::{json, strict};
+pub use files::{files_below, pack_roots};
+pub use json::{compact_text, json, strict};
+pub use located::{assert_located, read_alone};
+pub use packs::stack_pack;
+pub use scalars::{SCALAR_VALUES, assert_scalar_table, scalar_line, scalar_outcome, scalar_table};
 pub use write_back::as_authored;

@@ -5,8 +5,9 @@
 
 use super::codes;
 use super::{Dimension, DimensionHeight, V1_26_50};
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Diagnostic, Phase};
 use bedrock_addon_core::versioning::ValidateCx;
+use bedrock_addon_json::JsonPath;
 
 /// The validation error text of every identifier failure (part B).
 const INVALID_CUSTOM: &str = "Invalid custom dimension document.";

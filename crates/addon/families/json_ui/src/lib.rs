@@ -8,7 +8,7 @@
 //! as JSON before it reads a member, a definition inherits its base's members key by key, and
 //! the write gives back every member in the order and with the numbers read. What the client's
 //! control factory reads is declared: one struct whose fields are the keys its components read,
-//! each naming the components and the getter (`schema::read_by`, `schema::getter`), and the checks
+//! each naming the components and the getter (`read_by`, `getter`), and the checks
 //! a screen runs when it builds a control look a key up in that struct's rows.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
@@ -41,8 +41,8 @@ use bedrock_addon_core::pack_identity::PackRef;
 use indexmap::IndexMap;
 
 use bedrock_addon_core::diagnostic::Severity;
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 
 #[doc(hidden)]
 pub use stack::LOADER;

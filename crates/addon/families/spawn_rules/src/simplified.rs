@@ -1,20 +1,19 @@
 //! Simplified spawn rules (behind the Simplified Spawn Rules experiment): a cereal struct, read
 //! member by member by core's reader (`versioning::read_payload_with`); its numeric constraints and the placement-name validator.
 
-use facet::Facet;
-
 use super::codes;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostics, JsonPath, Severity};
+use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostics, Severity};
 use bedrock_addon_core::id::{EntityId, SpawnRulesId};
-use bedrock_addon_core::json::kit::Profile;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::read::Profile;
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::shared::Filter;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{
     ParseCx, VersionStruct, Versioned, read_payload_with, write_payload,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_shared_spawn::read::finding;
 
 /// Spawn rules in the simplified shape (format 1.21.60 and later, with the Simplified Spawn Rules
@@ -23,7 +22,7 @@ use bedrock_addon_shared_spawn::read::finding;
 ///
 /// JSON: `{"format_version": "1.21.60", "minecraft:spawn_rules": {"description": {"identifier"},
 /// "placement"?, "conditions"?}}`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 #[doc(alias = "spawn_simplified")]
 pub struct SimplifiedSpawnRules {
     /// What the rules are for (JSON `description`, required).
@@ -36,7 +35,7 @@ pub struct SimplifiedSpawnRules {
 }
 
 /// `minecraft:spawn_rules/description` of simplified spawn rules.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SimplifiedDescription {
     /// The entity the rules are for (JSON `identifier`, required).
     pub identifier: SpawnRulesId,
@@ -44,11 +43,11 @@ pub struct SimplifiedDescription {
 
 /// `placement`: four names from the placement registries, each `""` or absent for the runtime
 /// default. An unregistered name is a warning and falls back to the same default.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Placement {
     /// The placement type: `minecraft:on_ground`, `minecraft:in_water`, `minecraft:in_lava`,
     /// `minecraft:no_restrictions` (the default) (JSON `type`).
-    #[facet(rename = "type")]
+    #[json(rename = "type")]
     pub r#type: Option<String>,
     /// The heightmap: `minecraft:world_surface`, `minecraft:ocean_floor`,
     /// `minecraft:motion_blocking`, `minecraft:motion_blocking_no_leaves` (the default) (JSON
@@ -62,7 +61,7 @@ pub struct Placement {
 }
 
 /// One entry of `conditions` (vanilla `BiomeConditions`).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct BiomeConditions {
     /// The spawn weight, at least 0 (JSON `weight`, required).
     pub weight: i32,
@@ -77,13 +76,13 @@ pub struct BiomeConditions {
 }
 
 /// One entry of `herds`. No `min ≤ max` check.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SimplifiedHerd {
     /// The smallest herd, at least 0; absent = 1 (JSON `min`).
-    #[facet(schema::fallback = 1)]
+    #[json(fallback = 1)]
     pub min: Option<i32>,
     /// The largest herd, at least 0; absent = 1 (JSON `max`).
-    #[facet(schema::fallback = 1)]
+    #[json(fallback = 1)]
     pub max: Option<i32>,
     /// An entity event sent to the first members (JSON `initial_event`).
     pub initial_event: Option<String>,
@@ -96,7 +95,7 @@ pub struct SimplifiedHerd {
 }
 
 /// One entry of `permute_types` (vanilla `PermuteType`).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PermuteType {
     /// The weight in the pick, at least 0 (JSON `weight`, required).
     pub weight: i32,

@@ -7,10 +7,6 @@
 mod responder;
 
 #[path = "../../families/crafting_catalog/tests/crafting_catalog/common.rs"]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "calls facet-json directly: parses a fixture into a json Value to compare it; not yet moved to the door"
-)]
 mod common;
 
 #[path = "crafting_catalog/link.rs"]

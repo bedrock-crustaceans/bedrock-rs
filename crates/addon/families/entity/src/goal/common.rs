@@ -1,18 +1,18 @@
 //! The member types the AI goals share: the goal base (`priority`, `control_flags`), entity
 //! type lists, vectors, sound events and the named-value enums the game's schema defines as constants.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::kit::{Expected, Node, Read};
-use bedrock_addon_core::json::{ScalarShape, Value, ValueExt};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
 use bedrock_addon_core::molang::{JsonType, Molang};
-use bedrock_addon_core::schema::{FromJson, Schema, from_value};
+use bedrock_addon_core::read::ScalarShape;
+use bedrock_addon_core::read::{Expected, Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema, from_value};
 use bedrock_addon_core::shared::Filter;
-use facet::Facet;
-use facet_value::VArray;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 use super::check::GoalCheck;
 
-/// Why a goal member's JSON value could not be read: the facet message of an `InvalidType`.
+/// Why a goal member's JSON value could not be read: the typed reader's message of an `InvalidType`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum ValueError {
@@ -52,7 +52,7 @@ fn scalar_type(shape: &ScalarShape) -> JsonType {
 }
 
 /// Declares a closed set of names read from a JSON string: an enum with a `name` method and a
-/// facet proxy that rejects any other string (`InvalidType`) and any other JSON type.
+/// proxy that rejects any other string (`InvalidType`) and any other JSON type.
 macro_rules! names {
     (
         $(#[$meta:meta])*
@@ -64,8 +64,8 @@ macro_rules! names {
         }
     ) => {
         $(#[$meta])*
-        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet)]
-        #[facet(proxy = ScalarShape)]
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Json)]
+        #[json(via = ScalarShape)]
         #[repr(u8)]
         #[non_exhaustive]
         pub enum $name {
@@ -115,12 +115,12 @@ macro_rules! names {
         /// A string that names one of the values; any other value, an unknown name included,
         /// is a wrong type at it, as the game's closed name set refuses it.
         impl bedrock_addon_core::schema::FromJson for $name {
-            const EXPECTED: Option<bedrock_addon_core::json::kit::Expected> =
-                Some(bedrock_addon_core::json::kit::Expected::String);
+            const EXPECTED: Option<bedrock_addon_core::read::Expected> =
+                Some(bedrock_addon_core::read::Expected::String);
 
             fn from_json(
-                node: &bedrock_addon_core::json::kit::Node<'_>,
-                read: &mut bedrock_addon_core::json::kit::Read<'_>,
+                node: &bedrock_addon_core::read::Node<'_>,
+                read: &mut bedrock_addon_core::read::Read<'_>,
             ) -> Option<Self> {
                 let value = Self::from_name(read.string(node)?);
                 if value.is_none() {
@@ -220,8 +220,8 @@ impl std::fmt::Display for LiquidMaterial {
 /// spelling read is written back.
 // The game's schema names the constants `Water`, `Lava` and `Any`; the default is lowercase
 // `"any"`, and either case is accepted.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Facet)]
-#[facet(opaque, proxy = ScalarShape)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Json)]
+#[json(via = ScalarShape)]
 pub struct MaterialType {
     /// The material.
     pub material: LiquidMaterial,
@@ -440,8 +440,8 @@ names! {
 /// of its `LevelSoundEvent` names (`undefined` for none); a name outside the list the crate
 /// knows is kept and reported as an `UnknownSound` warning, since vanilla adds names over time.
 /// Any JSON type other than a string is a typed parse error.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Facet)]
-#[facet(proxy = ScalarShape)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Json)]
+#[json(via = ScalarShape)]
 pub struct SoundEvent(String);
 
 /// A string, kept as written; any other value is a wrong type.
@@ -524,7 +524,7 @@ pub type EntityTypes = crate::EntityTypesOf<MobDescriptor>;
 /// as the game's schema types the goal member; the component's is an `i32` with its defaults
 /// written back. No capture has the member inside a descriptor (`zombie_nautilus.json` has it
 /// as a `nearest_attackable_target` member, `17`). `tests/entity/descriptors.rs` pins both.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MobDescriptor {
     /// `check_if_outnumbered`: only flee when outnumbered; default `false`.
     pub check_if_outnumbered: Option<bool>,
@@ -591,8 +591,8 @@ pub(crate) fn check_entity_types(c: &mut GoalCheck<'_>, key: &str, types: Option
 
 /// A colour written as text (`"#RRGGBB"`) or as four channels `[r, g, b, a]` (0–255):
 /// `summon_entity` `particle_color`.
-#[derive(Clone, Debug, PartialEq, Eq, Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Eq, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 pub enum ParticleColor {
     /// A colour string.
@@ -605,13 +605,13 @@ impl TryFrom<Value> for ParticleColor {
     type Error = ValueError;
 
     fn try_from(value: Value) -> Result<Self, ValueError> {
-        if let Some(text) = value.as_string() {
-            return Ok(Self::Text(text.as_str().to_owned()));
+        if let Some(text) = value.as_str() {
+            return Ok(Self::Text(text.to_owned()));
         }
         let Some(array) = value.as_array() else {
             return Err(ValueError::WrongType {
                 expected: "a string or an array",
-                found: value.json_type(),
+                found: value.json_type().into(),
             });
         };
         if array.len() != 4 {
@@ -624,13 +624,13 @@ impl TryFrom<Value> for ParticleColor {
         for (slot, element) in channels.iter_mut().zip(array.iter()) {
             *slot = match element.as_number() {
                 Some(number) if !number.is_float() => number
-                    .to_i64()
+                    .as_i64()
                     .and_then(|i| i32::try_from(i).ok())
                     .ok_or(ValueError::OutOfRange)?,
                 _ => {
                     return Err(ValueError::WrongType {
                         expected: "an integer",
-                        found: element.json_type(),
+                        found: element.json_type().into(),
                     });
                 }
             };
@@ -654,7 +654,7 @@ impl TryFrom<&ParticleColor> for Value {
         Ok(match color {
             ParticleColor::Text(text) => Value::from(text.as_str()),
             ParticleColor::Channels(channels) => {
-                let mut array = VArray::new();
+                let mut array = Vec::new();
                 for channel in channels {
                     array.push(Value::from(i64::from(*channel)));
                 }
@@ -668,8 +668,8 @@ impl TryFrom<&ParticleColor> for Value {
 /// `extra` the first time the goal's Molang members are walked, so the load's two Molang passes
 /// see one value each. A cache: it is never written, and any two compare equal.
 #[doc(hidden)]
-#[derive(Clone, Debug, Default, Facet)]
-#[facet(opaque)]
+#[derive(Clone, Debug, Default, Json)]
+#[json(write_with = bedrock_addon_json::refused)]
 pub struct LegacyConditions {
     /// `(trigger path, condition)`; `None` until the first walk.
     pub(crate) entries: Option<Vec<(String, Molang)>>,

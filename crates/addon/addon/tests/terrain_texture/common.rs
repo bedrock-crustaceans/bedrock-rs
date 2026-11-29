@@ -11,6 +11,7 @@ use bedrock_addon::diagnostic::{Diagnostic, Severity};
 use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::{OpenOptions, Pack, PackOrigin, PackStack, Resource};
 use bedrock_addon::storage::PackPath;
+pub use bedrock_addon_test_support::files_below;
 
 /// The directory of fixture `name` of `family`.
 pub fn fixture_dir(family: &str, name: &str) -> PathBuf {
@@ -24,29 +25,6 @@ pub fn fixture_dir(family: &str, name: &str) -> PathBuf {
 pub fn fixture_file(family: &str, name: &str, file: &str) -> Vec<u8> {
     let path = fixture_dir(family, name).join(file);
     std::fs::read(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
-}
-
-/// Every file below `dir`, as `(path relative to dir, bytes)`, sorted.
-pub fn files_below(dir: &Path) -> Vec<(String, Vec<u8>)> {
-    fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) {
-        for entry in std::fs::read_dir(dir).unwrap() {
-            let path = entry.unwrap().path();
-            if path.is_dir() {
-                walk(root, &path, out);
-            } else {
-                let relative = path
-                    .strip_prefix(root)
-                    .unwrap()
-                    .to_string_lossy()
-                    .replace('\\', "/");
-                out.push((relative, std::fs::read(&path).unwrap()));
-            }
-        }
-    }
-    let mut out = Vec::new();
-    walk(dir, dir, &mut out);
-    out.sort();
-    out
 }
 
 /// A format-2 manifest with UUID `n` and one module of `module` type; `subpacks` are folder

@@ -3,8 +3,9 @@
 //! (`crate::pack::link::tests::support`) and a pass over rules of its own.
 
 mod tests {
-    use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+    use bedrock_addon_core::diagnostic::Severity;
     use bedrock_addon_core::id::BlockId;
+    use bedrock_addon_json::JsonPath;
 
     use crate::pack::link::prelude::*;
     #[cfg(feature = "block")]

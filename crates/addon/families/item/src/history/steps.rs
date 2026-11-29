@@ -1,7 +1,6 @@
 //! The upgrade steps between the component formats,
 //! one `Upgrade` impl per step in chain order. Components a step does not name are copied;
 //! `legacy` is carried unchanged except by the 1.20.50 step.
-
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::document::{ComponentMap, CustomComponent};
 use bedrock_addon_core::molang::{
@@ -10,8 +9,8 @@ use bedrock_addon_core::molang::{
 use bedrock_addon_core::schema::read_value;
 use bedrock_addon_core::shared::EventTrigger;
 use bedrock_addon_core::versioning::{Upgrade, UpgradeCx};
+use bedrock_addon_json::{Number, Object};
 use bedrock_addon_shared_shapes::{CreativeCategory, MenuCategory};
-use facet_value::VObject;
 
 use super::component::{Component, Components, CustomComponentEntry, CustomComponents};
 use super::document::{ItemDocument, into_component_map, is_name_list};
@@ -27,10 +26,11 @@ use crate::component::{
 };
 use crate::legacy::ItemFormat;
 use crate::{Beta, Item, ItemDescription, codes};
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, JsonPath, Kind, Phase, Severity};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Kind, Phase, Severity};
 use bedrock_addon_core::id::SoundEventName;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, known};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 /// Where a 1.20.40 side-car trigger goes.
 type SideCarSlot = fn(&mut v1_20_40::Item) -> &mut Option<EventTrigger>;
@@ -135,11 +135,9 @@ fn repair_items(items: &Value, cx: &mut UpgradeCx<'_>) -> Vec<RepairItem> {
             && let Some(number) = amount.as_number()
         {
             #[allow(clippy::cast_possible_truncation, reason = "the nearest f32 is asked")]
-            let nearest = number.to_f64_lossy() as f32;
+            let nearest = number.as_f64() as f32;
             if nearest.is_infinite() {
-                *amount = Value::from(facet_value::VNumber::from_f64(f64::from(
-                    f32::MAX.copysign(nearest),
-                )));
+                *amount = Value::from(Number::from(f64::from(f32::MAX.copysign(nearest))));
                 let amount_at = entry_at.child("repair_amount");
                 // A number no double holds was clamped where the file was read, with its
                 // warning at this path: the number is told once.
@@ -370,8 +368,8 @@ impl Upgrade for v1_16_100::Item {
         let mut doc: v1_19_83::Item = carry(self);
         replace(&mut doc.components, "minecraft:food", |c| match c {
             Component::LegacyFood(mut food) => {
-                if let Some(name) = food.saturation_modifier.as_ref().and_then(Value::as_string) {
-                    let name = name.as_str().to_owned();
+                if let Some(name) = food.saturation_modifier.as_ref().and_then(Value::as_str) {
+                    let name = name.to_owned();
                     let value = saturation_of(&name.to_ascii_lowercase()).unwrap_or_else(|| {
                         // The game's food fixer logs an unknown saturation name at the
                         // content log's error level and goes on with 0.6: a kept error.
@@ -907,14 +905,10 @@ impl Upgrade for v1_21_10::Item {
             // tags and signs as the file had them; what that reading says is the upgrade's
             // to say, at the key, and a value it reads nothing of goes as a component of
             // that format goes.
-            let text = bedrock_addon_core::json::to_json(raw).unwrap_or_default();
+            let text = bedrock_addon_json::to_text(raw).unwrap_or_default();
             let mut own = bedrock_addon_core::diagnostic::Diagnostics::default();
             let read = super::document::binding(known::V1_21_30, RARITY).and_then(|parser| {
-                parser(
-                    bedrock_addon_core::json::JsonSlice::new(&text),
-                    cx.load,
-                    &mut own,
-                )
+                parser(bedrock_addon_json::JsonSlice::new(&text), cx.load, &mut own)
             });
             // The game's legacy reader takes the key of such a file in silence; what the
             // 1.21.30 reader says of it is the crate's own, an information, its refusals
@@ -1017,7 +1011,7 @@ impl Upgrade for v1_21_50::Item {
                             .into_iter()
                             .map(|name| CustomComponentEntry {
                                 name,
-                                data: Value::from(VObject::new()),
+                                data: Value::from(Object::new()),
                             })
                             .collect(),
                     }))
@@ -1194,7 +1188,7 @@ impl Upgrade for v1_26_0::Item {
                     .into_iter()
                     .map(|name| CustomComponentEntry {
                         name,
-                        data: Value::from(VObject::new()),
+                        data: Value::from(Object::new()),
                     })
                     .collect(),
             }),

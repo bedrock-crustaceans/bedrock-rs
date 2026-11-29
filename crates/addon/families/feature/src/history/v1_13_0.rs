@@ -1,20 +1,18 @@
 //! Format 1.13.0 (the initial release) of the three feature types whose schema
 //! changed later, and their steps.
-
-use facet::Facet;
-
 use crate::family::HistoryJson;
 use crate::molang::{DESCRIPTOR_TAGS, SCATTER_LEGACY};
 use crate::{self as latest, BlockList, Description, JsonInt, PlacesBlock, strict_struct};
 use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::id::FeatureId;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{EncodeError, Value};
 use bedrock_addon_core::molang::{Molang, MolangSlot, MolangVisitor, Step};
-use bedrock_addon_core::schema::{self, FromJson, Schema};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Schema};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{Upgrade, UpgradeCx, VersionStruct};
+use bedrock_addon_json::Object;
+use bedrock_addon_json::{EncodeError, Value};
 use bedrock_addon_shared_scatter::{
     CoordinateEvalOrder, CoordinateRange, ScatterChance, ScatterParams,
 };
@@ -27,7 +25,7 @@ pub(crate) const VERSION: FormatVersion = FormatVersion::new(1, 13, 0);
 
 /// `minecraft:scatter_feature` below format 1.21.10: the scatter parameters at the root
 /// (the legacy schema).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ScatterFeature {
     /// JSON `description`.
     pub description: Description,
@@ -36,21 +34,21 @@ pub struct ScatterFeature {
     /// JSON `project_input_to_floor`.
     pub project_input_to_floor: Option<bool>,
     /// JSON `iterations` (required).
-    #[facet(schema::molang = SCATTER_LEGACY)]
+    #[json(molang = SCATTER_LEGACY)]
     pub iterations: Molang,
     /// JSON `scatter_chance`.
-    #[facet(schema::molang_with = walk_legacy_chance)]
+    #[json(molang_with = walk_legacy_chance)]
     pub scatter_chance: Option<ScatterChance>,
     /// JSON `coordinate_eval_order`.
     pub coordinate_eval_order: Option<CoordinateEvalOrder>,
     /// JSON `x` (not required by this schema).
-    #[facet(schema::molang_with = walk_legacy_coordinate)]
+    #[json(molang_with = walk_legacy_coordinate)]
     pub x: Option<CoordinateRange>,
     /// JSON `y`.
-    #[facet(schema::molang_with = walk_legacy_coordinate)]
+    #[json(molang_with = walk_legacy_coordinate)]
     pub y: Option<CoordinateRange>,
     /// JSON `z`.
-    #[facet(schema::molang_with = walk_legacy_coordinate)]
+    #[json(molang_with = walk_legacy_coordinate)]
     pub z: Option<CoordinateRange>,
 }
 
@@ -107,13 +105,13 @@ impl Upgrade for ScatterFeature {
 // ---- single_block_feature ----------------------------------------------------------------------
 
 /// `minecraft:single_block_feature` below format 1.21.40.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct SingleBlockFeature {
     /// JSON `description`.
     pub description: Description,
     /// The block to place, a descriptor (JSON `places_block`).
-    #[facet(schema::read_with = not_an_array)]
+    #[json(read_with = not_an_array)]
     pub places_block: Option<BlockDescriptor>,
     /// JSON `enforce_placement_rules`.
     pub enforce_placement_rules: bool,
@@ -126,7 +124,7 @@ pub struct SingleBlockFeature {
 }
 
 /// `may_attach_to` below format 1.21.40: no `diagonal`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AttachConditions {
     /// JSON `min_sides_must_attach`.
     pub min_sides_must_attach: Option<JsonInt>,
@@ -199,8 +197,8 @@ impl Upgrade for SingleBlockFeature {
 /// `minecraft:snap_to_surface_feature` below format 1.26.50:
 /// the search range is named `vertical_search_range`; every other member, `wall` and
 /// `allow_non_air_placement` included, is the same as in the newest schema.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct SnapToSurfaceFeature {
     /// JSON `description`.
     pub description: Description,
@@ -209,7 +207,7 @@ pub struct SnapToSurfaceFeature {
     /// How far it searches for the surface (JSON `vertical_search_range`).
     pub vertical_search_range: JsonInt,
     /// JSON `surface`.
-    #[facet(schema::invalid = crate::codes::SNAP_SURFACE)]
+    #[json(invalid = crate::codes::SNAP_SURFACE)]
     pub surface: Option<latest::Surface>,
     /// JSON `allow_air_placement`.
     pub allow_air_placement: Option<bool>,
@@ -250,10 +248,10 @@ impl Upgrade for SnapToSurfaceFeature {
 /// An older struct writes its document in format 1.13.0.
 fn older_json<T: VersionStruct>(value: &T, key: &'static str) -> Result<String, EncodeError> {
     let payload = value.write()?;
-    let mut root = facet_value::VObject::new();
+    let mut root = Object::new();
     root.insert("format_version", Value::from(VERSION.to_string()));
     root.insert(key, payload);
-    bedrock_addon_core::json::to_json(&Value::from(root))
+    bedrock_addon_json::to_text(&Value::from(root))
 }
 
 impl HistoryJson for ScatterFeature {

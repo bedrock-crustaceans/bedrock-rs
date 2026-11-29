@@ -3,19 +3,18 @@
 //! value as the member (`versioning::read_component`); [`ValueComponent`] is left for the
 //! components whose bare value is not their member as written.
 
-use bedrock_addon_core::json::JsonSlice;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::versioning::{ConvertMode, read_slice_with};
-use facet::Facet;
+use bedrock_addon_json::JsonSlice;
 
 use super::{ItemComponent, typed};
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::schema::{self, FromJson, Schema};
+use bedrock_addon_core::schema::{FromJson, Schema};
 
 /// A component whose bare value is not its one member as written, read by hand: `icon`, whose
 /// key is its `textures.default`, and the legacy chain's `use_duration` and `icon`, which no
 /// row of [`ItemComponent`] reads.
-pub(crate) trait ValueComponent: FromJson + for<'a> Facet<'a> {
+pub(crate) trait ValueComponent: FromJson + bedrock_addon_json::Described {
     /// The bare value's type.
     type Scalar: FromJson;
     /// The component holding `value`.
@@ -39,17 +38,17 @@ pub(crate) fn parse_value<T: ValueComponent + Into<ItemComponent>>(
 }
 
 /// Declares a one-value component: its value, its default (`= x`) and the bounds of the value
-/// (`[schema::min = x]`). Its row's `shorthand = scalar` reads the bare form.
+/// (`[min = x]`). Its row's `shorthand = scalar` reads the bare form.
 macro_rules! value_component {
     (
         $(#[$meta:meta])*
         $name:ident($ty:ty) $(= $default:literal)? $([$($bound:tt)+])?;
     ) => {
         $(#[$meta])*
-        #[derive(Clone, Debug, PartialEq, ::facet::Facet, ::bedrock_addon_core::schema::Schema)]
+        #[derive(Clone, Debug, PartialEq, ::bedrock_addon_core::schema::Schema)]
         pub struct $name {
             /// The value (JSON `value`, or the bare value).
-            #[facet(default $(= $default)? $(, $($bound)+)?)]
+            #[json(default $(= $default)? $(, $($bound)+)?)]
             pub value: $ty,
         }
 
@@ -91,10 +90,10 @@ value_component! {
 
 /// `minecraft:fire_resistant`: the dropped item is immune to fire and lava (JSON `{"value":
 /// bool}` only; no bare form is bound).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FireResistant {
     /// Whether it resists (JSON `value`).
-    #[facet(default)]
+    #[json(default)]
     pub value: bool,
 }
 
@@ -103,10 +102,10 @@ pub struct FireResistant {
 /// JSON `{"value": n}` or `n`. An object without `value` reads as 1: vanilla's writer leaves
 /// out a default, and writes a stack size of 1 as `{}`.
 // (inferred) `max_stack_size`
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MaxStackSize {
     /// The stack size (JSON `value`).
-    #[facet(default = 1, schema::min = 1, schema::max = 64)]
+    #[json(default = 1, min = 1, max = 64)]
     pub value: i32,
 }
 

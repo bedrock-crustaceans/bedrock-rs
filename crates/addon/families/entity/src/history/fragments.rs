@@ -1,9 +1,17 @@
 //! The JSON fragments the steps insert, built as values: a step cannot fail, so no fragment is
 //! text to parse. Each is pinned below against the text it replaced.
 
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::versioning::ops::{array, empty_object, f32_value, object, strings};
-use facet_value::VArray;
+use bedrock_addon_json::Value;
+
+/// A filter test of `subject: other`: `{ "test": test, "subject": "other", "value": value }`.
+fn other_test(test: &str, value: &str) -> Value {
+    object([
+        ("test", Value::from(test)),
+        ("subject", Value::from("other")),
+        ("value", Value::from(value)),
+    ])
+}
 
 /// The snow golem's `minecraft:trail` (1.12.0): snow below the temperature 0.81 (an `f32`,
 /// widened).
@@ -29,14 +37,14 @@ pub(super) fn slow_movement() -> Value {
 
 /// `minecraft:despawn` with `entries` as its one `all_of` (1.15.0).
 pub(super) fn despawn(entries: Vec<Value>) -> Value {
-    let all_of: VArray = entries.into_iter().collect();
+    let all_of: Vec<Value> = entries.into_iter().collect();
     object([("filters", array([object([("all_of", all_of.into())])]))])
 }
 
 /// A slime's or a magma cube's `minecraft:area_attack` (1.19.0): `damage` per tick on the
 /// `families`.
 pub(super) fn slime_area_attack(damage: i32, families: &[&str]) -> Value {
-    let filters: VArray = families
+    let filters: Vec<Value> = families
         .iter()
         .map(|family| {
             object([
@@ -129,11 +137,7 @@ pub(super) fn iron_golem_target() -> Value {
         object([(
             "minecraft:all_of",
             array([
-                object([
-                    ("test", Value::from("is_family")),
-                    ("subject", Value::from("other")),
-                    ("value", Value::from("monster")),
-                ]),
+                other_test("is_family", "monster"),
                 object([
                     ("test", Value::from("is_family")),
                     ("subject", Value::from("other")),
@@ -188,31 +192,15 @@ pub(super) fn pufferfish() -> Value {
                                     object([(
                                         "any_of",
                                         array([
-                                            object([
-                                                ("test", Value::from("is_family")),
-                                                ("subject", Value::from("other")),
-                                                ("value", Value::from("mob")),
-                                            ]),
-                                            object([
-                                                ("test", Value::from("is_family")),
-                                                ("subject", Value::from("other")),
-                                                ("value", Value::from("armor_stand")),
-                                            ]),
+                                            other_test("is_family", "mob"),
+                                            other_test("is_family", "armor_stand"),
                                             object([(
                                                 "all_of",
                                                 array([
-                                                    object([
-                                                        ("test", Value::from("is_family")),
-                                                        ("subject", Value::from("other")),
-                                                        ("value", Value::from("player")),
-                                                    ]),
+                                                    other_test("is_family", "player"),
                                                     object([(
                                                         "none_of",
-                                                        object([
-                                                            ("test", Value::from("has_ability")),
-                                                            ("subject", Value::from("other")),
-                                                            ("value", Value::from("instabuild")),
-                                                        ]),
+                                                        other_test("has_ability", "instabuild"),
                                                     )]),
                                                 ]),
                                             )]),
@@ -289,16 +277,8 @@ pub(super) fn pufferfish() -> Value {
                                     object([(
                                         "any_of",
                                         array([
-                                            object([
-                                                ("test", Value::from("is_family")),
-                                                ("subject", Value::from("other")),
-                                                ("value", Value::from("monster")),
-                                            ]),
-                                            object([
-                                                ("test", Value::from("is_family")),
-                                                ("subject", Value::from("other")),
-                                                ("value", Value::from("player")),
-                                            ]),
+                                            other_test("is_family", "monster"),
+                                            other_test("is_family", "player"),
                                         ]),
                                     )]),
                                 ),
@@ -315,16 +295,8 @@ pub(super) fn pufferfish() -> Value {
                                     object([(
                                         "any_of",
                                         array([
-                                            object([
-                                                ("test", Value::from("is_family")),
-                                                ("subject", Value::from("other")),
-                                                ("value", Value::from("monster")),
-                                            ]),
-                                            object([
-                                                ("test", Value::from("is_family")),
-                                                ("subject", Value::from("other")),
-                                                ("value", Value::from("player")),
-                                            ]),
+                                            other_test("is_family", "monster"),
+                                            other_test("is_family", "player"),
                                         ]),
                                     )]),
                                 ),
@@ -345,31 +317,15 @@ pub(super) fn pufferfish() -> Value {
                                 object([(
                                     "none_of",
                                     array([
-                                        object([
-                                            ("test", Value::from("is_family")),
-                                            ("subject", Value::from("other")),
-                                            ("value", Value::from("mob")),
-                                        ]),
-                                        object([
-                                            ("test", Value::from("is_family")),
-                                            ("subject", Value::from("other")),
-                                            ("value", Value::from("armor_stand")),
-                                        ]),
+                                        other_test("is_family", "mob"),
+                                        other_test("is_family", "armor_stand"),
                                         object([(
                                             "all_of",
                                             array([
-                                                object([
-                                                    ("test", Value::from("is_family")),
-                                                    ("subject", Value::from("other")),
-                                                    ("value", Value::from("player")),
-                                                ]),
+                                                other_test("is_family", "player"),
                                                 object([(
                                                     "none_of",
-                                                    object([
-                                                        ("test", Value::from("has_ability")),
-                                                        ("subject", Value::from("other")),
-                                                        ("value", Value::from("instabuild")),
-                                                    ]),
+                                                    other_test("has_ability", "instabuild"),
                                                 )]),
                                             ]),
                                         )]),
@@ -858,11 +814,7 @@ pub(super) fn witch_shooter() -> Value {
                                 ]),
                                 object([(
                                     "none_of",
-                                    array([object([
-                                        ("test", Value::from("has_mob_effect")),
-                                        ("subject", Value::from("other")),
-                                        ("value", Value::from("slowness")),
-                                    ])]),
+                                    array([other_test("has_mob_effect", "slowness")]),
                                 )]),
                             ]),
                         )]),
@@ -883,11 +835,7 @@ pub(super) fn witch_shooter() -> Value {
                                 ]),
                                 object([(
                                     "none_of",
-                                    array([object([
-                                        ("test", Value::from("has_mob_effect")),
-                                        ("subject", Value::from("other")),
-                                        ("value", Value::from("poison")),
-                                    ])]),
+                                    array([other_test("has_mob_effect", "poison")]),
                                 )]),
                             ]),
                         )]),
@@ -909,11 +857,7 @@ pub(super) fn witch_shooter() -> Value {
                                 ]),
                                 object([(
                                     "none_of",
-                                    array([object([
-                                        ("test", Value::from("has_mob_effect")),
-                                        ("subject", Value::from("other")),
-                                        ("value", Value::from("weakness")),
-                                    ])]),
+                                    array([other_test("has_mob_effect", "weakness")]),
                                 )]),
                             ]),
                         )]),
@@ -1120,11 +1064,7 @@ pub(super) fn fast_skip_data() -> Value {
 
 /// `behavior.follow_target_leader`'s `leader_filters` (1.26.10).
 pub(super) fn captain_leader_filter() -> Value {
-    object([
-        ("test", Value::from("has_component")),
-        ("subject", Value::from("other")),
-        ("value", Value::from("minecraft:is_illager_captain")),
-    ])
+    other_test("has_component", "minecraft:is_illager_captain")
 }
 
 /// The teleport filter the 1.26.50 fixer builds: one `is_family` test of `other` per
@@ -1133,26 +1073,10 @@ pub(super) fn enderman_projectile_filter() -> Value {
     object([(
         "none_of",
         array([
-            object([
-                ("test", Value::from("is_family")),
-                ("subject", Value::from("other")),
-                ("value", Value::from("splash_potion")),
-            ]),
-            object([
-                ("test", Value::from("is_family")),
-                ("subject", Value::from("other")),
-                ("value", Value::from("lingering_potion")),
-            ]),
-            object([
-                ("test", Value::from("is_family")),
-                ("subject", Value::from("other")),
-                ("value", Value::from("snowball")),
-            ]),
-            object([
-                ("test", Value::from("is_family")),
-                ("subject", Value::from("other")),
-                ("value", Value::from("xp_bottle")),
-            ]),
+            other_test("is_family", "splash_potion"),
+            other_test("is_family", "lingering_potion"),
+            other_test("is_family", "snowball"),
+            other_test("is_family", "xp_bottle"),
         ]),
     )])
 }
@@ -1160,14 +1084,14 @@ pub(super) fn enderman_projectile_filter() -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bedrock_addon_core::json::{from_str_jsonc, to_json};
+    use bedrock_addon_json::{from_str_jsonc, to_text};
 
-    /// The same value and the same text: `VNumber`'s `==` takes `1` for `1.0`, the text does
+    /// The same value and the same text: `Number`'s `==` takes `1` for `1.0`, the text does
     /// not.
     fn assert_is(built: &Value, text: &str) {
         let parsed: Value = from_str_jsonc(text).expect("the text the fragment replaced");
         assert_eq!(built, &parsed, "{text}");
-        assert_eq!(to_json(built).ok(), to_json(&parsed).ok(), "{text}");
+        assert_eq!(to_text(built).ok(), to_text(&parsed).ok(), "{text}");
     }
 
     const DAMAGE_CONDITIONS_TEXT: &str = r#"{"damage_conditions": []}"#;

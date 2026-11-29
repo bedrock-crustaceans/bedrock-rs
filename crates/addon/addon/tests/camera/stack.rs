@@ -928,7 +928,7 @@ fn w3a_a_name_no_file_defines_has_the_validators_line() {
 /// preset the step upgraded as for a current one. The findings of the file stay in it.
 #[test]
 fn a_loaded_preset_places_each_member_where_the_document_holds_it() {
-    use bedrock_addon::diagnostic::JsonPath;
+    use bedrock_addon::json::JsonPath;
     let legacy = preset_file("ex:legacy", r#""pos_x": 1.0"#);
     let current = (
         "cameras/presets/ex_current.json",

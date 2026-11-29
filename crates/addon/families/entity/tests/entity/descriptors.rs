@@ -4,10 +4,11 @@
 //! drift (`must_see_forget_duration`: the goal's is a float, as the game's schema types the
 //! goal member; the component's an integer).
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_family_entity::component::{self, WitherTargetHighestDamage};
 use bedrock_addon_family_entity::goal::{self, AvoidMobType, Breed};
+use bedrock_addon_json::JsonPath;
 
 use super::component::{json, read_as, write, write_with};
 

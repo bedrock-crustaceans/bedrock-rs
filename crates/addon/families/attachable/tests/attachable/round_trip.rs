@@ -109,7 +109,7 @@ fn an_upgraded_document_written_at_1_26_reads_back_to_the_same_value() {
 
 #[test]
 fn a_member_named_extra_is_an_undeclared_member_like_any_other() {
-    // The structs have no `extra` field for facet to bind the name to.
+    // The structs have no `extra` field to bind the name to.
     let d = rejected(attachable(&ghost("1.26.0", r#""extra": 1"#), &cx()));
     expect(
         &d,

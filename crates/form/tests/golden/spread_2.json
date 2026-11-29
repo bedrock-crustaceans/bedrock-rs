@@ -1,0 +1,1 @@
+{"type":"modal","title":"m","content":"b","button1":{"text":"yes","image":{"type":"url","data":"https://example.com/a.png"}},"button2":{"text":"no","image":{"type":"path","data":"textures/ui/x"}}}

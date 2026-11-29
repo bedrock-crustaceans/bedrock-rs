@@ -3,7 +3,7 @@
 //! `minecraft:aim_assist_preset`) and category files (`aim_assist/categories/`,
 //! `minecraft:aim_assist_categories`), loaded together as the `AimAssist` group.
 //!
-//! Every document is a `Facet` and `Schema` type read member by member by core's reader, as
+//! Every document is a `Schema` type read member by member by core's reader, as
 //! vanilla's strict cereal loader reads it (`read.rs`); the hand code is the priority, a number
 //! whose two ends have two lines of the game's, and the namespace checks after the read.
 
@@ -35,7 +35,6 @@ use bedrock_addon_core::document::{
     NoBeta, Notice, RegistryBuilder, Rejected, default_path,
 };
 use bedrock_addon_core::id::{AimAssistPresetId, kind};
-use bedrock_addon_core::json::JsonSlice;
 use bedrock_addon_core::load::{self, CollectionLoader, LoadContext, StackCx, Walk, WalkFile};
 use bedrock_addon_core::load::{DocumentSource, Reported};
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
@@ -45,6 +44,7 @@ use bedrock_addon_core::versioning::{
     BelowFloor, Envelope, EnvelopeCheck, Family, Identity, InputKind, Loaded, MissingVersion,
     NoComponents, Reading, StructIndex, ValidateCx, Versioned, parse_document,
 };
+use bedrock_addon_json::JsonSlice;
 use history::{CategoriesFamily, CategoriesHistory, PresetFamily, PresetHistory};
 
 /// The aim-assist documents of the behaviour packs (`bp.aim_assist()`): two collections loaded
@@ -341,9 +341,9 @@ mod reading_table {
 mod identity {
     //! What the family's documents say about themselves before they are parsed.
 
-    use bedrock_addon_core::json::JsonSlice;
     use bedrock_addon_core::load::LoadContext;
     use bedrock_addon_core::versioning::{Family, Identity, parse_as_written};
+    use bedrock_addon_json::JsonSlice;
 
     /// The family reads no identity from its payload, not even a `description.identifier`
     /// written in it (the default would).

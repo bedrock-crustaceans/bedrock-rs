@@ -5,8 +5,8 @@
 //! `Cameras` group, and the camera entity documents of vanilla's resource pack
 //! (`CameraEntity`, read on request only).
 //!
-//! Every document is a `Facet` and `Schema` type read member by member by core's reader, as
-//! vanilla's strict cereal loader reads it (`read.rs`): the struct and its `schema::` attributes
+//! Every document is a `Schema` type read member by member by core's reader, as
+//! vanilla's strict cereal loader reads it (`read.rs`): the struct and its `#[json(..)]` attributes
 //! are the whole description, the bounds are the derived `Schema::check`, and the hand code is
 //! the game's own lines for a name, a time and the rotation limits.
 
@@ -58,7 +58,6 @@ use bedrock_addon_core::document::{
     default_path,
 };
 use bedrock_addon_core::id::{CameraListId, CameraPresetId, kind};
-use bedrock_addon_core::json::JsonSlice;
 use bedrock_addon_core::load::DocumentSource;
 use bedrock_addon_core::load::Reported;
 use bedrock_addon_core::load::{self, CollectionLoader, LoadContext, Walk, WalkFile};
@@ -70,6 +69,7 @@ use bedrock_addon_core::versioning::{
     BelowFloor, Envelope, EnvelopeCheck, Family, Identity, InputKind, Loaded, MissingVersion,
     NoComponents, Reading, Scalars, StructIndex, ValidateCx, Versioned, parse_document,
 };
+use bedrock_addon_json::JsonSlice;
 use history::{
     EntityFamily, EntityHistory, ListFamily, ListHistory, PresetFamily, PresetHistory,
     SplineFamily, SplineHistory,
@@ -601,9 +601,9 @@ mod reading_table {
 mod identity {
     //! What the family's documents say about themselves before they are parsed.
 
-    use bedrock_addon_core::json::JsonSlice;
     use bedrock_addon_core::load::LoadContext;
     use bedrock_addon_core::versioning::{Family, Identity, parse_as_written};
+    use bedrock_addon_json::JsonSlice;
 
     /// The family reads no identity from its payload, not even a `description.identifier`
     /// written in it (the default would).

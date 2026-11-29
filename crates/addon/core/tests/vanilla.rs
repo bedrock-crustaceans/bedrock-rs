@@ -2,7 +2,6 @@
 //! (the game's identifier-to-type lookup, the runtime-identifier fallback and the `Mob` default),
 //! its numeric ids against the join table, the regeneration check, and the lookups
 //! over the identifier lists and the command table.
-#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
 use bedrock_addon_core::vanilla::{self, ActorType};
 use bedrock_addon_test_support::corpus;

@@ -1,8 +1,7 @@
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::Schema;
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Inner {
     v: Option<u8>,
 }
@@ -11,18 +10,18 @@ fn inner(_: &Node<'_>, _: &mut Read<'_>) -> Option<Inner> {
     None
 }
 
-#[derive(Facet, Schema)]
-#[facet(tag = "type", content = "value")]
+#[derive(Schema)]
+#[json(tag = "type", content = "value")]
 #[repr(u8)]
 enum Adjacent {
     One(Inner),
 }
 
-#[derive(Facet, Schema)]
-#[facet(tag = "type")]
+#[derive(Schema)]
+#[json(tag = "type")]
 #[repr(u8)]
 enum Internal {
-    One(#[facet(schema::read_with = inner)] Inner),
+    One(#[json(read_with = inner)] Inner),
 }
 
 fn main() {}

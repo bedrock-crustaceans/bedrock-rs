@@ -4,7 +4,7 @@
 use crate::codes;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Severity};
-use bedrock_addon_core::json::kit::{Node, Read};
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::FromJson;
 use bedrock_addon_shared_shapes::HexOr;
 
@@ -21,7 +21,7 @@ pub type Color255Rgba = HexOr<[i32; 4]>;
 // The game's colour pattern for biome colour members.
 pub(crate) use bedrock_addon_shared_shapes::color::is_hex;
 
-/// A colour member of a client biome (`schema::read_with`): `"#RRGGBB"` or three integers; any
+/// A colour member of a client biome (`read_with`): `"#RRGGBB"` or three integers; any
 /// other form is vanilla's one error for it, at the member. An integer channel outside
 /// `0..=255` is clamped by the game without a word, so the crate tells it with an information.
 pub(crate) fn colour(node: &Node<'_>, read: &mut Read<'_>) -> Option<Color255Rgb> {

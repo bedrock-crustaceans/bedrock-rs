@@ -19,7 +19,6 @@ use bedrock_addon_core::document::{
     default_path,
 };
 use bedrock_addon_core::id::{VoxelShapeId, kind};
-use bedrock_addon_core::json::JsonSlice;
 use bedrock_addon_core::load::{self, CollectionLoader, StackCx, Walk};
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
 use bedrock_addon_core::version::FormatVersion;
@@ -27,6 +26,7 @@ use bedrock_addon_core::versioning::{
     BelowFloor, Envelope, EnvelopeCheck, Family, InputKind, Loaded, MissingVersion, NoComponents,
     Single, ValidateCx,
 };
+use bedrock_addon_json::JsonSlice;
 
 pub use types::{Description, Shape, ShapeBox, VoxelShape};
 

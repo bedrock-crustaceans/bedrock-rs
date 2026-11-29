@@ -4,18 +4,19 @@
 //! wrong type, "unknown child schema option type.  Allowed types: …", by the member's place.
 //!
 //! The pattern findings are told after the read, as the schema validates what it has read: a
-//! member that fails to read tells nothing of them. Each is a `schema::read_with` of the member
+//! member that fails to read tells nothing of them. Each is a `read_with` of the member
 //! that holds the names.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, JsonPath, JsonPathSegment, Severity};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Severity};
 use bedrock_addon_core::id::{Id, Kind};
-use bedrock_addon_core::json::Value;
-#[cfg(test)]
-use bedrock_addon_core::json::kit::Profile;
-use bedrock_addon_core::json::kit::{Node, Pass, Read, Texts, WrongAt};
 use bedrock_addon_core::molang::Molang;
+#[cfg(test)]
+use bedrock_addon_core::read::Profile;
+use bedrock_addon_core::read::{Node, Pass, Read, Texts, WrongAt};
 use bedrock_addon_core::schema::{FromJson, read_each};
+use bedrock_addon_json::Value;
+use bedrock_addon_json::{JsonPath, JsonPathSegment};
 use bedrock_addon_shared_shapes::named::Name;
 use indexmap::IndexMap;
 
@@ -351,10 +352,10 @@ mod tests {
 #[cfg(test)]
 mod cost {
     use bedrock_addon_core::diagnostic::Diagnostics;
-    use bedrock_addon_core::json::from_str_jsonc;
     use bedrock_addon_core::schema::read_document;
     use bedrock_addon_core::test_cost::{assert_linear_timed_at, timed};
     use bedrock_addon_core::versioning::Reading;
+    use bedrock_addon_json::from_str_jsonc;
 
     use super::*;
     use crate::VisualSlots;

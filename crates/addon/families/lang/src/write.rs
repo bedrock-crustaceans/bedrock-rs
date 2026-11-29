@@ -1,8 +1,8 @@
 //! Writing a `.lang` file back, line by line (round-trip level Lines).
 
 use super::{LangFile, Language, Line};
-use bedrock_addon_core::diagnostic::JsonPath;
-use bedrock_addon_core::json::{EncodeError, Unrepresentable};
+use bedrock_addon_json::EncodeError;
+use bedrock_addon_json::JsonPath;
 
 /// The bytes no part of a line can hold: a line feed and a NUL end the line, and a carriage
 /// return is never read.
@@ -45,10 +45,7 @@ impl LangFile {
                 if let Line::Entry { key, .. } = line {
                     at.push(key);
                 }
-                return Err(EncodeError::NotRepresentable {
-                    at,
-                    what: Unrepresentable::Unsupported,
-                });
+                return Err(EncodeError::unsupported(at));
             }
             // The last line is ended unless the file was read without its final line feed; an
             // empty last line is only a line with one.

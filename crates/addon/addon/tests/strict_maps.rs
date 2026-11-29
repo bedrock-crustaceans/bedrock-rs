@@ -1,4 +1,4 @@
-//! A JSON map level given an array (`[]`, which facet would read
+//! A JSON map level given an array (`[]`, which a coercing read would take
 //! as an empty map) is an `InvalidType` at that level, in every family that has a map level
 //! read by the typed reader. One test per family with a map level; the families without
 //! one are listed below.

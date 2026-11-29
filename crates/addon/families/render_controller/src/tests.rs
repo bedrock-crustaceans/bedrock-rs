@@ -1,12 +1,12 @@
 //! Unit tests of the render controller internals the integration tests cannot name.
 
 use super::read::{MAXIMUM, PROFILE, V1_8_0, controller_of, controller_path, pair};
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-use bedrock_addon_core::json::kit::{Node, Read, Texts};
-use bedrock_addon_core::json::parse::{Options, parse};
+use bedrock_addon_core::diagnostic::Diagnostics;
+use bedrock_addon_core::read::{Node, Read, Texts};
 use bedrock_addon_core::schema::{FromJson, Schema, read_document};
 use bedrock_addon_core::versioning::Reading;
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Options, parse};
 
 /// `text` read as `T` at the member `at` under the schema's read: the value and the findings
 /// as `name at path: text`, in the order they are told.
@@ -45,10 +45,7 @@ fn a_finding_below_a_controller_names_it() {
     );
     assert_eq!(controller_of(&at), Some("controller.render.a"));
     assert_eq!(controller_of(&controller_path("x", None)), Some("x"));
-    assert_eq!(
-        controller_of(&bedrock_addon_core::diagnostic::JsonPath::new()),
-        None
-    );
+    assert_eq!(controller_of(&bedrock_addon_json::JsonPath::new()), None);
 }
 
 /// What `pair` makes of `text` at the member `offset`: whether it read a pair, and its findings
@@ -113,14 +110,14 @@ fn a_pair_of_expressions_is_told_of_by_its_elements_then_by_its_length() {
 }
 
 /// Two members, the second required.
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Two {
     a: Option<bool>,
     b: bool,
 }
 
 /// One float.
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Float {
     x: f32,
 }

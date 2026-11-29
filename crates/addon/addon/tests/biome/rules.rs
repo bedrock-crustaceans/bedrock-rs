@@ -528,8 +528,7 @@ fn rule_8_range_ends() {
     );
 }
 
-// Facet reports an object given to an identifier
-// as `Unsupported`, which would trip a debug assertion; it is a wrong type at the member.
+// An object given to an identifier would trip a debug assertion if it were `Unsupported`; it is a wrong type at the member.
 #[test]
 fn an_identifier_that_is_an_object_is_a_type_error_and_no_panic() {
     let d = rejected(

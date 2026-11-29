@@ -3,6 +3,8 @@
 //! back. The members were strict wrappers; this table is what they read, and the oracle of
 //! the change that makes them plain.
 
+use bedrock_addon_test_support::scalar_outcome;
+
 use super::common::{file, parse};
 
 /// The values each member is read from.
@@ -29,41 +31,13 @@ const PLACES: &[&str] = &[
     r#"{"sound_event_name": "demo:x", "music_info": {"genres": [{}]}}"#,
 ];
 
-/// `text` on one line: each line trimmed, the lines joined.
-fn compact(text: &str) -> String {
-    text.lines().map(str::trim).collect()
-}
-
 /// One line of the table.
 fn line(place: &str, value: &str) -> String {
     let definition = place.replace("{}", value);
-    let text = file(&definition);
-    let (loaded, diagnostics) = match parse(&text) {
-        Ok(document) => (
-            format!(
-                "loaded {}",
-                compact(&document.to_json().unwrap_or_default())
-            ),
-            document.diagnostics().clone(),
-        ),
-        Err(rejected) => ("rejected".to_owned(), rejected.diagnostics),
-    };
-    let findings: Vec<String> = diagnostics
-        .iter()
-        .map(|d| {
-            let span = d
-                .location
-                .span
-                .map_or("-".to_owned(), |s| format!("{}+{}", s.offset, s.len));
-            format!(
-                "{} {:?} {} {span}",
-                d.code.id(),
-                d.severity,
-                d.location.json_path
-            )
-        })
-        .collect();
-    format!("{definition} => {loaded} [{}]", findings.join("; "))
+    format!(
+        "{definition} => {}",
+        scalar_outcome(parse(&file(&definition)))
+    )
 }
 
 #[test]

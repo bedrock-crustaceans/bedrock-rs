@@ -3,7 +3,8 @@
 //! (`Scalars::Accessors`): a default applies only to a missing or `null` member, every other JSON
 //! type is coerced, never rejected, and the crate tells the coercion (vanilla is silent).
 
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Severity};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Severity};
+use bedrock_addon_json::JsonPath;
 
 /// A finding of the spawn shell at `at` (a parse finding without a span).
 pub fn finding(code: Code, severity: Severity, at: &JsonPath, d: &mut Diagnostics) {

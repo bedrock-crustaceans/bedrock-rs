@@ -32,11 +32,11 @@ use bedrock_addon_core::document::{
     PackTie, Placed, Registry, RegistryBuilder, Rejected, VersionInfo, default_path,
 };
 use bedrock_addon_core::id::{RenderControllerId, kind};
-use bedrock_addon_core::json::{EncodeError, WriteStyle};
 use bedrock_addon_core::load::{CollectionLoader, LoadContext, StackCx, Walk, WalkFile};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 use bedrock_addon_core::version::known;
 use bedrock_addon_core::version::{FormatVersion, SemVersion};
+use bedrock_addon_json::{EncodeError, WriteStyle};
 use read::{Parsed, group_by_controller};
 
 pub use fold::fold_case;
@@ -99,7 +99,12 @@ impl Content for RenderControllerFile {
     /// and this crate read the written file as the value that was written.
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
         let mut text = Vec::new();
-        bedrock_addon_core::json::write_json(&self.to_value()?, &mut text, style)?;
+        bedrock_addon_json::write_text(
+            &self.to_value()?,
+            &mut text,
+            style,
+            bedrock_addon_json::Writing::REAL,
+        )?;
         out.extend(fold::protect(&text));
         Ok(())
     }

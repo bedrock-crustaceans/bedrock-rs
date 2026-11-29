@@ -6,11 +6,11 @@ use bedrock_addon_shared_animation::molang::{
     CONTROLLER_EVENT, CONTROLLER_TRANSITION, CONTROLLER_VALUE, event, particle,
 };
 
-/// The Molang walk of a value the file's walk reaches by its own (`schema::molang_with`):
+/// The Molang walk of a value the file's walk reaches by its own (`molang_with`):
 /// nothing of its own.
 pub(crate) fn by_file_walk<T>(_: &mut T, _: &mut MolangVisitor<'_>) {}
 
-/// The Molang walk of a state (`schema::molang_with`).
+/// The Molang walk of a state (`molang_with`).
 pub(crate) fn state(this: &mut State, visitor: &mut MolangVisitor<'_>) {
     let spec = &CONTROLLER_VALUE;
     if let Some(variables) = &mut this.variables {

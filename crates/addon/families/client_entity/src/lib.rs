@@ -16,13 +16,12 @@ mod scalar_tests;
 mod validate;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostics, JsonPath};
+use bedrock_addon_core::diagnostic::{Code, Diagnostics};
 use bedrock_addon_core::document::{
     CombineRule, Contribution, Definition, Document, JsonDocument, JsonPlaced, NoBeta, Origin,
     Registry, RegistryBuilder, Rejected, default_path,
 };
 use bedrock_addon_core::id::{EntityId, kind};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value, strip_bom};
 use bedrock_addon_core::load::DocumentSource;
 use bedrock_addon_core::load::{
     AppDataPlace, CollectionLoader, LoadContext, StackCx, Walk, WalkFile,
@@ -35,6 +34,8 @@ use bedrock_addon_core::versioning::{
     DocumentRead, Envelope, Family, Loaded, NoComponents, ParseCx, Reading, StructIndex,
     ValidateCx, VersionStruct, Versioned,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value, strip_bom};
 // One enum serves client entities and attachables; the shared `visual` crate declares it.
 pub use bedrock_addon_shared_visual::AnimationKind;
 use bedrock_addon_shared_visual::family::{
@@ -302,7 +303,7 @@ impl JsonDocument for ClientEntity {
         bytes: &[u8],
         cx: &LoadContext,
     ) -> Result<Document<ClientEntityHistory>, Rejected> {
-        let bytes = &*bedrock_addon_core::json::blank_bom(bytes);
+        let bytes = &*bedrock_addon_json::blank_bom(bytes);
         shared::parse_written::<ClientEntityFamily>(path, bytes, root_of(bytes).as_ref(), cx)
     }
 
@@ -346,7 +347,7 @@ pub(crate) fn root_of(bytes: &[u8]) -> Option<Value> {
     // Of a member written twice the last stands, whole. An untyped read of the text as
     // written merges two objects of one key, so the peek reads the cleaned text, as the load
     // does.
-    bedrock_addon_core::json::from_str_jsonc(&bedrock_addon_core::json::last_wins(text)).ok()
+    bedrock_addon_json::from_str_jsonc(&bedrock_addon_json::last_wins(text)).ok()
 }
 
 /// Whether the document is an attachable: no `minecraft:client_entity` object, and a

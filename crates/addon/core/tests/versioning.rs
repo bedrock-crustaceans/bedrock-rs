@@ -2,8 +2,6 @@
 //! envelope, a toy family through `version_chain!` and `#[derive(Components)]`, the generic
 //! component checks, and `step_output`, which runs one step.
 
-#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
-
 #[path = "versioning/toy.rs"]
 mod toy;
 

@@ -4,18 +4,18 @@
 //! arrays, `memory_tier`; format 3: version strings, `memory_performance_tier`), unknown members
 //! of a legacy manifest after the known members of their object, and written by core's writer.
 
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::{self, EncodeError, Unrepresentable, Value, WriteStyle};
 use bedrock_addon_core::pack_identity::PackType;
 use bedrock_addon_core::version::{MinEngineVersion, SemVersion};
-use facet_value::{VArray, VNumber, VObject};
+use bedrock_addon_json::Object;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{EncodeError, Unrepresentable, Value, WriteStyle};
 
 use super::read::{path, version_array};
 use super::{
     Dependency, Header, Manifest, ManifestFormat, Metadata, Module, NativeModuleVersion,
     RelaxedSemVersion, Setting, Subpack,
 };
-use bedrock_addon_core::diagnostic::JsonPath;
+use bedrock_addon_json::JsonPath;
 
 /// Writes `manifest` as JSON text to `out`. On failure nothing is appended.
 pub(super) fn write(
@@ -24,15 +24,12 @@ pub(super) fn write(
     style: WriteStyle,
 ) -> Result<(), EncodeError> {
     let value = to_value(manifest)?;
-    json::write_json(&value, out, style)
+    bedrock_addon_json::write_text(&value, out, style, bedrock_addon_json::Writing::REAL)
 }
 
 /// Data this format cannot hold.
 fn not_representable(at: JsonPath) -> EncodeError {
-    EncodeError::NotRepresentable {
-        at,
-        what: Unrepresentable::Unsupported,
-    }
+    EncodeError::unsupported(at)
 }
 
 /// A non-finite number.
@@ -52,15 +49,12 @@ fn non_finite(at: JsonPath, value: f32) -> EncodeError {
 /// The manifest's JSON tree.
 fn to_value(manifest: &Manifest) -> Result<Value, EncodeError> {
     let v3 = manifest.format == ManifestFormat::V3;
-    let mut root = VObject::new();
+    let mut root = Object::new();
     // Every format is an integer: the comprehensive document binds `format_version` as a `u8`
     // and the engine's own format-3 manifests write `3`, not `"3.0.0"`. A format-0 value is
     // written as format 1, the format vanilla upgrades it to.
     let number = manifest.format.number().max(1);
-    root.insert(
-        "format_version",
-        Value::from(VNumber::from_u64(u64::from(number))),
-    );
+    root.insert("format_version", Value::from(u64::from(number)));
     root.insert(
         "header",
         header(
@@ -70,21 +64,21 @@ fn to_value(manifest: &Manifest) -> Result<Value, EncodeError> {
             manifest.pack_type(),
         )?,
     );
-    let modules: VArray = manifest
+    let modules: Vec<Value> = manifest
         .modules
         .iter()
         .map(|module| module_value(module, v3))
         .collect();
     root.insert("modules", Value::from(modules));
     if !manifest.dependencies.is_empty() {
-        let mut list = VArray::new();
+        let mut list = Vec::new();
         for (index, dependency) in manifest.dependencies.iter().enumerate() {
             list.push(dependency_value(dependency, v3, index)?);
         }
         root.insert("dependencies", Value::from(list));
     }
     if !manifest.capabilities.is_empty() {
-        let list: VArray = manifest
+        let list: Vec<Value> = manifest
             .capabilities
             .iter()
             .map(|capability| Value::from(capability.name()))
@@ -95,7 +89,7 @@ fn to_value(manifest: &Manifest) -> Result<Value, EncodeError> {
         root.insert("metadata", metadata_value(metadata, v3));
     }
     if !manifest.subpacks.is_empty() {
-        let list: VArray = manifest
+        let list: Vec<Value> = manifest
             .subpacks
             .iter()
             .map(|subpack| subpack_value(subpack, v3))
@@ -103,7 +97,7 @@ fn to_value(manifest: &Manifest) -> Result<Value, EncodeError> {
         root.insert("subpacks", Value::from(list));
     }
     if !manifest.settings.is_empty() {
-        let mut list = VArray::new();
+        let mut list = Vec::new();
         for (index, setting) in manifest.settings.iter().enumerate() {
             let at = path(&["settings"]).index(index);
             if !v3 && !matches!(setting, Setting::Label { .. }) {
@@ -165,7 +159,7 @@ fn header(
     format_1: bool,
     pack_type: PackType,
 ) -> Result<Value, EncodeError> {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     object.insert("name", Value::from(header.name.as_str()));
     if let Some(description) = &header.description {
         object.insert("description", Value::from(description.as_str()));
@@ -234,7 +228,7 @@ fn header(
 }
 
 fn module_value(module: &Module, v3: bool) -> Value {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     object.insert("type", Value::from(module.module_type.name()));
     object.insert("uuid", uuid(module.uuid));
     object.insert("version", version(&module.version, v3));
@@ -254,7 +248,7 @@ fn module_value(module: &Module, v3: bool) -> Value {
 }
 
 fn dependency_value(dependency: &Dependency, v3: bool, index: usize) -> Result<Value, EncodeError> {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     match dependency {
         Dependency::Pack {
             uuid: id,
@@ -291,9 +285,9 @@ fn dependency_value(dependency: &Dependency, v3: bool, index: usize) -> Result<V
 }
 
 fn metadata_value(metadata: &Metadata, v3: bool) -> Value {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     if let Some(authors) = &metadata.authors {
-        let list: VArray = authors.iter().map(|a| Value::from(a.as_str())).collect();
+        let list: Vec<Value> = authors.iter().map(|a| Value::from(a.as_str())).collect();
         object.insert("authors", Value::from(list));
     }
     for (key, value) in [
@@ -306,10 +300,10 @@ fn metadata_value(metadata: &Metadata, v3: bool) -> Value {
         }
     }
     if let Some(tools) = &metadata.generated_with {
-        let mut map = VObject::new();
+        let mut map = Object::new();
         for (tool, versions) in tools {
             // As spelled; a version without its text in the format's own form.
-            let list: VArray = versions.iter().map(|v| relaxed(v, v3)).collect();
+            let list: Vec<Value> = versions.iter().map(|v| relaxed(v, v3)).collect();
             map.insert(tool.as_str(), Value::from(list));
         }
         object.insert("generated_with", Value::from(map));
@@ -318,23 +312,23 @@ fn metadata_value(metadata: &Metadata, v3: bool) -> Value {
 }
 
 fn subpack_value(subpack: &Subpack, v3: bool) -> Value {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     object.insert("folder_name", Value::from(subpack.folder_name.as_str()));
     object.insert("name", Value::from(subpack.name.as_str()));
     if v3 {
         object.insert(
             "memory_performance_tier",
-            Value::from(VNumber::from_u64(u64::from(subpack.memory_tier.number()))),
+            Value::from(u64::from(subpack.memory_tier.number())),
         );
     } else {
         let size = u64::from(subpack.memory_tier.legacy_size());
-        object.insert("memory_tier", Value::from(VNumber::from_u64(size)));
+        object.insert("memory_tier", Value::from(size));
     }
     Value::from(object)
 }
 
 fn setting_value(setting: &Setting, at: &JsonPath) -> Result<Value, EncodeError> {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     object.insert("type", Value::from(setting.type_name()));
     if let Some(name) = setting.name() {
         object.insert("name", Value::from(name));
@@ -345,13 +339,13 @@ fn setting_value(setting: &Setting, at: &JsonPath) -> Result<Value, EncodeError>
         }
         // The shortest text that reads back to the same `f32`, as an `f64` real.
         let shortest: f64 = value.to_string().parse().unwrap_or(f64::from(value));
-        Ok(Value::from(VNumber::from_f64(shortest)))
+        Ok(Value::from(shortest))
     };
     let options = |options: &[super::DropdownOption]| -> Value {
-        let list: VArray = options
+        let list: Vec<Value> = options
             .iter()
             .map(|option| {
-                let mut object = VObject::new();
+                let mut object = Object::new();
                 object.insert("name", Value::from(option.name.as_str()));
                 object.insert("text", Value::from(option.text.as_str()));
                 Value::from(object)
@@ -400,7 +394,7 @@ fn setting_value(setting: &Setting, at: &JsonPath) -> Result<Value, EncodeError>
         } => {
             object.insert("text", Value::from(text.as_str()));
             object.insert("options", options(list));
-            let defaults: VArray = defaults.iter().map(|d| Value::from(d.as_str())).collect();
+            let defaults: Vec<Value> = defaults.iter().map(|d| Value::from(d.as_str())).collect();
             object.insert("defaults", Value::from(defaults));
             if let Some(selection_text) = selection_text {
                 object.insert("selection_text", Value::from(selection_text.as_str()));
@@ -434,15 +428,15 @@ fn relaxed(relaxed: &RelaxedSemVersion, v3: bool) -> Value {
 
 /// `[major, minor, patch]`.
 fn array(version: &SemVersion) -> Value {
-    let list: VArray = [version.major, version.minor, version.patch]
+    let list: Vec<Value> = [version.major, version.minor, version.patch]
         .into_iter()
-        .map(|n| Value::from(VNumber::from_u64(u64::from(n))))
+        .map(|n| Value::from(u64::from(n)))
         .collect();
     Value::from(list)
 }
 
 /// The unknown members after the known ones (a known key is never replaced).
-fn append_extra(object: &mut VObject, extra: &UnknownMembers) {
+fn append_extra(object: &mut Object, extra: &UnknownMembers) {
     for (key, value) in extra.iter() {
         if !object.contains_key(key) {
             object.insert(key, value.clone());

@@ -1,7 +1,6 @@
 //! For the block family: a member the author did not write is not written back, and one
 //! the author wrote at its default is.
 
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::load::{LoadContext, LoadOptions};
 use bedrock_addon_core::pack_identity::PackType;
 use bedrock_addon_core::version::MinEngineVersion;
@@ -9,6 +8,7 @@ use bedrock_addon_family_block::component::{
     BlockEntity, CollisionBox, CraftingTable, EntityFallOn, Flammable, Leashable, LiquidDetection,
     RandomOffset, RedstoneConductivity, RedstoneConsumer, RedstoneProducer, Tick,
 };
+use bedrock_addon_json::Value;
 
 use super::common::loads;
 
@@ -45,7 +45,7 @@ fn sorted(value: &Value) -> String {
         let inner: Vec<String> = array.iter().map(sorted).collect();
         format!("[{}]", inner.join(","))
     } else {
-        bedrock_addon_core::json::to_facet_json(value).unwrap()
+        bedrock_addon_json::compact_text(value).unwrap()
     }
 }
 
@@ -61,7 +61,7 @@ fn block(description: &str, components: &str) -> String {
 fn rewritten(input: &str) -> (String, String) {
     let document = loads(input, &everything());
     let written = document.to_json().unwrap();
-    let read = |text: &str| bedrock_addon_core::json::from_str_jsonc(text).unwrap();
+    let read = |text: &str| bedrock_addon_json::from_str_jsonc(text).unwrap();
     (sorted(&read(&written)), sorted(&read(input)))
 }
 

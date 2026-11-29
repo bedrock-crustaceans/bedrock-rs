@@ -4,15 +4,14 @@
 //! at and the rule that chose it. Each occurrence must get that version from this crate's
 //! mapping and version sources. The pairs hold the game's content, so they are never committed,
 //! and the test is skipped when the variable is unset.
-#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
 use std::collections::BTreeMap;
 
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::molang::{
     ExperimentMask, MolangContext, MolangVersion, MolangVersionSource, RawVersion,
 };
 use bedrock_addon_core::version::{FormatVersionInput, MinEngineVersion, SemVersion};
+use bedrock_addon_json::Value;
 use bedrock_addon_test_support::corpus;
 
 fn reference_pairs() -> Option<Value> {
@@ -31,14 +30,11 @@ fn reference_pairs() -> Option<Value> {
         );
         return None;
     };
-    Some(bedrock_addon_core::json::from_str_jsonc(&text).expect("corpus_pairs.json is JSON"))
+    Some(bedrock_addon_json::from_str_jsonc(&text).expect("corpus_pairs.json is JSON"))
 }
 
-fn text<'a>(object: &'a facet_value::VObject, key: &str) -> Option<&'a str> {
-    object
-        .get(key)?
-        .as_string()
-        .map(facet_value::VString::as_str)
+fn text<'a>(object: &'a bedrock_addon_json::Object, key: &str) -> Option<&'a str> {
+    object.get(key)?.as_str()
 }
 
 #[test]
@@ -96,7 +92,7 @@ fn every_molang_string_gets_vanillas_version() {
                 .unwrap()
                 .as_number()
                 .unwrap();
-            let effective = RawVersion(i16::try_from(effective.to_i64().unwrap()).unwrap());
+            let effective = RawVersion(i16::try_from(effective.as_i64().unwrap()).unwrap());
             let resolved = source.resolve(&cx);
             if resolved != effective {
                 // The text stays out of the log: pack, file and pointer identify the occurrence.
@@ -125,12 +121,7 @@ fn every_molang_string_gets_vanillas_version() {
         .as_object()
         .unwrap()
         .iter()
-        .map(|(rule, count)| {
-            (
-                rule.as_str().to_owned(),
-                count.as_number().unwrap().to_u64().unwrap(),
-            )
-        })
+        .map(|(rule, count)| (rule.as_str().to_owned(), count.as_u64().unwrap()))
         .collect();
     assert_eq!(counts, recorded, "the per-rule counts of the file");
     // A handful of occurrences have no `format_version`, and all of them are under the pack rule.

@@ -2,9 +2,8 @@
 //! (`Diagnostic::new`): the helpers are written over core's builder and must give exactly these.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Location, Phase, Severity};
+use bedrock_addon_json::JsonPath;
 
 fn at() -> JsonPath {
     JsonPath::of_keys(["a", "b"])

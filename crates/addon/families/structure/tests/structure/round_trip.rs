@@ -3,8 +3,8 @@
 //! one keeps the file's layout where the values still match it.
 
 use bedrock_addon_core::document::Content;
-use bedrock_addon_core::json::{EncodeError, WriteStyle};
 use bedrock_addon_family_structure::{Layout, Structure};
+use bedrock_addon_json::{EncodeError, WriteStyle};
 use nbtx::Value;
 
 use super::common::{bytes, fixture, loads};

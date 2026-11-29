@@ -1,6 +1,6 @@
 //! The feature a rule places.
 
-use crate::diagnostic::{JsonPath, Severity, sentence};
+use crate::{json::JsonPath, diagnostic::{Severity, sentence}};
 use crate::families::feature::Feature;
 use crate::families::feature_rules::PlacementPass;
 use crate::pack::PackSide;

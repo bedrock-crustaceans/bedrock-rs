@@ -1,15 +1,15 @@
 //! Unit tests of the reader: one per behaviour of the derived and core reads.
 
-use facet::Facet;
 use indexmap::IndexMap;
 
 use super::FromJson;
-use crate::diagnostic::{Diagnostics, JsonPath};
-use crate::document::Extra;
-use crate::json::kit::{Node, Profile, Read, Recovery, Texts};
-use crate::json::{JsonSlice, Value, from_str_jsonc};
-use crate::schema::{self, Schema};
+use crate::diagnostic::Diagnostics;
+use crate::read::{Node, Profile, Read, Recovery, Texts};
+use crate::schema::{self, Json, Schema};
 use crate::versioning::{MemberFailure, NullHandling, RangeMembers, Reading, Scalars};
+use bedrock_addon_json::Extra;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{JsonSlice, Value, from_str_jsonc};
 
 /// Reads `text` as `T` at `root` under `reading` by `profile`: the value and each finding as
 /// `severity path code`.
@@ -18,9 +18,9 @@ fn read_as<T: FromJson>(
     reading: Reading,
     profile: Profile,
 ) -> (Option<T>, Vec<String>) {
-    let parsed = crate::json::parse::parse_slice(
+    let parsed = bedrock_addon_json::parse::parse_slice(
         JsonSlice::new(text),
-        crate::json::parse::Options::default(),
+        bedrock_addon_json::parse::Options::default(),
     )
     .unwrap();
     let node = Node::parsed(&parsed, JsonPath::of_keys(["root"]));
@@ -35,7 +35,7 @@ fn read_as<T: FromJson>(
     (value, told)
 }
 
-fn door<T: FromJson>(text: &str) -> (Option<T>, Vec<String>) {
+fn first_read<T: FromJson>(text: &str) -> (Option<T>, Vec<String>) {
     read_as(text, Reading::DOCUMENT, Profile::FIRST_FAILURE)
 }
 
@@ -43,20 +43,20 @@ fn as_read<T: FromJson>(text: &str) -> (Option<T>, Vec<String>) {
     read_as(text, Reading::DOCUMENT, Profile::EVERY_FAILURE)
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Lamp {
     level: u8,
-    #[facet(schema::fallback = false)]
+    #[json(fallback = false)]
     lit: Option<bool>,
-    #[facet(default = 7)]
+    #[json(default = 7)]
     radius: u32,
-    #[facet(rename = "colour")]
+    #[json(rename = "colour")]
     color: Option<String>,
 }
 
 #[test]
 fn a_struct_reads_its_members_by_name_absent_ones_by_their_declaration() {
-    let (lamp, told) = door::<Lamp>(r#"{"level": 3, "colour": "red"}"#);
+    let (lamp, told) = first_read::<Lamp>(r#"{"level": 3, "colour": "red"}"#);
     assert!(told.is_empty(), "{told:?}");
     assert_eq!(
         lamp,
@@ -71,15 +71,15 @@ fn a_struct_reads_its_members_by_name_absent_ones_by_their_declaration() {
 
 #[test]
 fn a_missing_required_member_fails_its_owner() {
-    let (lamp, told) = door::<Lamp>(r#"{"lit": true}"#);
+    let (lamp, told) = first_read::<Lamp>(r#"{"lit": true}"#);
     assert_eq!(lamp, None);
     assert_eq!(told, ["Error root/level core/missing_required_field"]);
 }
 
 #[test]
-fn the_door_order_stops_at_the_first_failure_in_file_order() {
+fn the_first_failure_order_stops_at_the_first_failure_in_file_order() {
     let text = r#"{"radius": "far", "level": true, "lit": 1}"#;
-    let (lamp, told) = door::<Lamp>(text);
+    let (lamp, told) = first_read::<Lamp>(text);
     assert_eq!(lamp, None);
     assert_eq!(told, ["Error root/radius core/invalid_type"]);
     // Read as read, every failure is told, in file order.
@@ -95,10 +95,13 @@ fn the_door_order_stops_at_the_first_failure_in_file_order() {
 }
 
 #[test]
-fn unknown_members_are_told_after_the_read_in_the_door_order_and_where_met_as_read() {
+fn unknown_members_are_told_after_the_read_in_the_first_failure_order_and_where_met_as_read() {
     let text = r#"{"zz": 1, "level": "x"}"#;
     // The first-failure profile tells only its failure.
-    assert_eq!(door::<Lamp>(text).1, ["Error root/level core/invalid_type"]);
+    assert_eq!(
+        first_read::<Lamp>(text).1,
+        ["Error root/level core/invalid_type"]
+    );
     assert_eq!(
         as_read::<Lamp>(text).1,
         [
@@ -109,7 +112,7 @@ fn unknown_members_are_told_after_the_read_in_the_door_order_and_where_met_as_re
     let text = r#"{"level": 1, "zz": 1, "lit": "true"}"#;
     // Converted, then told after the unknown member, as the first-failure profile's passes run.
     assert_eq!(
-        door::<Lamp>(text).1,
+        first_read::<Lamp>(text).1,
         [
             "Error root/zz core/unrecognized_field",
             "Error root/lit core/invalid_type"
@@ -117,37 +120,37 @@ fn unknown_members_are_told_after_the_read_in_the_door_order_and_where_met_as_re
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Marked {
-    #[facet(schema::fallback = 0)]
+    #[json(fallback = 0)]
     v: Option<u8>,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Holder {
-    #[facet(schema::fallback = 0)]
+    #[json(fallback = 0)]
     v: Option<u8>,
     marked: Option<Marked>,
-    #[facet(schema::unknown = "keep")]
+    #[json(unknown = "keep")]
     kept: Option<Plain>,
     plain: Option<Plain>,
     boxed: Option<Box<Marked>>,
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Plain {
-    #[facet(schema::fallback = 0)]
+    #[json(fallback = 0)]
     v: Option<u8>,
 }
 
 #[test]
-fn a_struct_that_keeps_puts_its_unknown_members_in_the_table_by_the_door_s_rule() {
+fn a_struct_that_keeps_puts_its_unknown_members_in_the_table_by_the_first_failure_rule() {
     let text = r#"{"marked": {"a": 1}, "kept": {"b": 2}, "plain": {"c": 3}, "boxed": {"d": 4}}"#;
-    let parsed = crate::json::parse::parse_slice(
+    let parsed = bedrock_addon_json::parse::parse_slice(
         JsonSlice::new(text),
-        crate::json::parse::Options::default(),
+        bedrock_addon_json::parse::Options::default(),
     )
     .unwrap();
     let node = Node::parsed(&parsed, JsonPath::new());
@@ -180,7 +183,7 @@ fn a_struct_that_keeps_puts_its_unknown_members_in_the_table_by_the_door_s_rule(
 #[test]
 fn null_is_read_by_the_reading_s_null_rule() {
     let text = r#"{"level": 1, "lit": null}"#;
-    let (lamp, told) = door::<Lamp>(text);
+    let (lamp, told) = first_read::<Lamp>(text);
     assert_eq!(lamp, None);
     assert_eq!(told, ["Error root/lit core/invalid_type"]);
     let (lamp, told) = read_as::<Lamp>(text, Reading::NULL_ABSENT, Profile::FIRST_FAILURE);
@@ -206,10 +209,10 @@ fn null_is_read_by_the_reading_s_null_rule() {
 #[test]
 fn a_null_error_waits_for_the_read_and_yields_to_a_failure() {
     // `lit: null` is refused after the read; the failure after it in the file is what is told.
-    let (_, told) = door::<Lamp>(r#"{"lit": null, "level": "x"}"#);
+    let (_, told) = first_read::<Lamp>(r#"{"lit": null, "level": "x"}"#);
     assert_eq!(told, ["Error root/level core/invalid_type"]);
     // Without one, the `null` errors are all that is told.
-    let (_, told) = door::<Lamp>(r#"{"lit": null, "level": 1, "zz": 0}"#);
+    let (_, told) = first_read::<Lamp>(r#"{"lit": null, "level": 1, "zz": 0}"#);
     assert_eq!(told, ["Error root/lit core/invalid_type"]);
 }
 
@@ -243,7 +246,7 @@ fn default_and_tell_resets_a_failed_member_that_can_take_its_default() {
 }
 
 #[test]
-fn the_door_defaults_a_refused_scalar_member_as_its_pre_pass_does() {
+fn the_first_failure_read_defaults_a_refused_scalar_member_as_its_pre_pass_does() {
     let reading = Reading::DOCUMENT
         .with_scalars(Scalars::Strict)
         .with_on_member_failure(MemberFailure::DefaultAndTell);
@@ -282,19 +285,19 @@ fn scalars_read_by_every_profile() {
     assert_eq!(read("257"), [None, Some(1), None]);
     assert_eq!(read("true"), [None, Some(1), None]);
     // Converted, read, and told as a wrong type.
-    let (value, told) = door::<u8>(r#""4""#);
+    let (value, told) = first_read::<u8>(r#""4""#);
     assert_eq!(value, Some(4));
     assert_eq!(told, ["Error root core/invalid_type"]);
     // Out of range for the plain read: an invalid value.
-    assert_eq!(door::<u8>("256").1, ["Error root core/invalid_value"]);
+    assert_eq!(first_read::<u8>("256").1, ["Error root core/invalid_value"]);
 }
 
 #[test]
 fn a_float_beyond_its_width_reads_the_infinity_and_is_told() {
-    let (value, told) = door::<f32>("1e39");
+    let (value, told) = first_read::<f32>("1e39");
     assert_eq!(value, Some(f32::INFINITY));
     assert_eq!(told, ["Info root core/beyond_float_member"]);
-    let (value, told) = door::<f64>("1e39");
+    let (value, told) = first_read::<f64>("1e39");
     assert_eq!(value, Some(1e39));
     assert!(told.is_empty());
 }
@@ -314,23 +317,26 @@ fn a_list_fails_with_an_element() {
 
 #[test]
 fn maps_arrays_and_tuples_read_their_json_forms() {
-    let (map, _) = door::<IndexMap<String, u8>>(r#"{"b": 2, "a": 1}"#);
+    let (map, _) = first_read::<IndexMap<String, u8>>(r#"{"b": 2, "a": 1}"#);
     let map = map.unwrap();
     assert_eq!(map.keys().collect::<Vec<_>>(), ["b", "a"]);
-    assert_eq!(door::<[u8; 2]>("[1, 2]").0, Some([1, 2]));
-    assert_eq!(door::<[u8; 2]>("[1]").1, ["Error root core/invalid_type"]);
+    assert_eq!(first_read::<[u8; 2]>("[1, 2]").0, Some([1, 2]));
     assert_eq!(
-        door::<(u8, String)>(r#"[1, "a"]"#).0,
+        first_read::<[u8; 2]>("[1]").1,
+        ["Error root core/invalid_type"]
+    );
+    assert_eq!(
+        first_read::<(u8, String)>(r#"[1, "a"]"#).0,
         Some((1, "a".to_owned()))
     );
     assert_eq!(
-        door::<IndexMap<String, u8>>("[]").1,
+        first_read::<IndexMap<String, u8>>("[]").1,
         ["Error root core/invalid_type"]
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 enum Mode {
     Fast,
@@ -339,26 +345,32 @@ enum Mode {
 
 #[test]
 fn a_string_enum_reads_its_names() {
-    assert_eq!(door::<Mode>(r#""slow_motion""#).0, Some(Mode::SlowMotion));
     assert_eq!(
-        door::<Mode>(r#""Fast""#).1,
+        first_read::<Mode>(r#""slow_motion""#).0,
+        Some(Mode::SlowMotion)
+    );
+    assert_eq!(
+        first_read::<Mode>(r#""Fast""#).1,
         ["Error root core/invalid_enum_value"]
     );
-    assert_eq!(door::<Mode>("3").1, ["Error root core/invalid_enum_value"]);
-    // facet read a `null` as a variant that is none.
     assert_eq!(
-        door::<Mode>("null").1,
+        first_read::<Mode>("3").1,
         ["Error root core/invalid_enum_value"]
     );
-    assert_eq!(door::<Mode>("[]").1, ["Error root core/invalid_type"]);
+    // A `null` is read as a variant that is none.
     assert_eq!(
-        door::<Mode>(r#"{"fast": 1}"#).1,
+        first_read::<Mode>("null").1,
+        ["Error root core/invalid_enum_value"]
+    );
+    assert_eq!(first_read::<Mode>("[]").1, ["Error root core/invalid_type"]);
+    assert_eq!(
+        first_read::<Mode>(r#"{"fast": 1}"#).1,
         ["Error root/fast core/invalid_enum_value"]
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 enum Amount {
     Count(u8),
@@ -367,22 +379,25 @@ enum Amount {
 }
 
 #[test]
-fn an_untagged_enum_reads_the_arm_the_door_chooses() {
-    assert_eq!(door::<Amount>("3").0, Some(Amount::Count(3)));
+fn an_untagged_enum_reads_the_arm_the_read_chooses() {
+    assert_eq!(first_read::<Amount>("3").0, Some(Amount::Count(3)));
     assert_eq!(
-        door::<Amount>(r#""many""#).0,
+        first_read::<Amount>(r#""many""#).0,
         Some(Amount::Name("many".to_owned()))
     );
     assert_eq!(
-        door::<Amount>(r#"{"min": 1, "max": 2}"#).0,
+        first_read::<Amount>(r#"{"min": 1, "max": 2}"#).0,
         Some(Amount::Range { min: 1, max: 2 })
     );
     // The only object arm, its member missing.
     assert_eq!(
-        door::<Amount>(r#"{"min": 1}"#).1,
+        first_read::<Amount>(r#"{"min": 1}"#).1,
         ["Error root/max core/missing_required_field"]
     );
-    assert_eq!(door::<Amount>("[]").1, ["Error root core/invalid_type"]);
+    assert_eq!(
+        first_read::<Amount>("[]").1,
+        ["Error root core/invalid_type"]
+    );
     // Under the strict profile a scalar no arm takes is refused at the enum.
     let strict = Reading::DOCUMENT.with_scalars(Scalars::Strict);
     assert_eq!(
@@ -391,8 +406,8 @@ fn an_untagged_enum_reads_the_arm_the_door_chooses() {
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(tag = "type", rename_all = "snake_case")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(tag = "type", rename_all = "snake_case")]
 #[repr(u8)]
 enum Shape {
     Circle { radius: u8 },
@@ -402,62 +417,64 @@ enum Shape {
 #[test]
 fn an_internally_tagged_enum_reads_the_variant_its_tag_names() {
     assert_eq!(
-        door::<Shape>(r#"{"type": "circle", "radius": 2}"#).0,
+        first_read::<Shape>(r#"{"type": "circle", "radius": 2}"#).0,
         Some(Shape::Circle { radius: 2 })
     );
-    assert_eq!(door::<Shape>(r#"{"type": "point"}"#).0, Some(Shape::Point));
-    // As facet-json told it (schema_read_door's every_kind_of_member grid): a wrong type at
-    // the enum's object.
     assert_eq!(
-        door::<Shape>(r#"{"type": "square"}"#).1,
+        first_read::<Shape>(r#"{"type": "point"}"#).0,
+        Some(Shape::Point)
+    );
+    // A wrong type at the enum's object.
+    assert_eq!(
+        first_read::<Shape>(r#"{"type": "square"}"#).1,
         ["Error root core/invalid_type"]
     );
     assert_eq!(
-        door::<Shape>(r#"{"radius": 2}"#).1,
+        first_read::<Shape>(r#"{"radius": 2}"#).1,
         ["Error root/type core/missing_required_field"]
     );
     assert_eq!(
-        door::<Shape>(r#"{"type": "point", "radius": 1}"#).1,
+        first_read::<Shape>(r#"{"type": "point", "radius": 1}"#).1,
         ["Error root/radius core/unrecognized_field"]
     );
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Copy, Debug, PartialEq, Schema)]
 #[repr(u8)]
 enum Anchor {
-    #[facet(rename = "absolute")]
+    #[json(rename = "absolute")]
     Absolute(i16),
-    #[facet(rename = "bottom")]
+    #[json(rename = "bottom")]
     Bottom,
 }
 
 #[test]
 fn an_externally_tagged_enum_reads_its_one_member() {
     assert_eq!(
-        door::<Anchor>(r#"{"absolute": -4}"#).0,
+        first_read::<Anchor>(r#"{"absolute": -4}"#).0,
         Some(Anchor::Absolute(-4))
     );
-    assert_eq!(door::<Anchor>(r#""bottom""#).0, Some(Anchor::Bottom));
+    assert_eq!(first_read::<Anchor>(r#""bottom""#).0, Some(Anchor::Bottom));
     assert_eq!(
-        door::<Anchor>(r#"{"above": 1}"#).1,
+        first_read::<Anchor>(r#"{"above": 1}"#).1,
         ["Error root/above core/invalid_enum_value"]
     );
     assert_eq!(
-        door::<Anchor>(r#"{"absolute": 1, "bottom": 2}"#).1,
+        first_read::<Anchor>(r#"{"absolute": 1, "bottom": 2}"#).1,
         ["Error root core/invalid_type"]
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Outer {
     name: String,
-    #[facet(flatten)]
+    #[json(flatten)]
     inner: Plain,
 }
 
 #[test]
 fn a_flattened_struct_reads_its_members_from_its_owner_s_object() {
-    let (outer, told) = door::<Outer>(r#"{"name": "a", "v": 3}"#);
+    let (outer, told) = first_read::<Outer>(r#"{"name": "a", "v": 3}"#);
     assert!(told.is_empty(), "{told:?}");
     assert_eq!(
         outer,
@@ -467,7 +484,7 @@ fn a_flattened_struct_reads_its_members_from_its_owner_s_object() {
         })
     );
     assert_eq!(
-        door::<Outer>(r#"{"name": "a", "w": 3}"#).1,
+        first_read::<Outer>(r#"{"name": "a", "w": 3}"#).1,
         ["Error root/w core/unrecognized_field"]
     );
 }
@@ -479,7 +496,7 @@ fn stage_kind(node: &Node<'_>, read: &mut Read<'_>) -> Option<&'static str> {
         .value()
         .as_object()
         .and_then(|object| object.get("kind"))
-        .and_then(|kind| kind.as_string().map(|text| text.as_str().to_owned()))
+        .and_then(|kind| kind.as_str().map(str::to_owned))
         .unwrap_or_default();
     let name = written.rsplit(':').next().unwrap_or_default();
     let found = <StageKind as super::derived::Fields>::VARIANTS
@@ -515,23 +532,23 @@ static STAGE_WEIGHT: crate::diagnostic::CodeDef<0> = crate::diagnostic::CodeDef:
     "a weighted stage without a weight",
 );
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(tag = "kind", schema::tag_with = stage_kind, schema::after_read = stage_rule)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(tag = "kind", tag_with = stage_kind, after_read = stage_rule)]
 #[repr(u8)]
 enum StageKind {
-    #[facet(rename = "plain")]
+    #[json(rename = "plain")]
     Plain,
-    #[facet(rename = "weighted")]
+    #[json(rename = "weighted")]
     Weighted { weight: Option<u8> },
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Stage {
     before: Option<u8>,
-    #[facet(flatten)]
+    #[json(flatten)]
     kind: StageKind,
     after: Option<u8>,
-    extra: crate::document::UnknownMembers,
+    extra: bedrock_addon_json::UnknownMembers,
 }
 
 /// An internally tagged enum flattened into a struct is read where the struct declares it, so
@@ -540,7 +557,7 @@ struct Stage {
 /// (told and kept by the struct, whatever the variant).
 #[test]
 fn a_flattened_tagged_enum_is_read_where_the_struct_declares_it() {
-    let declared = Profile::DECLARED_ORDER.with_unknown(crate::json::kit::UnknownAt::Last);
+    let declared = Profile::DECLARED_ORDER.with_unknown(crate::read::UnknownAt::Last);
     let read = |text: &str| read_as::<Stage>(text, lenient(), declared);
     let (stage, told) = read(r#"{"after": 2, "weight": 5, "kind": "x:weighted", "before": 1}"#);
     assert!(told.is_empty(), "{told:?}");
@@ -574,7 +591,7 @@ fn a_flattened_tagged_enum_is_read_where_the_struct_declares_it() {
 /// no tag member the function is asked all the same.
 #[test]
 fn a_flattened_tagged_enum_the_function_refuses_fails_its_owner() {
-    let declared = Profile::DECLARED_ORDER.with_unknown(crate::json::kit::UnknownAt::Last);
+    let declared = Profile::DECLARED_ORDER.with_unknown(crate::read::UnknownAt::Last);
     let (stage, told) = read_as::<Stage>(
         r#"{"before": "b", "kind": "other", "after": "a", "k": 1}"#,
         lenient(),
@@ -597,7 +614,7 @@ fn a_flattened_tagged_enum_the_function_refuses_fails_its_owner() {
 /// read: before the owner's members after it.
 #[test]
 fn a_tagged_enum_s_rule_runs_over_the_variant_it_read() {
-    let declared = Profile::DECLARED_ORDER.with_unknown(crate::json::kit::UnknownAt::Last);
+    let declared = Profile::DECLARED_ORDER.with_unknown(crate::read::UnknownAt::Last);
     let (_, told) = read_as::<Stage>(r#"{"kind": "weighted", "after": "a"}"#, lenient(), declared);
     assert_eq!(
         told,
@@ -612,19 +629,19 @@ fn a_tagged_enum_s_rule_runs_over_the_variant_it_read() {
 }
 
 /// A crate's payload: one of two members of its owner's object, keyed by the variant.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 #[repr(u8)]
 enum Cargo {
-    #[facet(rename = "x:box")]
+    #[json(rename = "x:box")]
     Box(Lamp),
-    #[facet(rename = "x:ball")]
+    #[json(rename = "x:ball")]
     Ball { radius: Option<u8> },
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Shipment {
     before: Option<u8>,
-    #[facet(flatten)]
+    #[json(flatten)]
     cargo: Cargo,
     after: Option<u8>,
 }
@@ -636,7 +653,7 @@ struct Shipment {
 /// fails the struct there.
 #[test]
 fn a_flattened_external_enum_is_the_first_variant_member_the_object_has() {
-    let declared = Profile::DECLARED_ORDER.with_unknown(crate::json::kit::UnknownAt::Last);
+    let declared = Profile::DECLARED_ORDER.with_unknown(crate::read::UnknownAt::Last);
     let read = |text: &str| read_as::<Shipment>(text, lenient(), declared);
     let (shipment, told) = read(r#"{"after": 2, "x:ball": {"radius": 3}, "before": 1}"#);
     assert!(told.is_empty(), "{told:?}");
@@ -699,19 +716,19 @@ fn heaviest(node: &Node<'_>, read: &mut Read<'_>) -> Option<&'static str> {
         .find(|name| object.contains_key(name))
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::tag_with = heaviest)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(tag_with = heaviest)]
 #[repr(u8)]
 enum Weighed {
-    #[facet(rename = "x:box")]
+    #[json(rename = "x:box")]
     Box(Lamp),
-    #[facet(rename = "x:ball")]
+    #[json(rename = "x:ball")]
     Ball { radius: Option<u8> },
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Weighing {
-    #[facet(flatten)]
+    #[json(flatten)]
     cargo: Weighed,
     after: Option<u8>,
 }
@@ -720,7 +737,7 @@ struct Weighing {
 /// there, its later and unknown members untold.
 #[test]
 fn a_flattened_external_enum_takes_the_variant_its_function_names() {
-    let declared = Profile::DECLARED_ORDER.with_unknown(crate::json::kit::UnknownAt::Last);
+    let declared = Profile::DECLARED_ORDER.with_unknown(crate::read::UnknownAt::Last);
     let read = |text: &str| read_as::<Weighing>(text, lenient(), declared);
     let (weighing, told) = read(r#"{"x:ball": {"radius": 2}, "after": 1}"#);
     assert!(told.is_empty(), "{told:?}");
@@ -744,19 +761,19 @@ fn ball_rule(cargo: &mut Rolled, node: &Node<'_>, read: &mut Read<'_>) {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::after_read = ball_rule)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(after_read = ball_rule)]
 #[repr(u8)]
 enum Rolled {
-    #[facet(rename = "x:box")]
+    #[json(rename = "x:box")]
     Box(Lamp),
-    #[facet(rename = "x:ball")]
+    #[json(rename = "x:ball")]
     Ball { radius: Option<u8> },
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Rolling {
-    #[facet(flatten)]
+    #[json(flatten)]
     cargo: Rolled,
     after: Option<u8>,
 }
@@ -765,13 +782,17 @@ struct Rolling {
 /// and flattened (given its owner's object); not over a variant that failed.
 #[test]
 fn an_external_enum_s_rule_runs_over_the_variant_it_read() {
-    let (cargo, told) = door::<Rolled>(r#"{"x:ball": {}}"#);
+    let (cargo, told) = first_read::<Rolled>(r#"{"x:ball": {}}"#);
     assert_eq!(cargo, Some(Rolled::Ball { radius: None }));
     assert_eq!(told, ["Warning root test/stage_weight"]);
-    assert!(door::<Rolled>(r#"{"x:ball": {"radius": 1}}"#).1.is_empty());
-    let (_, told) = door::<Rolled>(r#"{"x:box": {}}"#);
+    assert!(
+        first_read::<Rolled>(r#"{"x:ball": {"radius": 1}}"#)
+            .1
+            .is_empty()
+    );
+    let (_, told) = first_read::<Rolled>(r#"{"x:box": {}}"#);
     assert_eq!(told, ["Error root/x:box/level core/missing_required_field"]);
-    let declared = Profile::DECLARED_ORDER.with_unknown(crate::json::kit::UnknownAt::Last);
+    let declared = Profile::DECLARED_ORDER.with_unknown(crate::read::UnknownAt::Last);
     let (rolling, told) = read_as::<Rolling>(r#"{"x:ball": {}, "after": 1}"#, lenient(), declared);
     assert_eq!(rolling.map(|rolling| rolling.after), Some(Some(1)));
     assert_eq!(told, ["Warning root test/stage_weight"]);
@@ -796,12 +817,12 @@ fn size(node: &Node<'_>, read: &mut Read<'_>) -> Option<u8> {
     u8::from_json(node, read)
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Moody {
     before: Option<u8>,
-    #[facet(schema::reads_absent, schema::read_with = mood)]
+    #[json(reads_absent, read_with = mood)]
     mood: Option<String>,
-    #[facet(default = 4, schema::reads_absent, schema::read_with = size)]
+    #[json(default = 4, reads_absent, read_with = size)]
     size: u8,
     after: Option<u8>,
 }
@@ -811,7 +832,7 @@ struct Moody {
 /// field's, none leaves the field's default.
 #[test]
 fn reads_absent_reads_a_member_the_object_lacks() {
-    let declared = Profile::DECLARED_ORDER.with_unknown(crate::json::kit::UnknownAt::Last);
+    let declared = Profile::DECLARED_ORDER.with_unknown(crate::read::UnknownAt::Last);
     let (moody, told) = read_as::<Moody>(r#"{"after": "a", "before": "b"}"#, lenient(), declared);
     assert_eq!(
         told,
@@ -864,44 +885,44 @@ fn level_word(node: &Node<'_>, read: &mut Read<'_>) -> Option<u8> {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Worded {
-    #[facet(schema::read_with = level_word)]
+    #[json(read_with = level_word)]
     level: u8,
-    #[facet(schema::read_with = level_word)]
+    #[json(read_with = level_word)]
     other: Option<u8>,
 }
 
 #[test]
 fn read_with_reads_a_member_by_the_family_s_function() {
     assert_eq!(
-        door::<Worded>(r#"{"level": "high", "other": "low"}"#).0,
+        first_read::<Worded>(r#"{"level": "high", "other": "low"}"#).0,
         Some(Worded {
             level: 9,
             other: Some(1)
         })
     );
     assert_eq!(
-        door::<Worded>(r#"{"level": "mid"}"#).1,
+        first_read::<Worded>(r#"{"level": "mid"}"#).1,
         ["Error root/level core/invalid_value"]
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(transparent)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(transparent)]
 struct Meters(f32);
 
 #[test]
 fn a_transparent_newtype_reads_as_its_field() {
-    assert_eq!(door::<Meters>("2.5").0, Some(Meters(2.5)));
+    assert_eq!(first_read::<Meters>("2.5").0, Some(Meters(2.5)));
 }
 
 #[test]
 fn every_finding_spans_the_value_it_is_about() {
     let text = r#"{"level": "x"}"#;
-    let parsed = crate::json::parse::parse_slice(
+    let parsed = bedrock_addon_json::parse::parse_slice(
         JsonSlice::new(text),
-        crate::json::parse::Options::default(),
+        bedrock_addon_json::parse::Options::default(),
     )
     .unwrap();
     let node = Node::parsed(&parsed, JsonPath::new());
@@ -957,10 +978,10 @@ fn a_fork_is_committed_or_dropped_whole() {
 }
 
 /// The members of a component storage: a name that is none is an unrecognized component.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "component")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "component")]
 struct Components {
-    #[facet(rename = "minecraft:fly")]
+    #[json(rename = "minecraft:fly")]
     fly: Option<bool>,
 }
 
@@ -973,7 +994,7 @@ fn an_unknown_member_of_a_component_struct_is_an_unrecognized_component_and_not_
         ["Error root/minecraft:swim core/unrecognized_component"]
     );
     // The first-failure profile tells it after the read, as any unknown member.
-    let (_, told) = door::<Components>(r#"{"minecraft:swim": {}}"#);
+    let (_, told) = first_read::<Components>(r#"{"minecraft:swim": {}}"#);
     assert_eq!(
         told,
         ["Error root/minecraft:swim core/unrecognized_component"]
@@ -1004,9 +1025,9 @@ fn an_unknown_member_of_a_component_struct_is_an_unrecognized_component_and_not_
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Projection {
-    #[facet(schema::required)]
+    #[json(required)]
     field_of_view: Option<f32>,
     near: Option<f32>,
 }
@@ -1031,7 +1052,7 @@ fn a_required_option_must_be_written_and_reads_as_some() {
 }
 
 /// A struct that holds itself, with members enough to make each level's read a large frame.
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Deep {
     a: Option<String>,
     b: Option<String>,
@@ -1057,8 +1078,7 @@ fn deep_text(levels: usize) -> String {
 }
 
 /// A payload nested to the parser's limit takes the derived read more stack than a thread of
-/// 384 KiB has (some 4 KiB a level here, unoptimised): the read makes the stack it needs, as
-/// the old typed read did.
+/// 384 KiB has (some 4 KiB a level here, unoptimised): the read makes the stack it needs.
 #[test]
 fn a_payload_as_deep_as_the_parser_takes_reads_on_a_small_thread() {
     use crate::load::LoadContext;
@@ -1090,14 +1110,14 @@ fn a_payload_as_deep_as_the_parser_takes_reads_on_a_small_thread() {
     assert_eq!(read, (true, 0));
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "keep")]
+#[derive(Debug, PartialEq, Schema)]
+#[json(unknown = "keep")]
 struct Keeper {
     a: u8,
 }
 
 /// The members a read keeps go to the table only when it reads: a document that fails keeps
-/// nothing, as the old read absorbed its kept members only after a typed read that worked.
+/// nothing.
 #[test]
 fn a_read_that_fails_keeps_no_unknown_member() {
     for profile in [Profile::FIRST_FAILURE, Profile::EVERY_FAILURE] {
@@ -1105,9 +1125,9 @@ fn a_read_that_fails_keeps_no_unknown_member() {
             (r#"{"zz": 1, "a": "x"}"#, false),
             (r#"{"zz": 1, "a": 2}"#, true),
         ] {
-            let parsed = crate::json::parse::parse_slice(
+            let parsed = bedrock_addon_json::parse::parse_slice(
                 JsonSlice::new(text),
-                crate::json::parse::Options::default(),
+                bedrock_addon_json::parse::Options::default(),
             )
             .unwrap();
             let node = Node::parsed(&parsed, JsonPath::new());
@@ -1137,7 +1157,7 @@ fn a_read_that_fails_keeps_no_unknown_member() {
 /// place of the unknown ones, and whether what fails nothing waits for the end.
 #[test]
 fn each_axis_of_a_profile_changes_one_thing() {
-    use crate::json::kit::{Failures, MemberOrder, Passes, UnknownAt};
+    use crate::read::{Failures, MemberOrder, Passes, UnknownAt};
     let text = r#"{"radius": "far", "zz": 1, "level": true}"#;
     let told = |profile: Profile| -> Vec<String> {
         read_as::<Lamp>(text, Reading::DOCUMENT, profile)
@@ -1178,7 +1198,7 @@ fn each_axis_of_a_profile_changes_one_thing() {
 }
 
 /// A shade read only by its field's function: it has no `FromJson`.
-#[derive(Clone, Debug, PartialEq, Facet)]
+#[derive(Clone, Debug, PartialEq, Json)]
 struct Shade(u8);
 
 crate::impl_schema_leaf!(Shade);
@@ -1188,11 +1208,11 @@ fn shade(node: &Node<'_>, read: &mut Read<'_>) -> Option<Shade> {
     level_word(node, read).map(Shade)
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Shaded {
-    #[facet(schema::read_with = level_word)]
+    #[json(read_with = level_word)]
     level: Option<u8>,
-    #[facet(schema::read_with = shade)]
+    #[json(read_with = shade)]
     shade: Option<Shade>,
 }
 
@@ -1231,14 +1251,14 @@ fn an_option_field_read_by_its_function_reads_null_by_the_null_rule() {
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Pairs {
-    #[facet(schema::unknown = "keep")]
+    #[json(unknown = "keep")]
     pair: Option<[Plain; 1]>,
 }
 
-/// A struct inside a fixed array tells its unknown members and keeps none: the old walk
-/// could not reach into a fixed array to keep them.
+/// A struct inside a fixed array tells its unknown members and keeps none: a fixed array
+/// has no place to keep them.
 #[test]
 fn a_struct_in_a_fixed_array_keeps_no_unknown_member() {
     let text = r#"{"pair": [{"c": 3}]}"#;
@@ -1309,9 +1329,9 @@ fn a_committed_fork_keeps_its_moves_and_a_stopped_read_forks_stopped() {
 #[test]
 fn an_object_given_to_a_string_enum_spans_its_first_member() {
     let text = r#"{"fast": 1}"#;
-    let parsed = crate::json::parse::parse_slice(
+    let parsed = bedrock_addon_json::parse::parse_slice(
         JsonSlice::new(text),
-        crate::json::parse::Options::default(),
+        bedrock_addon_json::parse::Options::default(),
     )
     .unwrap();
     let node = Node::parsed(&parsed, JsonPath::new());
@@ -1322,23 +1342,23 @@ fn an_object_given_to_a_string_enum_spans_its_first_member() {
     assert_eq!(span.map(|s| (s.offset, s.len)), Some((9, 1)));
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(rename_all = "snake_case", schema::string_only)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(rename_all = "snake_case", string_only)]
 #[repr(u8)]
 enum Bound {
     Strict,
     Loose,
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Coded {
-    #[facet(schema::wrong_type = crate::diagnostic::codes::DROPPED_FIELD)]
+    #[json(wrong_type = crate::diagnostic::codes::DROPPED_FIELD)]
     count: Option<u8>,
-    #[facet(schema::missing = crate::diagnostic::codes::IGNORED_MEMBER)]
+    #[json(missing = crate::diagnostic::codes::IGNORED_MEMBER)]
     name: String,
-    #[facet(schema::invalid = crate::diagnostic::codes::INVALID_VALUE)]
+    #[json(invalid = crate::diagnostic::codes::INVALID_VALUE)]
     bound: Option<Bound>,
-    #[facet(schema::finite)]
+    #[json(finite)]
     far: Option<f32>,
     list: Option<Vec<u8>>,
 }
@@ -1377,7 +1397,7 @@ fn a_field_words_its_member_s_findings_and_reads_its_float_finite() {
 /// type, told where the read tells its nulls (after it).
 #[test]
 fn a_null_a_member_refuses_is_told_under_its_wrong_type_code() {
-    let (_, told) = door::<Coded>(r#"{"name": "n", "count": null}"#);
+    let (_, told) = first_read::<Coded>(r#"{"name": "n", "count": null}"#);
     assert_eq!(told, ["Info root/count core/dropped_field"]);
     let (_, told) = as_read::<Coded>(r#"{"name": "n", "count": null}"#);
     assert_eq!(told, ["Error root/count core/dropped_field"]);
@@ -1402,15 +1422,15 @@ static INVALID_OF: crate::diagnostic::CodeDef<1> = crate::diagnostic::CodeDef::n
     "an invalid value in {}",
 );
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Subjected {
-    #[facet(schema::wrong_type = WRONG_OF)]
+    #[json(wrong_type = WRONG_OF)]
     count: Option<u8>,
-    #[facet(schema::missing = MISSING_OF)]
+    #[json(missing = MISSING_OF)]
     name: String,
-    #[facet(schema::invalid = INVALID_OF)]
+    #[json(invalid = INVALID_OF)]
     bound: Option<Bound>,
-    #[facet(schema::wrong_type = crate::diagnostic::codes::DROPPED_FIELD)]
+    #[json(wrong_type = crate::diagnostic::codes::DROPPED_FIELD)]
     plain: Option<u8>,
 }
 
@@ -1461,17 +1481,17 @@ fn a_member_code_of_one_argument_is_fed_the_read_s_subject() {
     );
 }
 
-/// The reading of the fixed-path readers (`json::kit::fixed_path::reader`): every finding an
+/// The reading of the fixed-path readers (`read::fixed_path::reader`): every finding an
 /// information, nothing failing.
 fn lenient() -> Reading {
     Reading::OWN.with_on_member_failure(MemberFailure::DefaultAndTell)
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Listed {
-    #[facet(schema::iterated)]
+    #[json(iterated)]
     names: Option<Vec<String>>,
-    #[facet(alias = "colour")]
+    #[json(alias = "colour")]
     color: Option<String>,
 }
 
@@ -1500,14 +1520,14 @@ fn a_list_reads_as_its_keys_say() {
     assert_eq!(value.and_then(|v| v.color).as_deref(), Some("red"));
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Part {
     weight: u8,
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Parts {
-    #[facet(schema::drop)]
+    #[json(drop)]
     dropped: Option<Vec<Part>>,
     plain: Option<Vec<Part>>,
 }
@@ -1633,24 +1653,24 @@ fn a_stopping_list_is_given_up_at_its_first_failed_element() {
     assert_eq!(told, ["list/1"]);
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Ended {
-    #[facet(schema::ends)]
+    #[json(ends)]
     first: String,
     second: Option<u8>,
-    extra: crate::document::UnknownMembers,
+    extra: bedrock_addon_json::UnknownMembers,
 }
 
 /// A struct flattened into the ones below, which tells its required member missing.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Required {
     need: u8,
 }
 
-/// A `schema::members` read that tells a finding wherever it is called.
+/// A `members` read that tells a finding wherever it is called.
 #[allow(
     clippy::unnecessary_wraps,
-    reason = "the signature a `schema::members` read has"
+    reason = "the signature a `members` read has"
 )]
 fn told_members(
     object: &Node<'_>,
@@ -1680,49 +1700,49 @@ fn never(_: &Node<'_>, _: &mut Read<'_>) -> bool {
     false
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::guard = never)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(guard = never)]
 struct GuardedRest {
-    #[facet(flatten)]
+    #[json(flatten)]
     needs: Required,
-    #[facet(schema::members = ["m"], schema::read_with = told_members, default = 0)]
+    #[json(members = ["m"], read_with = told_members, default = 0)]
     m: u8,
-    #[facet(schema::absent_with = told_absent)]
+    #[json(absent_with = told_absent)]
     a: Option<u8>,
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct EndedRest {
-    #[facet(schema::ends)]
+    #[json(ends)]
     first: String,
-    #[facet(flatten)]
+    #[json(flatten)]
     needs: Required,
-    #[facet(schema::members = ["m"], schema::read_with = told_members, default = 0)]
+    #[json(members = ["m"], read_with = told_members, default = 0)]
     m: u8,
-    #[facet(schema::absent_with = told_absent)]
+    #[json(absent_with = told_absent)]
     a: Option<u8>,
 }
 
 /// Once a struct guard says `false` or a member that `ends` the read ended it, nothing more of
-/// the struct is read or told: no flattened struct, no field fed by `schema::members`, no
+/// the struct is read or told: no flattened struct, no field fed by `members`, no
 /// `absent_with` read.
 #[test]
 fn nothing_of_a_struct_is_read_after_its_read_ended() {
     let (value, told) = read_as::<GuardedRest>("{}", lenient().strict(), Profile::EVERY_FAILURE);
     assert_eq!(value, None);
     assert_eq!(told, Vec::<String>::new());
-    let declared = Profile::DECLARED_ORDER.with_unknown(crate::json::kit::UnknownAt::Last);
+    let declared = Profile::DECLARED_ORDER.with_unknown(crate::read::UnknownAt::Last);
     let (value, told) = read_as::<EndedRest>("{}", lenient().strict(), declared);
     assert_eq!(value, None);
     assert_eq!(told, ["Info root/first core/missing_required_field"]);
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct KeptOrEnded {
-    #[facet(schema::or_kept = "told", schema::ends)]
+    #[json(or_kept = "told", ends)]
     list: Option<Vec<u8>>,
     after: Option<u8>,
-    extra: crate::document::UnknownMembers,
+    extra: bedrock_addon_json::UnknownMembers,
 }
 
 /// A member that `ends` its struct's read fails the struct where it fails or is told missing:
@@ -1730,7 +1750,7 @@ struct KeptOrEnded {
 /// another JSON kind than the type takes is kept, and one of that kind that fails ends the read.
 #[test]
 fn a_member_that_ends_the_read_fails_its_struct_there() {
-    let declared = Profile::DECLARED_ORDER.with_unknown(crate::json::kit::UnknownAt::Last);
+    let declared = Profile::DECLARED_ORDER.with_unknown(crate::read::UnknownAt::Last);
     let read = |text: &str| read_as::<Ended>(text, lenient().strict(), declared);
     let (value, told) = read(r#"{"second": "x", "k": 1}"#);
     assert_eq!(value, None);
@@ -1761,11 +1781,11 @@ fn a_member_that_ends_the_read_fails_its_struct_there() {
     assert_eq!(told, ["Info root/list/0 core/invalid_type"]);
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::after_members = name_rule)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(after_members = name_rule)]
 struct Ruled {
     name: Option<String>,
-    extra: crate::document::UnknownMembers,
+    extra: bedrock_addon_json::UnknownMembers,
 }
 
 fn name_rule(ruled: &mut Ruled, node: &Node<'_>, read: &mut Read<'_>) {
@@ -1778,11 +1798,11 @@ fn name_rule(ruled: &mut Ruled, node: &Node<'_>, read: &mut Read<'_>) {
     }
 }
 
-/// A struct's rule after its members (`schema::after_members`) runs on the value they built,
+/// A struct's rule after its members (`after_members`) runs on the value they built,
 /// before the unknown members a profile tells after them, which the value then keeps.
 #[test]
 fn a_rule_after_the_members_comes_before_the_unknown_members() {
-    let declared = Profile::DECLARED_ORDER.with_unknown(crate::json::kit::UnknownAt::Last);
+    let declared = Profile::DECLARED_ORDER.with_unknown(crate::read::UnknownAt::Last);
     let (value, told) = read_as::<Ruled>(r#"{"k": 1, "name": "bad"}"#, lenient(), declared);
     let value = value.expect("read");
     assert_eq!(value.extra.get("k"), Some(&Value::from(1i64)));
@@ -1795,11 +1815,11 @@ fn a_rule_after_the_members_comes_before_the_unknown_members() {
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::guard = latch_named, schema::after_members = guarded_rule)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(guard = latch_named, after_members = guarded_rule)]
 struct GuardedRuled {
     name: Option<String>,
-    extra: crate::document::UnknownMembers,
+    extra: bedrock_addon_json::UnknownMembers,
 }
 
 fn guarded_rule(ruled: &mut GuardedRuled, node: &Node<'_>, read: &mut Read<'_>) {
@@ -1816,7 +1836,7 @@ fn guarded_rule(ruled: &mut GuardedRuled, node: &Node<'_>, read: &mut Read<'_>) 
 /// `false`, neither the rule nor the unknown members are told and the struct fails.
 #[test]
 fn a_struct_guard_comes_before_its_rule_after_the_members() {
-    let declared = Profile::DECLARED_ORDER.with_unknown(crate::json::kit::UnknownAt::Last);
+    let declared = Profile::DECLARED_ORDER.with_unknown(crate::read::UnknownAt::Last);
     let read = |text: &str| read_as::<GuardedRuled>(text, lenient(), declared);
     let (value, told) = read(r#"{"k": 1, "name": ""}"#);
     assert_eq!(value, None);
@@ -1835,11 +1855,11 @@ fn a_struct_guard_comes_before_its_rule_after_the_members() {
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "silent")]
 struct Quiet {
     name: Option<String>,
-    extra: crate::document::UnknownMembers,
+    extra: bedrock_addon_json::UnknownMembers,
 }
 
 /// A struct that says `silent` keeps its unknown members and tells none.
@@ -1859,22 +1879,22 @@ fn a_silent_struct_keeps_its_unknown_members_and_tells_nothing() {
     assert!(told.is_empty(), "{told:?}");
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Nulled {
-    #[facet(schema::reads_null)]
+    #[json(reads_null)]
     text: Option<String>,
-    #[facet(schema::reads_null)]
+    #[json(reads_null)]
     any: Option<Value>,
     plain: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct NulledKept {
-    #[facet(schema::reads_null, schema::or_kept = "silent")]
+    #[json(reads_null, or_kept = "silent")]
     size: Option<u8>,
-    #[facet(schema::or_kept = "silent")]
+    #[json(or_kept = "silent")]
     shade: Option<u8>,
-    extra: crate::document::UnknownMembers,
+    extra: bedrock_addon_json::UnknownMembers,
 }
 
 /// A `reads_null` field that keeps what it cannot read keeps a `null` too, as written.
@@ -1892,21 +1912,21 @@ fn a_reads_null_field_that_keeps_what_it_cannot_read_keeps_a_null() {
     assert!(told.is_empty(), "{told:?}");
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "silent")]
 struct Skinned {
-    #[facet(schema::or_kept = "silent")]
+    #[json(or_kept = "silent")]
     depth: Option<u8>,
-    #[facet(schema::or_kept = "silent")]
+    #[json(or_kept = "silent")]
     size: Option<u8>,
-    extra: crate::document::UnknownMembers,
+    extra: bedrock_addon_json::UnknownMembers,
 }
 
 /// A read that tells the unknown members after the members keeps the members it could not read
-/// first, in the order of the fields, as a walk that took each member in turn did.
+/// first, in the order of the fields.
 #[test]
 fn a_member_kept_as_written_comes_before_the_unknown_members_that_are_told_last() {
-    let profile = Profile::DECLARED_ORDER.with_unknown(crate::json::kit::UnknownAt::Last);
+    let profile = Profile::DECLARED_ORDER.with_unknown(crate::read::UnknownAt::Last);
     let (value, told) = read_as::<Skinned>(
         r#"{"zz": 1, "size": "big", "depth": "deep", "yy": 2}"#,
         lenient(),
@@ -1940,13 +1960,13 @@ fn a_reads_null_field_reads_a_null_as_a_value() {
     assert!(told.is_empty(), "{told:?}");
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Kept {
-    #[facet(schema::or_kept = "told")]
+    #[json(or_kept = "told")]
     size: Option<u8>,
-    #[facet(schema::or_kept = "silent")]
+    #[json(or_kept = "silent")]
     shade: Option<u8>,
-    extra: crate::document::UnknownMembers,
+    extra: bedrock_addon_json::UnknownMembers,
 }
 
 /// A field that keeps what it cannot read is `None`, the value kept as written beside the
@@ -1971,11 +1991,11 @@ fn a_field_that_keeps_what_it_cannot_read_fails_nothing() {
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct KeptRequired {
-    #[facet(schema::or_kept = "told", schema::required)]
+    #[json(or_kept = "told", required)]
     size: Option<u8>,
-    extra: crate::document::UnknownMembers,
+    extra: bedrock_addon_json::UnknownMembers,
 }
 
 /// A required member that keeps what it cannot read is there: its failure is the one finding,
@@ -1998,7 +2018,7 @@ fn a_required_field_that_keeps_what_it_cannot_read_is_not_missing() {
 }
 
 /// A read that keeps the members as the object has them puts what a field could not read among
-/// the unknown members, in file order, as a walk that took each member in turn kept them.
+/// the unknown members, in file order.
 #[test]
 fn a_member_kept_as_written_takes_its_place_among_the_unknown_members() {
     let json: Value =
@@ -2010,14 +2030,14 @@ fn a_member_kept_as_written_takes_its_place_among_the_unknown_members() {
     assert_eq!(kept, ["size", "zz", "shade", "aa"]);
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::after_members = kept_rule)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(after_members = kept_rule)]
 struct KeptRuled {
-    #[facet(schema::or_kept = "told")]
+    #[json(or_kept = "told")]
     size: Option<u8>,
-    #[facet(schema::or_kept = "silent")]
+    #[json(or_kept = "silent")]
     shade: Option<u8>,
-    extra: crate::document::UnknownMembers,
+    extra: bedrock_addon_json::UnknownMembers,
 }
 
 fn kept_rule(_: &mut KeptRuled, _: &Node<'_>, _: &mut Read<'_>) {}
@@ -2028,7 +2048,7 @@ fn kept_rule(_: &mut KeptRuled, _: &Node<'_>, _: &mut Read<'_>) {}
 fn a_struct_with_a_rule_after_its_members_keeps_in_file_order() {
     let json: Value =
         from_str_jsonc(r#"{"size": "big", "zz": 1, "shade": "dark", "aa": 2}"#).unwrap();
-    let last = Profile::DECLARED_ORDER.with_unknown(crate::json::kit::UnknownAt::Last);
+    let last = Profile::DECLARED_ORDER.with_unknown(crate::read::UnknownAt::Last);
     for profile in [Profile::EVERY_FAILURE, last] {
         let mut found = Diagnostics::default();
         let mut read = Read::new(Reading::DOCUMENT, &mut found)
@@ -2041,13 +2061,13 @@ fn a_struct_with_a_rule_after_its_members_keeps_in_file_order() {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "silent")]
 struct NullsKept {
     size: Option<u8>,
-    #[facet(default = 3)]
+    #[json(default = 3)]
     depth: u8,
-    extra: crate::document::UnknownMembers,
+    extra: bedrock_addon_json::UnknownMembers,
 }
 
 /// Under `AbsentKept` a member written `null` is absent, and kept as written where the file has
@@ -2066,11 +2086,11 @@ fn a_null_member_is_absent_and_kept_as_written() {
     assert!(found.is_empty(), "{:?}", found.iter().collect::<Vec<_>>());
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "silent")]
 struct Named {
     name: String,
-    extra: crate::document::UnknownMembers,
+    extra: bedrock_addon_json::UnknownMembers,
 }
 
 /// A required member written `null` under a rule that reads a `null` member as absent is
@@ -2101,11 +2121,11 @@ fn plus_only(key: &str, _: &Node<'_>, _: &mut Read<'_>) -> crate::schema::Unknow
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown_with = plus_only)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown_with = plus_only)]
 struct Picked {
     name: Option<String>,
-    extra: crate::document::UnknownMembers,
+    extra: bedrock_addon_json::UnknownMembers,
 }
 
 /// A struct whose unknown members are told by a rule of their names tells those it picks, in
@@ -2133,11 +2153,11 @@ fn removed_tag(key: &str, node: &Node<'_>, read: &mut Read<'_>) -> crate::schema
     crate::schema::UnknownRule::Silent
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown_with = removed_tag)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown_with = removed_tag)]
 struct Tagged {
     path: String,
-    extra: crate::document::UnknownMembers,
+    extra: bedrock_addon_json::UnknownMembers,
 }
 
 /// An unknown member told as a kept error is told where the file has it, the element it is in
@@ -2177,9 +2197,9 @@ fn sized(node: &Node<'_>, owner: &Node<'_>, read: &mut Read<'_>) -> Option<u8> {
     Some(if double { size * 2 } else { size })
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Beside {
-    #[facet(schema::read_beside = sized)]
+    #[json(read_beside = sized)]
     size: Option<u8>,
     double: Option<bool>,
 }
@@ -2192,9 +2212,9 @@ fn a_member_read_beside_its_object_sees_its_siblings() {
     assert!(told.is_empty(), "{told:?}");
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Versioned {
-    #[facet(schema::since_format = "1.21.0")]
+    #[json(since_format = "1.21.0")]
     late: Option<u8>,
 }
 
@@ -2223,14 +2243,14 @@ fn a_member_read_from_a_version_on_is_judged_by_the_document_s_format() {
     assert!(told.is_empty(), "{told:?}");
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Facet, Schema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Schema)]
 #[repr(u8)]
 enum Burn {
     Slow,
     Fast,
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Wick {
     size: u8,
     burn: Option<Burn>,
@@ -2267,7 +2287,7 @@ fn the_texts_name_the_codes_of_a_missing_member_an_unknown_one_and_a_bad_enum_na
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Trio {
     a: u8,
     b: u8,
@@ -2317,7 +2337,7 @@ fn a_read_of_the_first_failure_only_tells_a_refused_null_only_of_a_read_that_sta
     assert_eq!(told, ["Error root/n core/invalid_type"]);
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Gauge {
     a: f32,
     b: u8,
@@ -2352,9 +2372,9 @@ fn read_root<T: FromJson>(
     profile: Profile,
     texts: Texts,
 ) -> (Option<T>, Vec<String>) {
-    let parsed = crate::json::parse::parse_slice(
+    let parsed = bedrock_addon_json::parse::parse_slice(
         JsonSlice::new(text),
-        crate::json::parse::Options::default(),
+        bedrock_addon_json::parse::Options::default(),
     )
     .unwrap();
     let node = Node::parsed(&parsed, JsonPath::of_keys(["root"]));
@@ -2368,20 +2388,20 @@ fn read_root<T: FromJson>(
     (value, told)
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Taper {
-    #[facet(default = 1)]
+    #[json(default = 1)]
     length: u8,
     lit: Option<bool>,
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Torch {
     wick: Option<Taper>,
-    #[facet(default)]
+    #[json(default)]
     wicks: Vec<Taper>,
     sizes: Option<IndexMap<String, u8>>,
-    #[facet(default = 2)]
+    #[json(default = 2)]
     count: u8,
 }
 
@@ -2465,13 +2485,13 @@ fn the_top_level_recovery_gives_up_a_member_or_element_whole_and_tells_it_droppe
     assert_eq!(told[0], "Info root/wick/length core/invalid_type");
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Needs {
     name: String,
 }
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Holds {
-    #[facet(default)]
+    #[json(default)]
     needs: Vec<Needs>,
 }
 
@@ -2488,7 +2508,7 @@ fn a_defaulted_missing_member_is_told_at_the_object_that_lacks_it() {
     assert_eq!(told, ["Info root/needs/0 core/invalid_value"]);
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Spread {
     width: Option<crate::shared::FloatRange>,
     depth: Option<crate::shared::IntRange>,
@@ -2519,8 +2539,8 @@ fn a_read_that_asks_tells_the_members_a_range_does_not_read() {
     assert!(told.is_empty(), "{told:?}");
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "keep")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "keep")]
 struct Chance {
     percent: crate::shared::IntRange,
 }
@@ -2570,11 +2590,11 @@ fn a_range_tells_the_members_it_does_not_read_when_the_reading_says_so() {
 
 #[test]
 fn a_strict_bool_takes_a_bool_and_no_other_value() {
-    use crate::json::StrictBool;
-    let (value, told) = door::<StrictBool>("true");
+    use crate::read::StrictBool;
+    let (value, told) = first_read::<StrictBool>("true");
     assert_eq!((value, told.len()), (Some(StrictBool(true)), 0));
     for text in ["1", r#""true""#, "null"] {
-        let (value, told) = door::<StrictBool>(text);
+        let (value, told) = first_read::<StrictBool>(text);
         assert_eq!(value, None, "{text}");
         assert_eq!(told, ["Error root core/invalid_type"], "{text}");
     }
@@ -2582,7 +2602,7 @@ fn a_strict_bool_takes_a_bool_and_no_other_value() {
 
 #[test]
 fn a_value_in_memory_reads_as_the_plain_typed_read_does() {
-    use crate::json::{MAX_JSON_DEPTH, Value};
+    use bedrock_addon_json::{MAX_JSON_DEPTH, Value};
     let json = |text: &str| -> Value { from_str_jsonc(text).expect("JSON") };
     let lamp = |text: &str| schema::read_value::<Lamp>(&json(text));
     assert_eq!(
@@ -2599,7 +2619,7 @@ fn a_value_in_memory_reads_as_the_plain_typed_read_does() {
     let nested = |levels: usize| {
         let mut deep = Value::from(0_i64);
         for _ in 0..levels {
-            deep = Value::from(facet_value::VArray::from_iter([deep]));
+            deep = Value::from(Vec::from_iter([deep]));
         }
         deep
     };
@@ -2613,12 +2633,12 @@ fn a_value_in_memory_reads_as_the_plain_typed_read_does() {
 fn a_molang_number_beyond_f32_is_clamped_where_the_read_says() {
     use crate::molang::Molang;
     let text = "[1e39, -1e999, 0.5]";
-    let (value, told) = door::<Vec<Molang>>(text);
+    let (value, told) = first_read::<Vec<Molang>>(text);
     assert_eq!(value, None);
     assert_eq!(told, ["Error root/0 core/invalid_type"]);
-    let parsed = crate::json::parse::parse_slice(
+    let parsed = bedrock_addon_json::parse::parse_slice(
         JsonSlice::new(text),
-        crate::json::parse::Options::default(),
+        bedrock_addon_json::parse::Options::default(),
     )
     .unwrap();
     let node = Node::parsed(&parsed, JsonPath::of_keys(["root"]));
@@ -2659,9 +2679,9 @@ fn a_molang_number_beyond_f32_is_clamped_where_the_read_says() {
 #[test]
 fn a_kept_number_beyond_a_double_is_clamped_where_the_read_says() {
     let text = r#"[1.5, {"a": -1e999}, 1e999]"#;
-    let parsed = crate::json::parse::parse_slice(
+    let parsed = bedrock_addon_json::parse::parse_slice(
         JsonSlice::new(text),
-        crate::json::parse::Options::default(),
+        bedrock_addon_json::parse::Options::default(),
     )
     .unwrap();
     let node = Node::parsed(&parsed, JsonPath::of_keys(["root"]));
@@ -2672,10 +2692,7 @@ fn a_kept_number_beyond_a_double_is_clamped_where_the_read_says() {
     let value = Value::from_json(&node, &mut read).expect("a value");
     read.finish();
     let again = value.as_array().expect("a list");
-    assert_eq!(
-        again[2].as_number().and_then(facet_value::VNumber::to_f64),
-        Some(f64::MAX)
-    );
+    assert_eq!(again[2].as_f64(), Some(f64::MAX));
     let told: Vec<String> = found
         .iter()
         .map(|f| {
@@ -2697,12 +2714,7 @@ fn a_kept_number_beyond_a_double_is_clamped_where_the_read_says() {
     let kept = Value::from_json(&node, &mut read).expect("a value");
     read.finish();
     assert!(found.is_empty());
-    assert_ne!(
-        kept.as_array().expect("a list")[2]
-            .as_number()
-            .and_then(facet_value::VNumber::to_f64),
-        Some(f64::MAX)
-    );
+    assert_ne!(kept.as_array().expect("a list")[2].as_f64(), Some(f64::MAX));
 }
 
 /// A reader that returns `None` and tells nothing: the contract of `FromJson::from_json` broken.
@@ -2710,9 +2722,9 @@ fn silent_failure(_: &Node<'_>, _: &mut Read<'_>) -> Option<u8> {
     None
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct SilentFailure {
-    #[facet(schema::read_with = silent_failure)]
+    #[json(read_with = silent_failure)]
     level: Option<u8>,
 }
 
@@ -2735,7 +2747,7 @@ fn a_leaf_that_fails_without_telling_is_no_one_s_business_off_the_tree() {
     assert!(told.is_empty(), "{told:?}");
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Placed {
     first: u8,
     second: u8,
@@ -2773,15 +2785,15 @@ fn a_missing_required_member_is_told_in_its_place_in_declared_order() {
 /// after the unknown member's own finding.
 #[test]
 fn an_unknown_member_kept_beyond_a_double_is_clamped_where_the_read_says() {
-    #[derive(Debug, PartialEq, Facet, Schema)]
+    #[derive(Debug, PartialEq, Schema)]
     struct Holder {
         known: Option<u8>,
-        extra: crate::document::UnknownMembers,
+        extra: bedrock_addon_json::UnknownMembers,
     }
     let text = r#"{"known": 1, "more": [1e999]}"#;
-    let parsed = crate::json::parse::parse_slice(
+    let parsed = bedrock_addon_json::parse::parse_slice(
         JsonSlice::new(text),
-        crate::json::parse::Options::default(),
+        bedrock_addon_json::parse::Options::default(),
     )
     .unwrap();
     let node = Node::parsed(&parsed, JsonPath::of_keys(["root"]));
@@ -2794,10 +2806,7 @@ fn an_unknown_member_kept_beyond_a_double_is_clamped_where_the_read_says() {
         .get("more")
         .and_then(Value::as_array)
         .expect("kept");
-    assert_eq!(
-        more[0].as_number().and_then(facet_value::VNumber::to_f64),
-        Some(f64::MAX)
-    );
+    assert_eq!(more[0].as_f64(), Some(f64::MAX));
     let told: Vec<String> = found
         .iter()
         .map(|f| format!("{} {}", f.location.json_path, f.code))
@@ -2808,17 +2817,17 @@ fn an_unknown_member_kept_beyond_a_double_is_clamped_where_the_read_says() {
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Resets {
-    #[facet(default)]
+    #[json(default)]
     inner: Counted,
-    #[facet(schema::unknown = "keep")]
+    #[json(unknown = "keep")]
     entries: Option<IndexMap<String, Counted>>,
 }
 
 /// A value that fails when its one member does, kept in a map or reset to its default.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "keep")]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(unknown = "keep")]
 struct Counted {
     n: u8,
 }
@@ -2826,9 +2835,9 @@ struct Counted {
 /// The document `text` read as `T` under `lenient()` and `profile`: the value, and the paths and keys of
 /// the unknown members the read kept.
 fn kept_after<T: FromJson>(text: &str, profile: Profile) -> (Option<T>, Vec<String>, Diagnostics) {
-    let parsed = crate::json::parse::parse_slice(
+    let parsed = bedrock_addon_json::parse::parse_slice(
         JsonSlice::new(text),
-        crate::json::parse::Options::default(),
+        bedrock_addon_json::parse::Options::default(),
     )
     .unwrap();
     let node = Node::parsed(&parsed, JsonPath::new());
@@ -2855,11 +2864,11 @@ fn a_member_reset_to_its_default_keeps_no_unknown_member_of_the_failed_value() {
     assert_eq!(value.inner, Counted::default());
     assert_eq!(kept, Vec::<String>::new());
     let mut out = Vec::new();
-    let style = crate::json::WriteStyle {
-        indent: crate::json::Indent::Compact,
+    let style = bedrock_addon_json::WriteStyle {
+        indent: bedrock_addon_json::Indent::Compact,
         trailing_newline: false,
     };
-    crate::json::write_json_with(&value, found.unknown(), &mut out, style).unwrap();
+    crate::document::write_json_with(&value, found.unknown(), &mut out, style).unwrap();
     assert_eq!(String::from_utf8(out).unwrap(), r#"{"inner":{"n":0}}"#);
 }
 
@@ -2880,9 +2889,9 @@ fn a_map_entry_left_out_keeps_no_unknown_member_of_the_failed_value() {
     assert_eq!(kept, ["entries/stays/extra"]);
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct KeptThenCounted {
-    #[facet(schema::or_kept = "told")]
+    #[json(or_kept = "told")]
     size: Option<u8>,
     count: u8,
 }
@@ -2923,7 +2932,7 @@ fn a_map_read_sorted_in_place_tells_by_key_and_holds_in_file_order() {
     let (sorted, told) = read_as::<IndexMap<String, u8>>(
         text,
         reading,
-        profile.with_members(crate::json::kit::MemberOrder::Sorted),
+        profile.with_members(crate::read::MemberOrder::Sorted),
     );
     assert_eq!(
         told,
@@ -2936,7 +2945,7 @@ fn a_map_read_sorted_in_place_tells_by_key_and_holds_in_file_order() {
     let (in_place, told) = read_as::<IndexMap<String, u8>>(
         text,
         reading,
-        profile.with_members(crate::json::kit::MemberOrder::SortedInPlace),
+        profile.with_members(crate::read::MemberOrder::SortedInPlace),
     );
     assert_eq!(
         told,
@@ -2948,9 +2957,9 @@ fn a_map_read_sorted_in_place_tells_by_key_and_holds_in_file_order() {
     assert_eq!(keys(in_place), ["d", "c"]);
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(transparent)]
-struct Weights(#[facet(schema::iterated, schema::drop)] Vec<u8>);
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(transparent)]
+struct Weights(#[json(iterated, drop)] Vec<u8>);
 
 /// A transparent newtype reads its list by its field's keys: iterated as jsoncpp iterates its
 /// value, a failed element left out alone.
@@ -2971,15 +2980,15 @@ fn a_transparent_list_reads_as_its_field_s_keys_say() {
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Point(u8, Option<String>);
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(
-    schema::wrong_type = crate::diagnostic::codes::INVALID_VALUE,
-    schema::arity = crate::diagnostic::codes::DROPPED_FIELD
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(
+    wrong_type = crate::diagnostic::codes::INVALID_VALUE,
+    arity = crate::diagnostic::codes::DROPPED_FIELD
 )]
-struct Entry(#[facet(default)] String, #[facet(default = 9)] u8);
+struct Entry(#[json(default)] String, #[json(default = 9)] u8);
 
 /// A tuple struct reads an array, each field the element at its place: another length is a
 /// wrong type, and a failed element fails the struct.
@@ -3004,8 +3013,8 @@ fn a_tuple_struct_reads_an_array_by_position() {
     );
 }
 
-/// A tuple struct's own codes: a value that is no array under `schema::wrong_type`; an array of
-/// another length under `schema::arity`, told after its elements and read on, a missing element
+/// A tuple struct's own codes: a value that is no array under `wrong_type`; an array of
+/// another length under `arity`, told after its elements and read on, a missing element
 /// absent and one past the fields not read.
 #[test]
 fn a_tuple_struct_tells_its_shape_under_its_own_codes() {
@@ -3027,8 +3036,8 @@ fn a_tuple_struct_tells_its_shape_under_its_own_codes() {
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::after_read = ordered_span)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(after_read = ordered_span)]
 struct Span2(u8, u8);
 
 /// Tells a span whose bounds are the wrong way round, at the array.
@@ -3039,7 +3048,7 @@ fn ordered_span(span: &mut Span2, node: &Node<'_>, read: &mut Read<'_>) {
     }
 }
 
-/// A tuple struct's `schema::after_read` runs over the value read from the array, at the array.
+/// A tuple struct's `after_read` runs over the value read from the array, at the array.
 #[test]
 fn a_tuple_struct_runs_its_after_read_at_its_array() {
     let (value, told) = as_read::<Span2>("[1, 2]");
@@ -3051,11 +3060,11 @@ fn a_tuple_struct_runs_its_after_read_at_its_array() {
 }
 
 /// A member the writer writes and no file holds (geometry's `__legacy` side-car).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct WrittenOnly {
-    #[facet(schema::fallback = 0)]
+    #[json(fallback = 0)]
     v: Option<u8>,
-    #[facet(rename = "__side", skip_deserializing)]
+    #[json(rename = "__side", skip_read)]
     side: Option<u8>,
 }
 
@@ -3079,8 +3088,8 @@ fn size_absent(object: &Node<'_>, read: &mut Read<'_>) -> Option<u8> {
         .value()
         .as_object()
         .and_then(|members| members.get("kind"))
-        .and_then(|kind| kind.as_string())
-        .is_some_and(|kind| kind.as_str() == "big");
+        .and_then(Value::as_str)
+        .is_some_and(|kind| kind == "big");
     let mut finding =
         crate::diagnostic::Diagnostic::of(&crate::diagnostic::codes::MISSING_PROPERTY)
             .severity(crate::diagnostic::Severity::Info)
@@ -3090,10 +3099,10 @@ fn size_absent(object: &Node<'_>, read: &mut Read<'_>) -> Option<u8> {
     big.then_some(7)
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Crate {
     kind: Option<String>,
-    #[facet(schema::absent_with = size_absent)]
+    #[json(absent_with = size_absent)]
     size: Option<u8>,
     label: Option<String>,
 }
@@ -3144,11 +3153,11 @@ fn an_absent_member_is_what_its_absent_with_fn_says() {
     assert!(told.is_empty(), "{told:?}");
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Ticket {
     id: u8,
     note: Option<String>,
-    #[facet(default)]
+    #[json(default)]
     seats: u8,
 }
 
@@ -3185,7 +3194,7 @@ fn a_member_that_fails_is_refused_and_left_at_its_default() {
 }
 
 /// A loudness of its own, or the `volume` its table put in scope; `-1` where none did.
-#[derive(Clone, Copy, Debug, PartialEq, Facet)]
+#[derive(Clone, Copy, Debug, PartialEq, Json)]
 struct Loudness(f64);
 
 crate::impl_schema_leaf!(Loudness);
@@ -3193,31 +3202,28 @@ crate::impl_no_molang!(Loudness);
 
 impl FromJson for Loudness {
     fn from_json(node: &Node<'_>, read: &mut Read<'_>) -> Option<Self> {
-        let own = node
-            .value()
-            .as_number()
-            .map(facet_value::VNumber::to_f64_lossy);
+        let own = node.value().as_f64();
         let table = read.scope::<f64>("volume").copied();
         Some(Self(own.or(table).unwrap_or(-1.0)))
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Table {
-    #[facet(default = 1.0, schema::scope)]
+    #[json(default = 1.0, scope)]
     volume: f64,
-    #[facet(default)]
+    #[json(default)]
     sounds: IndexMap<String, Loudness>,
     inner: Option<Box<Table>>,
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Tables {
     table: Table,
     loose: Loudness,
 }
 
-/// A `schema::scope` field puts its value in scope for the members read after it and every
+/// A `scope` field puts its value in scope for the members read after it and every
 /// read below them: its default where the member is absent, the nearest table's where tables
 /// nest, and nothing once its struct is read.
 #[test]
@@ -3238,11 +3244,11 @@ fn a_scope_field_is_what_the_reads_after_it_see() {
     assert_eq!(value.loose, Loudness(-1.0), "no table is in scope after it");
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Jukebox {
-    #[facet(default)]
+    #[json(default)]
     volume: f64,
-    #[facet(default)]
+    #[json(default)]
     tracks: IndexMap<String, String>,
     shelf: Option<Box<Jukebox>>,
 }
@@ -3252,7 +3258,7 @@ struct Jukebox {
 /// no members, told nothing: the game's jsoncpp fork.
 #[test]
 fn a_jsoncpp_fork_read_iterates_maps_in_key_order_and_reads_a_scalar_as_no_members() {
-    use crate::json::kit::{MemberOrder, Objects};
+    use crate::read::{MemberOrder, Objects};
     let fork = Profile::DECLARED_ORDER
         .with_members(MemberOrder::Named)
         .with_objects(Objects::Fork);
@@ -3271,10 +3277,10 @@ fn a_jsoncpp_fork_read_iterates_maps_in_key_order_and_reads_a_scalar_as_no_membe
     assert_eq!(told, ["Error root/shelf core/invalid_type"]);
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::after_read = noted)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(after_read = noted)]
 struct Middle {
-    #[facet(default)]
+    #[json(default)]
     middle: String,
 }
 
@@ -3284,13 +3290,13 @@ fn noted(_: &mut Middle, node: &Node<'_>, read: &mut Read<'_>) {
     read.push(Diagnostic::info(&codes::INVALID_VALUE).at(node.path().child("noted")));
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Sandwich {
-    #[facet(default)]
+    #[json(default)]
     first: String,
-    #[facet(flatten)]
+    #[json(flatten)]
     inner: Middle,
-    #[facet(default)]
+    #[json(default)]
     last: String,
 }
 
@@ -3322,7 +3328,7 @@ fn a_flattened_struct_is_read_where_it_is_declared_with_its_rule() {
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Hinge {
     left: u8,
     right: u8,
@@ -3370,11 +3376,11 @@ fn a_list_of_units_tells_the_first_failure_of_each_left_out_element_kept_and_rea
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Errand {
-    #[facet(schema::if_kind)]
+    #[json(if_kind)]
     steps: Option<Vec<u8>>,
-    #[facet(schema::if_kind, schema::read_with = errand_note)]
+    #[json(if_kind, read_with = errand_note)]
     note: Option<String>,
 }
 
@@ -3410,11 +3416,11 @@ fn a_member_read_if_of_its_kind_is_absent_when_of_another() {
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::guard = latch_named)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(guard = latch_named)]
 struct Latch {
     name: String,
-    #[facet(schema::guard = latch_one_way)]
+    #[json(guard = latch_one_way)]
     open: Option<u8>,
     shut: Option<u8>,
 }
@@ -3437,7 +3443,7 @@ fn latch_named(node: &Node<'_>, _: &mut Read<'_>) -> bool {
     node.value()
         .as_object()
         .and_then(|o| o.get("name"))
-        .and_then(Value::as_string)
+        .and_then(Value::as_str)
         .is_none_or(|name| !name.is_empty())
 }
 
@@ -3446,7 +3452,7 @@ fn latch_named(node: &Node<'_>, _: &mut Read<'_>) -> bool {
 /// it read or told, and the struct fails with what the guard told, or with nothing.
 #[test]
 fn a_guard_ends_the_read_of_its_struct_at_its_place() {
-    let declared = Profile::DECLARED_ORDER.with_unknown(crate::json::kit::UnknownAt::Last);
+    let declared = Profile::DECLARED_ORDER.with_unknown(crate::read::UnknownAt::Last);
     let read = |text: &str| read_as::<Latch>(text, Reading::DOCUMENT, declared);
     let (value, told) = read(r#"{"name": "a", "open": "x", "shut": 1, "z": 1}"#);
     assert_eq!(value, None);

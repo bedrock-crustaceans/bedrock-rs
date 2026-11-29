@@ -4,7 +4,7 @@
 
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::Content;
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Value;
 
 use super::common::{codes, cx, fixture, fixtures, json, stable};
 
@@ -18,7 +18,7 @@ fn snapshot(name: &str) -> bedrock_addon_core::diagnostic::Diagnostics {
         .write_json_with(
             found.unknown(),
             &mut written,
-            bedrock_addon_core::json::WriteStyle::default(),
+            bedrock_addon_json::WriteStyle::default(),
         )
         .expect("the entity writes");
     let written = String::from_utf8(written).unwrap();
@@ -123,7 +123,7 @@ fn do_not_upgrade() {
         )
     );
     // The key is a flag of the chain, not written back.
-    let payload = bedrock_addon_core::diagnostic::JsonPath::of_keys(["minecraft:entity"]);
+    let payload = bedrock_addon_json::JsonPath::of_keys(["minecraft:entity"]);
     assert!(found.unknown().get(&payload, "do_not_upgrade").is_none());
     // Without the key the same document gets the section-A ops.
     let text = text.replace(r#""do_not_upgrade": true,"#, "");

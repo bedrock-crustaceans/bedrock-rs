@@ -1,11 +1,11 @@
 //! The Molang specs of a feature's members (the expressions of world-generation members and the
-//! `tags` of every block descriptor, which the structs' `schema::molang` name), and the list of
+//! `tags` of every block descriptor, which the structs' `molang` name), and the list of
 //! the references a feature makes to other definitions, for the link pass.
 
 use super::values::{BlockList, WeightedBlock};
-use bedrock_addon_core::diagnostic::JsonPath;
 use bedrock_addon_core::id::FeatureId;
 use bedrock_addon_core::molang::{MolangFieldSpec, MolangVersionSource, ReaderKind};
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_shared_shapes::{BlockDescriptor, BlockSpecifier};
 
 /// A descriptor's `tags`: the pack's Molang version, the `tags` query set; vanilla logs the

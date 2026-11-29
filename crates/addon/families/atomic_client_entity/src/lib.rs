@@ -16,27 +16,28 @@ use bedrock_addon_core::diagnostic::{
 };
 use bedrock_addon_core::document::{
     CombineRule, Content, Contribution, Definition, Document, JsonContent, NoBeta, Notice, Origin,
-    Placed, Registry, RegistryBuilder, Rejected, UnknownMembers, default_path,
+    Placed, Registry, RegistryBuilder, Rejected, default_path,
 };
 use bedrock_addon_core::id::kind;
 use bedrock_addon_core::id::{
     AnimationRef, AtomicClientEntityId, GeometryId, MaterialId, ParticleId, SoundEventName,
     TexturePath,
 };
-use bedrock_addon_core::json::{
-    EncodeError, JsonSlice, PrepareError, Prepared, WriteStyle, last_wins, write_json,
-};
 use bedrock_addon_core::load::DocumentSource;
 use bedrock_addon_core::load::{CollectionLoader, LoadContext, StackCx, Walk, WalkFile};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{
     BETA_VERSION, BetaPermission, Envelope, Family, InputKind, Loaded, MissingVersion,
     NoComponents, NoStable, Reading, StructIndex, load, write_envelope,
 };
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{
+    EncodeError, JsonSlice, PrepareError, Prepared, WriteStyle, last_wins, write_text,
+};
 use bedrock_addon_shared_visual::{ControllerUse, HasVisuals, Visuals};
-use facet::Facet;
 use indexmap::IndexMap;
 
 /// An atomic client entity: an entity that exists on clients only, with a model and optional
@@ -62,7 +63,7 @@ use indexmap::IndexMap;
 /// ```
 #[doc(alias = "minecraft:atomic_client_entity")]
 #[doc(alias = "atomic_client_entity")]
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AtomicClientEntity {
     /// `description`: the identifier and what the client draws.
     pub description: AtomicDescription,
@@ -72,7 +73,7 @@ pub struct AtomicClientEntity {
 
 /// `description` of an atomic client entity: the description of a client entity cut down to
 /// the model. Names are kept as written; vanilla lower-cases nothing here.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AtomicDescription {
     /// `identifier`: `namespace:name`; any namespace, `minecraft` included.
     pub identifier: AtomicClientEntityId,
@@ -94,7 +95,7 @@ pub struct AtomicDescription {
     /// `render_controllers`: the render controllers that draw the entity, in order. Names
     /// only: every entry is [`ControllerUse::Always`], and the `{ name: condition }` form is an
     /// error.
-    #[facet(schema::molang_with = no_conditions)]
+    #[json(molang_with = no_conditions)]
     pub render_controllers: Option<Vec<ControllerUse>>,
 }
 
@@ -108,7 +109,7 @@ fn no_conditions(
 
 /// `scripts` of an atomic client entity: three lists of plain strings. The Molang statements
 /// are kept as text; nothing compiles them when the document loads.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AtomicScripts {
     /// `initialize`: Molang statements run once.
     pub initialize: Option<Vec<String>>,
@@ -120,17 +121,17 @@ pub struct AtomicScripts {
 
 /// `components` of an atomic client entity. The engine knows three components; any other key
 /// is an error (the behaviour-pack entity's `minecraft:collision_box` among them).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "component")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "component")]
 pub struct Components {
     /// `minecraft:aabb_dimensions`.
-    #[facet(rename = "minecraft:aabb_dimensions")]
+    #[json(rename = "minecraft:aabb_dimensions")]
     pub aabb_dimensions: Option<AabbDimensions>,
     /// `minecraft:companion_block_avoidance`.
-    #[facet(rename = "minecraft:companion_block_avoidance")]
+    #[json(rename = "minecraft:companion_block_avoidance")]
     pub companion_block_avoidance: Option<CompanionBlockAvoidance>,
     /// `minecraft:companion_block_clipping`.
-    #[facet(rename = "minecraft:companion_block_clipping")]
+    #[json(rename = "minecraft:companion_block_clipping")]
     pub companion_block_clipping: Option<CompanionBlockClipping>,
 }
 
@@ -140,13 +141,13 @@ pub struct Components {
 /// box to Molang as `variable.aabb_dimension`, `variable.aabb_dimension_x` and
 /// `variable.aabb_dimension_y`.
 #[doc(alias = "minecraft:aabb_dimensions")]
-#[derive(Clone, Copy, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Copy, Debug, PartialEq, Schema)]
 pub struct AabbDimensions {
     /// `width`: at least 0.
-    #[facet(schema::finite)]
+    #[json(finite)]
     pub width: f32,
     /// `height`: at least 0.
-    #[facet(schema::finite)]
+    #[json(finite)]
     pub height: f32,
 }
 
@@ -175,15 +176,15 @@ impl AabbDimensions {
 /// primary companion follow target clips into blocks."). A member left out is `None` and the
 /// client holds its default (the accessors); the write-back leaves it out.
 #[doc(alias = "minecraft:companion_block_avoidance")]
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct CompanionBlockAvoidance {
     /// `backup_anchor_offsets`: the fallback offsets, each `[x, y, z]`; required.
     pub backup_anchor_offsets: Vec<[f32; 3]>,
     /// `require_hidden_before_fallback`: default false.
-    #[facet(schema::fallback = Self::DEFAULT_REQUIRE_HIDDEN_BEFORE_FALLBACK)]
+    #[json(fallback = Self::DEFAULT_REQUIRE_HIDDEN_BEFORE_FALLBACK)]
     pub require_hidden_before_fallback: Option<bool>,
     /// `anchor_switch_cooldown`: an unsigned 16-bit count, default 200.
-    #[facet(schema::fallback = Self::DEFAULT_ANCHOR_SWITCH_COOLDOWN)]
+    #[json(fallback = Self::DEFAULT_ANCHOR_SWITCH_COOLDOWN)]
     pub anchor_switch_cooldown: Option<u16>,
 }
 
@@ -212,29 +213,29 @@ impl CompanionBlockAvoidance {
 /// transition effects, and hysteresis controls."). Every member may be left out; the
 /// accessors give what the client holds. Each float is at least 0.
 #[doc(alias = "minecraft:companion_block_clipping")]
-#[derive(Clone, Copy, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Copy, Debug, PartialEq, Schema)]
 pub struct CompanionBlockClipping {
     /// `reveal_boundary`.
-    #[facet(schema::fallback = VisibilityBoundary::default())]
+    #[json(fallback = VisibilityBoundary::default())]
     pub reveal_boundary: Option<VisibilityBoundary>,
     /// `hide_boundary`.
-    #[facet(schema::fallback = VisibilityBoundary::default())]
+    #[json(fallback = VisibilityBoundary::default())]
     pub hide_boundary: Option<VisibilityBoundary>,
     /// `min_hidden_seconds`: default 2.
-    #[facet(schema::fallback = Self::DEFAULT_MIN_HIDDEN_SECONDS)]
-    #[facet(schema::finite)]
+    #[json(fallback = Self::DEFAULT_MIN_HIDDEN_SECONDS)]
+    #[json(finite)]
     pub min_hidden_seconds: Option<f32>,
     /// `min_visible_seconds`: default 0.
-    #[facet(schema::fallback = Self::DEFAULT_MIN_VISIBLE_SECONDS)]
-    #[facet(schema::finite)]
+    #[json(fallback = Self::DEFAULT_MIN_VISIBLE_SECONDS)]
+    #[json(finite)]
     pub min_visible_seconds: Option<f32>,
     /// `hide_delay_seconds`: default 0.
-    #[facet(schema::fallback = Self::DEFAULT_HIDE_DELAY_SECONDS)]
-    #[facet(schema::finite)]
+    #[json(fallback = Self::DEFAULT_HIDE_DELAY_SECONDS)]
+    #[json(finite)]
     pub hide_delay_seconds: Option<f32>,
     /// `hide_transition_seconds`: default 0.25.
-    #[facet(schema::fallback = Self::DEFAULT_HIDE_TRANSITION_SECONDS)]
-    #[facet(schema::finite)]
+    #[json(fallback = Self::DEFAULT_HIDE_TRANSITION_SECONDS)]
+    #[json(finite)]
     pub hide_transition_seconds: Option<f32>,
 }
 
@@ -254,19 +255,19 @@ impl CompanionBlockClipping {
 /// A companion visibility boundary (`minecraft:companion_visibility_boundary`): the
 /// `reveal_boundary` and `hide_boundary` of [`CompanionBlockClipping`]. Every member may be
 /// left out; each is at least 0.
-#[derive(Clone, Copy, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Copy, Debug, PartialEq, Schema)]
 pub struct VisibilityBoundary {
     /// `margin`: default 0.5.
-    #[facet(schema::fallback = Self::DEFAULT_MARGIN)]
-    #[facet(schema::finite)]
+    #[json(fallback = Self::DEFAULT_MARGIN)]
+    #[json(finite)]
     pub margin: Option<f32>,
     /// `lookahead_per_speed`: default 0.1.
-    #[facet(schema::fallback = Self::DEFAULT_LOOKAHEAD_PER_SPEED)]
-    #[facet(schema::finite)]
+    #[json(fallback = Self::DEFAULT_LOOKAHEAD_PER_SPEED)]
+    #[json(finite)]
     pub lookahead_per_speed: Option<f32>,
     /// `lookahead_max`: default 1.
-    #[facet(schema::fallback = Self::DEFAULT_LOOKAHEAD_MAX)]
-    #[facet(schema::finite)]
+    #[json(fallback = Self::DEFAULT_LOOKAHEAD_MAX)]
+    #[json(finite)]
     pub lookahead_max: Option<f32>,
 }
 
@@ -412,7 +413,7 @@ impl Content for AtomicClientEntity {
         let payload = bedrock_addon_core::versioning::write_payload(self)?;
         let root =
             write_envelope::<AtomicFamily>(BETA_VERSION, payload, &UnknownMembers::default());
-        write_json(&root, out, style)
+        write_text(&root, out, style, Writing::REAL)
     }
 }
 
@@ -466,7 +467,7 @@ fn place(found: Diagnostics, origin: &Origin) -> Diagnostics {
 /// only the payload fails "exactly two members" before the missing version is looked at.
 fn member_count(text: &str) -> Option<Diagnostic> {
     let cleaned = last_wins(text);
-    let root = bedrock_addon_core::json::from_str_jsonc(&cleaned).ok()?;
+    let root = bedrock_addon_json::from_str_jsonc(&cleaned).ok()?;
     let root = root.as_object()?;
     (root.get("format_version").is_none() && root.len() != 2).then(|| {
         Diagnostic::of(&core_codes::DOCUMENT_MEMBER_COUNT).detail(DiagnosticDetail::Syntax(

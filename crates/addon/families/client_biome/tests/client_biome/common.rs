@@ -102,12 +102,12 @@ pub fn biome(version: &str, identifier: &str, components: &str) -> String {
 }
 
 /// The document written back, as JSON.
-pub fn written(document: &Document<ClientBiome>) -> facet_value::Value {
+pub fn written(document: &Document<ClientBiome>) -> bedrock_addon_json::Value {
     json(&document.to_json().expect("the document writes"))
 }
 
 /// The `components` object a document writes back.
-pub fn components(document: &Document<ClientBiome>) -> facet_value::Value {
+pub fn components(document: &Document<ClientBiome>) -> bedrock_addon_json::Value {
     written(document)
         .as_object()
         .and_then(|root| root.get("minecraft:client_biome"))
@@ -118,7 +118,10 @@ pub fn components(document: &Document<ClientBiome>) -> facet_value::Value {
 }
 
 /// The component `name` a document writes back.
-pub fn component(document: &Document<ClientBiome>, name: &str) -> Option<facet_value::Value> {
+pub fn component(
+    document: &Document<ClientBiome>,
+    name: &str,
+) -> Option<bedrock_addon_json::Value> {
     components(document)
         .as_object()
         .and_then(|components| components.get(name))

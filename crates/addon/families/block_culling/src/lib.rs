@@ -2,11 +2,11 @@
 //! (`minecraft:block_culling_rules`), which parts of a block model are hidden against which
 //! neighbour. A behaviour-pack block names a rules document with `minecraft:geometry` `culling`.
 //!
-//! The document types read themselves (`#[derive(Facet, Schema)]`, the derived read of
+//! The document types read themselves (`#[derive(Schema)]`, the derived read of
 //! `versioning::read_payload_with`): every failure fails the file, unknown members are told
 //! first, and what the reader tells in the kit's words is given vanilla's breadcrumb and text
 //! afterwards (`read::word`). What stays hand code: the two enums' reads, which tell cereal's
-//! enum text (a leaf `FromJson` each), and `cube`'s (`schema::read_with`).
+//! enum text (a leaf `FromJson` each), and `cube`'s (`read_with`).
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
@@ -29,13 +29,14 @@ use bedrock_addon_core::document::{
     default_path_flat_for_vanilla,
 };
 use bedrock_addon_core::id::{CullingRulesId, kind};
-use bedrock_addon_core::json::{EncodeError, EnvelopeVersion, JsonSlice, probe_envelope};
 use bedrock_addon_core::load::{self, CollectionLoader, LoadContext, Walk};
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
+use bedrock_addon_core::read::{EnvelopeVersion, probe_envelope};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{
     Envelope, EnvelopeCheck, Family, Loaded, MissingVersion, NoComponents, RangeModel, ValidateCx,
 };
+use bedrock_addon_json::{EncodeError, JsonSlice};
 use history::{CullingFamily, CullingHistory};
 
 pub use types::{Condition, CullingRule, CullingRules, Description, Facing, GeometryPart, Rule};

@@ -2,9 +2,7 @@
 //! every row of its fixtures, the rules it shares with client entities, the upgrade steps, the
 //! chain, round trips, Molang and the stack resolution.
 
-#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
-
-#[path = "attachable/generate.rs"]
+#[path = "../../client_entity/tests/client_entity/generate.rs"]
 mod generate;
 
 #[path = "attachable/common.rs"]

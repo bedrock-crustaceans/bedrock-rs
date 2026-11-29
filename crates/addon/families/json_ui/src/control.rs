@@ -1,6 +1,6 @@
 //! A resolved definition and the typed views of its properties: what the client's getters
 //! read from the flattened JSON, with the defaults they pass.
-
+use bedrock_addon_json::Object;
 use std::collections::HashSet;
 
 use indexmap::IndexMap;
@@ -10,7 +10,7 @@ use super::expr;
 use super::globals::ENGINE_VARIABLES;
 use super::value::{member, number, sorted_members, string_or_empty};
 use super::{DefKey, DefRef, UiDefinitions};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Value;
 
 /// Declares an enum of JSON strings with `from_name` and `name`.
 macro_rules! named {
@@ -324,7 +324,7 @@ impl Variables {
     /// `value` with a `$variable` string replaced by the variable's value, and a string
     /// starting with `(` evaluated as an expression.
     pub fn resolve(&self, value: &Value) -> Value {
-        match value.as_string().map(facet_value::VString::as_str) {
+        match value.as_str() {
             Some(text) if text.starts_with('$') => self.get(text).cloned().unwrap_or(Value::NULL),
             Some(text) if text.starts_with('(') => {
                 expr::evaluate(text, &|name| self.get(name).cloned()).into_value()
@@ -406,11 +406,11 @@ impl Control {
         if !self.raw.is_object() {
             return self.raw.clone();
         }
-        let mut body = facet_value::VObject::new();
+        let mut body = Object::new();
         for (key, value) in self.sorted_members() {
             body.insert(key, value.clone());
         }
-        body.into_value()
+        body.into()
     }
 
     /// The members of the flattened definition: its own in the order written, then the
@@ -461,21 +461,21 @@ impl Control {
     /// an overriding pack set together with its own UV rectangle) wins over `texture`, the
     /// highest pack's first.
     pub fn texture(&self) -> Option<&str> {
-        let plain = || self.get("texture").and_then(Value::as_string);
-        let texture = if self.get("uv").is_some() || self.get("uv_size").is_some() {
+        let plain = || self.get("texture").and_then(Value::as_str);
+
+        if self.get("uv").is_some() || self.get("uv_size").is_some() {
             self.sorted_members()
                 .into_iter()
                 .filter_map(|(key, value)| {
                     let index: usize = key.strip_prefix("texture:")?.parse().ok()?;
-                    Some((index, value.as_string()?))
+                    Some((index, value.as_str()?))
                 })
                 .max_by_key(|(index, _)| *index)
                 .map(|(_, texture)| texture)
                 .or_else(plain)
         } else {
             plain()
-        };
-        texture.map(facet_value::VString::as_str)
+        }
     }
 
     /// `font_size` of a label: `normal` when absent or not one of the four sizes (the game
@@ -550,9 +550,8 @@ impl Control {
         match self.get("alpha") {
             None => 1.0,
             Some(alpha) if alpha.is_object() && member(alpha, "anim_type").is_some() => from(alpha),
-            Some(alpha) => match alpha.as_string() {
+            Some(alpha) => match alpha.as_str() {
                 Some(reference) => {
-                    let reference = reference.as_str();
                     let reference = DefRef::parse(reference.strip_prefix('@').unwrap_or(reference));
                     definitions
                         .resolve(&self.namespace, &reference)
@@ -570,8 +569,8 @@ impl Control {
     pub fn bindings(&self) -> Vec<Binding> {
         let text = |entry: &Value, key: &str| {
             member(entry, key)
-                .and_then(Value::as_string)
-                .map(|text| text.as_str().to_owned())
+                .and_then(Value::as_str)
+                .map(std::borrow::ToOwned::to_owned)
         };
         self.array("bindings")
             .iter()
@@ -631,7 +630,7 @@ impl Control {
     fn array(&self, key: &str) -> &[Value] {
         self.get(key)
             .and_then(Value::as_array)
-            .map_or(&[], facet_value::VArray::as_slice)
+            .map_or(&[], Vec::as_slice)
     }
 
     /// The variables frame the control pushes over `enclosing`: its own `$name` members, the

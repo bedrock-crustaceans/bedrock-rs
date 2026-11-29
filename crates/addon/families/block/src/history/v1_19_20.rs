@@ -2,8 +2,8 @@
 //! and `description.menu_category`.
 
 use super::legacy::{BlockPayload, string};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
+use bedrock_addon_json::Value;
 
 /// A block document of `[1.19.20, 1.19.30)`.
 pub type Block = Legacy<BlockPayload, 1, 19, 20>;

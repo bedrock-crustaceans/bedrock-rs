@@ -2,7 +2,8 @@
 //! text into a shell whose only typed member is `format_version` and whose other members stay raw
 //! slices of the text, so the payload is deserialised from its own slice.
 
-use bedrock_addon_core::json::{EnvelopeVersion, JsonSlice, probe_envelope};
+use bedrock_addon_core::read::{EnvelopeVersion, probe_envelope};
+use bedrock_addon_json::JsonSlice;
 
 const BLOCK: &str = r#"{
   "format_version": "1.21.60",
@@ -132,11 +133,11 @@ fn comments_inside_the_payload_stay_in_its_slice() {
     assert_eq!(envelope.payload("p").unwrap().text, "{ /* c */ \"a\": 1 }");
 }
 
-/// What the probe says of a root that is no object, and where: facet-json's words for a text
-/// read as a map (an array is read as a list of pairs; an empty one is a type mismatch over the
-/// whole slice), pinned as the old reader had them. A syntax error of the text wins.
+/// What the probe says of a root that is no object, and where: the words for a text read as a map (an array is read as a list of pairs; an empty one is a type
+/// mismatch over the whole slice). A syntax error of the text
+/// wins.
 #[test]
-fn a_root_that_is_not_an_object_is_refused_in_the_door_s_words() {
+fn a_root_that_is_not_an_object_is_refused_in_the_map_read_s_words() {
     const SCALAR: &str =
         "unexpected token: got scalar, expected struct start or sequence start for map";
     let pairs = |got: &str| {

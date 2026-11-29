@@ -4,11 +4,12 @@
 
 use bedrock_addon_test_support::value as common;
 
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
 use bedrock_addon_core::id::ItemId;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::molang::{MolangSource, SourceForm};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::{ItemDescriptor, ItemDescriptorForm};
 use common::{compact, read, round_trip};
 

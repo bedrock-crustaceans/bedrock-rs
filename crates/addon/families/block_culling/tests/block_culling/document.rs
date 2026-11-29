@@ -107,10 +107,10 @@ fn u03_an_empty_rule_list_upgrades_and_loads() {
 #[test]
 fn the_1_20_60_struct_is_what_the_file_holds_before_the_step() {
     use bedrock_addon_core::diagnostic::Diagnostics;
-    use bedrock_addon_core::json::JsonSlice;
     use bedrock_addon_core::load::LoadContext;
     use bedrock_addon_core::versioning::VersionChain;
     use bedrock_addon_family_block_culling::history::{CullingFamily, CullingHistory};
+    use bedrock_addon_json::JsonSlice;
     let payload = r#"{"description": {"identifier": "a:b"}, "rules": [{"geometry_part": {"bone": "x"}, "direction": "up"}]}"#;
     let mut d = Diagnostics::default();
     let parsed = <CullingHistory as VersionChain<CullingFamily>>::parse(

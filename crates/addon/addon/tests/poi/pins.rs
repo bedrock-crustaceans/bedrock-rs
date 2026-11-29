@@ -1,11 +1,14 @@
 //! Extra pins: each test here fails for one
 //! change of `src/poi/` that every other test let through.
 
-use bedrock_addon::diagnostic::{Diagnostics, JsonPath, Severity};
 use bedrock_addon::families::poi::{PoiTag, PoiType};
 use bedrock_addon::json::JsonSlice;
 use bedrock_addon::version::{FormatVersion, FormatVersionInput};
 use bedrock_addon::versioning::{ParseCx, VersionStruct};
+use bedrock_addon::{
+    diagnostic::{Diagnostics, Severity},
+    json::JsonPath,
+};
 
 use super::common::{block, block_of, context, is_closing, names, rejected, tag_of};
 

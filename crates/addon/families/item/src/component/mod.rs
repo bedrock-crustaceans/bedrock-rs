@@ -37,12 +37,12 @@ pub(crate) use value::{ValueComponent, parse_value};
 
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::CustomComponent;
-use bedrock_addon_core::json::{JsonSlice, Value};
 use bedrock_addon_core::load::{LoadContext, LoadRequirement};
 use bedrock_addon_core::molang::{MolangFieldSpec, MolangVersionSource};
 use bedrock_addon_core::schema::FromJson;
 use bedrock_addon_core::versioning::{ConvertMode, read_component_with};
 use bedrock_addon_derive::Components;
+use bedrock_addon_json::{JsonSlice, Value};
 
 use crate::history::ItemFamily;
 
@@ -52,7 +52,7 @@ const LCF: LoadRequirement = LoadRequirement::LegacyCreatorFeatures;
 /// One component of an item: a typed component, a custom component (`ns:name`, from format
 /// 1.21.90), or a key the format does not bind, kept for write-back.
 #[derive(Clone, Debug, PartialEq, Components)]
-#[component(family = ItemFamily, custom = Custom, unknown = Unknown, write)]
+#[component(family = ItemFamily, custom = Custom, unknown = Unknown)]
 #[non_exhaustive]
 pub enum ItemComponent {
     /// `minecraft:allow_off_hand`.
@@ -205,7 +205,7 @@ pub(crate) fn typed<T>(
     d: &mut Diagnostics,
 ) -> Option<ItemComponent>
 where
-    T: FromJson + for<'a> facet::Facet<'a> + Into<ItemComponent>,
+    T: FromJson + bedrock_addon_json::Described + Into<ItemComponent>,
 {
     read_component_with::<T, ItemComponent>(slice, mode, cx, d, crate::typed_read)
 }
@@ -293,14 +293,12 @@ pub(crate) fn visit_block_descriptor(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bedrock_addon_core::diagnostic::JsonPath;
     use bedrock_addon_core::molang::{MolangFields, visit_fields};
     use bedrock_addon_core::schema::{ShorthandRows, misshapen_shorthand_rows};
+    use bedrock_addon_json::JsonPath;
 
     /// The paths and specs the Molang walk of the payload `text` visits.
-    fn walked<T: for<'a> facet::Facet<'a> + FromJson + MolangFields>(
-        text: &str,
-    ) -> Vec<(String, MolangFieldSpec)> {
+    fn walked<T: FromJson + MolangFields>(text: &str) -> Vec<(String, MolangFieldSpec)> {
         let mut value: T = bedrock_addon_core::versioning::read_slice(
             JsonSlice::new(text),
             &LoadContext::detached(),

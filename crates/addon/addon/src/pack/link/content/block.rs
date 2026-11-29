@@ -1,7 +1,8 @@
 //! The references of a block to other blocks, and the walk over a block's component
 //! sections that every block rule of this group uses.
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::{ComponentMap, Document, Origin};
 
 use crate::pack::link::prelude::*;

@@ -13,7 +13,7 @@
 //! fork reads the merged document: members asked for by name, an object's entries in key
 //! order, a value that is no object one with no members, every scalar coerced. What a value
 //! depends on above it is in the read's scope (`Read::scope`): a sound's range is its
-//! table's where it sets none (the table's `volume` and `pitch` are `schema::scope` fields), a
+//! table's where it sets none (the table's `volume` and `pitch` are `scope` fields), a
 //! block sound type's `base` makes its `events` optional, and the read of the stack's merge
 //! puts that in scope for the `base` chains. The four event tables are the types that hold
 //! them: a block sound type and an entity flatten a table where they declare it, and the
@@ -35,13 +35,11 @@ pub use bindings::{
 };
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase};
 use bedrock_addon_core::document::unversioned::{lone, version_at};
 use bedrock_addon_core::document::{
     Content, Document, JsonContent, Merge, Merged, Origin, Placed, RawLayer, Rejected,
 };
-use bedrock_addon_core::json::jsoncpp::fork;
-use bedrock_addon_core::json::{EncodeError, Value, WriteStyle};
 use bedrock_addon_core::load::sound::{
     SoundCopy, layers, located, not_json, parse_copy, path_member, read_json, readable,
     write_document,
@@ -49,6 +47,9 @@ use bedrock_addon_core::load::sound::{
 use bedrock_addon_core::load::{CollectionLoader, LoadContext, StackCx, Walk};
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
 use bedrock_addon_core::version::ENGINE_VERSION;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::jsoncpp::fork;
+use bedrock_addon_json::{EncodeError, Value, WriteStyle};
 #[doc(hidden)]
 pub use events::is_level_sound_event;
 use indexmap::IndexMap;

@@ -2017,7 +2017,7 @@ fn cb18_golden_output() {
                     lines,
                     "  {}{name} {}",
                     if synthesized { "+" } else { " " },
-                    bedrock_addon_core::json::to_facet_json(&json).unwrap()
+                    bedrock_addon_json::compact_text(&json).unwrap()
                 )
                 .unwrap();
             }

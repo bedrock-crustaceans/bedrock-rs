@@ -46,8 +46,8 @@ pub fn write_dir(writer: &PackWriter, dir: impl AsRef<Path>) -> Result<(), SaveE
 /// Refuses a writer whose files do not start with `manifest.json`: its manifest cannot be
 /// written in its format, and a folder of the other files would be no pack.
 fn require_manifest(writer: &PackWriter) -> Result<(), SaveError> {
-    use bedrock_addon::diagnostic::JsonPath;
-    use bedrock_addon::json::{EncodeError, Unrepresentable};
+    use bedrock_addon::json::EncodeError;
+    use bedrock_addon::json::JsonPath;
     use bedrock_addon::pack::WriteError;
 
     if writer
@@ -63,10 +63,7 @@ fn require_manifest(writer: &PackWriter) -> Result<(), SaveError> {
     writer.to_archive()?;
     // Without `zip` the writer has no call that returns it: the same variant, at the root.
     Err(SaveError::Pack(WriteError::Encode(
-        EncodeError::NotRepresentable {
-            at: JsonPath::new(),
-            what: Unrepresentable::Unsupported,
-        },
+        EncodeError::unsupported(JsonPath::new()),
     )))
 }
 

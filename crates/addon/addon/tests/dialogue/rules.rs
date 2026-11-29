@@ -1,10 +1,15 @@
 //! The validation rules and the upgrade steps that no fixture row covers on
 //! its own, and both ends of every rule's range.
 
-use bedrock_addon::diagnostic::{Code, Diagnostics, JsonPath, Kind, Severity, codes};
 use bedrock_addon::families::dialogue::codes as dialogue_codes;
 use bedrock_addon::families::dialogue::{ActionMode, DialogueScene, DialogueText, NpcAction};
 use bedrock_addon::id::DialogueSceneTag;
+use bedrock_addon::{
+    diagnostic::{Code, Diagnostics, Kind, Severity, codes},
+    json::JsonPath,
+};
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 use crate::common::*;
 
@@ -253,7 +258,7 @@ fn the_stored_text_of_an_object_has_its_members_in_key_order() {
         .as_object()
         .unwrap()
         .keys()
-        .map(facet_value::VString::as_str)
+        .map(String::as_str)
         .collect();
     assert_eq!(keys, ["with", "translate", "nested"]);
 }
@@ -763,12 +768,7 @@ fn unknown_members_are_reported_as_infos_and_kept_deviation() {
     // A member literally named "extra" is an unknown member like any other.
     let unknown = document.unknown();
     let root = JsonPath::new();
-    assert_eq!(
-        unknown
-            .get(&root, "extra")
-            .and_then(|v| v.as_number()?.to_i64()),
-        Some(1)
-    );
+    assert_eq!(unknown.get(&root, "extra").and_then(Value::as_i64), Some(1));
     assert!(unknown.get(&root, "author").is_some());
     assert_eq!(unknown.members_at(&root).count(), 2);
     let payload = root.child("minecraft:npc_dialogue");
@@ -1105,7 +1105,7 @@ fn a_raw_text_name_is_evaluated_part_by_part_and_anything_else_is_shown_as_writt
     assert_eq!(plain(""), "");
     assert_eq!(plain("12345678901234567"), "1234567890123456");
     // An object that JSON cannot spell has no stored text.
-    let mut object = facet_value::VObject::new();
+    let mut object = Object::new();
     object.insert("x", bedrock_addon::json::Value::from(f64::INFINITY));
     let unspellable = DialogueText::Raw(bedrock_addon::json::Value::from(object));
     assert_eq!(unspellable.stored(), "");

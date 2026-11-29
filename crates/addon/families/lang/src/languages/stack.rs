@@ -13,10 +13,9 @@ use super::read::{read_languages, read_names};
 use super::{Language, Languages};
 use crate::scan::{RESERVED_KEYS, defines_pack_keywords, is_pack_keyword};
 use crate::{TEXTS, language_of, top_first};
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Location, Phase, Severity};
 use bedrock_addon_core::document::{Document, Merged, Origin, Rejected, unversioned};
+use bedrock_addon_json::JsonPath;
 
 /// The directory only vanilla's single-pack append path also tries (L12).
 const TEXTS_CAPITAL: &str = "Texts";

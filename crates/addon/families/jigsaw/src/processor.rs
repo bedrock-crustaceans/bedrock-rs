@@ -5,7 +5,7 @@ use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::id::{BlockId, LootTablePath, ProcessorListId};
 use bedrock_addon_core::load::LoadContext;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_shared_shapes::BlockSpecifier;
 
 /// A processor list: rules that modify or replace blocks of a structure template while it is
@@ -13,7 +13,7 @@ use bedrock_addon_shared_shapes::BlockSpecifier;
 ///
 /// JSON: `{"format_version": "1.21.20", "minecraft:processor_list": {"description",
 /// "processors"}}`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 #[doc(alias = "minecraft:processor_list")]
 #[doc(alias = "JigsawStructureProcessorList")]
 pub struct ProcessorList {
@@ -24,38 +24,38 @@ pub struct ProcessorList {
 }
 
 /// `minecraft:processor_list/description`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ProcessorListDescription {
     /// The list's identifier, `namespace:name` (JSON `identifier`).
     pub identifier: ProcessorListId,
 }
 
 /// One processor, by its `processor_type`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(tag = "processor_type", schema::invalid = core_codes::INVALID_ENUM_VALUE)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(tag = "processor_type", invalid = core_codes::INVALID_ENUM_VALUE)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum Processor {
     /// Block rules (JSON `minecraft:rule`).
-    #[facet(rename = "minecraft:rule")]
+    #[json(rename = "minecraft:rule")]
     Rule {
         /// The rules, each evaluated on every block (JSON `rules`).
         rules: Vec<ProcessorRule>,
     },
     /// Blocks of a tag the template never replaces (JSON `minecraft:protected_blocks`).
-    #[facet(rename = "minecraft:protected_blocks")]
+    #[json(rename = "minecraft:protected_blocks")]
     ProtectedBlocks {
         /// The block tag (JSON `value`).
         value: String,
     },
     /// Blocks of the template that are not placed (JSON `minecraft:block_ignore`).
-    #[facet(rename = "minecraft:block_ignore")]
+    #[json(rename = "minecraft:block_ignore")]
     BlockIgnore {
         /// The blocks (JSON `blocks`).
         blocks: Vec<BlockId>,
     },
     /// Another processor applied a limited number of times (JSON `minecraft:capped`).
-    #[facet(rename = "minecraft:capped")]
+    #[json(rename = "minecraft:capped")]
     Capped {
         /// The processor, never itself `capped` (JSON `delegate`).
         delegate: CappedDelegate,
@@ -65,25 +65,25 @@ pub enum Processor {
 }
 
 /// The processor a `minecraft:capped` processor limits: any processor type but `capped`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(tag = "processor_type", schema::invalid = core_codes::INVALID_ENUM_VALUE)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(tag = "processor_type", invalid = core_codes::INVALID_ENUM_VALUE)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum CappedDelegate {
     /// Block rules (JSON `minecraft:rule`).
-    #[facet(rename = "minecraft:rule")]
+    #[json(rename = "minecraft:rule")]
     Rule {
         /// The rules (JSON `rules`).
         rules: Vec<ProcessorRule>,
     },
     /// Protected blocks (JSON `minecraft:protected_blocks`).
-    #[facet(rename = "minecraft:protected_blocks")]
+    #[json(rename = "minecraft:protected_blocks")]
     ProtectedBlocks {
         /// The block tag (JSON `value`).
         value: String,
     },
     /// Ignored blocks (JSON `minecraft:block_ignore`).
-    #[facet(rename = "minecraft:block_ignore")]
+    #[json(rename = "minecraft:block_ignore")]
     BlockIgnore {
         /// The blocks (JSON `blocks`).
         blocks: Vec<BlockId>,
@@ -92,8 +92,8 @@ pub enum CappedDelegate {
 
 /// An integer drawn per use (`limit`): a number, `{"type": "constant", "value"}` or
 /// `{"type": "uniform", "min_inclusive", "max_inclusive"}`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum IntProvider {
     /// A number (JSON a number).
@@ -101,7 +101,7 @@ pub enum IntProvider {
     /// Always `value` (JSON `{"type": "constant", "value"}`).
     Constant {
         /// `constant` (JSON `type`).
-        #[facet(rename = "type")]
+        #[json(rename = "type")]
         provider_type: IntProviderType,
         /// The number (JSON `value`).
         value: i32,
@@ -110,7 +110,7 @@ pub enum IntProvider {
     /// "max_inclusive"}`); vanilla does not reject `min_inclusive` above `max_inclusive`.
     Uniform {
         /// `uniform` (JSON `type`).
-        #[facet(rename = "type")]
+        #[json(rename = "type")]
         provider_type: IntProviderType,
         /// The lowest number (JSON `min_inclusive`).
         min_inclusive: i32,
@@ -120,8 +120,8 @@ pub enum IntProvider {
 }
 
 /// The `type` of an object [`IntProvider`]; it must name the form the members make.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, facet::Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum IntProviderType {
@@ -133,7 +133,7 @@ pub enum IntProviderType {
 
 /// A block rule (`rules[]`): every block of the template for which all predicates hold becomes
 /// `output_state`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ProcessorRule {
     /// The test on the template's block (JSON `input_predicate`, default `always_true`).
     pub input_predicate: Option<BlockPredicate>,
@@ -150,87 +150,86 @@ pub struct ProcessorRule {
 }
 
 /// A test on a block, by its `predicate_type`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(tag = "predicate_type", schema::invalid = core_codes::INVALID_ENUM_VALUE)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(tag = "predicate_type", invalid = core_codes::INVALID_ENUM_VALUE)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum BlockPredicate {
     /// Always passes (JSON `minecraft:always_true`).
-    #[facet(rename = "minecraft:always_true")]
+    #[json(rename = "minecraft:always_true")]
     AlwaysTrue {},
     /// The block is `block` (JSON `minecraft:block_match`).
-    #[facet(rename = "minecraft:block_match")]
+    #[json(rename = "minecraft:block_match")]
     BlockMatch {
         /// The block (JSON `block`).
         block: BlockId,
     },
     /// The block is `block`, with a chance (JSON `minecraft:random_block_match`).
-    #[facet(rename = "minecraft:random_block_match")]
+    #[json(rename = "minecraft:random_block_match")]
     RandomBlockMatch {
         /// The block (JSON `block`).
         block: BlockId,
         /// The chance, 0 to 1 (JSON `probability`).
-        #[facet(schema::min = 0.0, schema::max = 1.0)]
+        #[json(min = 0.0, max = 1.0)]
         probability: f32,
     },
     /// The block has a tag (JSON `minecraft:tag_match`).
-    #[facet(rename = "minecraft:tag_match")]
+    #[json(rename = "minecraft:tag_match")]
     TagMatch {
         /// The block tag (JSON `tag`).
         tag: String,
     },
     /// The block and its states match (JSON `minecraft:blockstate_match`).
-    #[facet(rename = "minecraft:blockstate_match")]
+    #[json(rename = "minecraft:blockstate_match")]
     BlockstateMatch {
         /// The block and states (JSON `block_state`).
         block_state: BlockSpecifier,
     },
     /// The block and its states match, with a chance (JSON
     /// `minecraft:random_blockstate_match`).
-    #[facet(rename = "minecraft:random_blockstate_match")]
+    #[json(rename = "minecraft:random_blockstate_match")]
     RandomBlockstateMatch {
         /// The block and states (JSON `block_state`).
         block_state: BlockSpecifier,
         /// The chance, 0 to 1 (JSON `probability`).
-        #[facet(schema::min = 0.0, schema::max = 1.0)]
+        #[json(min = 0.0, max = 1.0)]
         probability: f32,
     },
 }
 
 /// A test on a block's position, by its `predicate_type`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(tag = "predicate_type", schema::invalid = core_codes::INVALID_ENUM_VALUE)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(tag = "predicate_type", invalid = core_codes::INVALID_ENUM_VALUE)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum PositionPredicate {
     /// Always passes (JSON `minecraft:always_true`).
-    #[facet(rename = "minecraft:always_true")]
+    #[json(rename = "minecraft:always_true")]
     AlwaysTrue {},
     /// Passes with a chance that changes linearly with the distance along an axis (JSON
     /// `minecraft:axis_aligned_linear_pos`). Every member defaults to 0, `axis` to `y`.
-    #[facet(rename = "minecraft:axis_aligned_linear_pos")]
+    #[json(rename = "minecraft:axis_aligned_linear_pos")]
     AxisAlignedLinearPos {
         /// The chance at `min_dist`, in `[0, 1)` (JSON `min_chance`).
-        #[facet(skip_serializing_if = Option::is_none, schema::min = 0.0, schema::below = 1.0)]
+        #[json(min = 0.0, below = 1.0)]
         min_chance: Option<f32>,
         /// The chance at `max_dist`, in `[0, 1)` (JSON `max_chance`).
-        #[facet(skip_serializing_if = Option::is_none, schema::min = 0.0, schema::below = 1.0)]
+        #[json(min = 0.0, below = 1.0)]
         max_chance: Option<f32>,
         /// The distance where the chance is `min_chance`, 0 or more (JSON `min_dist`).
-        #[facet(skip_serializing_if = Option::is_none, schema::min = 0)]
+        #[json(min = 0)]
         min_dist: Option<i32>,
         /// The distance where the chance is `max_chance`, 0 or more (JSON `max_dist`).
-        #[facet(skip_serializing_if = Option::is_none, schema::min = 0)]
+        #[json(min = 0)]
         max_dist: Option<i32>,
         /// The axis (JSON `axis`, default `y`).
-        #[facet(skip_serializing_if = Option::is_none)]
         axis: Option<Axis>,
     },
 }
 
 /// An axis (`axis`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, facet::Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 pub enum Axis {
     /// JSON `x`.
@@ -243,16 +242,16 @@ pub enum Axis {
 }
 
 /// What a placed block's block entity receives, by its `type`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(tag = "type", schema::invalid = core_codes::INVALID_ENUM_VALUE)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(tag = "type", invalid = core_codes::INVALID_ENUM_VALUE)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum BlockEntityModifier {
     /// Nothing changes (JSON `minecraft:passthrough`).
-    #[facet(rename = "minecraft:passthrough")]
+    #[json(rename = "minecraft:passthrough")]
     Passthrough {},
     /// A loot table is added (JSON `minecraft:append_loot`).
-    #[facet(rename = "minecraft:append_loot")]
+    #[json(rename = "minecraft:append_loot")]
     AppendLoot {
         /// The loot table, at most 256 bytes, not empty (JSON `loot_table`).
         loot_table: LootTablePath,

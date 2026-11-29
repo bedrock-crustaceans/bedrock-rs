@@ -174,13 +174,7 @@ fn the_step_keeps_the_color_and_invents_no_mers() {
         .expect("the step runs");
     let payload = out.payload.as_object().expect("the payload is an object");
     assert!(!payload.contains_key("metalness_emissive_roughness_subsurface"));
-    assert_eq!(
-        payload
-            .get("color")
-            .and_then(Value::as_string)
-            .map(facet_value::VString::as_str),
-        Some("stone")
-    );
+    assert_eq!(payload.get("color").and_then(Value::as_str), Some("stone"));
     assert!(out.diagnostics.is_empty());
 }
 
@@ -250,10 +244,7 @@ fn a_set_is_written_back_to_the_same_set() {
         let value: Value = bedrock_addon::json::from_str_jsonc(&written).unwrap();
         let root = value.as_object().unwrap();
         assert_eq!(
-            root.get("format_version")
-                .and_then(Value::as_string)
-                .unwrap()
-                .as_str(),
+            root.get("format_version").and_then(Value::as_str).unwrap(),
             "1.21.30"
         );
         assert_eq!(root.len(), 2);
@@ -295,11 +286,7 @@ fn a_layer_the_set_does_not_hold_is_not_written() {
     let payload = set.to_value();
     let payload = payload.as_object().unwrap();
     assert_eq!(
-        payload
-            .get("color")
-            .and_then(Value::as_string)
-            .unwrap()
-            .as_str(),
+        payload.get("color").and_then(Value::as_str).unwrap(),
         "#AABBCCDD"
     );
     let mer: Value = bedrock_addon::json::from_str_jsonc("[0, 255, 0]").unwrap();
@@ -340,7 +327,7 @@ fn the_image_layers_are_listed_in_the_schema_s_order() {
 /// object.
 #[test]
 fn upgrade_keeps_the_unknown_members_of_the_document_as_written() {
-    use bedrock_addon::diagnostic::JsonPath;
+    use bedrock_addon::json::JsonPath;
     let old = doc("1.16.100", r#""color": "stone""#);
     let mut written =
         TextureSet::parse_as_written(&path(), old.as_bytes(), &LoadContext::detached()).unwrap();

@@ -15,8 +15,9 @@ use super::LOADER;
 use super::history::ItemFamily;
 use super::history::ItemHistory;
 use super::history::{GateRow, gate_with, release_threshold};
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::Diagnostics;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 fn input(version: FormatVersion) -> FormatVersionInput {
     FormatVersionInput {

@@ -1,6 +1,7 @@
 //! The items a trade table wants and gives.
 
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::Severity;
 
 use crate::pack::link::prelude::*;
 use crate::families::trade::{ItemList, TradeItem};

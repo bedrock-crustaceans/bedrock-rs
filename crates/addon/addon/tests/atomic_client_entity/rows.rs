@@ -16,16 +16,7 @@ use bedrock_addon::visual::{ControllerUse, HasVisuals};
 
 use super::common::*;
 use super::in_files::assert_in_files;
-
-/// Requires no finding of `kind`.
-#[track_caller]
-fn none_of_kind(d: &Diagnostics, kind: Kind) {
-    assert!(
-        d.iter().all(|f| f.kind() != kind),
-        "{}",
-        lines(d).join("\n")
-    );
-}
+use bedrock_addon_test_support::none_of_kind;
 
 /// Requires no finding with one of the definitions `ids`.
 #[track_caller]

@@ -2,12 +2,12 @@
 //! coordinates, kept in the form it was written (entity's goal members, the colour-grading
 //! controls).
 
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{Value, ValueExt};
 use bedrock_addon_core::molang::{JsonType, MolangFields, MolangVisitor};
-use bedrock_addon_core::schema::{FromJson, SchemaCx, SchemaFields, from_value_ref};
-use facet_value::{VArray, VObject};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, SchemaCx, SchemaFields, from_value_ref};
+use bedrock_addon_json::Object;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 
 /// Why a vector's JSON could not be read, or a vector could not be written as JSON.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -69,10 +69,10 @@ impl Coordinate for f32 {
     fn read(value: &Value) -> Result<Self, VectorError> {
         let x = value.as_number().ok_or(VectorError::WrongType {
             expected: "a number",
-            found: value.json_type(),
+            found: value.json_type().into(),
         })?;
         #[allow(clippy::cast_possible_truncation)] // the nearest f32 is the reading
-        let x = x.to_f64_lossy() as f32;
+        let x = x.as_f64() as f32;
         if x.is_finite() {
             Ok(x)
         } else {
@@ -123,7 +123,7 @@ fn read_vector<T: Coordinate, const N: usize>(
     } else {
         Err(VectorError::WrongType {
             expected: "an array or an object",
-            found: value.json_type(),
+            found: value.json_type().into(),
         })
     }
 }
@@ -137,14 +137,14 @@ fn write_vector<T: Coordinate, const N: usize>(
 ) -> Result<Value, VectorError> {
     match form {
         VecForm::Array => {
-            let mut array = VArray::new();
+            let mut array = Vec::new();
             for x in coordinates {
                 array.push(x.write()?);
             }
             Ok(Value::from(array))
         }
         VecForm::Object => {
-            let mut object = VObject::new();
+            let mut object = Object::new();
             for (name, x) in names.into_iter().zip(coordinates) {
                 object.insert(name, x.write()?);
             }
@@ -157,8 +157,8 @@ fn write_vector<T: Coordinate, const N: usize>(
 }
 
 /// A 3D vector member (`target_range`, `search_area`, …): `[x, y, z]` or `{x, y, z}`.
-#[derive(Clone, Debug, Default, PartialEq, facet::Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, Default, PartialEq, Json)]
+#[json(via = Value)]
 pub struct Vec3<T: Coordinate = f32> {
     /// The x coordinate.
     pub x: T,
@@ -241,8 +241,8 @@ impl<T: Coordinate> TryFrom<&Vec3<T>> for Value {
 }
 
 /// A 2D vector member (`transport_items.search_distance`): `[x, y]` or `{x, y}`.
-#[derive(Clone, Debug, Default, PartialEq, facet::Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, Default, PartialEq, Json)]
+#[json(via = Value)]
 pub struct Vec2<T: Coordinate = f32> {
     /// The x coordinate.
     pub x: T,

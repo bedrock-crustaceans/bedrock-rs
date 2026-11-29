@@ -6,7 +6,6 @@ use bedrock_addon_core::schema::GoalVisitor;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_family_entity::component::EntityComponent;
 use bedrock_addon_family_entity::goal;
-use facet::Facet;
 
 use super::{Goal, round_trip};
 
@@ -20,7 +19,10 @@ pub fn goals() -> Vec<Goal> {
     impl GoalVisitor<EntityComponent> for Collect {
         fn goal<T>(&mut self, key: &'static str, typed: FormatVersion)
         where
-            T: Component<Set = EntityComponent> + for<'a> Facet<'a> + PartialEq + std::fmt::Debug,
+            T: Component<Set = EntityComponent>
+                + bedrock_addon_json::ToJson
+                + PartialEq
+                + std::fmt::Debug,
         {
             // The round trip reads the written goal strictly as of 1.26.50, the newest version
             // a goal's typed read has rules for: the goals typed after it and the Brain's

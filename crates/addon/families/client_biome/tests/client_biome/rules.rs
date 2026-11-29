@@ -214,7 +214,7 @@ fn the_dry_foliage_map_is_an_enum_error_below_1_21_70() {
         loaded.components.get::<FoliageAppearance>().unwrap().color,
         Some(FoliageColor::Map {
             color_map: FoliageColorMap::DryFoliage,
-            extra: bedrock_addon_core::document::UnknownMembers::default(),
+            extra: bedrock_addon_json::UnknownMembers::default(),
         })
     );
     // The five older maps are read by the first struct.
@@ -537,7 +537,7 @@ fn the_newest_document_round_trips() {
     assert_eq!(again.to_json().unwrap(), once);
     let mut bytes = Vec::new();
     loaded
-        .write_json(&mut bytes, bedrock_addon_core::json::WriteStyle::default())
+        .write_json(&mut bytes, bedrock_addon_json::WriteStyle::default())
         .unwrap();
     assert_eq!(String::from_utf8(bytes).unwrap(), once);
 }

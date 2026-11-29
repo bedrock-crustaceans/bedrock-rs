@@ -3,21 +3,20 @@
 //! modern formats' payload.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Severity,
-};
+use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, Severity};
 use bedrock_addon_core::document::{Document, Origin, Rejected};
 use bedrock_addon_core::id::ItemId;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::parse::{Options, parse_slice};
-use bedrock_addon_core::json::{JsonSlice, PrepareError, Prepared, Value};
 use bedrock_addon_core::load::{DocumentSource, LoadContext};
 use bedrock_addon_core::pack_identity::PackType;
-use bedrock_addon_core::schema::{FromJson, Schema, read_document};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema, read_document};
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, known};
 use bedrock_addon_core::versioning::{
     self, DocumentRead, Family, LoadOutcome, Loaded, OpenBeta, ParseCx, Reading,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Options, parse_slice};
+use bedrock_addon_json::{JsonSlice, PrepareError, Prepared, Value};
 use bedrock_addon_shared_shapes::CreativeCategory;
 use indexmap::IndexMap;
 
@@ -59,7 +58,7 @@ pub(crate) fn is_component_based(
 /// A member as written: its value, and its text at the offset it stands at in the file. A
 /// component is read by its own row from its text (one that fails is dropped alone), the legacy
 /// item's `components` object from both.
-#[derive(facet::Facet)]
+#[derive(Json)]
 pub(crate) struct Raw {
     pub(crate) value: Value,
     text: String,
@@ -90,7 +89,7 @@ impl FromJson for Raw {
         let value = node.value().clone();
         let (text, offset) = match node.text() {
             Some(slice) => (slice.text.to_owned(), slice.offset),
-            None => (bedrock_addon_core::json::to_json(&value).ok()?, 0),
+            None => (bedrock_addon_json::to_text(&value).ok()?, 0),
         };
         Some(Self {
             value,
@@ -101,7 +100,7 @@ impl FromJson for Raw {
 }
 
 /// What the routing reads of a payload: its component names.
-#[derive(Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Probe {
     components: Option<IndexMap<String, Value>>,
 }
@@ -201,7 +200,7 @@ pub(crate) fn json_path_texts(d: &mut Diagnostics, text: &str, cx: &LoadContext)
     if cx.source == DocumentSource::Mcb {
         return;
     }
-    let root = bedrock_addon_core::json::from_str_jsonc(text).ok();
+    let root = bedrock_addon_json::from_str_jsonc(text).ok();
     let payload_not_object = root
         .as_ref()
         .and_then(Value::as_object)
@@ -283,7 +282,7 @@ const NUMERIC_VERSION: &str =
 /// the game's document parse re-reads a version that is no string, and the writer writes a
 /// string. Told where it is, an information.
 pub(crate) fn numeric_version(text: &str) -> Option<Diagnostic> {
-    let root = bedrock_addon_core::json::from_str_jsonc(text).ok()?;
+    let root = bedrock_addon_json::from_str_jsonc(text).ok()?;
     let version = root.as_object()?.get("format_version")?;
     version.as_number()?;
     let at = JsonPath::new().child("format_version");

@@ -19,7 +19,7 @@ crate::impl_no_molang!(
     bool,
     char,
     String,
-    crate::json::Value,
+    bedrock_addon_json::Value,
     crate::shared::EventTrigger,
     crate::version::FormatVersion,
     crate::version::SemVersion,

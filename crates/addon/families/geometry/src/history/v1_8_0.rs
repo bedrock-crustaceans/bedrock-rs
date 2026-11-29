@@ -3,7 +3,6 @@
 //! which builds `minecraft:geometry[]`. The 1.8 schema's `format_version` maximum is 1.11.0,
 //! and the game splits a geometry's key at its last `:` into the identifier and the parent.
 
-use facet::Facet;
 use indexmap::IndexMap;
 
 use super::super::codes;
@@ -13,12 +12,13 @@ use super::super::{
     GeometryLegacy, Locator, PolyMesh, TextureMesh,
 };
 use super::v1_12_0;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase, Span};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase};
 use bedrock_addon_core::molang::MolangVisitor;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_json::{JsonPath, Span};
 
 /// The 1.8 schema's `format_version` maximum: a file above it and below 1.12.0 does not
 /// validate.
@@ -37,8 +37,8 @@ pub struct GeometryFile {
 }
 
 /// One geometry of a 1.8 file.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = none)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang_with = none)]
 pub struct Geometry {
     /// `debug`.
     pub debug: Option<bool>,
@@ -47,13 +47,13 @@ pub struct Geometry {
     /// `visible_bounds_height`.
     pub visible_bounds_height: Option<f32>,
     /// `visible_bounds_offset`.
-    #[facet(schema::read_with = floats)]
+    #[json(read_with = floats)]
     pub visible_bounds_offset: Option<[f32; 3]>,
     /// `texturewidth`.
-    #[facet(schema::read_with = int)]
+    #[json(read_with = int)]
     pub texturewidth: Option<i32>,
     /// `textureheight`.
-    #[facet(schema::read_with = int)]
+    #[json(read_with = int)]
     pub textureheight: Option<i32>,
     /// `cape`: lost by the step to 1.12.
     pub cape: Option<String>,
@@ -61,31 +61,31 @@ pub struct Geometry {
     pub bones: Option<Vec<Bone>>,
     /// What the step from the older shape carried over (`preserve_model_pose`); never read
     /// from a 1.8 file.
-    #[facet(skip)]
+    #[json(rename = "__legacy", skip_read, omit_empty)]
     pub legacy: GeometryLegacy,
 }
 
 /// One bone of a 1.8 file.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = none)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(molang_with = none)]
 pub struct Bone {
     /// `name`.
     pub name: String,
     /// `reset`.
     pub reset: Option<bool>,
     /// `neverRender`.
-    #[facet(rename = "neverRender")]
+    #[json(rename = "neverRender")]
     pub never_render: Option<bool>,
     /// `parent`.
     pub parent: Option<String>,
     /// `pivot`.
-    #[facet(schema::read_with = floats)]
+    #[json(read_with = floats)]
     pub pivot: Option<[f32; 3]>,
     /// `rotation`.
-    #[facet(schema::read_with = floats)]
+    #[json(read_with = floats)]
     pub rotation: Option<[f32; 3]>,
     /// `bind_pose_rotation`.
-    #[facet(schema::read_with = floats)]
+    #[json(read_with = floats)]
     pub bind_pose_rotation: Option<[f32; 3]>,
     /// `mirror`.
     pub mirror: Option<bool>,
@@ -94,13 +94,13 @@ pub struct Bone {
     /// `debug`.
     pub debug: Option<bool>,
     /// `render_group_id`.
-    #[facet(schema::read_with = render_group_id)]
+    #[json(read_with = render_group_id)]
     pub render_group_id: Option<u32>,
     /// `cubes`.
     pub cubes: Option<Vec<Cube>>,
     /// `locators`: a 1.8 file holds vectors only; the object form is here only when the step
     /// from the older shape carried it over.
-    #[facet(schema::keys = LOCATORS)]
+    #[json(keys = LOCATORS)]
     pub locators: Option<IndexMap<String, Locator>>,
     /// `poly_mesh`.
     pub poly_mesh: Option<PolyMesh>,
@@ -109,17 +109,17 @@ pub struct Bone {
 }
 
 /// One cube of a 1.8 file.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = none)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang_with = none)]
 pub struct Cube {
     /// `origin`.
-    #[facet(schema::read_with = floats)]
+    #[json(read_with = floats)]
     pub origin: Option<[f32; 3]>,
     /// `size`.
-    #[facet(schema::read_with = floats)]
+    #[json(read_with = floats)]
     pub size: Option<[f32; 3]>,
     /// `uv`.
-    #[facet(schema::read_with = texels)]
+    #[json(read_with = texels)]
     pub uv: Option<[f32; 2]>,
     /// `inflate`.
     pub inflate: Option<f32>,
@@ -163,7 +163,7 @@ impl VersionStruct for GeometryFile {
     }
 
     fn write(&self) -> Result<Value, EncodeError> {
-        self.to_value()
+        crate::write::whole(self)
     }
 }
 

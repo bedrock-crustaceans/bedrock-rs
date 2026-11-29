@@ -9,7 +9,7 @@
 //!
 //! ```
 //! # use bedrock_addon_core::diagnostic::Diagnostics;
-//! # use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+//! # use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 //! # use bedrock_addon_core::version::FormatVersion;
 //! use bedrock_addon_core::versioning::{Legacy, LegacyPayload, LegacyStep, ParseCx, UpgradeCx};
 //!
@@ -20,7 +20,7 @@
 //!
 //! impl LegacyPayload for Payload {
 //!     fn parse(payload: JsonSlice<'_>, _: FormatVersion, _: &ParseCx<'_>, _: &mut Diagnostics) -> Option<Self> {
-//!         bedrock_addon_core::json::from_str(payload.text).ok().map(Self)
+//!         bedrock_addon_json::from_str(payload.text).ok().map(Self)
 //!     }
 //!     fn write(&self, _: FormatVersion) -> Result<Value, EncodeError> {
 //!         Ok(self.0.clone())
@@ -44,10 +44,10 @@ use std::ops::{Deref, DerefMut};
 
 use super::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
 use crate::diagnostic::Diagnostics;
-use crate::document::Unknown;
-use crate::json::{EncodeError, JsonSlice, Value};
 use crate::molang::{MolangFields, MolangVisitor};
 use crate::version::FormatVersion;
+use bedrock_addon_json::Unknown;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// The payload of a family's older formats: one type read and written by the version of the
 /// era that holds it ([`Legacy`]).

@@ -4,10 +4,11 @@
 use std::collections::{BTreeMap, VecDeque};
 
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Location, Phase, Severity, codes,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Location, Phase, Severity, codes,
 };
 use bedrock_addon_core::load::{Place, RootId};
 use bedrock_addon_core::pack_identity::PackPath;
+use bedrock_addon_json::JsonPath;
 use bytes::Bytes;
 
 use super::{FileSlot, OpenError, OpenOptions, Pack, PackFiles, PackInner};

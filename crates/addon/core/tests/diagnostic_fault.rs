@@ -1,15 +1,15 @@
 //! The code of a syntax fault (`Fault::code`): a fault of the parser is `MalformedInput` with
 //! the fault's words, an end of input in a blank text `EmptyDocument`. (The rows of the parser
-//! errors of the facet-json error-kind table this replaced; the kinds only facet-json's typed
-//! read raised went with it.)
+//! errors.)
 
 use bedrock_addon_core::diagnostic::{Code, codes};
-use bedrock_addon_core::json::parse::{FaultKind, Options, parse, parse_bytes};
+use bedrock_addon_json::parse::{FaultKind, Options, parse, parse_bytes};
 
 /// The fault of `input`, and its code.
 fn fault(input: &str) -> (FaultKind, Code) {
     let fault = parse(input, Options::default()).expect_err("input must fail");
-    let code = fault.code(input.trim().is_empty());
+    let code =
+        bedrock_addon_core::diagnostic::builders::fault_code(&fault, input.trim().is_empty());
     (fault.kind, code)
 }
 
@@ -43,7 +43,12 @@ fn parser_invalid_utf8_is_malformed_input() {
         "{:?}",
         fault.kind
     );
-    assert!(is_malformed_input(&fault.code(false)), "{fault:?}");
+    assert!(
+        is_malformed_input(&bedrock_addon_core::diagnostic::builders::fault_code(
+            &fault, false
+        )),
+        "{fault:?}"
+    );
 }
 
 #[test]
@@ -74,7 +79,7 @@ fn whitespace_only_file_is_empty_document() {
 
 /// The message `MalformedInput` carries is the fault's own words.
 #[test]
-fn malformed_input_carries_facets_message() {
+fn malformed_input_carries_the_parsers_message() {
     let (kind, code) = fault("{\"value\": @}");
     assert_eq!(code, codes::SYNTAX.with([kind.to_string()]));
 }

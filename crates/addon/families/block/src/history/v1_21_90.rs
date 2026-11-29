@@ -2,8 +2,8 @@
 
 use super::legacy::BlockPayload;
 use super::ops::edit_object;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
+use bedrock_addon_json::Value;
 
 /// A block document of `[1.21.90, 1.26.0)`.
 pub type Block = Legacy<BlockPayload, 1, 21, 90>;

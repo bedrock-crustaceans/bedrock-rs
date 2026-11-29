@@ -12,11 +12,10 @@ mod versions;
 
 use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Severity};
 use bedrock_addon_core::document::Component;
-use bedrock_addon_core::json::{JsonSlice, to_json};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_family_entity::component::EntityComponent;
-use facet::Facet;
+use bedrock_addon_json::{JsonSlice, to_text};
 
 /// `(key, first typed format version, round trip)` of one goal.
 pub type Goal = (&'static str, (u16, u16, u16), RoundTrip);
@@ -84,7 +83,7 @@ pub fn at_version<T: Component<Set = EntityComponent>>(
         let Some(rest) = rest.strip_prefix('/').or(rest.is_empty().then_some("")) else {
             continue;
         };
-        let mut relative = bedrock_addon_core::diagnostic::JsonPath::new();
+        let mut relative = bedrock_addon_json::JsonPath::new();
         for segment in rest.split('/').filter(|s| !s.is_empty()) {
             match segment.parse::<usize>() {
                 Ok(index) => relative.push_index(index),
@@ -95,8 +94,7 @@ pub fn at_version<T: Component<Set = EntityComponent>>(
         d.push(finding);
     }
     // And the goal's unknown members, below it.
-    let at =
-        bedrock_addon_core::diagnostic::JsonPath::of_keys(["minecraft:entity", "components", key]);
+    let at = bedrock_addon_json::JsonPath::of_keys(["minecraft:entity", "components", key]);
     for (path, member, value) in outcome.diagnostics.unknown().iter() {
         if let Some(below) = path.strip_prefix(&at) {
             d.unknown_mut().put(&below, member, value.clone());
@@ -116,18 +114,18 @@ pub fn at_version<T: Component<Set = EntityComponent>>(
 /// goal read strictly reads back equal.
 pub fn round_trip<T>(key: &str, json: &str, mode: ConvertMode) -> Option<Diagnostics>
 where
-    T: Component<Set = EntityComponent> + for<'a> Facet<'a> + PartialEq + std::fmt::Debug,
+    T: Component<Set = EntityComponent> + bedrock_addon_json::ToJson + PartialEq + std::fmt::Debug,
 {
     let (value, d) = goal::<T>(key, json, mode);
     let value = value?;
-    let written = to_json(&value).unwrap_or_else(|e| panic!("{key} writes: {e}"));
+    let written = to_text(&value).unwrap_or_else(|e| panic!("{key} writes: {e}"));
     let (again, d2) = goal::<T>(key, &written, ConvertMode::Strict);
     assert!(
         errors(&d2).is_empty(),
         "{key}: the written goal reads back without errors: {d2:?}\n{written}"
     );
     let again = again.unwrap_or_else(|| panic!("{key}: the written goal reads back\n{written}"));
-    let rewritten = to_json(&again).unwrap_or_else(|e| panic!("{key} writes: {e}"));
+    let rewritten = to_text(&again).unwrap_or_else(|e| panic!("{key} writes: {e}"));
     assert_eq!(
         rewritten, written,
         "{key}: the written goal writes the same text"
@@ -149,14 +147,13 @@ pub fn fixture(name: &str) -> Vec<(String, String)> {
         env!("CARGO_MANIFEST_DIR")
     );
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
-    let json: bedrock_addon_core::json::Value =
-        bedrock_addon_core::json::from_str_jsonc(&text).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let json: bedrock_addon_json::Value =
+        bedrock_addon_json::from_str_jsonc(&text).unwrap_or_else(|e| panic!("{path}: {e}"));
     json.as_object()
         .expect("a fixture is an object")
         .iter()
         .map(|(key, value)| {
-            let text =
-                bedrock_addon_core::json::to_facet_json(value).expect("a fixture value writes");
+            let text = bedrock_addon_json::compact_text(value).expect("a fixture value writes");
             (key.as_str().to_owned(), text)
         })
         .collect()

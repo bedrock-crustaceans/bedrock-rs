@@ -3,9 +3,10 @@
 use super::legacy::{BlockPayload, string};
 use super::ops::dropped_field;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath, Phase};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::{Diagnostic, Phase};
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 /// A block document of `[1.21.30, 1.21.60)`.
 pub type Block = Legacy<BlockPayload, 1, 21, 30>;

@@ -636,18 +636,15 @@ fn format_1_26_30_stamp() {
             brief(block.diagnostics())
         );
         // Written back: the input with `format_version` unchanged.
-        let written: bedrock_addon_core::json::Value = bedrock_addon_core::json::from_str_jsonc(
+        let written: bedrock_addon_json::Value = bedrock_addon_json::from_str_jsonc(
             &bedrock_addon_core::document::Content::to_json(block.value()).unwrap(),
         )
         .unwrap();
         assert_eq!(
             written.as_object().and_then(|o| o.get("format_version")),
-            Some(&bedrock_addon_core::json::Value::from("1.26.30"))
+            Some(&bedrock_addon_json::Value::from("1.26.30"))
         );
-        let reread = loads(
-            &bedrock_addon_core::json::to_json(&written).unwrap(),
-            &ucf(),
-        );
+        let reread = loads(&bedrock_addon_json::to_text(&written).unwrap(), &ucf());
         assert_eq!(reread.value(), block.value(), "{name}");
         // Stamped 1.26.20: the same value except the source version.
         let older = loads(&text.replacen("\"1.26.30\"", "\"1.26.20\"", 1), &ucf());

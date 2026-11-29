@@ -48,14 +48,7 @@ fn options() -> LoadOptions {
 
 /// The MCB documents on disk of the pack `dir`'s client entities.
 fn entity_mcb(dir: &Path) -> usize {
-    [
-        dir.join("entity"),
-        dir.join("__brarchive").join("entity.brarchive"),
-    ]
-    .iter()
-    .filter(|path| path.exists())
-    .map(|path| game_files::mcb_on_disk(path).total())
-    .sum()
+    game_files::mcb_in([dir], &["entity"], false).total()
 }
 
 /// What the packs of one source reported.

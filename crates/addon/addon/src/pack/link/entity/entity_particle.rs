@@ -4,7 +4,8 @@
 //! cannot find is logged as "Particle emitter has invalid effect name" at the error level
 //! when the emitter is spawned, after which the entity goes on: a kept error. A
 //! `particle_type` member is an enumeration the game maps without a line: an information.
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::Origin;
 use bedrock_addon_core::id::Id;
 

@@ -76,7 +76,7 @@ fn a_scatter_feature_and_a_feature_rule_hold_the_same_scatter_params() {
         .as_object()
         .unwrap()
         .keys()
-        .map(facet_value::VString::as_str)
+        .map(String::as_str)
         .collect();
     assert_eq!(keys, ["iterations", "y", "z"], "{written}");
 }

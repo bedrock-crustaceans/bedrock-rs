@@ -284,11 +284,11 @@ fn a_native_module_without_one_of_its_arrays_is_an_error() {
         "type_aliases",
         "dependencies",
     ] {
-        let value: facet_value::Value = bedrock_addon_core::json::from_str_jsonc(NATIVE).unwrap();
+        let value: bedrock_addon_json::Value = bedrock_addon_json::from_str_jsonc(NATIVE).unwrap();
         let mut object = value.as_object().unwrap().clone();
         object.remove(member);
         let text =
-            bedrock_addon_core::json::to_facet_json(&facet_value::Value::from(object)).unwrap();
+            bedrock_addon_json::compact_text(&bedrock_addon_json::Value::from(object)).unwrap();
         let error = parse(&text).unwrap_err();
         assert!(
             matches!(error, MetaError::MissingArray { member: m } if m == member),

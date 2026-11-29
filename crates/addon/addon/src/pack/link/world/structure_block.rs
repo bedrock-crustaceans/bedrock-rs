@@ -1,7 +1,7 @@
 //! The blocks of a structure's palettes (`structure.palette.<name>.block_palette[]`,
 //! each raw block NBT `{name, states, version}`).
 
-use crate::diagnostic::{JsonPath, Severity};
+use crate::{json::JsonPath, diagnostic::Severity};
 use crate::id::BlockId;
 use crate::pack::link::prelude::*;
 

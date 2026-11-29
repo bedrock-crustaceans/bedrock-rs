@@ -1,6 +1,6 @@
 //! The text readers (`json::parse` and the entry points over it): a string escape outside
 //! RFC 8259, nesting past the limit and what follows the root value are refused or never read,
-//! as the old reader over facet-json refused them (facet-json 0.50.0-rc.7 decoded `"\é"` from
+//! (`"\é"` must not be taken from
 //! a `&str` by reading a string from the middle of a character: undefined behaviour, an abort
 //! in a debug build). The tests of the unsafe classes still run their case in a child process
 //! and look at how it ended.
@@ -8,17 +8,19 @@
 use std::fmt::Write as _;
 use std::process::{Command, Stdio};
 
-use bedrock_addon_core::diagnostic::{Span, codes};
-use bedrock_addon_core::json::parse::{Fault, FaultKind, Options, parse, parse_bytes, parse_slice};
-use bedrock_addon_core::json::{
-    JsonSlice, MAX_JSON_DEPTH, Scanned, UnsafeText, Value, from_str_jsonc, last_wins,
-    probe_envelope, scan, trailing_content,
-};
+use bedrock_addon_core::diagnostic::codes;
+use bedrock_addon_core::read::probe_envelope;
 use bedrock_addon_core::schema::{Schema, read_value};
+use bedrock_addon_json::Span;
+use bedrock_addon_json::parse::{Fault, FaultKind, Options, parse, parse_bytes, parse_slice};
+use bedrock_addon_json::{
+    JsonSlice, MAX_JSON_DEPTH, Scanned, UnsafeText, Value, from_str_jsonc, last_wins, scan,
+    trailing_content,
+};
 use indexmap::IndexMap;
 
-/// The contents of JSON strings that facet-json cannot decode safely or decodes wrongly, by
-/// class (the scanner of 0.50.0-rc.7, `decode_string_owned_unchecked`).
+/// The contents of JSON strings that a decoder could not decode safely or could decode
+/// wrongly, by class.
 const UNSAFE_STRINGS: &[(&str, &str)] = &[
     // The reviewer's reproducer: the lead byte is pushed as a character and the next read
     // starts on the continuation byte (`str::from_utf8_unchecked` on no UTF-8).
@@ -134,7 +136,7 @@ fn fixture(name: &str) -> Vec<u8> {
 
 /// The message of the `MalformedInput` a refused text is reported as.
 fn malformed(fault: &Fault) -> String {
-    let code = fault.code(false);
+    let code = bedrock_addon_core::diagnostic::builders::fault_code(fault, false);
     match code.args_of(&codes::SYNTAX) {
         Some(message) => message[0].clone(),
         None => panic!("not core/syntax: {code:?}"),
@@ -236,7 +238,7 @@ fn a_cut_unicode_escape_names_what_stands_in_its_place() {
 /// What the scan leaves to the parser it reports: a string or a text that ends early, a
 /// backslash that ends the text, a surrogate without its pair.
 #[test]
-fn faults_facet_reports_safely_stay_its_own() {
+fn faults_the_old_reader_reported_safely_stay_its_own() {
     let kind = |text: &str| fault(text).kind;
     for text in [
         r#"{"a": "b"#,
@@ -263,8 +265,8 @@ fn faults_facet_reports_safely_stay_its_own() {
     }
 }
 
-/// The fixture facet reads as `q` is refused by the parser; raw control characters in a string stay
-/// accepted.
+/// The escapes fixture is refused by the parser; raw control characters in a
+/// string stay accepted.
 #[test]
 fn the_escapes_fixture_is_refused_and_raw_control_characters_are_kept() {
     let text = String::from_utf8(fixture("escapes.json")).unwrap();
@@ -326,10 +328,9 @@ fn comments_are_not_strings() {
     ));
 }
 
-/// Bytes that are not UTF-8: in a comment accepted, in a string an error on the string, as facet's
-/// byte entry point had it.
+/// Bytes that are not UTF-8: in a comment accepted, in a string an error on the string.
 #[test]
-fn bytes_that_are_not_utf8_read_as_facet_reads_them() {
+fn bytes_that_are_not_utf8_are_accepted_in_comments_only() {
     let comment = fixture("invalid_utf8_comment.json");
     assert!(std::str::from_utf8(&comment).is_err());
     let value: Value = parse_bytes(&comment, Options::default()).unwrap();
@@ -421,10 +422,10 @@ fn trailing_content_is_a_span_to_the_last_byte_that_is_not_white_space() {
     assert_eq!(trailing_content(r#"{"a": "\q"} x"#), None);
 }
 
-/// What follows the root value is never given to facet: whatever it holds, the root reads,
-/// and facet's errors keep their offsets.
+/// What follows the root value is never given to the typed read: whatever it holds, the root reads,
+/// and its errors keep their offsets.
 #[test]
-fn content_after_the_root_never_reaches_facet() {
+fn content_after_the_root_never_reaches_the_typed_read() {
     for tail in [
         "é",
         " garbage",
@@ -446,7 +447,7 @@ fn content_after_the_root_never_reaches_facet() {
 }
 
 #[test]
-fn nesting_past_the_limit_is_refused_before_facet() {
+fn nesting_past_the_limit_is_refused_before_the_typed_read() {
     let nested = |levels: usize| format!("{}{}", "[".repeat(levels), "]".repeat(levels));
     assert!(from_str_jsonc(&nested(MAX_JSON_DEPTH)).is_ok());
     let deep = nested(MAX_JSON_DEPTH + 1);
@@ -582,10 +583,8 @@ fn a_comment_that_never_ends_after_the_root_is_content() {
 }
 
 /// A `/*` that never ends inside the root value is the parser's to report, in the parser's own
-/// words, at the comment: facet-json rc.7 forgets that a text has comments once it has
-/// restored (an untagged enum) and read 512 events on, and then calls the slash an
-/// unexpected character. Near or far, every entry point says the
-/// same.
+/// words, at the comment, even after an untagged enum was restored and 512 events were read on.
+/// Near or far, every entry point says the same.
 #[test]
 fn a_comment_that_never_ends_inside_the_root_is_reported_the_same_near_and_far() {
     let end_of_input = "unexpected end of input, expected in block comment";
@@ -635,10 +634,10 @@ fn a_comment_that_never_ends_inside_the_root_is_reported_the_same_near_and_far()
     assert_ne!(malformed(&error), end_of_input);
 }
 
-// --- facet-json's restore (reviews/CORE-ESC upstream note) -----------------------------------
+// --- the restore of an untagged enum --------------------------------------------------------
 
-#[derive(Debug, PartialEq, facet::Facet, Schema)]
-#[facet(untagged)]
+#[derive(Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 enum Untagged {
     Pair { a: u8, b: u8 },
@@ -647,14 +646,14 @@ enum Untagged {
     Number(f64),
 }
 
-#[derive(Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Holder {
     first: Untagged,
     second: Option<Untagged>,
     last: Option<String>,
 }
 
-/// facet-json rc.7's `JsonParser::restore` rebuilds its scanner without the comment flag. An
+/// A restore must keep the scanner's comment flag. An
 /// untagged enum is read by saving and restoring; a comment after one, inside one and between
 /// its members must still be trivia in a text with comments.
 #[test]

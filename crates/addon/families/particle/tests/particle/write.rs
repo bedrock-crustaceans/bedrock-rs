@@ -1,17 +1,18 @@
 //! Writing back: what is written is what was read, a value the loader would
 //! refuse has no text, and a few thousand generated documents round-trip.
 
+use bedrock_addon_json::Number;
 use std::fmt::Write as _;
 
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::{Content, JsonDocument as _, Placed};
 use bedrock_addon_core::id::ParticleId;
-use bedrock_addon_core::json::{EncodeError, Unrepresentable, Value};
 use bedrock_addon_core::molang::Molang;
 use bedrock_addon_family_particle::component::{
     DistanceEvent, EmitterLifetimeEvents, EmitterRateInstant, ParticleMotionCollision, VectorEvents,
 };
 use bedrock_addon_family_particle::{Curve, EventNode, ParticleEffect};
+use bedrock_addon_json::{EncodeError, Unrepresentable, Value};
 
 use super::common::{
     BASE, CEREAL, LEGACY, at, context, effect, effect_with, findings, json, load, loaded, number,
@@ -1017,7 +1018,7 @@ fn differences(input: &Value, output: &Value, path: &str, into: &mut Vec<(String
             into.push((path.to_owned(), Difference::Changed));
         }
     } else if let (Some(input), Some(output)) = (input.as_number(), output.as_number()) {
-        let (input, output) = (input.to_f64_lossy(), output.to_f64_lossy());
+        let (input, output) = (input.as_f64(), output.as_f64());
         #[expect(clippy::float_cmp, reason = "any difference of the two doubles is one")]
         let differ = input != output;
         if differ {
@@ -1087,9 +1088,7 @@ fn record(rewrites: &mut Rewrites, path: &str, difference: &Difference, input: &
         ) => rewrites.local_space += 1,
         (Difference::Gone, ["", "particle_effect", "curves", name]) => {
             let kind = at(input, &format!("particle_effect/curves/{name}/type"));
-            let kind = kind
-                .and_then(|kind| kind.as_string())
-                .map(facet_value::VString::as_str);
+            let kind = kind.and_then(Value::as_str);
             assert_eq!(kind, Some("spiral"), "{path}: {what}");
             rewrites.curve_left_out += 1;
         }
@@ -1107,7 +1106,7 @@ fn compare_as_authored(
     warnings: usize,
 ) {
     // Of a member written twice the last copy is the member, as for the loader.
-    let input = json(&bedrock_addon_core::json::last_wins(authored));
+    let input = json(&bedrock_addon_json::last_wins(authored));
     let output = json(written);
     let mut found = Vec::new();
     differences(&input, &output, "", &mut found);
@@ -1391,7 +1390,7 @@ fn a_wide_integer_is_written_back_as_the_shortest_decimal_of_the_float_it_was_re
                 format!("particle_effect/components/minecraft:particle_motion_collision/{member}");
             at(&written, &pointer)
                 .and_then(|value| value.as_number())
-                .map(facet_value::VNumber::to_f64_lossy)
+                .map(Number::as_f64)
         };
         // The nearest `f32` is 1.2345679e20; its shortest decimal, read as a JSON number.
         assert_eq!(number("collision_drag"), Some(1.234_567_9e20), "{version}");
@@ -1422,7 +1421,7 @@ fn an_unknown_member_nested_past_the_limit_has_no_text() {
     let nested = |depth: usize| {
         let mut value = Value::from(1_i64);
         for _ in 0..depth {
-            value = Value::from(facet_value::VArray::from_iter([value]));
+            value = Value::from(Vec::from_iter([value]));
         }
         value
     };

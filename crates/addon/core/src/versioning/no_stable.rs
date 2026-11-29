@@ -2,7 +2,7 @@
 
 use super::{NoStable, ParseCx, VersionStruct};
 use crate::diagnostic::Diagnostics;
-use crate::json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// Never parsed: a beta-only family's chain lists no stable struct, so no version selects it.
 impl VersionStruct for NoStable {

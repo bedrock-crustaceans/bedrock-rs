@@ -12,15 +12,16 @@ use super::types::{
     face_is_read,
 };
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Phase, Severity};
-use bedrock_addon_core::document::UnknownMembers;
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Phase, Severity};
 use bedrock_addon_core::id::AtlasKey;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::jsoncpp::lenient::{as_float, is_empty, strtouint32_hex};
-use bedrock_addon_core::json::jsoncpp::to_text;
-use bedrock_addon_core::json::kit::{Node, Profile, Read, Recovery, UnknownAt};
+use bedrock_addon_core::read::{Node, Profile, Read, Recovery, UnknownAt};
 use bedrock_addon_core::schema::{FromJson, UnknownRule, read_document, read_entries};
 use bedrock_addon_core::versioning::{MemberFailure, NullHandling, Reading, Scalars};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::jsoncpp::lenient::{as_float, is_empty, strtouint32_hex};
+use bedrock_addon_json::jsoncpp::to_text;
 use bedrock_addon_shared_shapes::OneOrMany;
 
 /// The members of the root that vanilla's own files write and nothing reads.
@@ -180,8 +181,8 @@ impl FromJson for TextureElement {
                 ignored,
             });
         }
-        if let Some(path) = value.as_string() {
-            return Some(Self::Path(path.as_str().to_owned()));
+        if let Some(path) = value.as_str() {
+            return Some(Self::Path(path.to_owned()));
         }
         // The game gives the index no layer, silently; the crate reports an information.
         invalid(read, node.path());
@@ -194,8 +195,8 @@ impl FromJson for VariationEntry {
         let value = node.value();
         if value.is_object() {
             TextureLayer::from_json(node, read).map(|layer| Self::Layer(Box::new(layer)))
-        } else if let Some(path) = value.as_string() {
-            Some(Self::Path(path.as_str().to_owned()))
+        } else if let Some(path) = value.as_str() {
+            Some(Self::Path(path.to_owned()))
         } else {
             // The game raises a debug assert; the empty layer is kept: an information.
             invalid(read, node.path());
@@ -307,7 +308,7 @@ impl FromJson for Color {
                 Self::Rgba([r, g, b, a])
             });
         }
-        match value.as_string().map(facet_value::VString::as_str) {
+        match value.as_str() {
             // The game throws on `""`; the crate refuses it like any other bad colour.
             Some(text) if !text.is_empty() => Some(Self::Hex(strtouint32_hex(after_first(text)))),
             _ => {
@@ -331,7 +332,7 @@ fn component_byte(value: &Value, at: &JsonPath, read: &mut Read<'_>) -> u8 {
     }
     if let Some(number) = value.as_number().filter(|number| !number.is_float()) {
         // An integer token fits 64 bits; one above `i64` is above a byte.
-        let wide = number.to_i64().unwrap_or(i64::MAX);
+        let wide = number.as_i64().unwrap_or(i64::MAX);
         return u8::try_from(wide.clamp(0, 255)).unwrap_or(255);
     }
     // The game logs this at the content log's error level (as it does for the other colour

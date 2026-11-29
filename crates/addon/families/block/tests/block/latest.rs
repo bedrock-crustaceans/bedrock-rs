@@ -196,8 +196,8 @@ fn the_members_of_ours_reject_a_cereal_block() {
 #[test]
 fn an_unknown_member_is_never_written_into_a_cereal_document() {
     use bedrock_addon_core::id::BlockId;
-    use bedrock_addon_core::json::{EncodeError, Value};
     use bedrock_addon_family_block::Block;
+    use bedrock_addon_json::{EncodeError, Value};
     let legacy = loads(
         &document(
             "1.26.0",
@@ -214,9 +214,9 @@ fn an_unknown_member_is_never_written_into_a_cereal_document() {
     assert_eq!(again.value(), legacy.value());
     assert_eq!(again.unknown(), legacy.unknown());
     let mut newest = legacy.map(|_| Block::new(BlockId::parse("demo:x".to_owned())));
-    *newest.unknown_mut() = bedrock_addon_core::document::Unknown::new();
+    *newest.unknown_mut() = bedrock_addon_json::Unknown::new();
     newest.unknown_mut().put(
-        &bedrock_addon_core::diagnostic::JsonPath::of_keys(["minecraft:block", "description"]),
+        &bedrock_addon_json::JsonPath::of_keys(["minecraft:block", "description"]),
         "note",
         Value::from(1),
     );
@@ -1731,8 +1731,8 @@ fn the_base_and_permutation_reject_their_keys() {
 #[test]
 fn fixture_multi_block_5_is_the_helpers_loot_table() {
     let rendered = render(&gtest("multi_block-5"), "minecraft:stone", &[]);
-    let json: bedrock_addon_core::json::Value =
-        bedrock_addon_core::json::from_str_jsonc(&rendered).expect("JSON");
+    let json: bedrock_addon_json::Value =
+        bedrock_addon_json::from_str_jsonc(&rendered).expect("JSON");
     let pools = json
         .as_object()
         .and_then(|o| o.get("pools"))

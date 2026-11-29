@@ -71,14 +71,7 @@ struct Tally {
 /// The entity MCB documents on disk below the pack `dir`: `entities/` and the `entities`
 /// brarchive.
 fn entity_mcb(dir: &Path) -> usize {
-    [
-        dir.join("entities"),
-        dir.join("__brarchive").join("entities.brarchive"),
-    ]
-    .iter()
-    .filter(|path| path.exists())
-    .map(|path| game_files::mcb_on_disk(path).total())
-    .sum()
+    game_files::mcb_in([dir], &["entities"], false).total()
 }
 
 fn tally(registry: &Registry<Entity>, dir: &Path) -> Tally {

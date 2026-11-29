@@ -1,15 +1,14 @@
 //! Format 1.19.0: the struct and the step to 1.19.50.
-
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::versioning::ops::empty_object;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
-use facet_value::VArray;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 use super::Payload;
 use super::fragments;
 use super::ops::{Members, Told, components, group, section_a, section_b, sections};
-use bedrock_addon_core::diagnostic::JsonPath;
+use bedrock_addon_json::JsonPath;
 
 /// An entity document as written in format 1.19.0 (up to the next struct's version): its
 /// payload as written.
@@ -66,7 +65,7 @@ impl LegacyStep<1, 19, 0> for Payload {
 /// entries; both are told at the member (`at` is the goal's path). A `null` member is an absent
 /// one.
 pub(super) fn append_all_of(
-    object: &mut facet_value::VObject,
+    object: &mut Object,
     entries: Vec<Value>,
     at: &JsonPath,
     told: &mut Told,
@@ -80,7 +79,7 @@ pub(super) fn append_all_of(
         if filters.remove("all_of").is_some_and(|old| !old.is_null()) {
             told.wrong_type(at.with(&["filters", "all_of"]));
         }
-        filters.insert("all_of", VArray::new());
+        filters.insert("all_of", Vec::<Value>::new());
     }
     if let Some(all_of) = filters.get_mut("all_of").and_then(|a| a.as_array_mut()) {
         for entry in entries {
@@ -133,7 +132,7 @@ fn input_ground_controlled(payload: &mut Payload, cx: &mut UpgradeCx<'_>) {
         if let Some(step) = members.object("minecraft:variable_max_auto_step") {
             if let Some(base) = step.get("base_value").cloned() {
                 let kept = step.insert_absent("controlled_value", base.clone());
-                let same = base.as_number().map(facet_value::VNumber::to_f64_lossy) == Some(0.5625);
+                let same = base.as_f64() == Some(0.5625);
                 if !kept && !base.is_null() && !same {
                     told.dropped(
                         section

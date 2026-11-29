@@ -1,7 +1,7 @@
 //! The deep merge vanilla runs over every pack's copy of an atlas file before it reads the
 //! result.
 
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Value;
 
 /// `patch` laid over `base`: two objects merge member by member, two arrays keep the patch's
 /// elements and the base's tail past them, a `null` patch leaves the base, and anything else
@@ -20,14 +20,14 @@ pub(super) fn patch_json(base: &Value, patch: Value) -> Value {
             };
             merged.insert(key.as_str(), combined);
         }
-        return merged.into_value();
+        return Value::from(merged);
     }
     if let (Some(lower), Some(upper)) = (base.as_array(), patch.as_array()) {
         let mut merged = upper.clone();
         for value in lower.as_slice().iter().skip(upper.len()) {
             merged.push(value.clone());
         }
-        return merged.into_value();
+        return Value::Array(merged);
     }
     patch
 }
@@ -37,7 +37,7 @@ mod tests {
     use super::*;
 
     fn value(text: &str) -> Value {
-        bedrock_addon_core::json::from_str_jsonc(text).unwrap()
+        bedrock_addon_json::from_str_jsonc(text).unwrap()
     }
 
     fn patched(base: &str, patch: &str) -> Value {

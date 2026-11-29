@@ -22,10 +22,10 @@ use bedrock_addon_core::document::{
     Content, Definition, Document, JsonContent, NoBeta, Notice, Origin, Placed, Registry, Rejected,
 };
 use bedrock_addon_core::id::kind;
-use bedrock_addon_core::json::{EncodeError, WriteStyle};
 use bedrock_addon_core::load::{self, CollectionLoader, FileCopy, LoadContext, StackCx, Walk};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 use bedrock_addon_core::version::known;
+use bedrock_addon_json::{EncodeError, WriteStyle};
 use bedrock_addon_shared_animation::read::{side_of, whole};
 use bedrock_addon_shared_animation::registry::combine;
 use bedrock_addon_shared_animation::write::file_path;
@@ -51,7 +51,7 @@ impl Content for AnimationFile {
     }
 
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        bedrock_addon_core::json::write_json(&self.to_value()?, out, style)
+        bedrock_addon_json::write_text(self, out, style, bedrock_addon_json::Writing::REAL)
     }
 }
 

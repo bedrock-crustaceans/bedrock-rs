@@ -14,7 +14,7 @@ mod common;
 
 use bedrock_addon::diagnostic::codes as core_codes;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use bedrock_addon::diagnostic::Severity;
 use bedrock_addon::families::spawn_rules::SpawnRules;
@@ -23,32 +23,19 @@ use bedrock_addon::load::{Experiment, Experiments, LoadOptions, StackOptions};
 use bedrock_addon::pack::{PackOrigin, StackSet};
 use bedrock_addon_std::{DirSource, Driver, Options, Strategy, read_app_data};
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
 use common::world::world_list;
-
-/// The pack folders directly below `dir`.
-fn pack_roots(dir: &Path) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect());
-    roots.retain(|path| path.is_dir());
-    roots.sort();
-    roots
-}
 
 /// The spawn-rules MCB documents on disk in the packs below `dirs` (`spawn_rules/` and the
 /// `spawn_rules` brarchive).
 fn spawn_mcb(dirs: &[&Path]) -> usize {
-    dirs.iter()
-        .flat_map(|dir| pack_roots(dir))
-        .flat_map(|root| {
-            [
-                root.join("spawn_rules"),
-                root.join("__brarchive").join("spawn_rules.brarchive"),
-            ]
-        })
-        .filter(|path| path.exists())
-        .map(|path| game_files::mcb_on_disk(&path).total())
-        .sum()
+    game_files::mcb_in(
+        dirs.iter().flat_map(|dir| pack_roots(dir)),
+        &["spawn_rules"],
+        false,
+    )
+    .total()
 }
 
 /// The world options: the experiment on or off, the app data when given.

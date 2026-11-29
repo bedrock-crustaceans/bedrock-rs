@@ -1,18 +1,19 @@
 //! Unknown members, as the reader tells and keeps them: every key no field of the struct takes
 //! is an unknown member, told with its JSON path (`description/color`, `events/1/target`), and
-//! those of a struct marked with `#[facet(skip)] extra: Extra` are kept in the document's
+//! those of a struct marked with `#[json(skip)] extra: Extra` are kept in the document's
 //! `Unknown` table, by the path of their object, for write-back. An untagged enum is read
-//! through the arm its keys choose (facet's solver, mirrored by the reader).
+//! through the arm its keys choose.
 
+use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, JsonPathSegment};
-use bedrock_addon_core::document::{Extra, Unknown};
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::parse::{Options, parse};
-use bedrock_addon_core::json::{Value, from_str_jsonc, write_json_with};
+use bedrock_addon_core::document::write_json_with;
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::{FromJson, Schema, read_document};
 use bedrock_addon_core::versioning::Reading;
-use facet::Facet;
+use bedrock_addon_json::parse::{Options, parse};
+use bedrock_addon_json::{Extra, Unknown};
+use bedrock_addon_json::{JsonPath, JsonPathSegment};
+use bedrock_addon_json::{Value, from_str_jsonc};
 use indexmap::IndexMap;
 
 fn value(text: &str) -> Value {
@@ -67,57 +68,57 @@ fn unknown_values<T: FromJson>(text: &str) -> Vec<Value> {
 }
 
 /// `value` written with `unknown`'s members, as the crate writes a document.
-fn written<'a, T: Facet<'a>>(value: &T, unknown: &Unknown) -> String {
+fn written<T: bedrock_addon_json::ToJson>(value: &T, unknown: &Unknown) -> String {
     let mut out = Vec::new();
     let told = write_json_with(
         value,
         unknown,
         &mut out,
-        bedrock_addon_core::json::WriteStyle::default(),
+        bedrock_addon_json::WriteStyle::default(),
     )
     .unwrap();
     assert!(told.is_empty(), "{told:?}");
     String::from_utf8(out).unwrap()
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Description {
-    #[facet(default)]
+    #[json(default)]
     identifier: String,
-    #[facet(rename = "is_spawnable", default)]
+    #[json(rename = "is_spawnable", default)]
     spawnable: bool,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Component {
-    #[facet(default)]
+    #[json(default)]
     value: f32,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Document {
-    #[facet(default)]
+    #[json(default)]
     description: Description,
-    #[facet(default)]
+    #[json(default)]
     components: IndexMap<String, Component>,
-    #[facet(default)]
+    #[json(default)]
     events: Vec<Event>,
     optional: Option<Description>,
     opaque: Option<Value>,
     strict: Option<i32>,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Event {
-    #[facet(default)]
+    #[json(default)]
     name: String,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 
@@ -174,7 +175,7 @@ fn a_renamed_field_is_known_by_its_json_name() {
 
 #[test]
 fn a_skipped_field_is_not_a_member() {
-    // `extra` itself is `#[facet(skip)]`: a JSON key "extra" is unknown.
+    // `extra` itself is `#[json(skip)]`: a JSON key "extra" is unknown.
     let values = unknown_values::<Description>(r#"{ "identifier": "a", "extra": 1 }"#);
     assert_eq!(values, [Value::from(1i64)]);
 }
@@ -231,8 +232,8 @@ fn an_unknown_member_inside_a_map_value_is_reported_but_not_kept_deviation() {
 
 // --- untagged enums with an object arm -------------------------------------
 
-#[derive(Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 #[allow(dead_code)]
 enum Filter {
@@ -241,25 +242,25 @@ enum Filter {
     Group(FilterGroup),
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct FilterTest {
-    #[facet(default)]
+    #[json(default)]
     test: String,
     value: Option<Value>,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct FilterGroup {
     all_of: Option<Vec<Filter>>,
     any_of: Option<Vec<Filter>>,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 
 #[test]
-fn o6_facet_reads_an_untagged_object_arm_with_an_unknown_key() {
+fn o6_the_untagged_object_arm_is_read_with_an_unknown_key() {
     let (filter, _) = read::<Filter>(r#"{ "test": "is_family", "subject_x": 1 }"#);
     let filter = filter.expect("reads");
     assert!(matches!(filter, Filter::Test(_)), "{filter:?}");
@@ -297,11 +298,11 @@ fn o6_keep_unknown_members_keeps_the_members_of_the_arm() {
     );
 }
 
-// The reader picks an untagged object arm as facet did: by the first key, in document order,
-// that leaves exactly one arm with that key (facet-solver `see_key`), not by the most known keys.
+// The reader picks an untagged object arm by the first key, in
+// document order, that leaves exactly one arm with that key, not by the most known keys.
 
-#[derive(Debug, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Debug, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 #[allow(dead_code)]
 enum Split {
@@ -309,35 +310,35 @@ enum Split {
     B(Sb),
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Sa {
-    #[facet(default)]
+    #[json(default)]
     a: u8,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Sb {
-    #[facet(default)]
+    #[json(default)]
     c: u8,
-    #[facet(default)]
+    #[json(default)]
     d: u8,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 
 const SPLIT: &str = r#"{ "a": 1, "c": 2, "d": 3 }"#;
 
 #[test]
-fn o6_facet_takes_the_arm_of_the_first_distinguishing_key() {
+fn o6_the_arm_of_the_first_distinguishing_key_is_taken() {
     let (split, _) = read::<Split>(SPLIT);
     let split = split.expect("reads");
     assert!(matches!(split, Split::A(_)), "{split:?}");
 }
 
 #[test]
-fn o6_unknown_members_follows_facets_arm() {
+fn o6_unknown_members_follow_the_chosen_arm() {
     assert_eq!(unknown_paths::<Split>(SPLIT), ["c", "d"]);
 }
 
@@ -373,11 +374,10 @@ fn o6_an_object_no_key_singles_out_reads_as_the_first_object_arm() {
 }
 
 // A key several remaining arms share with different value types: the arms are narrowed by the
-// scalar value's type (facet-format `solve_variant`, `KeyResult::Ambiguous` then
-// `satisfy_at_path`); when no arm's type takes the value the first object arm is read.
+// scalar value's type; when no arm's type takes the value the first object arm is read.
 
-#[derive(Debug, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Debug, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 #[allow(dead_code)]
 enum Keyed {
@@ -385,28 +385,28 @@ enum Keyed {
     Text(KeyText),
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct KeyNum {
-    #[facet(default)]
+    #[json(default)]
     key: u32,
-    #[facet(default)]
+    #[json(default)]
     n: u8,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct KeyText {
-    #[facet(default)]
+    #[json(default)]
     key: String,
-    #[facet(default)]
+    #[json(default)]
     t: u8,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 
-#[derive(Debug, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Debug, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 #[allow(dead_code)]
 enum KeyedOptional {
@@ -414,12 +414,12 @@ enum KeyedOptional {
     Text(KeyText),
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct KeyOptionalNum {
     key: Option<u32>,
-    #[facet(default)]
+    #[json(default)]
     n: u8,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 

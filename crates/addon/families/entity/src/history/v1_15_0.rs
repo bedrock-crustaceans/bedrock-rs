@@ -1,9 +1,8 @@
 //! Format 1.15.0: the struct and the step to 1.16.0, all section A.
-
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
-use facet_value::VObject;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 use super::Payload;
 use super::fragments;
@@ -61,7 +60,7 @@ fn instant_despawn(payload: &mut Payload, told: &mut Told) {
             _ => continue,
         };
         members.take("minecraft:despawn");
-        let mut instant = VObject::new();
+        let mut instant = Object::new();
         instant.insert(
             "remove_child_entities",
             child.unwrap_or_else(|| false.into()),

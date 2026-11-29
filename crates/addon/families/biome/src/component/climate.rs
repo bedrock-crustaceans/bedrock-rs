@@ -2,14 +2,12 @@
 //! `minecraft:creature_spawn_probability`, `minecraft:humidity`, `minecraft:map_tints`,
 //! `minecraft:partially_frozen`, `minecraft:tags` and `minecraft:village_type`.
 
-use facet::Facet;
-
 use bedrock_addon_core::schema::Schema;
 use bedrock_addon_shared_shapes::HexOr;
 
 /// `minecraft:climate`: temperature, downfall and snow cover. Every member is optional; an
 /// absent one leaves the game's built-in value.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Climate {
     /// How much precipitation falls (JSON `downfall`); below `2^-23` the biome gets no rain.
     pub downfall: Option<f32>,
@@ -22,22 +20,22 @@ pub struct Climate {
 
 /// `minecraft:creature_spawn_probability`: the chance that creatures spawn while chunks
 /// generate.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct CreatureSpawnProbability {
     /// The probability, in `[0.0, 0.75]` (JSON `probability`).
     pub probability: Option<f32>,
 }
 
 /// `minecraft:humidity`: whether the biome counts as humid (fire spread, farmland).
-// Required members: no `Default`, or facet would default them.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+// Required members: no `Default`, or a typed reader would default them.
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Humidity {
     /// Humid or dry (JSON `is_humid`, required).
     pub is_humid: bool,
 }
 
 /// `minecraft:map_tints`: the colours a map draws the biome's grass and foliage with.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MapTints {
     /// The grass colour (JSON `grass`, required).
     pub grass: GrassTint,
@@ -46,18 +44,18 @@ pub struct MapTints {
 }
 
 /// `minecraft:map_tints.grass`: a fixed colour or the noise-based one, chosen by `type`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(tag = "type")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(tag = "type")]
 #[repr(u8)]
 pub enum GrassTint {
     /// `{"type": "tint", "tint": <colour>}`: one colour.
-    #[facet(rename = "tint")]
+    #[json(rename = "tint")]
     Tint {
         /// The colour (JSON `tint`, required).
         tint: Color,
     },
     /// `{"type": "noise"}`: the colour the game picks by noise.
-    #[facet(rename = "noise")]
+    #[json(rename = "noise")]
     Noise {},
 }
 
@@ -69,12 +67,12 @@ pub type Color = HexOr<[i32; 3]>;
 pub type ColorRgba = HexOr<[i32; 4]>;
 
 /// `minecraft:partially_frozen`: the biome is partly frozen by noise (no members).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PartiallyFrozen {}
 
 /// `minecraft:tags`: the biome's tags, which features, spawn rules and Molang queries test.
-// Required members: no `Default`, or facet would default them.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+// Required members: no `Default`, or a typed reader would default them.
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Tags {
     /// The tags (JSON `tags`, required).
     pub tags: Vec<String>,
@@ -88,10 +86,10 @@ impl Tags {
 }
 
 /// `minecraft:village_type` (format 1.26.0): which village style generates in the biome.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct VillageType {
     /// The style (JSON `type`, required).
-    #[facet(rename = "type")]
+    #[json(rename = "type")]
     pub kind: VillageKind,
 }
 
@@ -103,8 +101,8 @@ impl VillageType {
 }
 
 /// A village style; the game numbers the five styles 0 to 4 in the order listed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(missing_docs, reason = "each variant is its JSON spelling")]

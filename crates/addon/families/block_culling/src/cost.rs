@@ -52,11 +52,12 @@ fn the_rule_checks_are_linear_when_every_other_rule_repeats_a_part() {
 /// `rules`; a span looked up from the root per finding would read every rule per finding.
 #[test]
 fn the_spans_of_a_finding_per_rule_are_linear_in_the_rules() {
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::json::JsonSlice;
+    use bedrock_addon_core::diagnostic::Diagnostics;
     use bedrock_addon_core::load::LoadContext;
     use bedrock_addon_core::version::FormatVersionInput;
     use bedrock_addon_core::versioning::ParseCx;
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::JsonSlice;
     let payload = |count: usize| {
         let rules: Vec<String> = (0..count)
             .map(|n| {

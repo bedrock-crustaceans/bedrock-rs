@@ -5,7 +5,6 @@
 //! in `bedrock_addon` (`src/storage/tests/`).
 
 // Test code reads fixture files; library code never does.
-#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
 mod brarchive;
 mod contents;

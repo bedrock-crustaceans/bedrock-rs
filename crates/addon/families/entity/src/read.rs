@@ -4,28 +4,28 @@
 //! component is parsed from its own slice (a failing one is dropped, the rest load), each
 //! property, the brain and the scripts are read on their own so a bad one is reported at its
 //! path.
-
 use crate::codes;
+use bedrock_addon_json::Number;
 use std::cell::OnceCell;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Class, Code, Diagnostic, Diagnostics, JsonPath, Kind, Phase, Severity, Span, Told,
+    Class, Code, Diagnostic, Diagnostics, Kind, Phase, Severity, Told,
 };
 use bedrock_addon_core::document::{ComponentMap, ComponentSet, Origin, Rejected, VersionInfo};
 use bedrock_addon_core::id::EntityId;
-use bedrock_addon_core::json::kit::{Elements, Members, Node, Profile, Read};
-use bedrock_addon_core::json::parse::{Options, parse_slice};
-use bedrock_addon_core::json::{JsonSlice, PrepareError, Prepared, Value, strip_bom};
 use bedrock_addon_core::load::{Experiment, LoadContext};
 use bedrock_addon_core::molang::MolangSource;
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
+use bedrock_addon_core::read::{Elements, Members, Node, Profile, Read};
 use bedrock_addon_core::schema::{FromJson, Schema, read_document};
 use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, FormatVersionInput, known};
 use bedrock_addon_core::versioning::{
     ConvertMode, Family, Loaded, NullHandling, ParseCx, Reading, load,
 };
-use facet::Facet;
+use bedrock_addon_json::parse::{Options, parse_slice};
+use bedrock_addon_json::{JsonPath, Span};
+use bedrock_addon_json::{JsonSlice, PrepareError, Prepared, Value, strip_bom};
 use indexmap::IndexMap;
 
 use super::component::EntityComponent;
@@ -48,7 +48,7 @@ pub(crate) const ENTITY_VERSION_STABLE: FormatVersion = known::V1_26_30;
 pub(crate) const BRAIN_SINCE: FormatVersion = known::V1_21_130;
 
 /// What the newest struct is read from: the parts each read on by their own readers.
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Shell {
     description: Option<Value>,
     components: Option<IndexMap<String, Value>>,
@@ -56,7 +56,7 @@ struct Shell {
     events: Option<IndexMap<String, Value>>,
     brain: Option<Value>,
     upgrades: Option<IndexMap<String, Value>>,
-    #[facet(rename = "__deprecated")]
+    #[json(rename = "__deprecated")]
     deprecated: Option<DeprecatedShell>,
     // `SKIP_UPGRADES_KEY`: read by the chain as a flag; the newest struct does not keep it.
     do_not_upgrade: Option<Value>,
@@ -65,13 +65,13 @@ struct Shell {
 }
 
 /// `__deprecated`.
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct DeprecatedShell {
     aliases: Option<IndexMap<String, Value>>,
 }
 
 /// What `description` is read from.
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct DescriptionShell {
     identifier: EntityId,
     runtime_identifier: Option<EntityId>,
@@ -89,9 +89,9 @@ struct DescriptionShell {
 }
 
 /// What a property is read from.
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct PropertyShell {
-    #[facet(rename = "type")]
+    #[json(rename = "type")]
     kind: String,
     default: Option<Value>,
     range: Option<Vec<Value>>,
@@ -100,7 +100,7 @@ struct PropertyShell {
 }
 
 /// What `scripts` is read from.
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct ScriptsShell {
     animate: Option<Vec<Value>>,
 }
@@ -238,7 +238,7 @@ pub(crate) fn span_of(slice: JsonSlice<'_>) -> Span {
 
 /// A raw member as a `Value` (`null` when it is no JSON, which the shell's parse rules out).
 fn json_of(slice: JsonSlice<'_>) -> Value {
-    bedrock_addon_core::json::from_str_jsonc(slice.text).unwrap_or(Value::NULL)
+    bedrock_addon_json::from_str_jsonc(slice.text).unwrap_or(Value::NULL)
 }
 
 /// Reads the newest struct from its payload.
@@ -527,7 +527,7 @@ pub(crate) fn read_components(
             // Rule N1 at the component map, as for any component: a goal written as `null` is
             // absent; the write-back leaves it out, so its place carries an information.
             let mut told = Diagnostics::default();
-            bedrock_addon_core::json::tell_null_members(&[JsonPath::new()], &path, &mut told);
+            bedrock_addon_core::read::tell_null_members(&[JsonPath::new()], &path, &mut told);
             for finding in told {
                 r.d.push(finding);
             }
@@ -578,7 +578,7 @@ pub(crate) fn read_components(
             continue;
         };
         if value.is_some() && found.is_empty() && slice.text.trim() == "null" {
-            // A component that is `null` is read as the component of defaults (facet reads
+            // A component that is `null` is read as the component of defaults (the typed reader read
             // `null` as a struct of defaults): kept so, and told.
             // The game reads a `null` component as absent without a line, so the crate reports
             // an information.
@@ -748,21 +748,21 @@ fn without_members(json: &Value, paths: &[JsonPath]) -> String {
         let mut node = Some(&mut json);
         for step in within {
             node = node.and_then(|value| match step {
-                bedrock_addon_core::diagnostic::JsonPathSegment::Key(key) => {
+                bedrock_addon_json::JsonPathSegment::Key(key) => {
                     value.as_object_mut()?.get_mut(key)
                 }
-                bedrock_addon_core::diagnostic::JsonPathSegment::Index(index) => {
+                bedrock_addon_json::JsonPathSegment::Index(index) => {
                     value.as_array_mut()?.get_mut(*index)
                 }
             });
         }
-        if let (Some(object), bedrock_addon_core::diagnostic::JsonPathSegment::Key(key)) =
+        if let (Some(object), bedrock_addon_json::JsonPathSegment::Key(key)) =
             (node.and_then(Value::as_object_mut), last)
         {
             object.remove(key);
         }
     }
-    bedrock_addon_core::json::to_json(&json).unwrap_or_else(|_| "null".to_owned())
+    bedrock_addon_json::to_text(&json).unwrap_or_else(|_| "null".to_owned())
 }
 
 /// What the game's schema reader of a component did with its JSON before the parse:
@@ -796,7 +796,7 @@ fn schema_read(key: &str, slice: JsonSlice<'_>, version: FormatVersion) -> Optio
     outcome.check_numbers(owner.name, &json);
     let text = outcome
         .replacement()
-        .map(|json| bedrock_addon_core::json::to_json(&json).unwrap_or_else(|_| "{}".to_owned()));
+        .map(|json| bedrock_addon_json::to_text(&json).unwrap_or_else(|_| "{}".to_owned()));
     let mut found = outcome.findings(&JsonPath::new(), Phase::Parse);
     outcome.tell_left_out(&JsonPath::new(), &mut found);
     Some(SchemaRead { found, text })
@@ -825,7 +825,7 @@ fn goal_ranges_read(
     for (at, code) in dropped {
         found.push(Diagnostic::info(code).at(at));
     }
-    bedrock_addon_core::json::to_json(&json).ok()
+    bedrock_addon_json::to_text(&json).ok()
 }
 
 /// Whether the game converts `key` with a schema-driven legacy reader in a step (typed first at or
@@ -983,9 +983,7 @@ fn read_description(r: &mut Reader<'_, '_>, node: &Node<'_>) -> Option<ReadDescr
         .filter(|node| !node.value().is_null())
         .and_then(|node| read_scripts(r, &node));
     let spawn_category = shell.spawn_category.and_then(|value| {
-        let category = value
-            .as_string()
-            .and_then(|s| SpawnCategory::from_name(s.as_str()));
+        let category = value.as_str().and_then(SpawnCategory::from_name);
         if category.is_none() {
             // an unknown string, a number or `null` is invalid; the field is dropped.
             r.report(
@@ -1057,7 +1055,7 @@ fn read_property(r: &mut Reader<'_, '_>, node: &Node<'_>) -> Option<Property> {
                     // an `int` default keeps its `i32` value.
                     // jsoncpp's `asInt` asserts here (a developer line, not a content-log line)
                     // and the group drop is the crate's own, so it is an information.
-                    let Some(i) = n.to_i64().and_then(|i| i32::try_from(i).ok()) else {
+                    let Some(i) = n.as_i64().and_then(|i| i32::try_from(i).ok()) else {
                         r.report(
                             Code::from(&core_codes::INVALID_VALUE),
                             Severity::Info,
@@ -1068,11 +1066,11 @@ fn read_property(r: &mut Reader<'_, '_>, node: &Node<'_>) -> Option<Property> {
                     };
                     Some(PropertyDefault::Int(i))
                 } else {
-                    Some(PropertyDefault::Float(n.to_f64_lossy()))
+                    Some(PropertyDefault::Float(n.as_f64()))
                 }
-            } else if let Some(s) = json.as_string() {
-                if kind == PropertyType::Enum && values.iter().any(|v| v == s.as_str()) {
-                    Some(PropertyDefault::Enum(s.as_str().to_owned()))
+            } else if let Some(s) = json.as_str() {
+                if kind == PropertyType::Enum && values.iter().any(|v| v == s) {
+                    Some(PropertyDefault::Enum(s.to_owned()))
                 } else {
                     Some(PropertyDefault::Expression(
                         r.read_kept::<MolangSource>(&default_node)?,
@@ -1132,7 +1130,7 @@ fn read_scripts(r: &mut Reader<'_, '_>, node: &Node<'_>) -> Option<Scripts> {
     let elements = entries.as_ref().and_then(|entries| nav.array(entries));
     for (index, entry) in elements.iter().flat_map(Elements::iter).enumerate() {
         let entry_at = entry.path().clone();
-        if let Some(name) = entry.value().as_string().map(|s| s.as_str().to_owned()) {
+        if let Some(name) = entry.value().as_str().map(str::to_owned) {
             animate.push(AnimateEntry::Always(name));
             places.push(index);
             continue;
@@ -1328,7 +1326,7 @@ fn unread_version_members(value: &Value) -> Vec<JsonPath> {
     let Some(object) = value.as_object() else {
         return out;
     };
-    for key in object.keys().map(facet_value::VString::as_str) {
+    for key in object.keys().map(String::as_str) {
         if key != "upgrades" {
             out.push(JsonPath::new().child(key));
         }
@@ -1338,7 +1336,7 @@ fn unread_version_members(value: &Value) -> Vec<JsonPath> {
     for (index, entry) in entries.into_iter().flatten().enumerate() {
         let entry_at = list_at.index(index);
         let keys = entry.as_object().into_iter().flat_map(|entry| entry.keys());
-        for key in keys.map(facet_value::VString::as_str) {
+        for key in keys.map(String::as_str) {
             if key != "upgrade_to" && key != "name" {
                 out.push(entry_at.child(key));
             }
@@ -1414,7 +1412,7 @@ fn upgrade_entry(entry: &Value, entry_at: &JsonPath) -> Result<UpgradeEntry, (Co
         .get("upgrade_to")
         .and_then(Value::as_number)
         .filter(|n| n.is_integer())
-        .and_then(facet_value::VNumber::to_u32)
+        .and_then(Number::as_u32)
         .ok_or_else(|| {
             (
                 Code::from(&codes::NO_INTEGER_UPGRADE_TO),
@@ -1423,8 +1421,8 @@ fn upgrade_entry(entry: &Value, entry_at: &JsonPath) -> Result<UpgradeEntry, (Co
         })?;
     let name = entry
         .get("name")
-        .and_then(Value::as_string)
-        .map(|s| s.as_str().to_owned())
+        .and_then(Value::as_str)
+        .map(std::borrow::ToOwned::to_owned)
         .ok_or_else(|| (Code::from(&codes::NO_STRING_NAME), entry_at.child("name")))?;
     if name.is_empty() {
         return Err((Code::from(&codes::EMPTY_NAME), entry_at.child("name")));
@@ -1518,8 +1516,8 @@ pub(crate) fn close_refusal(found: &mut Diagnostics, bytes: &[u8]) {
         .segments()
         .skip(1)
         .map(|segment| match segment {
-            bedrock_addon_core::diagnostic::JsonPathSegment::Key(key) => key.to_owned(),
-            bedrock_addon_core::diagnostic::JsonPathSegment::Index(index) => index.to_string(),
+            bedrock_addon_json::JsonPathSegment::Key(key) => key.to_owned(),
+            bedrock_addon_json::JsonPathSegment::Index(index) => index.to_string(),
         })
         .collect();
     let reason = if member.is_empty() {
@@ -1558,7 +1556,7 @@ pub(crate) fn detached_origin(path: &PackPath) -> Origin {
 /// The identifier a rejected file names, when it names one.
 pub(crate) fn identifier_of(bytes: &[u8]) -> Option<EntityId> {
     let text = std::str::from_utf8(strip_bom(bytes)).ok()?;
-    let envelope = bedrock_addon_core::json::probe_envelope(JsonSlice::new(text)).ok()?;
+    let envelope = bedrock_addon_core::read::probe_envelope(JsonSlice::new(text)).ok()?;
     let payload = envelope.payload(<Entity as Family>::PAYLOAD_KEY)?;
     <Entity as Family>::identity(payload)
         .identifier

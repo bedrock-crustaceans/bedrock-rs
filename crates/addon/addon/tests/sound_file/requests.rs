@@ -4,25 +4,12 @@
 use bedrock_addon::diagnostic::Kind;
 use bedrock_addon::families::sound_file::AudioExt;
 use bedrock_addon::load::{
-    Collection, CollectionSet, LoadOptions, RepositoryLoader, Request, Residency, RootId, Source,
+    Collection, CollectionSet, LoadOptions, RepositoryLoader, Residency, RootId, Source,
     StackLoader, StackOptions,
 };
 use bedrock_addon::pack::{OpenOptions, PackOrigin, WorldPacks};
 
 use super::responder::{Order, Responder, manifest};
-
-/// The paths the load read, in request order.
-fn read_paths(responder: &Responder) -> Vec<String> {
-    responder
-        .log
-        .requests
-        .iter()
-        .filter_map(|request| match request {
-            Request::ReadFile { location, .. } => Some(location.path.as_str().to_owned()),
-            Request::ListDir { .. } => None,
-        })
-        .collect()
-}
 
 #[test]
 fn a_stack_with_listed_sound_files_requests_the_bytes_of_none_of_them() {
@@ -69,7 +56,7 @@ fn a_stack_with_listed_sound_files_requests_the_bytes_of_none_of_them() {
         let mut loader =
             StackLoader::new(repository.stacks(&world, LoadOptions::default()), options);
         let stack = responder.drive(&mut loader);
-        let read: Vec<String> = read_paths(&responder).split_off(0);
+        let read: Vec<String> = responder.read_paths().split_off(0);
         let audio: Vec<&String> = read
             .iter()
             .filter(|path| {

@@ -1,21 +1,19 @@
 //! The cave carvers: `cave_carver_feature`, `nether_cave_carver_feature` and
 //! `underwater_cave_carver_feature`, which share their members.
 
-use facet::Facet;
-
 use super::Description;
 use super::molang::WORLD_GEN;
 use super::values::{CarverRange, JsonInt};
 use super::{V1_13_0, strict_struct};
 use bedrock_addon_core::molang::Molang;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_shared_shapes::BlockSpecifier;
 
 /// Declares one carver struct with the common members (and `replace_air_with` where given).
 macro_rules! carver {
     ($(#[$meta:meta])* $name:ident { $($(#[$extra_meta:meta])* $extra:ident),* }) => {
         $(#[$meta])*
-        #[derive(Clone, Debug, PartialEq, Facet, Schema)]
+        #[derive(Clone, Debug, PartialEq, Schema)]
         pub struct $name {
             /// JSON `description`.
             pub description: Description,
@@ -23,10 +21,10 @@ macro_rules! carver {
             pub fill_with: Option<BlockSpecifier>,
             /// A Molang expression over the `world_gen` queries scaling the tunnel width (JSON
             /// `width_modifier`).
-            #[facet(schema::molang = WORLD_GEN)]
+            #[json(molang = WORLD_GEN)]
             pub width_modifier: Option<Molang>,
             /// One in how many chunks is skipped, at least 1 (JSON `skip_carve_chance`).
-            #[facet(schema::min = 1)]
+            #[json(min = 1)]
             pub skip_carve_chance: Option<JsonInt>,
             /// JSON `height_limit`.
             pub height_limit: Option<JsonInt>,

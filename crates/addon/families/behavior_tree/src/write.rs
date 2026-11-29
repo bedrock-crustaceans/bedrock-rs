@@ -15,16 +15,17 @@
 //! string reads as the key `""`, which is the state of a read default literal, and is written
 //! as the literal member with the value vanilla holds, also where the file had the key
 //! member alone.
-
-use facet_value::{VArray, VObject};
-
 use super::read::{NAME, PAYLOAD, ROOT, WAIT_DEFAULT_KEY};
 use super::{BehaviorTree, Node, Param};
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath};
-use bedrock_addon_core::document::{Content, Unknown};
-use bedrock_addon_core::json::{
-    EncodeError, MAX_JSON_DEPTH, Unrepresentable, Value, WriteStyle, merge_unknown_with, write_json,
-};
+use bedrock_addon_core::diagnostic::Diagnostic;
+use bedrock_addon_core::document::Content;
+use bedrock_addon_core::document::merge_unknown_with;
+use bedrock_addon_core::schema::write_value;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Unknown;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, MAX_JSON_DEPTH, ToJson, Value, WriteStyle, write_text};
 
 impl BehaviorTree {
     /// Writes the tree as JSON text to `out`; on failure nothing is appended.
@@ -33,7 +34,12 @@ impl BehaviorTree {
         out: &mut Vec<u8>,
         style: WriteStyle,
     ) -> Result<(), EncodeError> {
-        write_json(&self.to_value(&Unknown::new())?.0, out, style)
+        write_text(
+            &self.to_value(&Unknown::new())?.0,
+            out,
+            style,
+            Writing::REAL,
+        )
     }
 
     /// [`write_into`](Self::write_into) with the document's unknown members, after the known
@@ -45,7 +51,7 @@ impl BehaviorTree {
         style: WriteStyle,
     ) -> Result<Vec<Diagnostic>, EncodeError> {
         let (document, told) = self.to_value(unknown)?;
-        write_json(&document, out, style)?;
+        write_text(&document, out, style, Writing::REAL)?;
         Ok(told)
     }
 
@@ -54,21 +60,18 @@ impl BehaviorTree {
     fn to_value(&self, unknown: &Unknown) -> Result<(Value, Vec<Diagnostic>), EncodeError> {
         let payload_at = JsonPath::of_keys([PAYLOAD]);
         let root_at = payload_at.child(ROOT);
-        let too_deep = || EncodeError::NotRepresentable {
-            at: root_at.clone(),
-            what: Unrepresentable::Unsupported,
-        };
+        let too_deep = || EncodeError::unsupported(root_at.clone());
         // Before anything recurses: the nodes, walked with an explicit stack. Past this point
         // no walk is deeper than the limit.
         if self.nesting() > MAX_JSON_DEPTH {
             return Err(too_deep());
         }
-        let mut payload = VObject::new();
+        let mut payload = Object::new();
         payload.insert(NAME, self.name.as_str());
         payload.insert(ROOT, node_value(&self.root, &root_at)?);
-        let mut root = VObject::new();
+        let mut root = Object::new();
         root.insert(PAYLOAD, payload);
-        let mut document = root.into_value();
+        let mut document = root.into();
         // A member the writer writes is never written over by an unknown one of its key.
         let told = merge_unknown_with(
             &mut document,
@@ -123,65 +126,9 @@ fn value_nesting(value: &Value) -> usize {
     deepest
 }
 
-/// A literal as a JSON value; `at` is its path, for a number JSON cannot spell.
-trait Written: PartialEq + Default {
-    fn value(&self, at: &JsonPath) -> Result<Value, EncodeError>;
-}
-
-impl Written for i32 {
-    fn value(&self, _: &JsonPath) -> Result<Value, EncodeError> {
-        Ok(Value::from(i64::from(*self)))
-    }
-}
-
-impl Written for bool {
-    fn value(&self, _: &JsonPath) -> Result<Value, EncodeError> {
-        Ok(Value::from(*self))
-    }
-}
-
-impl Written for String {
-    fn value(&self, _: &JsonPath) -> Result<Value, EncodeError> {
-        Ok(Value::from(self.as_str()))
-    }
-}
-
-impl Written for f32 {
-    /// The shortest decimal that reads back to the same `f32`, as a real.
-    fn value(&self, at: &JsonPath) -> Result<Value, EncodeError> {
-        let what = if self.is_nan() {
-            Unrepresentable::NaN
-        } else if *self == f32::INFINITY {
-            Unrepresentable::Infinity
-        } else if *self == f32::NEG_INFINITY {
-            Unrepresentable::NegativeInfinity
-        } else {
-            // `{:?}` of a finite `f32` is a decimal an `f64` parses.
-            return Ok(Value::from(
-                format!("{self:?}").parse::<f64>().unwrap_or_default(),
-            ));
-        };
-        Err(EncodeError::NotRepresentable {
-            at: at.clone(),
-            what,
-        })
-    }
-}
-
-impl<T: Written + Copy> Written for [T; 3] {
-    fn value(&self, at: &JsonPath) -> Result<Value, EncodeError> {
-        let elements = self
-            .iter()
-            .enumerate()
-            .map(|(index, element)| element.value(&at.index(index)))
-            .collect::<Result<Vec<Value>, EncodeError>>()?;
-        Ok(VArray::from(elements).into())
-    }
-}
-
 /// Writes `param` as the member of `pair` it reads back from.
-fn put<T: Written>(
-    body: &mut VObject,
+fn put<T: ToJson + PartialEq + Default>(
+    body: &mut Object,
     at: &JsonPath,
     pair: &Pair,
     param: &Param<T>,
@@ -199,7 +146,9 @@ fn put<T: Written>(
         return Ok(());
     }
     if read || built_literal {
-        body.insert(pair.literal, param.literal.value(&at.child(pair.literal))?);
+        let written =
+            write_value(&param.literal).map_err(|error| error.below(&at.child(pair.literal)))?;
+        body.insert(pair.literal, written);
     } else if param.key != pair.default_key {
         body.insert(pair.id, param.key.as_str());
     }
@@ -211,7 +160,7 @@ fn put<T: Written>(
 fn node_value(node: &Node, at: &JsonPath) -> Result<Value, EncodeError> {
     let kind = node.type_name();
     let at = &at.child(kind);
-    let mut body = VObject::new();
+    let mut body = Object::new();
     let b = &mut body;
     match node {
         Node::Sequence { children } | Node::Selector { children } => {
@@ -222,7 +171,7 @@ fn node_value(node: &Node, at: &JsonPath) -> Result<Value, EncodeError> {
                     .enumerate()
                     .map(|(index, node)| node_value(node, &children_at.index(index)))
                     .collect::<Result<Vec<Value>, EncodeError>>()?;
-                b.insert("children", VArray::from(nodes));
+                b.insert("children", nodes);
             }
         }
         Node::RepeatUntilSuccess {
@@ -249,13 +198,13 @@ fn node_value(node: &Node, at: &JsonPath) -> Result<Value, EncodeError> {
                         if from == to {
                             return Value::from(from.as_str());
                         }
-                        let mut item = VObject::new();
+                        let mut item = Object::new();
                         item.insert("from", from.as_str());
                         item.insert("to", to.as_str());
-                        item.into_value()
+                        item.into()
                     })
                     .collect();
-                b.insert("data_items", VArray::from(items));
+                b.insert("data_items", items);
             }
         }
         Node::ActivateTool { block_pos } | Node::LookAt { block_pos } => {
@@ -333,13 +282,13 @@ fn node_value(node: &Node, at: &JsonPath) -> Result<Value, EncodeError> {
             }
         }
     }
-    let mut object = VObject::new();
+    let mut object = Object::new();
     object.insert(kind, body);
-    Ok(object.into_value())
+    Ok(object.into())
 }
 
 /// `child` of a decorator, when it has one.
-fn put_child(body: &mut VObject, at: &JsonPath, node: Option<&Node>) -> Result<(), EncodeError> {
+fn put_child(body: &mut Object, at: &JsonPath, node: Option<&Node>) -> Result<(), EncodeError> {
     if let Some(node) = node {
         body.insert("child", node_value(node, &at.child("child"))?);
     }

@@ -1,27 +1,26 @@
 //! Reading a root, a composition or a style the way the client's `cereal` parse does under its
 //! strict error mask: every unknown member, missing member, wrong type and failed constraint is
-//! an error and the file is skipped. The documents are `#[derive(Facet, Schema)]` types read
+//! an error and the file is skipped. The documents are `#[derive(Schema)]` types read
 //! by the derived reader, which goes through the whole file and tells every one of them, each
 //! at its own place; what stays here is the hand code of three shapes: the leaves of their own
 //! syntax (a box size, a colour), the `read_with` fns of members (an identifier, `attribs`,
 //! `markup`, the `children` of each child set) and the rules across members (the control type
 //! `component` names, at least one style component, a root's extension point names).
-
 use super::codes;
 use super::component::Bound;
 use super::style::{BoxSize, StyleColor, StyleComponents, UiStyle};
 use super::{Catalogue, ChildSet, Component, Control, UiComposition, UiRoot};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, JsonPathSegment, Severity, Span, builders,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Severity, builders};
 use bedrock_addon_core::id::syntax::has_namespace;
 use bedrock_addon_core::id::{Id, Kind};
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::{JsonSlice, Value};
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{FromJson, read_document, read_each};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::Reading;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::{JsonPath, JsonPathSegment, Span};
+use bedrock_addon_json::{JsonSlice, Value};
 use bedrock_addon_shared_shapes::color::hex_bytes;
 
 /// Where `slice` is in the file.
@@ -102,7 +101,7 @@ impl FromJson for StyleColor {
 bedrock_addon_core::impl_schema_leaf!(BoxSize, StyleColor);
 bedrock_addon_core::impl_no_molang!(BoxSize, StyleColor);
 
-/// A document's `identifier` (`schema::read_with`): a string under `NamespaceConstraint`
+/// A document's `identifier` (`read_with`): a string under `NamespaceConstraint`
 /// without a disallowed namespace.
 pub(crate) fn identifier<K: Kind>(node: &Node<'_>, read: &mut Read<'_>) -> Option<Id<K>> {
     let text = String::from_json(node, read)?;
@@ -113,13 +112,9 @@ pub(crate) fn identifier<K: Kind>(node: &Node<'_>, read: &mut Read<'_>) -> Optio
     Some(Id::parse(text))
 }
 
-/// A style's `components` writes at least one (`schema::after_read` of [`StyleComponents`]).
+/// A style's `components` writes at least one (`after_read` of [`StyleComponents`]).
 pub(crate) fn some_component(_: &mut StyleComponents, node: &Node<'_>, read: &mut Read<'_>) {
-    if node
-        .value()
-        .as_object()
-        .is_some_and(facet_value::VObject::is_empty)
-    {
+    if node.value().as_object().is_some_and(Object::is_empty) {
         let mut finding =
             Diagnostic::error(Code::from(&core_codes::INVALID_VALUE)).at(node.path().clone());
         finding.location.span = node.span();
@@ -127,7 +122,7 @@ pub(crate) fn some_component(_: &mut StyleComponents, node: &Node<'_>, read: &mu
     }
 }
 
-/// The `attribs` of a control (`schema::read_with`): any JSON, held as its value. A number no
+/// The `attribs` of a control (`read_with`): any JSON, held as its value. A number no
 /// double holds refuses the file: the game parses the document with rapidjson (comments and
 /// trailing commas allowed, no `NaN` or infinity), whose number reader reports "number too big"
 /// for a positive exponent past `308` plus the fraction's digits and for a value past
@@ -139,7 +134,7 @@ pub(crate) fn attribs(node: &Node<'_>, read: &mut Read<'_>) -> Option<Value> {
     let mut value = node.value().clone();
     let mut too_big = false;
     // Core's walk: each infinity with its own path and span.
-    for clamped in bedrock_addon_core::json::clamp_non_finite(&mut value, Some(slice)) {
+    for clamped in bedrock_addon_core::read::clamp_non_finite(&mut value, Some(slice)) {
         let mut at = node.path().clone();
         at.append(&clamped.path);
         too_big = true;
@@ -150,7 +145,7 @@ pub(crate) fn attribs(node: &Node<'_>, read: &mut Read<'_>) -> Option<Value> {
         });
     }
     // A finite value whose exponent rapidjson refuses all the same (`0e999`).
-    for range in bedrock_addon_core::json::exponent_beyond_double(slice.text) {
+    for range in bedrock_addon_json::exponent_beyond_double(slice.text) {
         too_big = true;
         let finding = Diagnostic::of(&codes::NUMBER_TOO_BIG)
             .at(node.path().clone())
@@ -163,7 +158,7 @@ pub(crate) fn attribs(node: &Node<'_>, read: &mut Read<'_>) -> Option<Value> {
     (!too_big).then_some(value)
 }
 
-/// The control type an object names (`schema::tag_with` of [`Bound`]): its `component`, a
+/// The control type an object names (`tag_with` of [`Bound`]): its `component`, a
 /// string the catalogue of the read's engine has. Another name refuses the file; a hint names
 /// the engine that has a type this one lacks: the first later one, else the last earlier one.
 pub(crate) fn component(node: &Node<'_>, read: &mut Read<'_>) -> Option<&'static str> {
@@ -226,7 +221,7 @@ fn at(node: &Node<'_>, code: Code, severity: Severity) -> Diagnostic {
     finding
 }
 
-/// A string member that must not be empty (`schema::read_with`: a root's `root_point`, a
+/// A string member that must not be empty (`read_with`: a root's `root_point`, a
 /// composition's `extension_point`).
 pub(crate) fn non_empty(node: &Node<'_>, read: &mut Read<'_>) -> Option<String> {
     let text = String::from_json(node, read)?;
@@ -237,7 +232,7 @@ pub(crate) fn non_empty(node: &Node<'_>, read: &mut Read<'_>) -> Option<String> 
     Some(text)
 }
 
-/// A `layout`'s `markup` (`schema::read_with`): at least one control, of root controls in a
+/// A `layout`'s `markup` (`read_with`): at least one control, of root controls in a
 /// root and of panel content in a composition.
 pub(crate) fn markup(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<Control>> {
     let set = if in_root(node) {
@@ -283,8 +278,8 @@ fn misplaced(element: &Node<'_>, read: &mut Read<'_>, set: ChildSet) -> bool {
     let catalogue = Catalogue::for_engine(read.gating_engine().unwrap_or_default());
     let known = named
         .value()
-        .as_string()
-        .and_then(|name| Component::from_name(name.as_str()))
+        .as_str()
+        .and_then(Component::from_name)
         .filter(|component| catalogue.has(*component));
     match known {
         Some(component) if !catalogue.allows(set, component) => {
@@ -301,7 +296,7 @@ fn misplaced(element: &Node<'_>, read: &mut Read<'_>, set: ChildSet) -> bool {
 
 /// The client collects the extension point names of a root by reading `attribs["name"]` as a
 /// string, and a missing key or another type throws out of the whole load without a log line.
-/// The crate tells an error that refuses the root instead, at the control (`schema::after_read`
+/// The crate tells an error that refuses the root instead, at the control (`after_read`
 /// of [`Bound`]), when the control is otherwise read without one: no member it does not bind.
 pub(crate) fn extension_point(bound: &mut Bound, node: &Node<'_>, read: &mut Read<'_>) {
     let Bound::ExtensionPoint(point) = bound else {
@@ -338,9 +333,9 @@ fn document<T: FromJson>(
     at: &JsonPath,
     d: &mut Diagnostics,
 ) -> Option<T> {
-    let parsed = match bedrock_addon_core::json::parse::parse_slice(
+    let parsed = match bedrock_addon_json::parse::parse_slice(
         payload,
-        bedrock_addon_core::json::parse::Options::default(),
+        bedrock_addon_json::parse::Options::default(),
     ) {
         Ok(parsed) => parsed,
         Err(failure) => {

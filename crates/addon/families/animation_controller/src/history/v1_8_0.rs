@@ -3,33 +3,36 @@
 //!
 //! The 1.8 schema only validates; the step does the work of turning the file into the 1.10 shape.
 
-use facet::Facet;
 use indexmap::IndexMap;
 
 use super::super::read::{CONTROLLERS, V1_8_0, controller_format_version, single};
+use super::super::write::write_single;
 use super::super::{
     AnimationController as LatestController, AnimationControllerFile as Latest, EventString,
     ParticleEffect as LatestParticleEffect, State as LatestState, StateAnimation, StateVariable,
     Transition as LatestTransition,
 };
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase, Severity};
-use bedrock_addon_core::json::kit::{Expected, Node, Read};
-use bedrock_addon_core::json::parse::{Options, Parsed as Text, parse_slice};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value, Winner};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase, Severity};
 use bedrock_addon_core::molang::{
     Molang, MolangFields, MolangSource, MolangVisitor, RawVersion, Step,
 };
-use bedrock_addon_core::schema::{self, FromJson, Schema, read_document, read_each, read_keyed};
+use bedrock_addon_core::read::{Expected, Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema, read_document, read_each, read_keyed};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
-use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
+use bedrock_addon_core::versioning::{
+    ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned, write_payload,
+};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Options, Parsed as Text, parse_slice};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value, Winner, Writer};
 use bedrock_addon_shared_animation::event::command_version;
 use bedrock_addon_shared_animation::read::Written;
 use bedrock_addon_shared_animation::walk::{IDENTIFIERS, TIMES};
 
 /// A 1.8 controller file: `{"format_version", "animation_controllers"}` with the 1.8 state shape.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Json)]
 pub struct AnimationControllerFile {
     /// `format_version`, as written.
     pub format_version: FormatVersion,
@@ -38,23 +41,23 @@ pub struct AnimationControllerFile {
 }
 
 /// One 1.8 controller.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = by_file_walk)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(molang_with = by_file_walk)]
 pub struct AnimationController {
     /// `initial_state`.
     pub initial_state: Option<String>,
     /// `states`, by name as written.
-    #[facet(schema::keys = IDENTIFIERS)]
+    #[json(keys = IDENTIFIERS)]
     pub states: IndexMap<String, State>,
 }
 
 /// One 1.8 state.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = by_file_walk)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang_with = by_file_walk, write_with = write_state)]
 pub struct State {
     /// `parameters`: one Molang input per curve index, with the key as written (the step
     /// removes only a key spelled exactly `parameters`).
-    #[facet(schema::read_with = parameters)]
+    #[json(read_with = parameters)]
     pub parameters: Option<Parameters>,
     /// `animations`: each element `{"<animation>": [curve, …]}` (exactly one member).
     pub animations: Option<Vec<CurveSet>>,
@@ -69,7 +72,7 @@ pub struct State {
 }
 
 /// A 1.8 state's `parameters`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Facet)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Json)]
 pub struct Parameters {
     /// The member's key as written (`parameters` in any case).
     pub key: String,
@@ -78,7 +81,8 @@ pub struct Parameters {
 }
 
 /// One element of a 1.8 state's `animations`: an animation and one remap curve per parameter.
-#[derive(Clone, Debug, Default, PartialEq, Facet)]
+#[derive(Clone, Debug, Default, PartialEq, Json)]
+#[json(write_with = write_curve_set)]
 pub struct CurveSet {
     /// The animation's short name, as written.
     pub animation: String,
@@ -87,7 +91,8 @@ pub struct CurveSet {
 }
 
 /// A 1.8 transition: the condition is a typed Molang node.
-#[derive(Clone, Debug, PartialEq, Facet)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(write_with = write_transition)]
 pub struct Transition {
     /// The target state.
     pub target: String,
@@ -96,7 +101,7 @@ pub struct Transition {
 }
 
 /// A 1.8 particle effect.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Facet)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Json)]
 pub struct ParticleEffect {
     /// `effect`.
     pub effect: String,
@@ -111,11 +116,11 @@ pub struct ParticleEffect {
 // ---- the v1_8 schema ----------------------------------------------------------------------------
 
 /// A 1.8 controller file as its schema reads it.
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Document {
-    #[facet(schema::read_with = version_1_8)]
+    #[json(read_with = version_1_8)]
     format_version: Written,
-    #[facet(schema::keys = CONTROLLERS)]
+    #[json(keys = CONTROLLERS)]
     animation_controllers: IndexMap<String, AnimationController>,
 }
 
@@ -182,11 +187,11 @@ impl FromJson for ParticleEffect {
             if !key.eq_ignore_ascii_case("pre_effect_script") {
                 continue;
             }
-            let Some(text) = value.value().as_string() else {
+            let Some(text) = value.value().as_str() else {
                 read.wrong_accepting(&value, "string");
                 return None;
             };
-            script = Some(text.as_str().to_owned());
+            script = Some(text.to_owned());
         }
         let effect = LatestParticleEffect::from_json(node, read)?;
         Some(Self {
@@ -199,6 +204,33 @@ impl FromJson for ParticleEffect {
 }
 
 bedrock_addon_core::impl_schema_leaf!(Parameters, CurveSet, Transition, ParticleEffect);
+
+// ---- the writer ---------------------------------------------------------------------------------
+
+/// A state: the `parameters` under the key it was written with, then the members of the
+/// shape in order.
+fn write_state(state: &State, w: &mut Writer) -> Result<(), EncodeError> {
+    w.begin_object()?;
+    if let Some(parameters) = &state.parameters {
+        w.member(&parameters.key, &parameters.inputs)?;
+    }
+    w.member_opt("animations", &state.animations)?;
+    w.member_opt("transitions", &state.transitions)?;
+    w.member_opt("particle_effects", &state.particle_effects)?;
+    w.member_opt("on_entry", &state.on_entry)?;
+    w.member_opt("on_exit", &state.on_exit)?;
+    w.end_object()
+}
+
+/// `{"<animation>": [curve, …]}`.
+fn write_curve_set(set: &CurveSet, w: &mut Writer) -> Result<(), EncodeError> {
+    write_single(&set.animation, &set.curves, w)
+}
+
+/// `{"<state>": <condition>}`.
+fn write_transition(transition: &Transition, w: &mut Writer) -> Result<(), EncodeError> {
+    write_single(&transition.target, &transition.condition, w)
+}
 bedrock_addon_core::impl_no_molang!(Parameters, CurveSet, Transition, ParticleEffect);
 
 // ---- the step -----------------------------------------------------------------------------------
@@ -487,7 +519,7 @@ impl VersionStruct for AnimationControllerFile {
     }
 
     fn write(&self) -> Result<Value, EncodeError> {
-        self.to_value()
+        write_payload(self)
     }
 }
 
@@ -504,6 +536,6 @@ impl VersionStruct for Latest {
     }
 
     fn write(&self) -> Result<Value, EncodeError> {
-        self.to_value()
+        write_payload(self)
     }
 }

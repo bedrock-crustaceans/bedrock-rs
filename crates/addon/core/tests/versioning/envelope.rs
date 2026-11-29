@@ -3,11 +3,9 @@
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Code, Diagnostics, Severity, codes};
-use bedrock_addon_core::document::Extra;
-use bedrock_addon_core::json::NullRule;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::load::{DocumentSource, Experiment};
+use bedrock_addon_core::read::NullRule;
 use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{
@@ -16,7 +14,8 @@ use bedrock_addon_core::versioning::{
     VersionStruct, Versioned, check_experimental_fields, file_version, load, read_payload,
     write_payload,
 };
-use facet::Facet;
+use bedrock_addon_json::Extra;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 use crate::toy::{Toy, Toy120, ToyBeta, ToyComponent, v1_0_0};
 
@@ -228,22 +227,22 @@ impl Family for Stable {
 }
 
 /// The payload of a raw-path document.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RawPayload {
-    #[facet(default)]
+    #[json(default)]
     pub description: crate::toy::Description,
-    #[facet(skip)]
+    #[json(skip)]
     pub extra: Extra,
 }
 
 /// The root of a raw-path document: the struct is read from the whole text.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RawRoot {
-    #[facet(default)]
+    #[json(default)]
     pub format_version: String,
-    #[facet(default, rename = "minecraft:toy")]
+    #[json(default, rename = "minecraft:toy")]
     pub toy: RawPayload,
-    #[facet(skip)]
+    #[json(skip)]
     pub extra: Extra,
 }
 
@@ -710,7 +709,7 @@ fn the_raw_path_reads_the_root_struct_from_the_whole_text() {
         outcome
             .diagnostics
             .unknown()
-            .get(&bedrock_addon_core::diagnostic::JsonPath::new(), "third")
+            .get(&bedrock_addon_json::JsonPath::new(), "third")
             .is_some(),
         "the third member is the root's own"
     );
@@ -1005,7 +1004,7 @@ fn the_warning_s_span_is_rebased_to_the_file() {
 fn the_spans_of_a_file_with_a_byte_order_mark_are_of_the_file_as_written() {
     let text = r#"{"format_version": "1.2.0", "minecraft:toy": {"description": {"identifier": "demo:x"}, "components": {"toy:speed": {"value": -1e39}}}}"#;
     let file = [&b"\xEF\xBB\xBF"[..], text.as_bytes(), b" tail"].concat();
-    let read = bedrock_addon_core::json::blank_bom(&file);
+    let read = bedrock_addon_json::blank_bom(&file);
     let read = std::str::from_utf8(&read).expect("UTF-8");
     let parsed = bedrock_addon_core::versioning::parse_as_written::<Toy>(
         JsonSlice::new(read),
@@ -1233,7 +1232,7 @@ fn an_unknown_payload_member_is_kept_and_reported_below_the_payload_key() {
         panic!("{:?}", outcome.diagnostics);
     };
     let unknown = outcome.diagnostics.unknown();
-    let payload = bedrock_addon_core::diagnostic::JsonPath::of_keys(["minecraft:toy"]);
+    let payload = bedrock_addon_json::JsonPath::of_keys(["minecraft:toy"]);
     assert!(unknown.get(&payload, "extra_member").is_some());
     assert!(unknown.get(&payload.child("description"), "note").is_some());
     let paths: Vec<String> = outcome
@@ -1317,12 +1316,12 @@ fn a_root_member_outside_the_payload_stays_an_information_in_a_strict_slice() {
 
 /// A beta struct with one experiment-gated field, as the game's beta loader binds it: the
 /// test component's `experimental_flag` needs the test experiment.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct GatedBeta {
-    #[facet(default)]
+    #[json(default)]
     pub description: crate::toy::Description,
     pub components: Option<Value>,
-    #[facet(skip)]
+    #[json(skip)]
     pub extra: Extra,
 }
 
@@ -1436,7 +1435,7 @@ fn an_experimental_beta_field_loads_only_with_its_experiment() {
 
 /// A `MinecraftDocumentInput` family rejects a payload member written as `null` (N2); a `JsonCpp`
 /// family (N1) reads it as absent;
-/// the first run's kind keeps facet's reading (`None`, silently).
+/// the first run's kind keeps the plain reading (`None`, silently).
 #[test]
 fn a_null_payload_member_follows_the_family_s_input_kind() {
     let text = r#"{"format_version": "beta", "minecraft:toy": {"description": {"identifier": "demo:x"}, "beta_only": null}}"#;

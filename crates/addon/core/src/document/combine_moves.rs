@@ -15,14 +15,13 @@ use super::{
     Merged, NoBeta, Origin, RegistryBuilder, Rejected, VersionInfo,
 };
 use crate::__private::Sealed;
-use crate::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity, codes,
-};
+use crate::diagnostic::{Code, Diagnostic, Diagnostics, Location, Phase, Severity, codes};
 use crate::id::{Id, kind};
-use crate::json::{EncodeError, WriteStyle};
 use crate::load::{LoadContext, LoadOptions};
 use crate::pack_identity::{PackIdVersion, PackPath, PackRef, PackSide, PackType};
 use crate::version::{FormatVersion, SemVersion};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, WriteStyle};
 
 #[derive(Clone, Debug, PartialEq)]
 struct Moved;

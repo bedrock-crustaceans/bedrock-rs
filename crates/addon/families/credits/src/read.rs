@@ -3,12 +3,13 @@
 
 use super::{Credits, CreditsDiscipline, CreditsTitle, codes};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{CodeDef, Diagnostic, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::build::{Object, array};
-use bedrock_addon_core::json::kit::fixed_path::{Authored, reader, to_text};
-use bedrock_addon_core::json::kit::{Node, Read, Written};
+use bedrock_addon_core::diagnostic::{CodeDef, Diagnostic, Diagnostics, Severity};
+use bedrock_addon_core::read::fixed_path::{Authored, reader, to_text};
+use bedrock_addon_core::read::{Node, Read, Written};
 use bedrock_addon_core::schema::{FromJson, read_document};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 /// A finding of the crate's own, an information, at the value `at`.
 fn shape(read: &mut Read<'_>, code: &'static CodeDef<0>, at: &Node<'_>) {
@@ -16,7 +17,7 @@ fn shape(read: &mut Read<'_>, code: &'static CodeDef<0>, at: &Node<'_>) {
 }
 
 /// A heading or a name as the game reads it: any value as a string, a boolean as `true` /
-/// `false` and anything else empty, without a word (`schema::read_with`).
+/// `false` and anything else empty, without a word (`read_with`).
 #[allow(
     clippy::unnecessary_wraps,
     reason = "the shape of a `read_with` function"
@@ -55,7 +56,7 @@ fn objects<T: FromJson>(
         .collect()
 }
 
-/// The `disciplines` of a section (`schema::read_with`).
+/// The `disciplines` of a section (`read_with`).
 pub(super) fn disciplines(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<CreditsDiscipline>> {
     objects(
         node,
@@ -64,13 +65,13 @@ pub(super) fn disciplines(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<Cr
     )
 }
 
-/// The `titles` of a discipline (`schema::read_with`).
+/// The `titles` of a discipline (`read_with`).
 pub(super) fn titles(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<CreditsTitle>> {
     objects(node, read, (&codes::TITLES_NOT_ARRAY, &codes::TITLE_EMPTY))
 }
 
 /// The `names` of a title: each element as the game reads a string; a member that is no array
-/// is told and has none (`schema::read_with`).
+/// is told and has none (`read_with`).
 pub(super) fn names(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<String>> {
     if !node.value().is_array() {
         shape(read, &codes::NAMES_NOT_ARRAY, node);
@@ -99,18 +100,18 @@ impl Authored for Credits {
     }
 
     fn fields_value(&self) -> Value {
-        array(self.sections.iter().map(|section| {
-            let mut object = Object::default();
-            object.put("section", section.section.as_deref().map(Value::from));
-            object.put(
+        Value::from_iter(self.sections.iter().map(|section| {
+            let mut object = Object::new();
+            object.put_opt("section", section.section.as_deref().map(Value::from));
+            object.put_opt(
                 "disciplines",
                 section
                     .disciplines
                     .as_ref()
-                    .map(|list| array(list.iter().map(discipline_value))),
+                    .map(|list| Value::from_iter(list.iter().map(discipline_value))),
             );
-            object.extra(&section.extra);
-            object.finish()
+            section.extra.append_to(&mut object);
+            Value::Object(object)
         }))
     }
 
@@ -120,31 +121,30 @@ impl Authored for Credits {
 }
 
 fn discipline_value(discipline: &CreditsDiscipline) -> Value {
-    let mut object = Object::default();
-    object.put(
+    let mut object = Object::new();
+    object.put_opt(
         "discipline",
         discipline.discipline.as_deref().map(Value::from),
     );
-    object.put(
+    object.put_opt(
         "titles",
         discipline.titles.as_ref().map(|titles| {
-            array(titles.iter().map(|title| {
-                let mut object = Object::default();
-                object.put("title", title.title.as_deref().map(Value::from));
-                object.put(
+            Value::from_iter(titles.iter().map(|title| {
+                let mut object = Object::new();
+                object.put_opt("title", title.title.as_deref().map(Value::from));
+                object.put_opt(
                     "names",
-                    title
-                        .names
-                        .as_ref()
-                        .map(|names| array(names.iter().map(|name| Value::from(name.as_str())))),
+                    title.names.as_ref().map(|names| {
+                        Value::from_iter(names.iter().map(|name| Value::from(name.as_str())))
+                    }),
                 );
-                object.extra(&title.extra);
-                object.finish()
+                title.extra.append_to(&mut object);
+                Value::Object(object)
             }))
         }),
     );
-    object.extra(&discipline.extra);
-    object.finish()
+    discipline.extra.append_to(&mut object);
+    Value::Object(object)
 }
 
 /// Checks a `StarterSeeds.txt` on its own: one seed per line; a blank line is a seed the game
@@ -173,8 +173,8 @@ pub fn check_starter_seeds(bytes: &[u8]) -> Diagnostics {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bedrock_addon_core::json::jsoncpp::read;
     use bedrock_addon_core::test_cost::assert_linear_at;
+    use bedrock_addon_json::jsoncpp::read;
 
     /// The credits are read in time linear in their sections.
     #[test]
@@ -192,10 +192,7 @@ mod tests {
         assert_linear_at("Credits::from_value", 5_000, build, |root| {
             let mut diagnostics = Diagnostics::default();
             let credits = Credits::from_value(root, &mut diagnostics);
-            assert_eq!(
-                Some(credits.sections.len()),
-                root.as_array().map(|a| a.iter().count())
-            );
+            assert_eq!(Some(credits.sections.len()), root.as_array().map(Vec::len));
             assert_eq!(diagnostics.len(), credits.sections.len());
         });
     }
@@ -205,16 +202,13 @@ mod tests {
 mod kept_root_tests {
     use super::*;
     use crate::CreditsSection;
-    use bedrock_addon_core::json::kit::fixed_path::testing::{
-        assert_kept_root_written_linearly, list,
-    };
+    use bedrock_addon_core::read::fixed_path::testing::{assert_kept_root_written_linearly, list};
 
     /// The root kept beside the fields is left out of equality: a loaded value that kept one
     /// equals the value built by hand with the same fields, and is still written as authored.
     #[test]
     fn a_kept_root_is_left_out_of_equality() {
-        let root =
-            bedrock_addon_core::json::jsoncpp::read(br#"[{"section": "A"}, 5]"#).expect("JSON");
+        let root = bedrock_addon_json::jsoncpp::read(br#"[{"section": "A"}, 5]"#).expect("JSON");
         let loaded = Credits::from_value(&root, &mut Diagnostics::default());
         assert_eq!(*loaded.written, Some(root.clone()));
         let built = Credits {

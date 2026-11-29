@@ -19,10 +19,10 @@ molang = ["bedrock_addon_core/molang"]
 bedrock_addon_core = { path = "../../core" }
 bedrock_addon_shared_scatter = { path = "../../shared/scatter" }
 bedrock_addon_shared_shapes = { path = "../../shared/shapes" }
-facet = { workspace = true }
-facet-value = { workspace = true }
+bedrock_addon_json = { path = "../../json" }
 indexmap = { workspace = true }
 uuid = { workspace = true }
 
 [dev-dependencies]
 semver = { workspace = true }
+bedrock_addon_test_support = { path = "../../test_support" }

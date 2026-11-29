@@ -206,50 +206,46 @@ mod check {
             Side::Server
         };
         let mut keep = true;
-        visit_fields(
-            document,
-            &bedrock_addon_core::diagnostic::JsonPath::new(),
-            |field| {
-                let source = match field.value {
-                    MolangFieldMut::Value(value) => value.source(),
-                    MolangFieldMut::Source(source) => Some(&*source),
-                    MolangFieldMut::List(_) => None,
-                };
-                let Some(source) = source else { return };
-                let transition = *field.spec == CONTROLLER_TRANSITION;
-                let spec = if transition && run.transitions_typed {
-                    &CONTROLLER_TRANSITION_1_8
-                } else {
-                    field.spec
-                };
-                // Below 1.17.30 the transition node lower-cases the whole text before it is
-                // compiled; the stored source stays as written.
-                let folded;
-                let compiled_source = if transition && run.lowercase_transitions {
-                    folded = MolangSource::string(
-                        source.as_str().to_lowercase(),
-                        source.raw_version().unwrap_or(RawVersion(-1)),
-                    );
-                    &folded
-                } else {
-                    source
-                };
-                let location = Location::new(None, None, field.path.clone(), None);
-                let (outcome, _) = check.check_source_with(
-                    source,
-                    compiled_source,
-                    spec,
-                    side,
-                    cx,
-                    &location,
-                    &RULES,
-                    diagnostics,
+        visit_fields(document, &bedrock_addon_json::JsonPath::new(), |field| {
+            let source = match field.value {
+                MolangFieldMut::Value(value) => value.source(),
+                MolangFieldMut::Source(source) => Some(&*source),
+                MolangFieldMut::List(_) => None,
+            };
+            let Some(source) = source else { return };
+            let transition = *field.spec == CONTROLLER_TRANSITION;
+            let spec = if transition && run.transitions_typed {
+                &CONTROLLER_TRANSITION_1_8
+            } else {
+                field.spec
+            };
+            // Below 1.17.30 the transition node lower-cases the whole text before it is
+            // compiled; the stored source stays as written.
+            let folded;
+            let compiled_source = if transition && run.lowercase_transitions {
+                folded = MolangSource::string(
+                    source.as_str().to_lowercase(),
+                    source.raw_version().unwrap_or(RawVersion(-1)),
                 );
-                if outcome == MolangOutcome::Failed(MolangFailure::RejectDocument) {
-                    keep = false;
-                }
-            },
-        );
+                &folded
+            } else {
+                source
+            };
+            let location = Location::new(None, None, field.path.clone(), None);
+            let (outcome, _) = check.check_source_with(
+                source,
+                compiled_source,
+                spec,
+                side,
+                cx,
+                &location,
+                &RULES,
+                diagnostics,
+            );
+            if outcome == MolangOutcome::Failed(MolangFailure::RejectDocument) {
+                keep = false;
+            }
+        });
         if side == Side::Server && default_anim_time_updates > 0 {
             // The absent `anim_time_update` is vanilla's default expression at version 13;
             // one cache entry serves every animation.

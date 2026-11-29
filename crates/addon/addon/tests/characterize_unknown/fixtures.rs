@@ -4,6 +4,7 @@
 
 #![allow(dead_code, reason = "each test file uses part of the helpers")]
 
+use bedrock_addon_json::Object;
 use std::path::{Path, PathBuf};
 
 use ba::json::Value;
@@ -49,18 +50,19 @@ pub fn files(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
 /// (the root object is at 0).
 pub fn inject(value: &Value, depth: usize, at: &dyn Fn(usize) -> bool) -> Value {
     if let Some(array) = value.as_array() {
-        let items: facet_value::VArray = array.iter().map(|v| inject(v, depth + 1, at)).collect();
+        let items: Vec<bedrock_addon_json::Value> =
+            array.iter().map(|v| inject(v, depth + 1, at)).collect();
         return items.into();
     }
     let Some(object) = value.as_object() else {
         return value.clone();
     };
-    let mut out = facet_value::VObject::new();
+    let mut out = Object::new();
     for (key, member) in object {
         out.insert(key.as_str(), inject(member, depth + 1, at));
     }
     if at(depth) {
-        let mut inner = facet_value::VObject::new();
+        let mut inner = Object::new();
         inner.insert("zz_inner", Value::from(1i64));
         out.insert("zz_unknown", Value::from(inner));
     }
@@ -84,7 +86,7 @@ pub fn variants(bytes: &[u8]) -> Vec<(&'static str, Vec<u8>)> {
         ("depth 4..", &|d| d >= 4),
     ];
     for (name, at) in depths {
-        if let Ok(text) = ba::json::to_json(&inject(&value, 0, at)) {
+        if let Ok(text) = ba::json::to_text(&inject(&value, 0, at)) {
             out.push((name, text.into_bytes()));
         }
     }

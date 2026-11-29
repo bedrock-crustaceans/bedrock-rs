@@ -2,12 +2,12 @@
 //! member for member, and nothing the author did not write is invented.
 
 use bedrock_addon_core::document::Content;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_family_persona::{
     PieceMetadata, PieceStoreInfo, PieceType, TintColorOrString, Written,
 };
+use bedrock_addon_json::Value;
 use bedrock_addon_test_support::json;
 
 /// A JSON text as this file's own reader takes it, token by token. The written text and the
@@ -320,23 +320,23 @@ fn pm09_pm18_unknown_members_are_written_back() {
     let root = json(&written);
     let root = root.as_object().unwrap();
     assert_eq!(
-        root.get("foo").and_then(|v| v.as_number()?.to_i64()),
+        root.get("foo").and_then(|v| v.as_number()?.as_i64()),
         Some(1)
     );
     let source = root
         .get("geometry_sources")
         .and_then(|v| v.as_array())
-        .and_then(|v| v.get(0))
+        .and_then(|v| v.first())
         .and_then(|v| v.as_object())
         .unwrap();
     assert_eq!(
         source
             .get("use_face_uv")
-            .and_then(bedrock_addon_core::json::Value::as_bool),
+            .and_then(bedrock_addon_json::Value::as_bool),
         Some(true)
     );
     // Known members first, in the game's order; the unknown ones after them.
-    let keys: Vec<&str> = root.keys().map(facet_value::VString::as_str).collect();
+    let keys: Vec<&str> = root.keys().map(String::as_str).collect();
     assert_eq!(
         keys,
         [
@@ -431,7 +431,7 @@ fn the_envelope_is_written_back() {
         .as_object()
         .unwrap()
         .keys()
-        .map(facet_value::VString::as_str)
+        .map(String::as_str)
         .collect();
     assert_eq!(keys, ["format_version", "minecraft:persona_piece_meta"]);
     // Whatever 1.26.40 was written as.
@@ -529,7 +529,7 @@ fn a_number_past_a_double_is_held_at_the_largest_and_written() {
     let numbers: Vec<f64> = foo
         .as_slice()
         .iter()
-        .map(|v| v.as_number().unwrap().to_f64_lossy())
+        .map(|v| v.as_number().unwrap().as_f64())
         .collect();
     assert_eq!(numbers, [f64::MAX, f64::MIN]);
 }
@@ -551,7 +551,7 @@ const WIDE_VALUE: f64 = 18_446_744_073_709_551_616.0;
 fn is_number(value: Option<&Value>, wanted: f64) -> bool {
     value
         .and_then(Value::as_number)
-        .is_some_and(|number| number.to_f64_lossy().to_bits() == wanted.to_bits())
+        .is_some_and(|number| number.as_f64().to_bits() == wanted.to_bits())
 }
 
 #[test]

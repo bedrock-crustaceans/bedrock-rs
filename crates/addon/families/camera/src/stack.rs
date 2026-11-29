@@ -12,7 +12,7 @@ use super::{
 };
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Kind as CodeKind, Phase, Severity,
+    Diagnostic, DiagnosticDetail, Diagnostics, Kind as CodeKind, Phase, Severity,
 };
 use bedrock_addon_core::document::{
     CombineRule, Contribution, Definition, Document, Notice, Registry, RegistryBuilder, Rejected,
@@ -20,6 +20,7 @@ use bedrock_addon_core::document::{
 use bedrock_addon_core::id::syntax::split_namespace;
 use bedrock_addon_core::id::{CameraPresetId, Kind, kind};
 use bedrock_addon_core::load::StackCx;
+use bedrock_addon_json::JsonPath;
 
 /// The namespace of vanilla's own presets.
 const VANILLA_NAMESPACE: &str = "minecraft";

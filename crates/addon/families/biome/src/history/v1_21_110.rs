@@ -1,6 +1,5 @@
 //! Format 1.21.110: the first format vanilla loads, read from the whole document
 //! (`format_version` and `minecraft:biome`).
-
 use super::v1_21_120;
 use crate::Description;
 use crate::codes;
@@ -11,11 +10,12 @@ use bedrock_addon_core::diagnostic::{
     Diagnostic, DiagnosticDetail, Diagnostics, Disposition, Kind,
 };
 use bedrock_addon_core::document::ComponentMap;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::molang::{MolangFields, MolangVisitor, Step};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
 use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
+use bedrock_addon_json::Object;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// A biome of format `[1.21.110, 1.21.120)`, read with its envelope: vanilla reads
 /// `format_version` (a string) and `minecraft:biome` as members of one strict struct.
@@ -62,7 +62,7 @@ impl VersionStruct for Biome {
     }
 
     fn write(&self) -> Result<Value, EncodeError> {
-        let mut root = facet_value::VObject::new();
+        let mut root = Object::new();
         root.insert("format_version", Value::from(self.format_version.as_str()));
         root.insert(
             "minecraft:biome",

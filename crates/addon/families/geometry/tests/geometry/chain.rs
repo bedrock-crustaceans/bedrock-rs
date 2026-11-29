@@ -35,7 +35,7 @@ where
         out.payload,
         json(expected),
         "the output differs: {}",
-        bedrock_addon_core::json::to_json(&out.payload).unwrap_or_default()
+        bedrock_addon_json::to_text(&out.payload).unwrap_or_default()
     );
 }
 

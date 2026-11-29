@@ -2,7 +2,7 @@
 //! of `surface_material_adjustments` and of the surface builders, the noise gradient's
 //! `non_replaceable_blocks` and `noise_block_specifiers[].block`).
 
-use crate::diagnostic::{JsonPath, JsonPathSegment, Severity, sentence};
+use crate::{json::{JsonPath, JsonPathSegment}, diagnostic::{Severity, sentence}};
 use crate::document::Origin;
 use crate::families::biome::block_references;
 use crate::families::biome::component::BiomeComponent;

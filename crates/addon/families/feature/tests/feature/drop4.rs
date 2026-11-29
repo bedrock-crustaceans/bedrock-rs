@@ -161,8 +161,8 @@ fn round_trip(name: &str, json: &str, cx: &LoadContext) -> String {
 /// The feature of `json` written in the captures' style: one line, no spaces, no trailing
 /// newline.
 fn compact(json: &str, cx: &LoadContext) -> String {
-    let style = bedrock_addon_core::json::WriteStyle {
-        indent: bedrock_addon_core::json::Indent::Compact,
+    let style = bedrock_addon_json::WriteStyle {
+        indent: bedrock_addon_json::Indent::Compact,
         trailing_newline: false,
     };
     let mut out = Vec::new();
@@ -210,9 +210,9 @@ fn the_drop_4_snap_features_round_trip() {
         .replace(r#""vertical_search_range""#, r#""search_range""#);
     let written = compact(&ice, &base_game());
     assert_ne!(written, expected, "now byte for byte: tighten this test");
-    let written: bedrock_addon_core::json::Value =
-        bedrock_addon_core::json::from_str_jsonc(&written).expect("JSON");
-    let expected: bedrock_addon_core::json::Value =
-        bedrock_addon_core::json::from_str_jsonc(&expected).expect("JSON");
+    let written: bedrock_addon_json::Value =
+        bedrock_addon_json::from_str_jsonc(&written).expect("JSON");
+    let expected: bedrock_addon_json::Value =
+        bedrock_addon_json::from_str_jsonc(&expected).expect("JSON");
     assert_eq!(written, expected);
 }

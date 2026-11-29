@@ -12,17 +12,18 @@ use super::codes;
 use super::derived::{KEPT, L0, L1, LEGACY, STRICT, entries, legacy, line, note, object, wrong};
 use super::read::defaults;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::molang::{Molang, MolangFields, MolangVisitor};
-use bedrock_addon_core::schema::{self, FromJson, Schema};
+use bedrock_addon_core::molang::{Molang, MolangFields};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Schema};
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 
 /// One curve of an effect, keyed in `curves` by the Molang variable it sets
 /// (`"variable.fade"`).
 ///
 /// JSON: an object whose `type` is `linear`, `bezier`, `catmull_rom` or `bezier_chain`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, MolangFields)]
+#[json(untagged)]
 pub enum Curve {
     /// A `linear`, `bezier` or `catmull_rom` curve: a list of nodes over a range.
     Simple(SimpleCurve),
@@ -31,18 +32,18 @@ pub enum Curve {
 }
 
 /// The kind of a [`SimpleCurve`] (JSON `type`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, facet::Facet, Schema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
 #[non_exhaustive]
 #[repr(u8)]
 pub enum SimpleCurveType {
     /// Straight lines between the nodes (JSON `"linear"`): 1 to 100 nodes.
-    #[facet(rename = "linear")]
+    #[json(rename = "linear")]
     Linear,
     /// One cubic Bézier segment (JSON `"bezier"`): exactly 4 nodes.
-    #[facet(rename = "bezier")]
+    #[json(rename = "bezier")]
     Bezier,
     /// A Catmull-Rom spline (JSON `"catmull_rom"`): 4 to 100 nodes.
-    #[facet(rename = "catmull_rom")]
+    #[json(rename = "catmull_rom")]
     CatmullRom,
 }
 
@@ -67,40 +68,40 @@ impl SimpleCurveType {
 }
 
 /// A `linear`, `bezier` or `catmull_rom` curve.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(
-    schema::unknown = "report",
-    schema::molang = KEPT,
-    schema::after_read = simple_curve
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(
+    unknown = "report",
+    molang = KEPT,
+    after_read = simple_curve
 )]
 pub struct SimpleCurve {
     /// The kind (JSON `type`, required; [`Curve`]'s read has checked it names one).
-    #[facet(
+    #[json(
         rename = "type",
         default = SimpleCurveType::Linear,
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub kind: SimpleCurveType,
     /// The value the curve is looked up at (JSON `input`, required).
-    #[facet(
+    #[json(
         default = Molang::Const(0.0),
-        schema::era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L0),
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L0),
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub input: Molang,
     /// The input range the nodes are spread over, from 0 (JSON `horizontal_range`;
     /// default 1).
-    #[facet(schema::era(LEGACY, molang = L1))]
+    #[json(era(LEGACY, molang = L1))]
     pub horizontal_range: Option<Molang>,
     /// The control nodes, as written (JSON `nodes`, required).
-    #[facet(
+    #[json(
         default,
-        schema::era(LEGACY, wrong_type = codes::CURVE_NODES, molang = L0),
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        era(LEGACY, wrong_type = codes::CURVE_NODES, molang = L0),
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub nodes: Vec<Molang>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -144,8 +145,8 @@ fn simple_curve(curve: &mut SimpleCurve, node: &Node<'_>, read: &mut Read<'_>) {
 ///
 /// JSON: `value` or both of `left_value` and `right_value`; `slope` or both of
 /// `left_slope` and `right_slope`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(schema::unknown = "report", schema::after_read = chain_node)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report", after_read = chain_node)]
 pub struct BezierChainNode {
     /// The value on both sides (JSON `value`).
     pub value: Option<f32>,
@@ -160,7 +161,7 @@ pub struct BezierChainNode {
     /// The slope right of the node (JSON `right_slope`).
     pub right_slope: Option<f32>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -200,30 +201,30 @@ fn chain_node(node: &mut BezierChainNode, at: &Node<'_>, read: &mut Read<'_>) {
 /// A `bezier_chain` curve.
 ///
 /// JSON: `{"type": "bezier_chain", "input": …, "nodes": {"<position>": {…}}}`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
-#[facet(
-    schema::unknown = "report",
-    schema::quiet = "type",
-    schema::molang = KEPT
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(
+    unknown = "report",
+    quiet = "type",
+    molang = KEPT
 )]
 pub struct BezierChainCurve {
     /// The value the curve is looked up at (JSON `input`, required).
-    #[facet(
+    #[json(
         default = Molang::Const(0.0),
-        schema::era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L0),
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L0),
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub input: Molang,
     /// The nodes by their position, a decimal string; the game sorts them by it (JSON
     /// `nodes`, required).
-    #[facet(
+    #[json(
         default,
-        schema::read_with = chain_nodes,
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        read_with = chain_nodes,
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub nodes: IndexMap<String, BezierChainNode>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -262,7 +263,7 @@ impl FromJson for Curve {
             }
             return left_out(read, node, true);
         };
-        let Some(kind) = written.as_string().map(facet_value::VString::as_str) else {
+        let Some(kind) = written.as_str() else {
             wrong(
                 read,
                 &Node::new(written, at("type")),
@@ -301,15 +302,6 @@ impl FromJson for Curve {
             return left_out(read, node, true);
         }
         SimpleCurve::from_json(node, read).map(Self::Simple)
-    }
-}
-
-impl MolangFields for Curve {
-    fn visit_molang(&mut self, v: &mut MolangVisitor<'_>) {
-        match self {
-            Self::Simple(curve) => curve.visit_molang(v),
-            Self::BezierChain(curve) => curve.visit_molang(v),
-        }
     }
 }
 

@@ -6,17 +6,18 @@
 //! game: the step only converts those 31 keys. The step itself therefore hands the value on.
 
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
-use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
+use bedrock_addon_core::molang::MolangFields;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
 use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 use crate::{read, write};
 
 /// An entity document as written in format 1.26.50 (up to 1.26.60): the newest struct's shape,
 /// each component read by the version the document was written in.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, MolangFields)]
+#[json(transparent)]
 pub struct Entity(pub crate::Entity);
 
 impl Versioned for Entity {
@@ -30,12 +31,6 @@ impl VersionStruct for Entity {
 
     fn write(&self) -> Result<Value, EncodeError> {
         write::payload(&self.0)
-    }
-}
-
-impl MolangFields for Entity {
-    fn visit_molang(&mut self, visitor: &mut MolangVisitor<'_>) {
-        self.0.visit_molang(visitor);
     }
 }
 

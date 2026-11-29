@@ -8,7 +8,5 @@ workspace = true
 
 [dependencies]
 thiserror.workspace = true
+bedrock_addon_json = { path = "../addon/json", features = ["derive"] }
 
-facet.workspace = true
-facet-json.workspace = true
-facet-format.workspace = true

@@ -5,10 +5,11 @@ use indexmap::IndexMap;
 
 use super::legacy::{BlockPayload, component_path, string};
 use super::ops::{dropped_field, edit_object};
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath, Phase};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::{Diagnostic, Phase};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 /// A block document of `[1.20.10, 1.20.60)`.
 pub type Block = Legacy<BlockPayload, 1, 20, 10>;

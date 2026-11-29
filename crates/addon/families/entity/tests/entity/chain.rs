@@ -3,12 +3,12 @@
 
 use bedrock_addon_core::diagnostic::{Code, Severity};
 use bedrock_addon_core::document::JsonDocument;
-use bedrock_addon_core::json::JsonSlice;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::{
     Loaded, Selection, VersionChain, check_chain, parse_as_written, select,
 };
 use bedrock_addon_family_entity::{Entity, history};
+use bedrock_addon_json::JsonSlice;
 
 use super::common::{codes, cx, doc, outcome, with_code};
 
@@ -139,7 +139,7 @@ fn the_in_payload_version_stands_in_for_a_missing_root_one() {
     let Some(Loaded::Stable(_)) = outcome.value else {
         panic!("{:?}", outcome.diagnostics)
     };
-    let payload = bedrock_addon_core::diagnostic::JsonPath::of_keys(["minecraft:entity"]);
+    let payload = bedrock_addon_json::JsonPath::of_keys(["minecraft:entity"]);
     assert!(
         outcome
             .diagnostics

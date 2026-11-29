@@ -1,6 +1,5 @@
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::Schema;
 
 fn beside(_: &Node<'_>, _: &Node<'_>, _: &mut Read<'_>) -> Option<i32> {
     None
@@ -9,11 +8,11 @@ fn absent(_: &Node<'_>, _: &mut Read<'_>) -> Option<i32> {
     None
 }
 
-#[derive(Facet, Schema)]
+#[derive(Schema)]
 struct Beside {
-    #[facet(schema::reads_absent, schema::read_beside = beside)]
+    #[json(reads_absent, read_beside = beside)]
     a: Option<i32>,
-    #[facet(schema::reads_absent, schema::absent_with = absent)]
+    #[json(reads_absent, absent_with = absent)]
     b: Option<i32>,
 }
 

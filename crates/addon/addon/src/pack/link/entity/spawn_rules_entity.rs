@@ -1,6 +1,7 @@
 //! The entities spawn rules and spawn groups name, and the entity spawn rules
 //! are for.
-use bedrock_addon_core::diagnostic::{JsonPath, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::Origin;
 use bedrock_addon_core::id::EntityId;
 

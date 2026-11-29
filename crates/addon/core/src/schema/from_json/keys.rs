@@ -1,5 +1,5 @@
 //! A map whose member names follow a pattern (`animation.<name>`, a bone name, a time key):
-//! [`Keys`], the rule a map field states with `schema::keys`, and [`read_keyed`], its read.
+//! [`Keys`], the rule a map field states with `keys`, and [`read_keyed`], its read.
 //!
 //! The game's schema node trees name the members of an object by name groups, a literal name or
 //! a regex: a struct's fields are the literal ones, and a group of a pattern is a map of the
@@ -8,7 +8,7 @@
 
 use indexmap::IndexMap;
 
-use crate::json::kit::{Names, Node, Objects, Read};
+use crate::read::{Names, Node, Objects, Read};
 use crate::schema::UnknownRule;
 
 /// What member names a map takes, matched in full unless it says otherwise, a prefix as the
@@ -98,7 +98,7 @@ fn charset(key: &str, extra: &[u8]) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || extra.contains(&b))
 }
 
-/// The rule of a map's member names (`schema::keys`): the pattern they follow, and whether the
+/// The rule of a map's member names (`keys`): the pattern they follow, and whether the
 /// map must have one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Keys {
@@ -129,7 +129,7 @@ impl Keys {
 }
 
 /// The members of the object `node` whose names `keys` takes, each value read by `value` at its
-/// member's path, in the read's order ([`Read::ordered`]): the read of a `schema::keys` map. A
+/// member's path, in the read's order ([`Read::ordered`]): the read of a `keys` map. A
 /// name the pattern does not take is an unknown member (by the word `report`: told, not kept);
 /// a prefix spelled in another case under [`Names::IgnoreAsciiCase`] is noted
 /// ([`Read::take_respelled`]). A failed value fails the map (every value is still read and
@@ -139,9 +139,10 @@ impl Keys {
 /// name.
 ///
 /// ```
-/// use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-/// use bedrock_addon_core::json::kit::{Node, Read};
-/// use bedrock_addon_core::json::{Value, from_str_jsonc};
+/// use bedrock_addon_core::diagnostic::Diagnostics;
+/// use bedrock_addon_json::JsonPath;
+/// use bedrock_addon_core::read::{Node, Read};
+/// use bedrock_addon_json::{Value, from_str_jsonc};
 /// use bedrock_addon_core::schema::{FromJson, KeyPattern, Keys, read_keyed};
 /// use bedrock_addon_core::versioning::Reading;
 ///

@@ -6,13 +6,14 @@ use crate::{
 };
 use crate::{RootV1, constraints, parse_root};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase};
 use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{
     ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned, write_payload,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, ToJson, Value, Writer};
 
 /// The newest format's height component.
 const HEIGHT: &str = "minecraft:dimension_height";
@@ -31,14 +32,14 @@ pub struct Dimension {
 }
 
 /// `minecraft:dimension/components` of `[1.18.0, 1.26.50)`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Components {
     /// The lowest and highest y (JSON `minecraft:dimension_bounds`); vanilla reads an absent
     /// member as `{0, 0}`.
-    #[facet(rename = "minecraft:dimension_bounds")]
+    #[json(rename = "minecraft:dimension_bounds")]
     pub dimension_bounds: Option<DimensionBounds>,
     /// The generator (JSON `minecraft:generation`).
-    #[facet(rename = "minecraft:generation")]
+    #[json(rename = "minecraft:generation")]
     pub generation: Generation,
 }
 
@@ -79,19 +80,18 @@ impl VersionStruct for Dimension {
         })
     }
 
-    /// The whole document: `format_version` (the document's own), the payload and the other
-    /// root members.
+    /// The whole document, as [`Dimension`] writes itself.
     fn write(&self) -> Result<Value, EncodeError> {
-        let mut payload = facet_value::VObject::new();
-        payload.insert("description", write_payload(&self.description)?);
-        payload.insert("components", write_payload(&self.components)?);
-        let mut root = facet_value::VObject::new();
-        let version = self.source_format_version.max(Self::VERSION);
-        root.insert("format_version", version.to_string());
-        root.insert("minecraft:dimension", payload);
-        // The unknown members of the payload and the root are the document's, written from
-        // its table.
-        Ok(root.into())
+        write_payload(self)
+    }
+}
+
+/// The whole document: `format_version` (the document's own), the payload and the other root
+/// members, which are the document's table's.
+impl ToJson for Dimension {
+    fn write_to(&self, w: &mut Writer) -> Result<(), EncodeError> {
+        let version = self.source_format_version.max(Dimension::VERSION);
+        crate::write::document(version, &self.description, &self.components, w)
     }
 }
 

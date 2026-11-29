@@ -1,9 +1,9 @@
 //! Writing the objects of a font file: the typed members, then the members kept as written
 //! whose key no typed member wrote.
 
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::build::Object;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 
 /// An object being written: the typed members, then the members kept as written whose key no
 /// typed member wrote.
@@ -19,17 +19,17 @@ impl Written {
         if value.is_some() {
             self.keys.push(name.to_owned());
         }
-        self.object.put(name, value);
+        self.object.put_opt(name, value);
     }
 
     /// The object, with the members of `extra` no typed member stands for.
     pub(super) fn finish(mut self, extra: &UnknownMembers) -> Value {
         for (name, value) in extra.iter() {
             if !self.keys.iter().any(|written| written == name) {
-                self.object.put(name, Some(value.clone()));
+                self.object.insert(name, value.clone());
             }
         }
-        self.object.finish()
+        Value::Object(self.object)
     }
 }
 

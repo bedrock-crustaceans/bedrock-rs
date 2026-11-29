@@ -6,11 +6,12 @@
 //! whole of what the ratio shows.
 
 use super::derived::kit_read;
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Node, Read};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
 use bedrock_addon_core::molang::RawVersion;
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::test_cost::assert_linear_at;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 /// The smaller size of the family's cost tests; the larger is four times it (100 000).
 pub(crate) const SINGLE: usize = 25_000;
@@ -45,7 +46,7 @@ pub(crate) fn assert_reads_linear_at<O>(
 
 /// `text` as a JSON value: what a reader is handed.
 pub(crate) fn value(text: &str) -> Value {
-    bedrock_addon_core::json::from_str_jsonc(text).expect("the test's JSON")
+    bedrock_addon_json::from_str_jsonc(text).expect("the test's JSON")
 }
 
 /// An object of `count` members `"<prefix><i>": <entry>`.

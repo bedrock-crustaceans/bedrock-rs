@@ -1,14 +1,13 @@
 //! `Manifest::places`: where the reader found each dependency it kept, whether the element has
 //! `optional` and whether a native module's `version` is written relaxed. What a second read
-//! of the text (`dependency_texts`, core's until the reader kept the places) told the script
-//! stage is the oracle, kept here: over a spread of manifests the two agree.
+//! of the text (`dependency_texts`) tells is the oracle, kept here: over a spread of manifests the two agree.
 
 #![allow(missing_docs)]
 
-use bedrock_addon_core::diagnostic::JsonPath;
-use bedrock_addon_core::json::parse::{Options, parse_bytes};
-use bedrock_addon_core::json::{Value, from_str_jsonc, last_wins, strip_bom};
 use bedrock_addon_core::pack_identity::PackPath;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Options, parse_bytes};
+use bedrock_addon_json::{Value, from_str_jsonc, last_wins, strip_bom};
 use bedrock_addon_manifest::{
     CapabilityRegistry, Dependency, DependencyPlace, Manifest, ManifestFormat,
 };
@@ -35,7 +34,7 @@ struct DependencyTexts {
 
 /// The oracle: what the text of a manifest that `Manifest::parse` accepted says about its
 /// dependencies, read a second time. `legacy` is a format 1 or 2 manifest, whose reader drops
-/// an element with both `module_name` and `uuid`. (Core's `dependency_texts`, as it was.)
+/// an element with both `module_name` and `uuid`.
 fn dependency_texts(bytes: &[u8], legacy: bool) -> DependencyTexts {
     let member = |value: &Value, key: &str| value.as_object()?.get(key).cloned();
     let mut texts = DependencyTexts::default();
@@ -71,8 +70,7 @@ fn dependency_texts(bytes: &[u8], legacy: bool) -> DependencyTexts {
             continue;
         }
         let relaxed = member(element, "version").is_some_and(|version| {
-            version.as_string().is_some_and(|version| {
-                let version = version.as_str();
+            version.as_str().is_some_and(|version| {
                 !matches!(version, "alpha" | "beta" | "internal")
                     && version
                         .split(['-', '+'])

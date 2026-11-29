@@ -3,13 +3,13 @@
 //! value; each built value is either written as text that reads back equal, or refused with
 //! `NotRepresentable`.
 
-use bedrock_addon::document::{Content, UnknownMembers};
 use bedrock_addon::families::material::{
     KeyRules, Listed, MaterialDef, MaterialFile, MaterialFileForm, MaterialKey, MaterialList,
     SamplerState, StencilFace, Variant, VertexField,
 };
 use bedrock_addon::json::EncodeError;
 use bedrock_addon::version::SemVersion;
+use bedrock_addon::{document::Content, json::UnknownMembers};
 
 use crate::common::{Rewrites, parse_at, parse_list, rendered, rewrites_at};
 

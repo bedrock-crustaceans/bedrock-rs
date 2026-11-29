@@ -508,13 +508,14 @@ fn a_finding_of_a_subsensor_the_1_20_0_step_shifted_names_the_member_of_the_file
     // sensor is held as written), so the step is run alone and a finding of a later check
     // is told at each place of its output.
     use bedrock_addon_core::diagnostic::{
-        Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity,
+        Code, Diagnostic, Diagnostics, Location, Phase, Severity,
     };
-    use bedrock_addon_core::json::JsonSlice;
     use bedrock_addon_core::vanilla::ActorType;
     use bedrock_addon_core::version::FormatVersionInput;
     use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
     use bedrock_addon_family_entity::history::v1_20_0;
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::JsonSlice;
 
     let payload = r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:entity_sensor": {"sensor_range": 5, "event": "e", "subsensors": [{"range": 1}, {"range": 2}]}}}"#;
     let load = cx();
@@ -1577,7 +1578,7 @@ fn a_legacy_look_time_string_is_read_as_parse_range_reads_it() {
 /// where it is.
 #[test]
 fn the_document_answers_where_a_moved_member_is_in_the_file() {
-    use bedrock_addon_core::diagnostic::JsonPath;
+    use bedrock_addon_json::JsonPath;
     let text = doc(
         "1.21.120",
         r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:behavior.look_at_player": {"priority": 1, "min_look_time": 3}}}"#,

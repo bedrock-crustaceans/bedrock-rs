@@ -2,8 +2,8 @@
 //! byte order mark and the final line feed are written as they were read, CRLF is written as
 //! LF, and a written file reads back to the same file and is written again byte for byte.
 
-use bedrock_addon_core::json::{EncodeError, Unrepresentable};
 use bedrock_addon_family_lang::{LangFile, Line};
+use bedrock_addon_json::{EncodeError, Unrepresentable};
 
 use super::common::*;
 

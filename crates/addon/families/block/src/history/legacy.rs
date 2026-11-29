@@ -2,24 +2,24 @@
 //! members whose shapes its fixers rewrite version by version before the one hand-written parser
 //! reads them. One payload serves every legacy version; each `vX_Y_Z::Block` is it at that
 //! version (`Legacy<BlockPayload, X, Y, Z>`).
-
 use crate::codes;
 use bedrock_addon_core::diagnostic::CodeDef;
 use bedrock_addon_core::diagnostic::Severity;
-use facet::Facet;
+use bedrock_addon_json::Object;
 use indexmap::IndexMap;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Phase};
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::parse::{Options, SpanKind, members_of, parse};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Phase};
 use bedrock_addon_core::molang::MolangVisitor;
-use bedrock_addon_core::schema::{self, FromJson, Schema, read_each};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Schema, read_each};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::ops;
 pub(crate) use bedrock_addon_core::versioning::ops::{number, rename_key, same, string, to_object};
 use bedrock_addon_core::versioning::{LegacyPayload, NullHandling, ParseCx, read_payload_with};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Options, SpanKind, members_of, parse};
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// A block document below 1.26.20: the payload's members as JSON, in the shapes of the version
 /// of the struct that holds it (`Legacy<BlockPayload, A, B, C>`).
@@ -29,53 +29,53 @@ use bedrock_addon_core::versioning::{LegacyPayload, NullHandling, ParseCx, read_
 /// does. The 1.26.20 step parses the result into [`Block`](crate::Block). The read refuses the
 /// shapes the game's legacy reader refuses, each in its own words, and keeps the members it does
 /// not read without a word.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "silent", schema::molang_with = no_molang)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(unknown = "silent", molang_with = no_molang)]
 pub struct BlockPayload {
     /// `description`: `identifier`, `menu_category`, `states`, `traits`, … as written.
-    #[facet(
-        schema::read_with = description,
-        schema::wrong_type = codes::MEMBER_MISSING,
-        schema::missing = codes::MEMBER_MISSING
+    #[json(
+        read_with = description,
+        wrong_type = codes::MEMBER_MISSING,
+        missing = codes::MEMBER_MISSING
     )]
     pub description: IndexMap<String, Value>,
     /// The base `components`, in file order; a duplicate key keeps its first value.
-    #[facet(
+    #[json(
         default,
-        schema::read_with = components,
-        schema::wrong_type = codes::COMPONENTS_OBJECT
+        read_with = components,
+        wrong_type = codes::COMPONENTS_OBJECT
     )]
     pub components: IndexMap<String, Value>,
     /// `permutations`.
-    #[facet(default, schema::read_with = permutations)]
+    #[json(default, read_with = permutations)]
     pub permutations: Vec<LegacyPermutation>,
     /// The legacy `events` object, as written.
     pub events: Option<Value>,
     /// The names of the 1.21.60 `minecraft:custom_components` list, in order (from 1.21.90).
-    #[facet(default, schema::read_with = strings)]
+    #[json(default, read_with = strings)]
     pub ordered_v1_custom_components: Vec<String>,
     /// The components a step inserted, as `(section, name)` (`None`: the base); not JSON.
-    #[facet(skip)]
+    #[json(skip)]
     pub synthesized: Vec<(Option<usize>, String)>,
     /// The section whose `minecraft:creative_category` component the 1.19.10 step made
     /// `description.menu_category` of (`Some(None)`: the base; `Some(Some(i))`: permutation
     /// `i`; `None`: the file has the member itself, or none), so that the step that judges
     /// the category tells of it at the member the file has; not JSON.
-    #[facet(skip)]
+    #[json(skip)]
     pub category_from: Option<Option<usize>>,
 }
 
 /// One entry of a legacy document's `permutations`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "silent", schema::molang_with = no_molang)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "silent", molang_with = no_molang)]
 pub struct LegacyPermutation {
     /// `condition`, as written.
     pub condition: Option<Value>,
     /// `components`, in file order.
-    #[facet(default, schema::read_with = permutation_components)]
+    #[json(default, read_with = permutation_components)]
     pub components: IndexMap<String, Value>,
     /// The names of the permutation's 1.21.60 `custom_components` list (from 1.21.90).
-    #[facet(default, schema::read_with = strings)]
+    #[json(default, read_with = strings)]
     pub ordered_v1_custom_components: Vec<String>,
 }
 
@@ -253,14 +253,14 @@ pub(crate) fn object(value: &Value) -> Option<IndexMap<String, Value>> {
 /// A legacy document with its payload under the key: the payload, `format_version` (the
 /// struct's version, read by the envelope) and the root members the legacy reader ignores with
 /// no log, which the crate tells as an information and keeps.
-#[derive(Facet, Schema)]
-#[facet(schema::unknown = "keep", schema::molang_with = no_molang)]
+#[derive(Schema)]
+#[json(unknown = "keep", molang_with = no_molang)]
 struct LegacyDocument {
     /// `minecraft:block`.
-    #[facet(rename = "minecraft:block", schema::wrong_type = codes::MEMBER_MISSING)]
+    #[json(rename = "minecraft:block", wrong_type = codes::MEMBER_MISSING)]
     block: BlockPayload,
     /// `format_version`, read by the envelope.
-    #[facet(rename = "format_version")]
+    #[json(rename = "format_version")]
     _version: Option<Value>,
 }
 
@@ -304,7 +304,7 @@ impl LegacyPayload for BlockPayload {
     /// The whole document: `format_version` (the struct's version), the payload and the other
     /// root members.
     fn write(&self, version: FormatVersion) -> Result<Value, EncodeError> {
-        let mut root = facet_value::VObject::new();
+        let mut root = Object::new();
         root.insert("format_version", version.to_string());
         root.insert("minecraft:block", self.payload_json());
         // The unknown members are the document's, written from its table.
@@ -369,7 +369,7 @@ fn first_of_twice(node: &Node<'_>, read: &mut Read<'_>) -> Option<IndexMap<Strin
             );
             continue;
         }
-        if let Ok(value) = bedrock_addon_core::json::from_str_jsonc(raw) {
+        if let Ok(value) = bedrock_addon_json::from_str_jsonc(raw) {
             components.insert(key, value);
         }
     }
@@ -428,11 +428,11 @@ fn strings(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<String>> {
 impl BlockPayload {
     /// The payload as JSON.
     pub(crate) fn payload_json(&self) -> Value {
-        let mut object = facet_value::VObject::new();
+        let mut object = Object::new();
         object.insert("description", to_object(&self.description));
         object.insert("components", to_object(&self.components));
         if !self.permutations.is_empty() {
-            let permutations: facet_value::VArray = self
+            let permutations: Vec<Value> = self
                 .permutations
                 .iter()
                 .map(LegacyPermutation::write)
@@ -455,7 +455,7 @@ impl BlockPayload {
 impl LegacyPermutation {
     /// The permutation as JSON.
     fn write(&self) -> Value {
-        let mut object = facet_value::VObject::new();
+        let mut object = Object::new();
         if let Some(condition) = &self.condition {
             object.insert("condition", condition.clone());
         }
@@ -472,8 +472,7 @@ impl LegacyPermutation {
 
 /// A list of strings as a JSON array.
 pub(crate) fn strings_value(strings: &[String]) -> Value {
-    let array: facet_value::VArray = strings.iter().map(String::as_str).collect();
-    array.into()
+    strings.iter().map(String::as_str).collect()
 }
 
 /// A member a step or the legacy reader reads as its fallback because it has another JSON
@@ -491,11 +490,7 @@ pub(crate) fn misread(at: &JsonPath, d: &mut Diagnostics) {
 
 /// The strings of `list`, which stands at `at`; an element that is no string is left out and
 /// told at its index (`misread`).
-pub(crate) fn strings_told(
-    list: &facet_value::VArray,
-    at: &JsonPath,
-    d: &mut Diagnostics,
-) -> Vec<String> {
+pub(crate) fn strings_told(list: &[Value], at: &JsonPath, d: &mut Diagnostics) -> Vec<String> {
     let mut strings = Vec::new();
     for (index, element) in list.iter().enumerate() {
         if let Some(text) = string(element) {

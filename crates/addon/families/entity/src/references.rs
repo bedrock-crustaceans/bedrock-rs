@@ -13,11 +13,12 @@ use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath, Phase, Severity};
+use bedrock_addon_core::diagnostic::{Diagnostic, Phase, Severity};
 use bedrock_addon_core::document::{ComponentMap, ComponentRef};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::shared::Filter;
 use bedrock_addon_core::versioning::ValidateCx;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::event;
 
 use super::component::EntityComponent;
@@ -43,7 +44,7 @@ use super::{AnimateEntry, Entity};
 /// `spawn_entity.entities[].spawn_event`, `behavior.summon_entity.…summon_event` (the spawned
 /// or summoned entity).
 // The nesting is the one the game's own entity files show. The list is the component rows':
-// each `EventTrigger` member of a typed component that is not `schema::foreign_event`, and
+// each `EventTrigger` member of a typed component that is not `foreign_event`, and
 // each row's `triggers = [..]` (the dynamic keys, and members that hold a bare event name).
 static TRIGGERS: LazyLock<Vec<(&'static str, String)>> = LazyLock::new(EntityComponent::triggers);
 
@@ -264,8 +265,8 @@ pub(crate) fn event_nodes(root: &Value, at: JsonPath) -> Vec<(JsonPath, &Value)>
 /// itself (`self`, or no target), must name one of the entity's events. A trigger on another
 /// target fires an event of whatever entity that is.
 fn own_event(trigger: &Value, at: JsonPath, events: &HashSet<&str>, cx: &mut ValidateCx<'_>) {
-    if let Some(name) = trigger.as_string() {
-        if !name.as_str().is_empty() && !events.contains(name.as_str()) {
+    if let Some(name) = trigger.as_str() {
+        if !name.is_empty() && !events.contains(name) {
             unresolved(cx, at);
         }
         return;
@@ -273,16 +274,14 @@ fn own_event(trigger: &Value, at: JsonPath, events: &HashSet<&str>, cx: &mut Val
     let Some(object) = trigger.as_object() else {
         return;
     };
-    let Some(event) = object.get("event").and_then(Value::as_string) else {
+    let Some(event) = object.get("event").and_then(Value::as_str) else {
         return;
     };
     let on_self = match object.get("target") {
         None => true,
-        Some(target) => target
-            .as_string()
-            .is_some_and(|target| target.as_str() == "self"),
+        Some(target) => target.as_str().is_some_and(|target| target == "self"),
     };
-    if on_self && !event.as_str().is_empty() && !events.contains(event.as_str()) {
+    if on_self && !event.is_empty() && !events.contains(event) {
         unresolved(cx, at.child("event"));
     }
 }
@@ -639,7 +638,7 @@ mod tests {
     /// animate entries and a sensor with `n` triggers; one reference in four names nothing.
     fn entity(n: usize) -> Entity {
         use bedrock_addon_core::id::EntityId;
-        let json = |text: &str| bedrock_addon_core::json::from_str_jsonc(text).expect("json");
+        let json = |text: &str| bedrock_addon_json::from_str_jsonc(text).expect("json");
         let mut entity = Entity::new(EntityId::parse("demo:pet"));
         let name = |i: usize| {
             if i % 4 == 3 {

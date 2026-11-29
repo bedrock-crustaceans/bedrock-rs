@@ -2,16 +2,17 @@
 
 use bedrock_addon_core::document::ComponentMap;
 use bedrock_addon_core::id::ItemId;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::version::known;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::{CreativeCategory, MenuCategory};
 use indexmap::IndexMap;
 
 use super::component::ItemComponent;
 use super::history::gate;
 use super::{ItemDeprecatedData, LegacyItemData};
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
+use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_json::JsonPath;
 
 /// An item document of a modern format: the members the newest struct ([`Item`]), the beta
 /// struct ([`Beta`]) and the 1.26.30 struct ([`history::v1_26_30::Item`](crate::history::v1_26_30::Item))

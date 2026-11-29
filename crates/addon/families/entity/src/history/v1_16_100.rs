@@ -1,7 +1,7 @@
 //! Format 1.16.100: the struct and the step to 1.16.200.
-
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
+use bedrock_addon_json::Number;
+use bedrock_addon_json::Value;
 
 use super::Payload;
 use super::ops::{Members, Told, section_a, sections};
@@ -40,7 +40,7 @@ pub(super) fn knockback_roar(payload: &mut Payload, vertical_one: bool, told: &m
         let integer = goal
             .get("knockback_strength")
             .and_then(Value::as_number)
-            .is_some_and(facet_value::VNumber::is_integer);
+            .is_some_and(Number::is_integer);
         if !integer {
             continue;
         }

@@ -7,8 +7,10 @@
 //! [`IdError`], while [`Id::parse`] (and deserialising a document) keeps any text as written,
 //! so a file vanilla accepts is never dropped by the type; [`Id::is_well_formed`] says which.
 
-mod facet_proxy;
 pub mod syntax;
+mod to_json;
+
+pub use to_json::IdKindInfo;
 
 use std::fmt;
 use std::hash::{Hash, Hasher};
@@ -26,8 +28,6 @@ use syntax::{Canonical, canonical, split};
 /// `:aux` suffix ([`Suffix`]).
 ///
 /// In a document, an identifier is a JSON string, read leniently and written back as written.
-#[derive(facet::Facet)]
-#[facet(opaque, proxy = facet_proxy::IdProxy)]
 pub struct Id<K: Kind> {
     text: Text,
     kind: PhantomData<fn() -> K>,

@@ -3,14 +3,15 @@
 
 use super::{ConditionalSplashes, SplashClient, SplashRequires, Splashes};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::build::{Object, array};
-use bedrock_addon_core::json::kit::fixed_path::{Authored, iterated, raw_member, reader, to_text};
-use bedrock_addon_core::json::kit::{Members, Node, Read};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity};
+use bedrock_addon_core::read::fixed_path::{Authored, iterated, raw_member, reader, to_text};
+use bedrock_addon_core::read::{Members, Node, Read};
 use bedrock_addon_core::schema::UnknownRule;
 use bedrock_addon_core::schema::read_document;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 
 /// `InvalidValue` without a vanilla text: a finding of the crate's own, an information.
 fn invalid() -> Diagnostic {
@@ -49,7 +50,7 @@ fn check_texts(read: &mut Read<'_>, list: &Node<'_>) {
     }
 }
 
-/// `canMerge`, kept as written; the game reads it as a boolean (`schema::read_with`).
+/// `canMerge`, kept as written; the game reads it as a boolean (`read_with`).
 #[allow(
     clippy::unnecessary_wraps,
     reason = "the shape of a `read_with` function"
@@ -61,7 +62,7 @@ pub(super) fn can_merge(node: &Node<'_>, read: &mut Read<'_>) -> Option<Value> {
     Some(node.value().clone())
 }
 
-/// `splashes`, kept as written; the game iterates it (`schema::read_with`).
+/// `splashes`, kept as written; the game iterates it (`read_with`).
 #[allow(
     clippy::unnecessary_wraps,
     reason = "the shape of a `read_with` function"
@@ -89,8 +90,8 @@ fn requirement_holds(list: Option<&Value>, have: &[String]) -> bool {
     elements.is_empty()
         || elements
             .iter()
-            .filter_map(Value::as_string)
-            .any(|wanted| have.iter().any(|name| name == wanted.as_str()))
+            .filter_map(Value::as_str)
+            .any(|wanted| have.iter().any(|name| name == wanted))
 }
 
 impl Authored for Splashes {
@@ -115,12 +116,12 @@ impl Authored for Splashes {
 
     /// The copy's members as the JSON object they are written as.
     fn fields_value(&self) -> Value {
-        let mut object = Object::default();
-        object.put("canMerge", self.can_merge.clone());
-        object.put("splashes", self.splashes.clone());
-        object.put("conditional", self.conditional.clone());
-        object.extra(&self.extra);
-        object.finish()
+        let mut object = Object::new();
+        object.put_opt("canMerge", self.can_merge.clone());
+        object.put_opt("splashes", self.splashes.clone());
+        object.put_opt("conditional", self.conditional.clone());
+        self.extra.append_to(&mut object);
+        Value::Object(object)
     }
 
     fn written_mut(&mut self) -> &mut Option<Value> {
@@ -248,7 +249,9 @@ impl Splashes {
     /// A copy holding `texts` as its unconditional splashes and nothing else.
     pub(crate) fn of_texts(texts: &[String]) -> Self {
         Self {
-            splashes: Some(array(texts.iter().map(|text| Value::from(text.as_str())))),
+            splashes: Some(Value::from_iter(
+                texts.iter().map(|text| Value::from(text.as_str())),
+            )),
             ..Self::default()
         }
     }
@@ -303,15 +306,13 @@ impl SplashRequires {
 #[cfg(test)]
 mod kept_root_tests {
     use super::*;
-    use bedrock_addon_core::json::kit::fixed_path::testing::{
-        assert_kept_root_written_linearly, list,
-    };
+    use bedrock_addon_core::read::fixed_path::testing::{assert_kept_root_written_linearly, list};
 
     /// The root kept beside the fields is left out of equality: a loaded value that kept one
     /// equals the value built by hand with the same fields, and is still written as authored.
     #[test]
     fn a_kept_root_is_left_out_of_equality() {
-        let root = bedrock_addon_core::json::jsoncpp::read(b"[1]").expect("JSON");
+        let root = bedrock_addon_json::jsoncpp::read(b"[1]").expect("JSON");
         let loaded = Splashes::from_value(&root, &mut Diagnostics::default());
         assert_eq!(*loaded.written, Some(root.clone()));
         assert_eq!(loaded, Splashes::default());

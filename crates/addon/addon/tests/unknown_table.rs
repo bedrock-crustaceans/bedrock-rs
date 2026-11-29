@@ -127,7 +127,7 @@ fn an_edited_document_without_the_object_leaves_its_unknown_members_out_and_tell
         &cx,
     )
     .unwrap();
-    let component = ba::diagnostic::JsonPath::of_keys([
+    let component = ba::json::JsonPath::of_keys([
         "minecraft:block",
         "components",
         "minecraft:destructible_by_mining",

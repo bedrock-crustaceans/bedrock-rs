@@ -50,10 +50,9 @@ fn the_document_writes_back_what_it_read() {
     assert_eq!(again.to_json().unwrap(), written);
     // Nothing the author did not write is written.
     let minimal = loads(&file(CLICK)).to_json().unwrap();
-    let json: bedrock_addon_core::json::Value =
-        bedrock_addon_core::json::from_str_jsonc(&minimal).unwrap();
-    let expected: bedrock_addon_core::json::Value =
-        bedrock_addon_core::json::from_str_jsonc(&file(CLICK)).unwrap();
+    let json: bedrock_addon_json::Value = bedrock_addon_json::from_str_jsonc(&minimal).unwrap();
+    let expected: bedrock_addon_json::Value =
+        bedrock_addon_json::from_str_jsonc(&file(CLICK)).unwrap();
     assert_eq!(json, expected);
 }
 

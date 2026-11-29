@@ -20,13 +20,14 @@ use bedrock_addon_core::load::{Accept, CollectionLoader, LoadContext, StackCx, W
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 use indexmap::IndexMap;
 
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase, builders};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase, builders};
 use bedrock_addon_core::document::{
     Content, Document, Files, FilesBuilder, FilesRule, Origin, Rejected, VersionInfo, unversioned,
 };
 use bedrock_addon_core::id::StructureId;
-use bedrock_addon_core::json::{EncodeError, Unrepresentable, WriteStyle};
 use bedrock_addon_core::version::FormatVersion;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, WriteStyle};
 
 /// A structure template (`.mcstructure`): a box of block indices into named palettes, plus the
 /// entities saved with it.
@@ -189,10 +190,7 @@ impl Content for Structure {
     /// Always `NotRepresentable` (`Unsupported`): a structure is binary NBT; use
     /// [`write_json`](Content::write_json) for its bytes.
     fn to_json(&self) -> Result<String, EncodeError> {
-        Err(EncodeError::NotRepresentable {
-            at: JsonPath::new(),
-            what: Unrepresentable::Unsupported,
-        })
+        Err(EncodeError::unsupported(JsonPath::new()))
     }
 }
 

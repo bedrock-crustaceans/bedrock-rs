@@ -11,7 +11,7 @@ use bedrock_addon_core::diagnostic::builders;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::document::{ComponentMap, Origin};
 
-use crate::diagnostic::{Code, JsonPath, Severity, sentence};
+use crate::{diagnostic::{Code, Severity, sentence}, json::JsonPath};
 use crate::families::item::component::{Icon, ItemComponent, Tags, Wearable, WearableSlot};
 use crate::families::item::trim::TrimData;
 use crate::families::item::{ItemFormat, LegacyItemData};
@@ -198,13 +198,13 @@ impl Subject<'_> {
         else {
             return;
         };
-        let name = icon.as_string().or_else(|| {
+        let name = icon.as_str().or_else(|| {
             icon.as_object()
                 .and_then(|icon| icon.get("texture"))
-                .and_then(Value::as_string)
+                .and_then(Value::as_str)
         });
         if let Some(name) = name {
-            self.tile(cx, out, name.as_str(), Self::icon_at(&[]));
+            self.tile(cx, out, name, Self::icon_at(&[]));
         }
     }
 

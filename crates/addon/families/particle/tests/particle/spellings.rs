@@ -3,7 +3,7 @@
 //! reader and writer share one table round-trips under any spelling, so neither half is
 //! tested through the other.
 
-use bedrock_addon_core::document::{Content, UnknownMembers};
+use bedrock_addon_core::document::Content;
 use bedrock_addon_family_particle::component::{
     DirectionMode, DirectionSettings, EmitterDirection, EmitterShapeDisc, EmitterShapeSphere,
     ParticleAppearanceBillboard, PlaneNormal,
@@ -12,6 +12,7 @@ use bedrock_addon_family_particle::{
     BezierChainCurve, BezierChainNode, Curve, EventNode, ParticleEffect, ParticleEffectType,
     SimpleCurve, SimpleCurveType, VisualEffectEvent,
 };
+use bedrock_addon_json::UnknownMembers;
 use indexmap::IndexMap;
 
 use super::common::{CEREAL, LEGACY, effect, effect_with, findings, loaded, number};

@@ -60,7 +60,7 @@ fn a_file_that_fails_to_load_closes_on_its_definition() {
 
 #[test]
 fn spans_of_a_renamed_payload_key_move_back_to_the_files_offsets() {
-    use crate::diagnostic::Span;
+    use crate::json::Span;
     // The quoted name `"x"` is bytes 9..12.
     let text = r#"{"a": 1, "x": {}}"#;
     let key = super::ForeignKey {

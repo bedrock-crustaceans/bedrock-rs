@@ -2,7 +2,8 @@
 //! behaviour stack, the references the entity family finds in each
 //! ([`Entity::references`]), and the place in its file of each.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
+use bedrock_addon_core::diagnostic::Diagnostics;
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_core::document::{ComponentMap, Origin};
 
 use crate::families::entity::Entity;

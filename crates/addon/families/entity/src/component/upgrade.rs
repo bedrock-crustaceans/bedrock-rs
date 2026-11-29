@@ -4,13 +4,13 @@
 //! place; findings are relative to the component. The version chain calls them; the typed
 //! conversions (`From` impls in [`older`](super::older), the `ExperienceReward` fold) are on the
 //! types.
-
 use crate::codes;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics};
 use bedrock_addon_core::versioning::write_payload;
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::{Number, Object};
 
 use super::movement::JumpDynamic;
 
@@ -23,7 +23,7 @@ fn warning(code: Code, at: &JsonPath) -> Diagnostic {
 
 /// The interactions of an `interact` value: each element of `interactions` (or the single
 /// interaction object it holds).
-fn interactions(value: &mut Value) -> Vec<&mut VObject> {
+fn interactions(value: &mut Value) -> Vec<&mut Object> {
     let Some(list) = value
         .as_object_mut()
         .and_then(|o| o.get_mut("interactions"))
@@ -42,9 +42,9 @@ fn interactions(value: &mut Value) -> Vec<&mut VObject> {
 /// present they are dropped, `DroppedField`); then the whole value becomes
 /// `{"interactions": <old>}`.
 pub fn interact_1_13_0(value: &mut Value, d: &mut Diagnostics) {
-    let mut move_trigger = |object: &mut VObject, at: &JsonPath| {
+    let mut move_trigger = |object: &mut Object, at: &JsonPath| {
         let had_on_interact = object.contains_key("on_interact");
-        let mut trigger = VObject::new();
+        let mut trigger = Object::new();
         for key in ["event", "target", "filters"] {
             if let Some(member) = object.remove(key) {
                 if had_on_interact {
@@ -69,7 +69,7 @@ pub fn interact_1_13_0(value: &mut Value, d: &mut Diagnostics) {
             }
         }
     }
-    let mut wrapped = VObject::new();
+    let mut wrapped = Object::new();
     wrapped.insert("interactions", std::mem::replace(value, Value::NULL));
     *value = Value::from(wrapped);
 }
@@ -82,7 +82,7 @@ pub fn interact_slots_1_20_80(value: &mut Value) {
             let number = interaction
                 .get(key)
                 .and_then(Value::as_number)
-                .and_then(facet_value::VNumber::to_i64);
+                .and_then(Number::as_i64);
             if let Some(number) = number {
                 interaction.insert(key, Value::from(number.to_string().as_str()));
             }
@@ -99,8 +99,7 @@ pub fn home_1_21_40(value: &mut Value) {
     let radius = object
         .get("restriction_radius")
         .and_then(Value::as_number)
-        .and_then(facet_value::VNumber::to_f64)
-        .unwrap_or(0.0);
+        .map_or(0.0, Number::as_f64);
     if !object.contains_key("restriction_type") && radius > 0.0 {
         object.insert("restriction_type", Value::from("random_movement"));
     }
@@ -156,13 +155,13 @@ pub fn projectile_1_26_40(value: &mut Value, d: &mut Diagnostics) {
     if let Some(flag) = bounce.as_ref().and_then(Value::as_bool) {
         let name = if flag { "if_invulnerable" } else { "no" };
         object.insert("should_bounce", Value::from(name));
-    } else if let Some(text) = bounce.as_ref().and_then(Value::as_string)
-        && !["no", "if_invulnerable", "if_no_damage_dealt"].contains(&text.as_str())
+    } else if let Some(text) = bounce.as_ref().and_then(Value::as_str)
+        && !["no", "if_invulnerable", "if_no_damage_dealt"].contains(&text)
     {
         // The game logs this at the error level and keeps the document with the default taken: a
         // kept error.
         d.push_kept_error(
-            Diagnostic::error(codes::NOT_A_VALID_VALUE.with([text.as_str(), "should_bounce"]))
+            Diagnostic::error(codes::NOT_A_VALID_VALUE.with([text, "should_bounce"]))
                 .at(JsonPath::new().child("should_bounce")),
         );
         object.insert("should_bounce", Value::from("no"));
@@ -204,12 +203,12 @@ pub fn projectile_1_26_40(value: &mut Value, d: &mut Diagnostics) {
 }
 
 /// Puts `new_key: value` where `old_key` was, keeping the order of the other members.
-fn replace_key(object: &mut VObject, old_key: &str, new_key: &str, value: &Value) {
+fn replace_key(object: &mut Object, old_key: &str, new_key: &str, value: &Value) {
     let members: Vec<(String, Value)> = object
         .iter()
         .map(|(k, v)| (k.as_str().to_owned(), v.clone()))
         .collect();
-    let mut rebuilt = VObject::new();
+    let mut rebuilt = Object::new();
     for (key, member) in members {
         if key == old_key {
             rebuilt.insert(new_key, value.clone());
@@ -221,7 +220,7 @@ fn replace_key(object: &mut VObject, old_key: &str, new_key: &str, value: &Value
 }
 
 /// The `on_hit.impact_damage` object of a `projectile` value, if there is one.
-fn impact_damage(value: &mut Value) -> Option<&mut VObject> {
+fn impact_damage(value: &mut Value) -> Option<&mut Object> {
     value
         .as_object_mut()?
         .get_mut("on_hit")?
@@ -235,15 +234,13 @@ pub fn one_or_many(value: &mut Value) -> bool {
     if value.is_array() {
         return false;
     }
-    let mut array = VArray::new();
-    array.push(std::mem::replace(value, Value::NULL));
+    let array = vec![std::mem::replace(value, Value::NULL)];
     *value = Value::from(array);
     true
 }
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
     use super::*;
     use bedrock_addon_core::diagnostic::Severity;
@@ -257,7 +254,7 @@ mod tests {
         let read = |suffix: &str| {
             let text = std::fs::read_to_string(format!("{dir}{name}.{suffix}.json"))
                 .unwrap_or_else(|e| panic!("{name}.{suffix}: {e}"));
-            bedrock_addon_core::json::from_str_jsonc(&text).expect("valid JSON")
+            bedrock_addon_json::from_str_jsonc(&text).expect("valid JSON")
         };
         let (before, after) = (read("before"), read("after"));
         let before = before.as_object().expect("an object");
@@ -281,8 +278,8 @@ mod tests {
             let mut d = Diagnostics::default();
             op(&mut value, &mut d);
             assert_eq!(
-                bedrock_addon_core::json::to_json(&value).ok(),
-                bedrock_addon_core::json::to_json(&expected).ok(),
+                bedrock_addon_json::to_text(&value).ok(),
+                bedrock_addon_json::to_text(&expected).ok(),
                 "{name} / {case}"
             );
             out.push((case, d));

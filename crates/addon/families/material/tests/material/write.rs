@@ -1,14 +1,16 @@
 //! Writing a material file and a list back: what was read is
 //! written, nothing else, and what the loader would read differently is refused.
 
-use bedrock_addon_core::document::{Content, UnknownMembers};
-use bedrock_addon_core::json::{EncodeError, Unrepresentable, Value};
+use bedrock_addon_core::document::Content;
 use bedrock_addon_core::version::SemVersion;
 use bedrock_addon_family_material::{
     KeyRules, ListEntry, Listed, MaterialDef, MaterialFile, MaterialFileForm, MaterialKey,
     MaterialList, MaterialListKind, SamplerState, StencilFace, StencilRefOverride, Variant,
     VertexField,
 };
+use bedrock_addon_json::Number;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::{EncodeError, Unrepresentable, Value};
 use indexmap::IndexMap;
 
 use crate::common::{
@@ -294,7 +296,7 @@ fn an_integer_beyond_64_bits_is_the_double_it_spells_in_every_member() {
     let invalid = |key: &str| vec![("core/invalid_value", format!("x/{key}"))];
     let number_of = |def: &MaterialDef, key: &str| {
         let kept = def.extra.get(key).and_then(|value| value.as_number());
-        kept.map(facet_value::VNumber::to_f64_lossy)
+        kept.map(Number::as_f64)
     };
 
     // `stencilRefOverride`: a number, on, written as the shortest decimal of the double.
@@ -469,7 +471,7 @@ fn a_value_the_loader_refuses_or_reads_differently_is_refused() {
     let mut object = flat_file(vec![]);
     object.extra.insert(
         "y".to_owned(),
-        bedrock_addon_core::json::from_str_jsonc("{}").unwrap(),
+        bedrock_addon_json::from_str_jsonc("{}").unwrap(),
     );
     assert_eq!(refused(&object), "");
     // Key rules on a variant body: nothing writes them, nothing reads them back.
@@ -666,7 +668,7 @@ fn a_list_entry_that_would_read_back_differently_is_refused() {
     let mut hidden = ListEntry::default();
     hidden.extra.insert(
         "+defines".to_owned(),
-        bedrock_addon_core::json::from_str_jsonc("[\"A\"]").unwrap(),
+        bedrock_addon_json::from_str_jsonc("[\"A\"]").unwrap(),
     );
     match list(hidden).to_json() {
         Err(EncodeError::NotRepresentable { at, .. }) => assert_eq!(at.to_string(), "1"),

@@ -7,18 +7,18 @@
 //! expected and what was found (the catalogue's [`Texts`]).
 //!
 //! What is the family's own: an item as a bare string or `{"name"}` (`CatalogItem`'s read), and
-//! the namespace constraint of a group name (`schema::read_with = group_name`) and of an item
+//! the namespace constraint of a group name (`read_with = group_name`) and of an item
 //! name. A category's name is the derived enum's, read from a string only
-//! (`schema::string_only`), an unknown one an `InvalidValue` (`schema::invalid`).
+//! (`string_only`), an unknown one an `InvalidValue` (`invalid`).
 
 use super::codes;
 use super::{CatalogItem, CraftingCatalog};
 use bedrock_addon_core::diagnostic::{Code, Diagnostics, builders};
 use bedrock_addon_core::id::ItemId;
-use bedrock_addon_core::json::kit::{Expected, Node, Profile, Read, Texts, WrongKind};
-use bedrock_addon_core::json::{JsonSlice, Value};
+use bedrock_addon_core::read::{Expected, Node, Profile, Read, Texts, WrongKind};
 use bedrock_addon_core::schema::{FromJson, UnknownRule};
 use bedrock_addon_core::versioning::{ParseCx, read_payload_with};
+use bedrock_addon_json::{JsonSlice, Value};
 
 /// A value's JSON type as the catalogue's messages name it.
 fn token(value: &Value) -> &'static str {
@@ -91,7 +91,7 @@ fn constrained(read: &mut Read<'_>, node: &Node<'_>, code: Code) -> Option<Strin
     None
 }
 
-/// A group's `name` (`schema::read_with` of `GroupIdentifier::name`): a namespaced string.
+/// A group's `name` (`read_with` of `GroupIdentifier::name`): a namespaced string.
 pub(crate) fn group_name(node: &Node<'_>, read: &mut Read<'_>) -> Option<String> {
     constrained(read, node, group_name_code())
 }

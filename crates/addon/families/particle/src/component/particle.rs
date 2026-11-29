@@ -11,31 +11,30 @@ use crate::derived::{
 use crate::read::defaults;
 use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Node, Read};
 use bedrock_addon_core::molang::{
     Molang, MolangFieldMut, MolangFieldSpec, MolangFields, MolangVisitor,
 };
-use bedrock_addon_core::schema::{self, FromJson, Schema};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema};
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::OneOrMany;
-use facet::Facet;
 
 /// A Molang field that is 0 when the document does not write it.
 const ZERO: Molang = Molang::Const(0.0);
 
 /// `minecraft:particle_initialization`: Molang run for each particle.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "report", schema::molang = KEPT)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report", molang = KEPT)]
 pub struct ParticleInitialization {
     /// Run every particle update (JSON `per_update_expression`; default 0).
-    #[facet(schema::era(LEGACY, molang = L0))]
+    #[json(era(LEGACY, molang = L0))]
     pub per_update_expression: Option<Molang>,
     /// Run every time the particle is drawn (JSON `per_render_expression`; default 0).
-    #[facet(schema::era(LEGACY, molang = L0))]
+    #[json(era(LEGACY, molang = L0))]
     pub per_render_expression: Option<Molang>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -45,17 +44,17 @@ defaults!(ParticleInitialization {
 });
 
 /// `minecraft:particle_initial_spin`: the rotation a particle starts with.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "report", schema::molang = KEPT)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report", molang = KEPT)]
 pub struct ParticleInitialSpin {
     /// The starting rotation in degrees (JSON `rotation`; default 0).
-    #[facet(schema::era(LEGACY, molang = L0))]
+    #[json(era(LEGACY, molang = L0))]
     pub rotation: Option<Molang>,
     /// The starting spin in degrees per second (JSON `rotation_rate`; default 0).
-    #[facet(schema::era(LEGACY, molang = L0))]
+    #[json(era(LEGACY, molang = L0))]
     pub rotation_rate: Option<Molang>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -68,8 +67,8 @@ defaults!(ParticleInitialSpin {
 ///
 /// JSON: the component's value itself is one Molang value (the speed along the direction the
 /// emitter shape gives) or an array of three (a velocity that replaces that direction).
-#[derive(Clone, Debug, PartialEq, Facet)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(untagged)]
 #[repr(u8)]
 pub enum ParticleInitialSpeed {
     /// One speed, along the shape's direction.
@@ -129,18 +128,18 @@ impl MolangFields for ParticleInitialSpeed {
 }
 
 /// `minecraft:particle_lifetime_expression`: Molang decides how long a particle lives.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "report", schema::molang = KEPT)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report", molang = KEPT)]
 pub struct ParticleLifetimeExpression {
     /// The particle expires when this is not 0 (JSON `expiration_expression`; default 0).
-    #[facet(schema::era(LEGACY, molang = L0))]
+    #[json(era(LEGACY, molang = L0))]
     pub expiration_expression: Option<Molang>,
     /// The particle's lifetime in seconds, evaluated once (JSON `max_lifetime`; no
     /// default).
-    #[facet(schema::era(LEGACY, molang = L1))]
+    #[json(era(LEGACY, molang = L1))]
     pub max_lifetime: Option<Molang>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -149,21 +148,21 @@ defaults!(ParticleLifetimeExpression {
 });
 
 /// `minecraft:particle_lifetime_events`: events a particle fires over its life.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "report")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report")]
 pub struct ParticleLifetimeEvents {
     /// Fired when the particle is created (JSON `creation_event`).
-    #[facet(schema::read_with = vector_events)]
+    #[json(read_with = vector_events)]
     pub creation_event: Option<VectorEvents>,
     /// Fired when the particle expires (JSON `expiration_event`).
-    #[facet(schema::read_with = vector_events)]
+    #[json(read_with = vector_events)]
     pub expiration_event: Option<VectorEvents>,
     /// Events by the particle's age in seconds, the keys decimal strings (JSON
     /// `timeline`).
-    #[facet(schema::read_with = timeline)]
+    #[json(read_with = timeline)]
     pub timeline: Option<IndexMap<String, VectorEvents>>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -178,8 +177,8 @@ fn blocks(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<String>> {
 /// `minecraft:particle_expire_if_in_blocks`: the particle expires inside one of these blocks.
 ///
 /// JSON: the component's value itself is an array of block names.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Facet)]
-#[facet(transparent)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Json)]
+#[json(transparent)]
 pub struct ParticleExpireIfInBlocks(pub Vec<String>);
 
 impl FromJson for ParticleExpireIfInBlocks {
@@ -191,8 +190,8 @@ impl FromJson for ParticleExpireIfInBlocks {
 /// `minecraft:particle_expire_if_not_in_blocks`: the particle expires outside these blocks.
 ///
 /// JSON: the component's value itself is an array of block names.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Facet)]
-#[facet(transparent)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Json)]
+#[json(transparent)]
 pub struct ParticleExpireIfNotInBlocks(pub Vec<String>);
 
 impl FromJson for ParticleExpireIfNotInBlocks {
@@ -205,8 +204,8 @@ impl FromJson for ParticleExpireIfNotInBlocks {
 ///
 /// JSON: the component's value itself is `[a, b, c, d]`, the plane `ax + by + cz + d = 0` in
 /// the emitter's space.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Facet)]
-#[facet(transparent)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Json)]
+#[json(transparent)]
 pub struct ParticleKillPlane(pub [f32; 4]);
 
 impl FromJson for ParticleKillPlane {
@@ -244,25 +243,25 @@ bedrock_addon_core::impl_schema_leaf!(
 );
 
 /// `minecraft:particle_motion_dynamic`: the particle moves under acceleration and drag.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "report", schema::molang = KEPT)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report", molang = KEPT)]
 pub struct ParticleMotionDynamic {
     /// The acceleration `[x, y, z]` in blocks per second squared (JSON
     /// `linear_acceleration`; default `[0, 0, 0]`).
-    #[facet(schema::era(LEGACY, molang = L0))]
+    #[json(era(LEGACY, molang = L0))]
     pub linear_acceleration: Option<[Molang; 3]>,
     /// The drag on the velocity (JSON `linear_drag_coefficient`; default 0).
-    #[facet(schema::era(LEGACY, molang = L0))]
+    #[json(era(LEGACY, molang = L0))]
     pub linear_drag_coefficient: Option<Molang>,
     /// The acceleration of the spin in degrees per second squared (JSON
     /// `rotation_acceleration`; default 0).
-    #[facet(schema::era(LEGACY, molang = L0))]
+    #[json(era(LEGACY, molang = L0))]
     pub rotation_acceleration: Option<Molang>,
     /// The drag on the spin (JSON `rotation_drag_coefficient`; default 0).
-    #[facet(schema::era(LEGACY, molang = L0))]
+    #[json(era(LEGACY, molang = L0))]
     pub rotation_drag_coefficient: Option<Molang>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -275,39 +274,39 @@ defaults!(ParticleMotionDynamic {
 
 /// `minecraft:particle_motion_parametric`: Molang gives the particle's position and
 /// rotation directly.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "report", schema::molang = KEPT)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report", molang = KEPT)]
 pub struct ParticleMotionParametric {
     /// The position relative to the emitter (JSON `relative_position`).
-    #[facet(schema::era(LEGACY, molang = L0))]
+    #[json(era(LEGACY, molang = L0))]
     pub relative_position: Option<[Molang; 3]>,
     /// The direction, for particles that face it (JSON `direction`).
-    #[facet(schema::era(LEGACY, molang = L0))]
+    #[json(era(LEGACY, molang = L0))]
     pub direction: Option<[Molang; 3]>,
     /// The rotation in degrees (JSON `rotation`).
-    #[facet(schema::era(LEGACY, molang = L0))]
+    #[json(era(LEGACY, molang = L0))]
     pub rotation: Option<Molang>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
 /// One entry of `minecraft:particle_motion_collision/events`: an event fired when the
 /// particle hits something fast enough.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "report", schema::after_read = collision_event)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "report", after_read = collision_event)]
 pub struct CollisionEvent {
     /// The event fired (JSON `event`, required).
-    #[facet(
+    #[json(
         default,
-        schema::era(LEGACY, missing = codes::NO_EVENT_FIELD),
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        era(LEGACY, missing = codes::NO_EVENT_FIELD),
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub event: String,
     /// The least speed of the hit, in blocks per second (JSON `min_speed`; default 2).
     pub min_speed: Option<f32>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -347,8 +346,8 @@ fn collision_events(node: &Node<'_>, read: &mut Read<'_>) -> Option<CollisionEve
         entry
             .as_object()
             .and_then(|entry| entry.get("event"))
-            .and_then(Value::as_string)
-            .is_some_and(|name| !name.as_str().is_empty())
+            .and_then(Value::as_str)
+            .is_some_and(|name| !name.is_empty())
     };
     let usable = |event: &CollisionEvent| !legacy || !event.event.is_empty();
     if node.value().is_object() {
@@ -386,44 +385,44 @@ fn collision_events(node: &Node<'_>, read: &mut Read<'_>) -> Option<CollisionEve
 }
 
 /// `minecraft:particle_motion_collision`: the particle collides with blocks.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(
-    schema::unknown = "report",
-    schema::molang = KEPT,
-    schema::after_read = collision
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(
+    unknown = "report",
+    molang = KEPT,
+    after_read = collision
 )]
 pub struct ParticleMotionCollision {
     /// Collision is on while this is not 0 (JSON `enabled`; default 1).
-    #[facet(schema::era(LEGACY, molang = L1))]
+    #[json(era(LEGACY, molang = L1))]
     pub enabled: Option<Molang>,
     /// How fast the particle slows down while it touches a block, in blocks per second
     /// squared (JSON `collision_drag`; default 0).
-    #[facet(schema::era(LEGACY, wrong_type = codes::DRAG_NOT_FLOAT))]
+    #[json(era(LEGACY, wrong_type = codes::DRAG_NOT_FLOAT))]
     pub collision_drag: Option<f32>,
     /// The bounciness, 0 to 1 (JSON `coefficient_of_restitution`; default 0).
-    #[facet(schema::era(LEGACY, wrong_type = codes::RESTITUTION_NOT_FLOAT))]
+    #[json(era(LEGACY, wrong_type = codes::RESTITUTION_NOT_FLOAT))]
     pub coefficient_of_restitution: Option<f32>,
     /// The radius the particle collides with, 0 to 0.5 (JSON `collision_radius`,
     /// required).
-    #[facet(
+    #[json(
         default = 0.0,
-        schema::era(
+        era(
             LEGACY,
             wrong_type = codes::RADIUS_NOT_FLOAT,
             missing = codes::REQUIRED_MISSING
         ),
-        schema::era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
+        era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub collision_radius: f32,
     /// The particle expires when it hits something (JSON `expire_on_contact`; default
     /// `false`).
-    #[facet(schema::era(LEGACY, wrong_type = codes::EXPIRE_NOT_BOOL))]
+    #[json(era(LEGACY, wrong_type = codes::EXPIRE_NOT_BOOL))]
     pub expire_on_contact: Option<bool>,
     /// Events fired on a hit (JSON `events`).
-    #[facet(schema::read_with = collision_events)]
+    #[json(read_with = collision_events)]
     pub events: Option<CollisionEvents>,
     /// Unknown members.
-    #[facet(skip_deserializing)]
+    #[json(skip_read)]
     pub extra: UnknownMembers,
 }
 

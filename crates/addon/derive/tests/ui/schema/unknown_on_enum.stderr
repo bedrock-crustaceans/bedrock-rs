@@ -1,5 +1,5 @@
-error: `schema::unknown` is about the members of an object: a string enum has none
- --> tests/ui/schema/unknown_on_enum.rs:6:9
+error: `unknown` is about the members of an object: a string enum has none
+ --> tests/ui/schema/unknown_on_enum.rs:5:8
   |
-6 | #[facet(schema::unknown = "keep")]
-  |         ^^^^^^
+5 | #[json(unknown = "keep")]
+  |        ^^^^^^^

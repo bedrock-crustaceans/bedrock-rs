@@ -10,8 +10,9 @@ use bedrock_addon_core::molang::{
     RawVersion, ReadField, ReaderKind, Step, read, read_list,
 };
 
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 use bedrock_addon_shared_shapes::event;
 
 /// The spec of a legacy item expression: it compiles at the item's format version. The game

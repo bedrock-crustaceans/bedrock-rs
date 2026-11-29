@@ -1,26 +1,26 @@
 error[E0277]: `Unread` has no JSON read (`FromJson`)
-  --> tests/ui/schema/no_read.rs:13:17
+  --> tests/ui/schema/no_read.rs:12:10
    |
-13 | #[derive(Facet, Schema)]
-   |                 ^^^^^^ a field holds `Unread`, which has no read
-14 | struct Holder {
-15 |     inner: Option<Unread>,
+12 | #[derive(Schema)]
+   |          ^^^^^^ a field holds `Unread`, which has no read
+13 | struct Holder {
+14 |     inner: Option<Unread>,
    |                   ------ required by a bound introduced by this call
    |
 help: the trait `FromJson` is not implemented for `Unread`
-  --> tests/ui/schema/no_read.rs:6:1
+  --> tests/ui/schema/no_read.rs:5:1
    |
- 6 | struct Unread {
+ 5 | struct Unread {
    | ^^^^^^^^^^^^^
-   = note: derive `Schema` on it, write `impl FromJson` beside it, or read the field with `schema::read_with`
+   = note: derive `Schema` on it, write `impl FromJson` beside it, or read the field with `read_with`
    = help: the following other types implement trait `FromJson`:
              (A,)
              (A, B)
              (A, B, C)
              (A, B, C, D)
              BTreeMap<K, V>
+             Box<T>
              EventTrigger
-             Extra
              FilterGroup
            and $N others
 note: required by a bound in `bedrock_addon_core::schema::derive_support::Slot::<T>::read_option`

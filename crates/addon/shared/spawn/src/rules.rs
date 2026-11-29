@@ -219,7 +219,7 @@ impl Condition {
         reason = "one value per `MobSpawnRules` member"
     )]
     pub fn rules_with(&self, profile: Profile) -> MobSpawnRules {
-        let flag = |value: &Option<bedrock_addon_core::json::Value>| value.is_some();
+        let flag = |value: &Option<bedrock_addon_json::Value>| value.is_some();
         let descriptors = |list: Option<&super::condition::OneOrMany<BlockDescriptor>>| {
             list.map_or_default(|l| l.as_slice().to_vec())
         };

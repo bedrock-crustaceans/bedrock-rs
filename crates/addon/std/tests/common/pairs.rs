@@ -6,13 +6,16 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use bedrock_addon::diagnostic::{Diagnostics, JsonPath, Severity};
 use bedrock_addon::json::Value;
 use bedrock_addon::load::{LoadContext, LoadOptions};
 use bedrock_addon::molang::{MolangFieldMut, MolangFields, RawVersion, visit_fields};
 use bedrock_addon::pack::PackType;
 use bedrock_addon::storage::PackPath;
 use bedrock_addon::version::{MinEngineVersion, SemVersion};
+use bedrock_addon::{
+    diagnostic::{Diagnostics, Severity},
+    json::JsonPath,
+};
 
 /// Every Molang member of a document: JSON pointer → (text, raw version).
 pub type Members = BTreeMap<String, (String, Option<RawVersion>)>;
@@ -172,10 +175,10 @@ fn check_occurrences(
     let pairs = document.as_object().unwrap().get("pairs").unwrap();
     for pair in pairs.as_array().unwrap() {
         let pair = pair.as_object().unwrap();
-        let expr = pair.get("expr").unwrap().as_string().unwrap().as_str();
+        let expr = pair.get("expr").unwrap().as_str().unwrap();
         for occurrence in pair.get("occurrences").unwrap().as_array().unwrap() {
             let o = occurrence.as_object().unwrap();
-            let field = |key: &str| o.get(key).unwrap().as_string().unwrap().as_str().to_owned();
+            let field = |key: &str| o.get(key).unwrap().as_str().unwrap().to_owned();
             if field("family") != family {
                 continue;
             }
@@ -214,7 +217,7 @@ fn check_occurrences(
                 .unwrap()
                 .as_number()
                 .unwrap()
-                .to_i64()
+                .as_i64()
                 .unwrap();
             let expected = (
                 expr.to_owned(),

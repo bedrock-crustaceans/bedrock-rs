@@ -122,7 +122,7 @@ fn a_newest_format_document_reads_back_with_the_legacy_reading_it_had() {
     assert_eq!(short, long);
     assert_eq!(
         short.legacy.shared.get("minecraft:max_stack_size"),
-        Some(&bedrock_addon_core::json::from_str_jsonc(r#"{"value": 16}"#).unwrap())
+        Some(&bedrock_addon_json::from_str_jsonc(r#"{"value": 16}"#).unwrap())
     );
     // What the legacy reader computes from it is what it was.
     let timed = loads(
@@ -359,8 +359,7 @@ fn described(version: &str, description_members: &str) -> String {
 /// The `description` object the writer gives for `json`, as compact JSON text.
 fn written_description(json: &str) -> String {
     let written = loads(json, &third_party()).to_json().unwrap();
-    let value: bedrock_addon_core::json::Value =
-        bedrock_addon_core::json::from_str_jsonc(&written).unwrap();
+    let value: bedrock_addon_json::Value = bedrock_addon_json::from_str_jsonc(&written).unwrap();
     let description = &value.as_object().unwrap()["minecraft:item"]
         .as_object()
         .unwrap()["description"];
@@ -513,8 +512,8 @@ fn a_category_set_by_the_caller_is_written() {
     use bedrock_addon_shared_shapes::CreativeCategory;
 
     let description = |item: &Item| {
-        let value: bedrock_addon_core::json::Value =
-            bedrock_addon_core::json::from_str_jsonc(&item.to_json().unwrap()).unwrap();
+        let value: bedrock_addon_json::Value =
+            bedrock_addon_json::from_str_jsonc(&item.to_json().unwrap()).unwrap();
         compact(
             &value.as_object().unwrap()["minecraft:item"]
                 .as_object()
@@ -581,19 +580,19 @@ fn an_unknown_side_car_member_beside_the_held_one_is_refused_not_dropped() {
     // deprecated name the game refuses: no text reads back as the item, and the
     // writer refuses it at the side-car
     match held.to_json() {
-        Err(bedrock_addon_core::json::EncodeError::NotRepresentable { at, .. }) => {
+        Err(bedrock_addon_json::EncodeError::NotRepresentable { at, .. }) => {
             assert_eq!(at.to_string(), "minecraft:item/__deprecated_components");
         }
         other => panic!("{other:?}"),
     }
-    let item_at = bedrock_addon_core::diagnostic::JsonPath::of_keys(["minecraft:item"]);
+    let item_at = bedrock_addon_json::JsonPath::of_keys(["minecraft:item"]);
     held.unknown_mut().put(
         &item_at,
         "__deprecated_components",
-        bedrock_addon_core::json::from_str_jsonc(r#"{"zz": 1}"#).unwrap(),
+        bedrock_addon_json::from_str_jsonc(r#"{"zz": 1}"#).unwrap(),
     );
     match held.to_json() {
-        Err(bedrock_addon_core::json::EncodeError::NotRepresentable { at, .. }) => {
+        Err(bedrock_addon_json::EncodeError::NotRepresentable { at, .. }) => {
             assert_eq!(at.to_string(), "minecraft:item/__deprecated_components");
         }
         other => panic!("{other:?}"),
@@ -604,11 +603,11 @@ fn an_unknown_side_car_member_beside_the_held_one_is_refused_not_dropped() {
         alone.components.insert(MaxStackSize::new(16));
         alone
     });
-    *alone.unknown_mut() = bedrock_addon_core::document::Unknown::new();
+    *alone.unknown_mut() = bedrock_addon_json::Unknown::new();
     alone.unknown_mut().put(
         &item_at,
         "__deprecated_components",
-        bedrock_addon_core::json::from_str_jsonc(r#"{"zz": 1}"#).unwrap(),
+        bedrock_addon_json::from_str_jsonc(r#"{"zz": 1}"#).unwrap(),
     );
     assert!(refused_at(
         &alone.to_json(),
@@ -652,11 +651,11 @@ fn a_new_item_without_a_component_is_written_as_the_legacy_document_it_is() {
 }
 
 /// A JSON value on one line without spaces, as the tests above spell their expectations.
-fn compact(value: &bedrock_addon_core::json::Value) -> String {
+fn compact(value: &bedrock_addon_json::Value) -> String {
     let mut out = String::new();
     let mut in_text = false;
     let mut escaped = false;
-    for c in bedrock_addon_core::json::to_json(value).unwrap().chars() {
+    for c in bedrock_addon_json::to_text(value).unwrap().chars() {
         if in_text {
             out.push(c);
             match c {
@@ -690,10 +689,10 @@ fn told_at_components(document: &bedrock_addon_core::document::Document<Item>) -
 }
 
 /// Whether `written` refuses the item at `components`.
-fn refused_at_components(written: &Result<String, bedrock_addon_core::json::EncodeError>) -> bool {
+fn refused_at_components(written: &Result<String, bedrock_addon_json::EncodeError>) -> bool {
     matches!(
         written,
-        Err(bedrock_addon_core::json::EncodeError::NotRepresentable { at, .. })
+        Err(bedrock_addon_json::EncodeError::NotRepresentable { at, .. })
             if at.to_string() == "minecraft:item/components"
     )
 }
@@ -811,7 +810,7 @@ fn a_hand_built_item_without_a_registered_component_has_no_text_but_the_empty_on
     assert!(new().to_json().is_ok());
     let mut side_car = new();
     side_car.deprecated.render_offsets =
-        Some(bedrock_addon_core::json::from_str_jsonc(r#""tools""#).unwrap());
+        Some(bedrock_addon_json::from_str_jsonc(r#""tools""#).unwrap());
     assert!(
         refused_at_components(&side_car.to_json()),
         "{:?}",
@@ -820,7 +819,7 @@ fn a_hand_built_item_without_a_registered_component_has_no_text_but_the_empty_on
     let mut unknown = new();
     unknown.components.insert_unknown(
         "demo:what",
-        bedrock_addon_core::json::from_str_jsonc("{}").unwrap(),
+        bedrock_addon_json::from_str_jsonc("{}").unwrap(),
     );
     assert!(
         refused_at_components(&unknown.to_json()),
@@ -832,7 +831,7 @@ fn a_hand_built_item_without_a_registered_component_has_no_text_but_the_empty_on
         .components
         .insert_custom(bedrock_addon_core::document::CustomComponent {
             name: "demo:shake".to_owned(),
-            parameters: bedrock_addon_core::json::from_str_jsonc("{}").unwrap(),
+            parameters: bedrock_addon_json::from_str_jsonc("{}").unwrap(),
             from_v1_list: false,
         });
     assert!(
@@ -854,7 +853,7 @@ fn a_hand_built_item_without_a_registered_component_has_no_text_but_the_empty_on
     let mut side_car = side_car;
     side_car.components.insert(MaxStackSize::new(16));
     match side_car.to_json() {
-        Err(bedrock_addon_core::json::EncodeError::NotRepresentable { at, .. }) => {
+        Err(bedrock_addon_json::EncodeError::NotRepresentable { at, .. }) => {
             assert_eq!(at.to_string(), "minecraft:item/__deprecated_components");
         }
         other => panic!("{other:?}"),
@@ -1319,7 +1318,7 @@ fn an_item_without_a_text_that_reads_back_is_not_representable() {
     let mut item = Item::new(ItemId::parse("demo:new"));
     item.components
         .insert(bedrock_addon_family_item::component::UseModifiers::new(1.0));
-    item.events = Some(bedrock_addon_core::json::from_str_jsonc(r#"{"demo:e": {}}"#).unwrap());
+    item.events = Some(bedrock_addon_json::from_str_jsonc(r#"{"demo:e": {}}"#).unwrap());
     assert!(
         refused_at(&item.to_json(), "minecraft:item/events"),
         "{:?}",

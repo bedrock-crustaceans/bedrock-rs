@@ -1,36 +1,17 @@
-//! Characterization of the old door's text scanners before they fold onto one tokenizer
-//! (`json::lex`): every public scanner over the hostile texts of
-//! `fixtures/characterize_lex/texts.rs`, printed one line per scanner and compared with
-//! `fixtures/characterize_lex/public.txt`, which is what they answered before the fold. Not a
-//! test of what is right: of what is. A line changes only in the commit that changes the
-//! behaviour on purpose, and says so.
+//! Characterization of the clamps (`clamp_tokens`, `clamp_text`, `clamp_non_finite`): over the hostile texts of
+//! `bedrock_addon_json`'s `tests/fixtures/characterize_lex/texts.rs` (the same texts its
+//! scanners are held to), printed one line per clamp and compared with
+//! `fixtures/characterize_lex/public.txt`. Not a test of what is right: of what is. A line
+//! changes only in the commit that changes the behaviour on purpose, and says so.
 
-use std::borrow::Cow;
 use std::fmt::Write as _;
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-use bedrock_addon_core::json::jsoncpp::lenient;
-use bedrock_addon_core::json::parse::{Options, parse_slice};
-use bedrock_addon_core::json::{
-    ClampPlan, JsonSlice, Prepared, Width, check_depth, clamp_non_finite, clamp_text, clamp_tokens,
-    from_str_jsonc, last_wins, last_wins_except, scan,
-};
+use bedrock_addon_core::diagnostic::Diagnostics;
+use bedrock_addon_core::read::{ClampPlan, Width, clamp_non_finite, clamp_text, clamp_tokens};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{JsonSlice, from_str_jsonc};
 
-/// The span of the value at `path` of `slice`: the parse tree's (`span_at` before
-/// the old door went).
-fn span_at(slice: JsonSlice<'_>, path: &JsonPath) -> Option<bedrock_addon_core::diagnostic::Span> {
-    parse_slice(slice, Options::default()).ok()?.spans.at(path)
-}
-
-include!("fixtures/characterize_lex/texts.rs");
-
-fn cow(text: Cow<'_, str>) -> String {
-    match text {
-        Cow::Borrowed(_) => "borrowed".to_owned(),
-        Cow::Owned(text) if text.len() > 120 => format!("owned({} bytes)", text.len()),
-        Cow::Owned(text) => format!("owned({text:?})"),
-    }
-}
+include!("../../json/tests/fixtures/characterize_lex/texts.rs");
 
 fn findings(d: &Diagnostics) -> String {
     d.iter()
@@ -58,56 +39,15 @@ fn path(steps: &[&str]) -> JsonPath {
     path
 }
 
-/// Every public scanner's answer for `text`, a line each.
+/// The clamps' answer for `text`, a line each.
 fn characterize(name: &str, text: &str, out: &mut String) {
-    let bytes = text.as_bytes();
     let _ = writeln!(out, "## {name}");
-    let _ = writeln!(out, "scan(comments)    {:?}", scan(bytes, true));
-    let _ = writeln!(out, "scan(no comments) {:?}", scan(bytes, false));
-    let _ = writeln!(out, "check_depth(128)  {:?}", check_depth(bytes, 128));
-    let _ = writeln!(out, "check_depth(3)    {:?}", check_depth(bytes, 3));
-    let _ = writeln!(out, "last_wins         {}", cow(last_wins(text)));
-    let _ = writeln!(
-        out,
-        "last_wins_except  {}",
-        cow(last_wins_except(text, &["a", "k"]))
-    );
-    let _ = writeln!(out, "lenient.root_end  {:?}", lenient::root_end(text));
-    let _ = writeln!(
-        out,
-        "lenient.trivia    {:?}",
-        lenient::skip_trivia(bytes, 0)
-    );
-    let quote = text.find('"');
-    let _ = writeln!(
-        out,
-        "lenient.string    {:?}",
-        quote.map(|at| lenient::string_end(bytes, at))
-    );
-    let _ = writeln!(
-        out,
-        "prepared.blank    {:?}",
-        Prepared::new(bytes).map(|prepared| prepared.is_blank())
-    );
-    let _ = writeln!(
-        out,
-        "opens_an_object   {:?}",
-        JsonSlice::new(text).opens_an_object()
-    );
-    for steps in [&["a"][..], &["a", "0"], &["b"]] {
-        let _ = writeln!(
-            out,
-            "span_at({})  {:?}",
-            steps.join("/"),
-            span_at(JsonSlice::new(text), &path(steps))
-        );
-    }
     if text.len() > 200 {
         return;
     }
     let slice = JsonSlice { text, offset: 10 };
     let at = path(&["root"]);
-    let float = |_: &[bedrock_addon_core::diagnostic::JsonPathSegment<'_>]| Some(Width::Float);
+    let float = |_: &[bedrock_addon_json::JsonPathSegment<'_>]| Some(Width::Float);
     for (label, first_kept_in) in [("clamp_tokens", &[][..]), ("clamp_tokens(a)", &["a"][..])] {
         let mut d = Diagnostics::default();
         let plan = ClampPlan::widths(&float).first_kept_in(first_kept_in);
@@ -155,7 +95,7 @@ fn characterize(name: &str, text: &str, out: &mut String) {
 }
 
 #[test]
-fn the_public_scanners_answer_as_they_did_before_the_fold() {
+fn the_public_clamps_answer_as_they_did_before_the_fold() {
     let mut out = String::new();
     for text in TEXTS {
         characterize(&format!("{text:?}"), text, &mut out);
@@ -169,6 +109,6 @@ fn the_public_scanners_answer_as_they_did_before_the_fold() {
     }
     assert!(
         out == expected,
-        "the scanners answer differently (CHARACTERIZE_LEX_PRINT=1 prints what they answer)"
+        "the clamps answer differently (CHARACTERIZE_LEX_PRINT=1 prints what they answer)"
     );
 }

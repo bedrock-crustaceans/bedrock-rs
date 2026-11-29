@@ -12,8 +12,9 @@ use super::file::{KeyRules, MaterialDef, MaterialFile, MaterialFileForm, Materia
 use super::list::MaterialListKind;
 use super::set::NameSet;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, JsonPath, Location, Phase, Severity,
+    Code, Diagnostic, DiagnosticDetail, Location, Phase, Severity,
 };
+use bedrock_addon_json::JsonPath;
 
 /// Which group of the client a [`MaterialGroup`] is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

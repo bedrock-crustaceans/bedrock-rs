@@ -4,7 +4,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::diagnostic::{Diagnostic, DiagnosticDetail, JsonPath, JsonPathSegment};
+use crate::{diagnostic::{Diagnostic, DiagnosticDetail}, json::{JsonPath, JsonPathSegment}};
 use crate::document::Origin;
 use crate::families::aim_assist::{self, Targets};
 use crate::pack::link::prelude::*;

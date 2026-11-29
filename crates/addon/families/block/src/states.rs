@@ -1,10 +1,8 @@
 //! `description.states` and `description.traits`.
-
-use facet::Facet;
-
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::schema::{FromJson, Schema};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, Schema};
+use bedrock_addon_json::Value;
+use bedrock_addon_json::{Number, Object};
 use bedrock_addon_shared_shapes::{BlockDescriptor, StateValue};
 
 /// The values one block state can take (JSON `description.states.<name>`).
@@ -13,8 +11,8 @@ use bedrock_addon_shared_shapes::{BlockDescriptor, StateValue};
 /// (1 to 16 values each, no duplicates), `{"values": [..]}` or `{"values": {"min", "max"}}`
 /// (an integer range of at most 16 values). Any other shape is kept as written
 /// ([`StateValues::Invalid`]) and reported when the block loads.
-#[derive(Clone, Debug, PartialEq, Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum StateValues {
@@ -93,7 +91,7 @@ bedrock_addon_core::impl_no_molang!(StateValues);
 bedrock_addon_core::impl_schema_leaf!(StateValues);
 
 /// One of the list forms, or `None`.
-fn read_list(array: &facet_value::VArray) -> Option<StateValues> {
+fn read_list(array: &[Value]) -> Option<StateValues> {
     if array.iter().all(Value::is_bool) && !array.is_empty() {
         return Some(StateValues::Bools(
             array.iter().filter_map(Value::as_bool).collect(),
@@ -101,12 +99,12 @@ fn read_list(array: &facet_value::VArray) -> Option<StateValues> {
     }
     if array
         .iter()
-        .all(|v| v.as_number().is_some_and(facet_value::VNumber::is_integer))
+        .all(|v| v.as_number().is_some_and(Number::is_integer))
         && !array.is_empty()
     {
         let ints: Option<Vec<i32>> = array
             .iter()
-            .map(|v| v.as_number().and_then(facet_value::VNumber::to_i32))
+            .map(|v| v.as_number().and_then(Number::as_i32))
             .collect();
         return ints.map(StateValues::Ints);
     }
@@ -114,7 +112,7 @@ fn read_list(array: &facet_value::VArray) -> Option<StateValues> {
         return Some(StateValues::Strings(
             array
                 .iter()
-                .filter_map(|v| v.as_string().map(|s| s.as_str().to_owned()))
+                .filter_map(|v| v.as_str().map(str::to_owned))
                 .collect(),
         ));
     }
@@ -144,7 +142,7 @@ fn read_state_values(value: &Value) -> Option<StateValues> {
             .get(key)
             .and_then(Value::as_number)
             .filter(|n| n.is_integer())
-            .and_then(facet_value::VNumber::to_i32)
+            .and_then(Number::as_i32)
     };
     (range.len() == 2).then_some(())?;
     Some(StateValues::Range {
@@ -156,24 +154,20 @@ fn read_state_values(value: &Value) -> Option<StateValues> {
 impl From<&StateValues> for Value {
     fn from(values: &StateValues) -> Value {
         match values {
-            StateValues::Bools(v) => v.iter().copied().collect::<facet_value::VArray>().into(),
-            StateValues::Ints(v) => v.iter().copied().collect::<facet_value::VArray>().into(),
-            StateValues::Strings(v) => v
-                .iter()
-                .map(String::as_str)
-                .collect::<facet_value::VArray>()
-                .into(),
+            StateValues::Bools(v) => v.iter().copied().collect::<Value>(),
+            StateValues::Ints(v) => v.iter().copied().collect::<Value>(),
+            StateValues::Strings(v) => v.iter().map(String::as_str).collect::<Value>(),
             StateValues::Values(v) => {
-                let array: facet_value::VArray = v.iter().map(Value::from).collect();
-                let mut object = facet_value::VObject::new();
+                let array: Vec<Value> = v.iter().map(Value::from).collect();
+                let mut object = Object::new();
                 object.insert("values", Value::from(array));
                 object.into()
             }
             StateValues::Range { min, max } => {
-                let mut range = facet_value::VObject::new();
+                let mut range = Object::new();
                 range.insert("min", Value::from(*min));
                 range.insert("max", Value::from(*max));
-                let mut object = facet_value::VObject::new();
+                let mut object = Object::new();
                 object.insert("values", Value::from(range));
                 object.into()
             }
@@ -183,19 +177,19 @@ impl From<&StateValues> for Value {
 }
 
 /// `description.traits`: built-in behaviours that add states the engine sets on placement.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Traits {
     /// JSON `minecraft:placement_direction`.
-    #[facet(rename = "minecraft:placement_direction")]
+    #[json(rename = "minecraft:placement_direction")]
     pub placement_direction: Option<PlacementDirection>,
     /// JSON `minecraft:placement_position`.
-    #[facet(rename = "minecraft:placement_position")]
+    #[json(rename = "minecraft:placement_position")]
     pub placement_position: Option<PlacementPosition>,
     /// JSON `minecraft:connection`.
-    #[facet(rename = "minecraft:connection")]
+    #[json(rename = "minecraft:connection")]
     pub connection: Option<Connection>,
     /// JSON `minecraft:multi_block`.
-    #[facet(rename = "minecraft:multi_block")]
+    #[json(rename = "minecraft:multi_block")]
     pub multi_block: Option<MultiBlock>,
 }
 
@@ -207,12 +201,12 @@ impl Traits {
 }
 
 /// `minecraft:placement_direction`: the direction the player faced when placing the block.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PlacementDirection {
     /// `minecraft:cardinal_direction`, `minecraft:facing_direction`,
     /// `minecraft:corner_and_cardinal_direction`, `minecraft:sixteen_way_rotation` (JSON
     /// `enabled_states`; at least one).
-    #[facet(default)]
+    #[json(default)]
     pub enabled_states: Vec<String>,
     /// Degrees added to the placement rotation, a multiple of 90 in `0..=360` (JSON
     /// `y_rotation_offset`).
@@ -229,27 +223,27 @@ impl PlacementDirection {
 }
 
 /// `minecraft:placement_position`: where on the face the block was placed.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PlacementPosition {
     /// `minecraft:block_face`, `minecraft:vertical_half` (JSON `enabled_states`; at least one).
-    #[facet(default)]
+    #[json(default)]
     pub enabled_states: Vec<String>,
 }
 
 /// `minecraft:connection`: connections to neighbouring blocks.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Connection {
     /// `minecraft:cardinal_connections`, `minecraft:vertical_connections` (JSON
     /// `enabled_states`; at least one).
-    #[facet(default)]
+    #[json(default)]
     pub enabled_states: Vec<String>,
 }
 
 /// `minecraft:multi_block`: a block made of several stacked parts (doors, tall plants).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MultiBlock {
     /// `minecraft:multi_block_part` (JSON `enabled_states`; required).
-    #[facet(default)]
+    #[json(default)]
     pub enabled_states: Vec<String>,
     /// Where the other parts go: `down`, `up`, or a horizontal direction with Upcoming Creator
     /// Features (JSON `direction`, required).

@@ -79,7 +79,7 @@ packet enum, generated behind its default `version` feature. A test that needs a
 enum, or a crate the packet does not use, goes in `crates/network/protocol/tests/`: a version
 crate's manifest has no dev-dependencies.
 
-The same shape serves JSON (`facet_json::from_str` then `to_string` in `form`) and LevelDB
+The same shape serves JSON (`Form::try_from(text)` then `String::try_from(form)` in `form`) and LevelDB
 values (`from_disk` then `to_disk` in `level`).
 
 ## Per crate
@@ -138,9 +138,12 @@ impls of them. Each fetching function has a sync and an `_async` twin; a change 
 to both. Tests use a key generated in the test, an `AuthOIDC` built by hand around it, and
 `test_support::FakeHttp` with `block_on` for anything that fetches.
 
-**`form`**: the JSON forms the client renders, via `facet_json`. Oracle: the JSON the client
-sends back or accepts. Tests in `forms/mod.rs` compare a parsed literal against a hand-built
-value; add to them.
+**`form`**: the JSON forms the client renders. The writer is `#[derive(Json)]` (through
+`bedrock_addon_json`'s `derive` feature), the read is a hand `TryFrom<&Value>` per type over
+`read.rs`'s helpers, with `FormError` carrying the `JsonPath` of the member it refuses. Oracle: the
+JSON the client sends back or accepts. Tests in `forms/mod.rs` compare a parsed literal against a
+hand-built value; `tests/writer_golden.rs` pins the written text against `tests/golden/`, and
+`tests/read_cases.rs` pins what a spread of texts reads as or is refused with; add to them.
 
 **`level`**: LevelDB keys (`key.rs`), sub-chunks, biomes, player and settings NBT. The LevelDB
 backend itself is `db.rs` and `iter.rs`, pure Rust on top of `rusty-leveldb`;
@@ -160,9 +163,9 @@ version-chain machinery; `manifest` reads and writes `manifest.json` on top of c
 reads the pack containers (zip, marketplace encryption, brarchive, MCB) over bytes; each
 content family (`families/<name>`) owns the types and rules of one kind of game file; `addon`
 composes them into packs, stacks, the link pass and the writer, and `std` drives them over the
-file system. How a family reads its JSON (typed structs with `#[derive(Facet, Schema)]`, read
-member by member by the derived `FromJson`) and every `schema::` key are in
-`crates/addon/schema/README.md`. Oracle: the game's own files. Red tests are small JSON
+file system. How a family reads its JSON (typed structs with `#[derive(Schema)]`, read
+member by member by the derived `FromJson`) and every `#[json(..)]` key are in
+`crates/addon/derive/README.md`. Oracle: the game's own files. Red tests are small JSON
 documents in the family's or `addon`'s `tests/`, asserting the typed value and the findings the
 game's content log would print; write the document back and require it to read the same. A
 family's document tests live in the family crate's `tests/`; stack, link and cross-family tests in
@@ -173,8 +176,8 @@ gate (`vanilla_gate`) need files that are not in the repository: they read
 pass; report which ran. A skipped test prints `SKIPPED (not a pass): <what>: <reason>`, which
 nextest shows at the end of the run for the corpus-gated binaries (`.config/nextest.toml`);
 count them with `cargo nextest run ... 2>&1 | rg -c 'SKIPPED \(not a pass\)'`. `bedrock_addon` is sans-IO by convention: no file, thread or clock access outside
-`std`. The add-on crates read every text with `core`'s `json::parse` and call no facet-json reader
-or writer; the workspace `clippy.toml` bans them. The tables
+`std`. The add-on crates read every text with `bedrock_addon_json`'s `parse` and write with its
+`Writer`. The tables
 under `core/src/vanilla/generated/`, `vanilla/src/generated/`, `families/script/src/meta/generated/` and the entity
 schema tables are generator output (`cargo xtask script-meta`, `actor-types`,
 `entity-schemas`): change `xtask/` and regenerate, never edit by hand. So are the family blocks
@@ -207,7 +210,7 @@ four loader kinds (registry, files, merged, hand-written); run it before and aft
   `protocol`'s per-version features, and every crate behind the `bedrock` facade. A change that builds under a crate's
   default features has not been built the way CI builds it (`--all-features`).
 - `bedrock_addon_core::test_cost` (the linear-cost measure the addon tests use) and
-  `json::kit::fixed_path::testing` build only under core's `test-cost` feature: a crate whose
+  `bedrock_addon_core::read::fixed_path::testing` build only under core's `test-cost` feature: a crate whose
   tests reach them turns it on in a `[dev-dependencies]` line on core.
 - Errors are `thiserror` enums per crate; a new failure is a new variant, never a `String`.
   Library code propagates with `?`; `unwrap` and `expect` belong in tests, benches and `xtask`.

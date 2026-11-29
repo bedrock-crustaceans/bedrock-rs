@@ -2,14 +2,13 @@
 //! last copy of a duplicate key): `json::last_wins` blanks every earlier copy, keeping every
 //! other byte where it was, so spans into the text stay right.
 
-use bedrock_addon_core::diagnostic::JsonPath;
-use bedrock_addon_core::json::parse::{Fault, Options, parse};
-use bedrock_addon_core::json::{
+use bedrock_addon_core::schema::{Schema, read_value};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Fault, Options, parse};
+use bedrock_addon_json::{
     MAX_JSON_DEPTH, Value, Winner, blank_repeats, first_wins, from_str_jsonc, last_wins,
     last_wins_except,
 };
-use bedrock_addon_core::schema::{Schema, read_value};
-use facet::Facet;
 
 /// `text` with its earlier copies blanked, and the check that only blanks changed.
 fn cleaned(text: &str) -> String {
@@ -49,7 +48,7 @@ fn the_last_value_stands_whole_at_every_level() {
     assert_eq!(
         value(&cleaned(text)),
         value(r#"{"b": [{"k": [2]}], "a": {"z": 3}, "c": {"d": {"e": 2}}}"#),
-        "no member of the first `a` survives (facet_value would merge the two objects)"
+        "no member of the first `a` survives (a merging reader would join the two objects)"
     );
     // Three copies, comments and white space between members.
     let text = "{\"v\": 1, /* one */ \"v\" : 2 // two\n, \"w\": 0, \"v\": 3}";
@@ -66,12 +65,12 @@ fn keys_compare_by_their_value_not_their_spelling() {
 }
 
 #[test]
-fn a_typed_struct_reads_the_last_value_where_facet_refuses_a_second_one() {
-    #[derive(Debug, Facet, PartialEq, Schema)]
+fn a_typed_struct_reads_the_last_value_where_the_old_reader_refused_a_second_one() {
+    #[derive(Debug, PartialEq, Schema)]
     struct Description {
         identifier: String,
     }
-    #[derive(Debug, Facet, PartialEq, Schema)]
+    #[derive(Debug, PartialEq, Schema)]
     struct Item {
         description: Description,
     }
@@ -181,7 +180,8 @@ fn a_syntax_fault_in_a_copy_that_loses_is_the_document_s_fault() {
         );
         assert_eq!(fault.span, written.span, "`{text}` as `{cleaned}`");
         assert!(
-            fault.code(false).id() == "core/syntax",
+            bedrock_addon_core::diagnostic::builders::fault_code(&fault, false).id()
+                == "core/syntax",
             "`{text}`: {fault:?}"
         );
         // Kept members of a family's exception are no exception to this.
@@ -362,14 +362,8 @@ fn a_wide_object_is_scanned_in_linear_time() {
     let value: Value = from_str_jsonc(&out).unwrap();
     let object = value.as_object().unwrap();
     assert_eq!(object.len(), 100_000);
-    assert_eq!(
-        object.get("k0").unwrap().as_number().unwrap().to_i64(),
-        Some(1)
-    );
-    assert_eq!(
-        object.get("k99999").unwrap().as_number().unwrap().to_i64(),
-        Some(99_999)
-    );
+    assert_eq!(object.get("k0").unwrap().as_i64(), Some(1));
+    assert_eq!(object.get("k99999").unwrap().as_i64(), Some(99_999));
 }
 
 #[test]

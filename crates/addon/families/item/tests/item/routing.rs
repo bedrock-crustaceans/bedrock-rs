@@ -2,12 +2,12 @@
 
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::JsonDocument;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::molang::{MolangVersion, RawVersion, format_molang_version};
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
 use bedrock_addon_family_item::history::ItemHistory;
 use bedrock_addon_family_item::{Item, ItemFormat};
+use bedrock_addon_json::Value;
 
 use super::common::*;
 use bedrock_addon_test_support::corpus;

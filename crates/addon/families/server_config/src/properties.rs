@@ -7,11 +7,10 @@
 
 use crate::codes;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity, Span,
-};
-use bedrock_addon_core::json::{EncodeError, Unrepresentable};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Location, Phase, Severity};
 use bedrock_addon_core::pack_identity::PackPath;
+use bedrock_addon_json::EncodeError;
+use bedrock_addon_json::{JsonPath, Span};
 
 use super::{PROPERTIES_FILE, PROPERTIES_LINE_MAX};
 
@@ -347,10 +346,7 @@ impl ServerProperties {
         for (index, entry) in self.entries.iter().enumerate() {
             let refuse = |member: &str| {
                 let at = JsonPath::new().index(index).child(member);
-                EncodeError::NotRepresentable {
-                    at,
-                    what: Unrepresentable::Unsupported,
-                }
+                EncodeError::unsupported(at)
             };
             let whole = |text: &str| !text.contains(['=', '\n']) && !text.ends_with(SPACE);
             if !whole(&entry.key) || entry.key.starts_with([' ', '#']) {

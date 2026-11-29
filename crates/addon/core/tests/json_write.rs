@@ -4,17 +4,19 @@
 //! `EncodeError::NotRepresentable`, and `WriteStyle` defaulting to two spaces and a trailing
 //! newline. `NotRepresentable` names the JSON path of the value it refused.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-use bedrock_addon_core::document::{Extra, Unknown};
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::parse::{Options, parse};
-use bedrock_addon_core::json::{
-    EncodeError, Indent, Unrepresentable, Value, WriteStyle, from_str_jsonc, to_json, write_json,
-    write_json_with,
-};
-use bedrock_addon_core::schema::{Schema, read_document, read_value};
+use bedrock_addon_core::diagnostic::Diagnostics;
+use bedrock_addon_core::document::write_json_with;
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::schema::{Json, Schema, read_document, read_value};
 use bedrock_addon_core::versioning::Reading;
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::ToJson;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::parse::{Options, parse};
+use bedrock_addon_json::{
+    EncodeError, Indent, Unrepresentable, Value, WriteStyle, from_str_jsonc, to_text, write_text,
+};
+use bedrock_addon_json::{Extra, Unknown};
 use indexmap::IndexMap;
 
 const COMPACT: WriteStyle = WriteStyle {
@@ -22,14 +24,14 @@ const COMPACT: WriteStyle = WriteStyle {
     trailing_newline: false,
 };
 
-fn compact<'f, T: Facet<'f>>(value: &T) -> String {
+fn compact<T: ToJson>(value: &T) -> String {
     let mut out = Vec::new();
-    write_json(value, &mut out, COMPACT).unwrap();
+    write_text(value, &mut out, COMPACT, Writing::REAL).unwrap();
     String::from_utf8(out).unwrap()
 }
 
 /// [`compact`] with a document's unknown members.
-fn compact_with<'f, T: Facet<'f>>(value: &T, unknown: &Unknown) -> String {
+fn compact_with<T: ToJson>(value: &T, unknown: &Unknown) -> String {
     let mut out = Vec::new();
     let told = write_json_with(value, unknown, &mut out, COMPACT).unwrap();
     assert!(told.is_empty(), "{told:?}");
@@ -40,16 +42,16 @@ fn at(keys: &[&str]) -> JsonPath {
     JsonPath::of_keys(keys)
 }
 
-fn not_representable<'f, T: Facet<'f>>(value: &T) -> Unrepresentable {
-    match to_json(value) {
+fn not_representable<T: ToJson>(value: &T) -> Unrepresentable {
+    match to_text(value) {
         Err(EncodeError::NotRepresentable { what, .. }) => what,
         other => panic!("{other:?}"),
     }
 }
 
 /// The path of the first value `value` cannot write.
-fn not_representable_at<'f, T: Facet<'f>>(value: &T) -> String {
-    match to_json(value) {
+fn not_representable_at<T: ToJson>(value: &T) -> String {
+    match to_text(value) {
         Err(EncodeError::NotRepresentable { at, .. }) => at.to_string(),
         other => panic!("{other:?}"),
     }
@@ -62,7 +64,8 @@ fn not_representable_names_the_member_by_its_json_path() {
     nested.points.push(Point::default());
     let mut unknown = Unknown::new();
     unknown.put(&at(&["points"]).index(1), "bad", Value::from(f64::NAN));
-    match write_json_with(&nested, &unknown, &mut Vec::new(), COMPACT) {
+    let written = write_json_with(&nested, &unknown, &mut Vec::new(), COMPACT);
+    match written {
         Err(EncodeError::NotRepresentable { at, .. }) => assert_eq!(at.to_string(), "points/1/bad"),
         other => panic!("{other:?}"),
     }
@@ -83,14 +86,14 @@ fn write_style_defaults_to_two_spaces_and_a_trailing_newline() {
     );
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Point {
-    #[facet(default)]
+    #[json(default)]
     z: i32,
-    #[facet(default, rename = "minecraft:x")]
+    #[json(default, rename = "minecraft:x")]
     x: i32,
     label: Option<String>,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 
@@ -102,7 +105,7 @@ fn the_default_style_indents_two_spaces_and_ends_with_a_newline() {
         ..Point::default()
     };
     assert_eq!(
-        to_json(&point).unwrap(),
+        to_text(&point).unwrap(),
         "{\n  \"z\": 1,\n  \"minecraft:x\": 2\n}\n"
     );
 }
@@ -115,14 +118,14 @@ fn other_indents_and_no_trailing_newline() {
         indent: Indent::Tab,
         trailing_newline: false,
     };
-    write_json(&list, &mut out, tabs).unwrap();
+    write_text(&list, &mut out, tabs, Writing::REAL).unwrap();
     assert_eq!(String::from_utf8(out).unwrap(), "[\n\t1,\n\t2\n]");
     let mut out = Vec::new();
     let four = WriteStyle {
         indent: Indent::Spaces(4),
         ..WriteStyle::default()
     };
-    write_json(&list, &mut out, four).unwrap();
+    write_text(&list, &mut out, four, Writing::REAL).unwrap();
     assert_eq!(String::from_utf8(out).unwrap(), "[\n    1,\n    2\n]\n");
     assert_eq!(compact(&list), "[1,2]");
 }
@@ -152,14 +155,14 @@ fn extra_members_follow_the_known_members_of_their_object() {
     );
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Nested {
-    #[facet(default)]
+    #[json(default)]
     points: Vec<Point>,
     first: Option<Point>,
-    #[facet(default)]
+    #[json(default)]
     map: IndexMap<String, u8>,
-    #[facet(skip)]
+    #[json(skip)]
     extra: Extra,
 }
 
@@ -219,12 +222,12 @@ fn f64_and_integers_are_written_as_their_json_type() {
 
 /// A plain `f32` behind a transparent newtype, as a component payload holds it once its
 /// wrapper goes.
-#[derive(Debug, Facet)]
-#[facet(transparent)]
+#[derive(Debug, Json)]
+#[json(transparent)]
 struct PlainTransparent(f32);
 
 /// Plain floats in every place a member holds one.
-#[derive(Debug, Facet)]
+#[derive(Debug, Json)]
 struct PlainFloats {
     member: f32,
     optional: Option<f32>,
@@ -277,7 +280,7 @@ fn strings_are_escaped() {
 fn empty_containers_stay_on_one_line() {
     let nested = Nested::default();
     assert_eq!(
-        to_json(&nested).unwrap(),
+        to_text(&nested).unwrap(),
         "{\n  \"points\": [],\n  \"map\": {}\n}\n"
     );
 }
@@ -305,7 +308,7 @@ fn nan_and_infinities_are_not_representable() {
 #[expect(clippy::float_cmp, reason = "the reader gives exact values")]
 fn a_molang_constant_is_written_as_its_shortest_token() {
     use molang::json::MolangValueRepr as Molang;
-    #[derive(Facet)]
+    #[derive(Json)]
     struct Fields {
         member: Molang,
         list: Vec<Molang>,
@@ -358,26 +361,26 @@ fn a_document_round_trips_by_value_with_its_unknown_members() {
     );
 }
 
-#[derive(Debug, Facet)]
-#[facet(untagged)]
+#[derive(Debug, Json)]
+#[json(untagged)]
 #[repr(u8)]
 #[allow(dead_code)]
 enum Untagged {
     Named {
         name: String,
-        #[facet(skip)]
+        #[json(skip)]
         extra: Extra,
     },
     Number(u8),
 }
 
-#[derive(Debug, Facet)]
+#[derive(Debug, Json)]
 #[repr(u8)]
 #[allow(dead_code)]
 enum Tagged {
     Named {
         name: String,
-        #[facet(skip)]
+        #[json(skip)]
         extra: Extra,
     },
     Unit,
@@ -446,11 +449,11 @@ fn a_raw_number_is_written_as_the_shortest_spelling_of_its_value_in_its_kind() {
         ("18446744073709551616", "1.8446744073709552e19"),
     ] {
         let text = format!(r#"{{"n":[{written}]}}"#);
-        let value: Value = bedrock_addon_core::json::from_str_jsonc(&text).unwrap();
+        let value: Value = bedrock_addon_json::from_str_jsonc(&text).unwrap();
         let out = compact(&value);
         assert_eq!(out, format!(r#"{{"n":[{expected}]}}"#), "`{written}`");
         // The written token is a fixed point, and the value is the one read.
-        let again: Value = bedrock_addon_core::json::from_str_jsonc(&out).unwrap();
+        let again: Value = bedrock_addon_json::from_str_jsonc(&out).unwrap();
         assert_eq!(again, value, "`{written}`");
         assert_eq!(compact(&again), out, "`{written}`");
     }
@@ -460,35 +463,35 @@ fn a_raw_number_is_written_as_the_shortest_spelling_of_its_value_in_its_kind() {
 /// written as the other.
 #[test]
 fn a_raw_number_keeps_its_kind() {
-    let read = |text: &str| -> Value { bedrock_addon_core::json::from_str_jsonc(text).unwrap() };
+    let read = |text: &str| -> Value { bedrock_addon_json::from_str_jsonc(text).unwrap() };
     assert_ne!(compact(&read("1.0")), compact(&read("1")));
     assert_eq!(compact(&read("1.0")), "1.0");
     assert_eq!(compact(&read("1")), "1");
     assert!(read("1.0").as_number().unwrap().is_float());
     assert!(read("1e2").as_number().unwrap().is_float());
     assert!(read("-0").as_number().unwrap().is_integer());
-    assert_eq!(read("-0").as_number().unwrap().to_i64(), Some(0));
+    assert_eq!(read("-0").as_i64(), Some(0));
     assert!(
         read("-0.0")
             .as_number()
             .unwrap()
-            .to_f64_lossy()
+            .as_f64()
             .is_sign_negative()
     );
 }
 
-// --- facet writer gap: an untagged enum's struct variant -------------------------------------
+// --- the gap of the derived writer: an untagged enum's struct variant ---------------------------------
 
 /// A plain struct's `Option` field.
-#[derive(Facet)]
+#[derive(Json)]
 struct PlainBounds {
     min: Option<u32>,
     max: Option<u32>,
 }
 
 /// The same fields in a struct variant of an untagged enum (trade's `Quantity::Range`).
-#[derive(Facet)]
-#[facet(untagged)]
+#[derive(Json)]
+#[json(untagged)]
 #[repr(u8)]
 #[allow(dead_code, reason = "written, never matched")]
 enum Bounds {
@@ -496,14 +499,9 @@ enum Bounds {
     Range { min: Option<u32>, max: Option<u32> },
 }
 
-/// The writer leaves out a `None` field of a struct, but writes a `None` field of an untagged
-/// enum's struct variant as `null`: a variant whose absent members must stay absent needs
-/// `skip_serializing_if = Option::is_none` on each (trade's `Quantity::Range` has two).
-// TODO(facet): open an upstream issue on facet-rs/facet, "facet-json: an untagged enum's struct
-// variant writes a `None` field as `null` where a struct leaves it out", and name it here; once
-// fixed this test fails and trade's two `skip_serializing_if` can go.
+/// A `None` field of an untagged enum's struct variant is left out, as in a struct.
 #[test]
-fn an_untagged_struct_variant_writes_a_none_field_as_null() {
+fn an_untagged_struct_variant_leaves_a_none_field_out() {
     assert_eq!(
         compact(&PlainBounds {
             min: Some(1),
@@ -511,11 +509,9 @@ fn an_untagged_struct_variant_writes_a_none_field_as_null() {
         }),
         r#"{"min":1}"#
     );
-    assert_eq!(
-        compact(&Bounds::Range {
-            min: Some(1),
-            max: None
-        }),
-        r#"{"min":1,"max":null}"#
-    );
+    let range = Bounds::Range {
+        min: Some(1),
+        max: None,
+    };
+    assert_eq!(compact(&range), r#"{"min":1}"#);
 }

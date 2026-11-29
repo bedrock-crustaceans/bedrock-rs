@@ -1,8 +1,6 @@
 //! Components that name a definition of another file: `minecraft:fog_appearance` and the
 //! render-configuration identifiers.
 
-use facet::Facet;
-
 use bedrock_addon_core::id::{
     AtmosphereSettingsId, ColorGradingSettingsId, CubemapSettingsId, FogId, LightingSettingsId,
     WaterSettingsId,
@@ -13,7 +11,7 @@ use bedrock_addon_core::schema::Schema;
 macro_rules! identifier_component {
     ($(#[$doc:meta])* $name:ident, $field:ident, $id:ty, $what:literal) => {
         $(#[$doc])*
-        #[derive(Clone, Debug, PartialEq, Facet, Schema)]
+        #[derive(Clone, Debug, PartialEq, Schema)]
         pub struct $name {
             #[doc = concat!("JSON `", stringify!($field), "`: ", $what, ".")]
             pub $field: $id,

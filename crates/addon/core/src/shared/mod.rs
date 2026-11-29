@@ -21,10 +21,9 @@ pub(crate) use range::unread_range_members;
 pub use range::{FloatRange, IntRange, Range, RangeEnd, RangeForm, Resolve};
 pub use read::{ShapeError, ShapeErrorKind};
 
-use crate::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity, codes,
-};
-use crate::document::UnknownMembers;
+use crate::diagnostic::{Code, Diagnostic, Diagnostics, Location, Phase, Severity, codes};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
 
 /// An `UnrecognizedField` at `severity` for each member of `extra`, at `at/<key>`: a shared
 /// type the game reads with cereal (a filter, an event trigger, a block descriptor's proxy),

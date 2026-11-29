@@ -11,13 +11,13 @@
 //! A member a newer version added is unknown to the older shape: written in an older document,
 //! it is kept among the document's unknown members and reported as `UnrecognizedField`.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-use bedrock_addon_core::json::JsonSlice;
+use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::shared::Filter;
 use bedrock_addon_core::versioning::ConvertMode;
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::JsonSlice;
 
 use super::parse::{ComponentCheck, Typed, read};
 use super::push::{
@@ -27,30 +27,30 @@ use super::push::{
 
 /// `minecraft:apply_knockback_rules` from 1.8.0 to 1.26.20.
 #[doc(alias = "minecraft:apply_knockback_rules")]
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ApplyKnockbackRulesV1_8_0 {
     /// `presets`: the presets, in order.
-    #[facet(default)]
+    #[json(default)]
     pub presets: Vec<KnockbackPresetV1_8_0>,
 }
 
 /// One preset of [`ApplyKnockbackRulesV1_8_0`].
 // The shape follows the game's 1.21.80 `minecraft_apply_knockback_rules_instance.json`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct KnockbackPresetV1_8_0 {
     /// `filter`: which targets the preset applies to; absent means all.
     pub filter: Option<Filter>,
     /// `horizontal_power`: default 1.
-    #[facet(default = 1.0_f32)]
+    #[json(default = 1.0_f32)]
     pub horizontal_power: f32,
     /// `vertical_power`: default 0.4.
-    #[facet(default = 0.4_f32)]
+    #[json(default = 0.4_f32)]
     pub vertical_power: f32,
     /// `vertical_velocity_cap`: default 0.4.
-    #[facet(default = 0.4_f32)]
+    #[json(default = 0.4_f32)]
     pub vertical_velocity_cap: f32,
     /// `check_if_target_is_immersed_in_water`: default `false`.
-    #[facet(default = false)]
+    #[json(default = false)]
     pub check_if_target_is_immersed_in_water: bool,
 }
 
@@ -108,7 +108,7 @@ impl From<ApplyKnockbackRulesV1_8_0> for ApplyKnockbackRules {
 
 /// `minecraft:pushable_by_entity` in 1.26.20: other entities push this one; no members.
 #[doc(alias = "minecraft:pushable_by_entity")]
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PushableByEntityV1_26_20 {}
 
 impl PushableByEntityV1_26_20 {
@@ -138,57 +138,57 @@ impl From<PushableByEntityV1_26_20> for PushableByEntityV1_26_30 {
 
 /// `minecraft:pushable_by_entity` in 1.26.30.
 #[doc(alias = "minecraft:pushable_by_entity")]
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PushableByEntityV1_26_30 {
     /// `presets`: the presets, in order.
-    #[facet(default)]
+    #[json(default)]
     pub presets: Vec<PushPresetV1_26_30>,
 }
 
 /// One preset of [`PushableByEntityV1_26_30`]: [`PushPreset`] without
 /// `require_collision_overlap`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PushPresetV1_26_30 {
     /// `filters`: absent means all.
     pub filters: Option<Filter>,
     /// `push_mode`: default `default`.
-    #[facet(default = PushMode::Default)]
+    #[json(default = PushMode::Default)]
     pub push_mode: PushMode,
     /// `strength_multiplier`: default 0.05.
-    #[facet(default = 0.05_f32)]
+    #[json(default = 0.05_f32)]
     pub strength_multiplier: f32,
     /// `min_distance`: default 0.01.
-    #[facet(default = 0.01_f32)]
+    #[json(default = 0.01_f32)]
     pub min_distance: f32,
     /// `max_distance`: default the largest `f32`.
-    #[facet(default = f32::MAX)]
+    #[json(default = f32::MAX)]
     pub max_distance: f32,
     /// `push_scale_self`: default 1.
-    #[facet(default = 1.0_f32)]
+    #[json(default = 1.0_f32)]
     pub push_scale_self: f32,
     /// `push_scale_other`: default 1.
-    #[facet(default = 1.0_f32)]
+    #[json(default = 1.0_f32)]
     pub push_scale_other: f32,
     /// `kick_speed_scale`: default 2.
-    #[facet(default = 2.0_f32)]
+    #[json(default = 2.0_f32)]
     pub kick_speed_scale: f32,
     /// `min_kick_speed`: default 0.
-    #[facet(default = 0.0_f32)]
+    #[json(default = 0.0_f32)]
     pub min_kick_speed: f32,
     /// `max_kick_speed`: default 0.5.
-    #[facet(default = 0.5_f32)]
+    #[json(default = 0.5_f32)]
     pub max_kick_speed: f32,
     /// `vertical_kick_multiplier`: default 0.3.
-    #[facet(default = 0.3_f32)]
+    #[json(default = 0.3_f32)]
     pub vertical_kick_multiplier: f32,
     /// `play_sound`: default `false`.
-    #[facet(default = false)]
+    #[json(default = false)]
     pub play_sound: bool,
     /// `play_sound_cooldown_in_seconds`: default 0.2.
-    #[facet(default = 0.2_f32)]
+    #[json(default = 0.2_f32)]
     pub play_sound_cooldown_in_seconds: f32,
     /// `play_sound_impulse_threshold`: default 0.2.
-    #[facet(default = 0.2_f32)]
+    #[json(default = 0.2_f32)]
     pub play_sound_impulse_threshold: f32,
 }
 

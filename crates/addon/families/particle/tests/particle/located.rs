@@ -1,8 +1,9 @@
 //! Every finding of a loaded or a rejected effect is in the effect's pack and file, and the
 //! places the reader records stay for the link pass.
 
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath};
+use bedrock_addon_core::diagnostic::Diagnostic;
 use bedrock_addon_core::pack_identity::PackRef;
+use bedrock_addon_json::JsonPath;
 
 use super::common::{LEGACY, effect, loaded, path, rejected};
 

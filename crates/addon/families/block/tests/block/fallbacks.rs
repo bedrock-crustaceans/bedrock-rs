@@ -6,7 +6,7 @@
 
 use bedrock_addon_core::diagnostic::{Disposition, Kind, Phase, Severity};
 use bedrock_addon_core::document::Content;
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Value;
 
 use super::common::{allow_listed, document, loads};
 use bedrock_addon_test_support::json::strict as json;

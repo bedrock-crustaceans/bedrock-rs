@@ -1,13 +1,12 @@
 //! The fixture packs the writer's round trips run over, each with the files a copy of it must
 //! hold, taken from the fixture itself and not from the pack that was opened.
 
-use std::path::Path;
-
 use bedrock_addon::manifest::Manifest;
 use bedrock_addon::pack::{OpenOptions, Pack};
 use bytes::Bytes;
 
 use super::{fixture, fixtures, parsed, path, ruby_manifest};
+use bedrock_addon_test_support::files_below;
 
 /// One fixture pack.
 pub struct Case {
@@ -19,30 +18,6 @@ pub struct Case {
     pub manifest: Manifest,
     /// Every file a copy holds besides `manifest.json`, bytewise by path.
     pub files: Vec<(String, Vec<u8>)>,
-}
-
-/// Every file below `dir`, sorted, as paths relative to it with `/`.
-fn files_below(dir: &Path) -> Vec<(String, Vec<u8>)> {
-    fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) {
-        for entry in std::fs::read_dir(dir).unwrap() {
-            let at = entry.unwrap().path();
-            if at.is_dir() {
-                walk(root, &at, out);
-            } else {
-                let relative: Vec<String> = at
-                    .strip_prefix(root)
-                    .unwrap()
-                    .components()
-                    .map(|part| part.as_os_str().to_string_lossy().into_owned())
-                    .collect();
-                out.push((relative.join("/"), std::fs::read(&at).unwrap()));
-            }
-        }
-    }
-    let mut out = Vec::new();
-    walk(dir, dir, &mut out);
-    out.sort();
-    out
 }
 
 /// A pack opened from `files` (the manifest among them), as a folder in memory.

@@ -22,7 +22,6 @@ use bedrock_addon::diagnostic::codes as core_codes;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use bedrock_addon::diagnostic::{Diagnostic, JsonPath, Severity};
 use bedrock_addon::document::{Content, JsonDocument as _};
 use bedrock_addon::families::particle::ParticleEffect;
 use bedrock_addon::families::particle::history::ParticleHistory;
@@ -30,10 +29,15 @@ use bedrock_addon::load::{LoadContext, LoadOptions, StackOptions};
 use bedrock_addon::molang::{MolangCheck, MolangFieldMut, MolangFields, SourceForm, visit_fields};
 use bedrock_addon::pack::{PackOrigin, PackRepository, PackType};
 use bedrock_addon::storage::PackPath;
-use bedrock_addon_std::{Driver, Options};
+use bedrock_addon::{
+    diagnostic::{Diagnostic, Severity},
+    json::JsonPath,
+};
+use bedrock_addon_std::Driver;
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
-use common::world::base_game_world;
+use common::world::{base_game_driver, base_game_world};
 
 /// What the loads of one source found.
 #[derive(Default)]
@@ -59,15 +63,6 @@ struct Outcome {
     warnings: BTreeMap<String, (usize, String)>,
     /// Every Molang finding (`InvalidMolang`, `MolangLint`) of the loose pass.
     molang: Vec<String>,
-}
-
-/// The pack folders directly below `dir`.
-fn pack_roots(dir: &Path) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect());
-    roots.retain(|path| path.is_dir());
-    roots.sort();
-    roots
 }
 
 /// The `.json` files below `dir`, sorted.
@@ -316,13 +311,6 @@ fn warnings(outcome: &Outcome) -> Vec<(&str, usize)> {
         .collect()
 }
 
-/// A driver whose packs are base-game packs.
-fn base_game_driver() -> Driver {
-    let mut options = Options::default();
-    options.open.origin = PackOrigin::Package;
-    Driver::new(options).expect("a driver")
-}
-
 #[test]
 fn sample_packs_particles_load_without_errors() {
     let samples = skip!(game_files::SAMPLE_PACKS);
@@ -375,10 +363,7 @@ fn client_install_b_particles_load_without_errors() {
 
 #[test]
 fn client_install_a_particles_load_without_errors() {
-    let Some(client) = game_files::source(game_files::CLIENT_INSTALL_A) else {
-        game_files::skipped(game_files::CLIENT_INSTALL_A);
-        return;
-    };
+    let client = skip!(game_files::CLIENT_INSTALL_A);
     let mut driver = base_game_driver();
     let outcome = load_each(&mut driver, &client.join("resource_packs"));
     report("client install A", &outcome);

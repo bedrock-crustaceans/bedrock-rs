@@ -6,8 +6,8 @@ use super::ops::{clamp, edit_object, int, number_member, whole};
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, Phase};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx, Versioned};
+use bedrock_addon_json::Value;
 
 /// A block document of `[1.16.100, 1.18.0)`.
 pub type Block = Legacy<BlockPayload, 1, 16, 100>;

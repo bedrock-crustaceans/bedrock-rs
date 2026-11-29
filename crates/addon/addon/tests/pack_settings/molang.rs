@@ -2,12 +2,15 @@
 //! behaviour-pack Molang are one warning per expression. The finding is the compile check's
 //! (core, over molang's `QueryClientOnly` info).
 
-use bedrock_addon::diagnostic::{DiagnosticDetail, Diagnostics, JsonPath, Location, Severity};
 use bedrock_addon::molang::{
     DiagCode, ExperimentMask, MolangCheck, MolangContext, MolangFieldSpec, MolangOutcome,
     MolangSource, Side,
 };
 use bedrock_addon::version::{FormatVersionInput, MinEngineVersion};
+use bedrock_addon::{
+    diagnostic::{DiagnosticDetail, Diagnostics, Location, Severity},
+    json::JsonPath,
+};
 
 /// The three queries, each called as vanilla's unit test calls it.
 const QUERIES: [&str; 3] = [

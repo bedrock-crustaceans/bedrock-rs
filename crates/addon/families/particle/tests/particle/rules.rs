@@ -871,8 +871,8 @@ fn a_long_run_of_digits_in_a_string_a_key_or_a_comment_is_not_a_number() {
         let at = |pointer: &str| super::common::at(&written, &format!("particle_effect/{pointer}"));
         assert_eq!(
             at(&format!("events/{DIGITS}/log"))
-                .and_then(|value| value.as_string())
-                .map(|text| text.as_str().to_owned())
+                .and_then(|value| value.as_str())
+                .map(std::borrow::ToOwned::to_owned)
                 .as_deref(),
             Some(DIGITS),
             "{version}"

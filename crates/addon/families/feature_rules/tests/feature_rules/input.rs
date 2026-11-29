@@ -123,8 +123,8 @@ fn the_drop_4_rules_load() {
 }
 
 /// The style of the captures: one line, no spaces, no trailing newline.
-const COMPACT: bedrock_addon_core::json::WriteStyle = bedrock_addon_core::json::WriteStyle {
-    indent: bedrock_addon_core::json::Indent::Compact,
+const COMPACT: bedrock_addon_json::WriteStyle = bedrock_addon_json::WriteStyle {
+    indent: bedrock_addon_json::Indent::Compact,
     trailing_newline: false,
 };
 
@@ -171,10 +171,10 @@ fn the_drop_4_rules_round_trip_to_the_capture() {
         let compact = String::from_utf8(compact).expect("UTF-8");
         if compact != capture {
             // Not byte for byte: the same JSON value, members in the struct's order.
-            let as_written: bedrock_addon_core::json::Value =
-                bedrock_addon_core::json::from_str_jsonc(&compact).expect("JSON");
-            let as_captured: bedrock_addon_core::json::Value =
-                bedrock_addon_core::json::from_str_jsonc(&capture).expect("JSON");
+            let as_written: bedrock_addon_json::Value =
+                bedrock_addon_json::from_str_jsonc(&compact).expect("JSON");
+            let as_captured: bedrock_addon_json::Value =
+                bedrock_addon_json::from_str_jsonc(&capture).expect("JSON");
             assert_eq!(as_written, as_captured, "{name}");
             reordered.push(name);
         }

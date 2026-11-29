@@ -1,7 +1,7 @@
 error[E0308]: mismatched types
-  --> tests/ui/custom_payload_type.rs:13:12
+  --> tests/ui/custom_payload_type.rs:14:12
    |
-13 |     Custom(String),
+14 |     Custom(String),
    |            ^^^^^^
    |            |
    |            expected fn pointer, found enum constructor

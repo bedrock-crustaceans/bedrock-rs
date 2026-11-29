@@ -1,0 +1,5 @@
+error: a transparent newtype writes its field: this one is `skip` or `skip_write`, so the type would write no value
+ --> tests/ui/json/transparent_skipped.rs:6:20
+  |
+6 | pub struct Skipped(#[json(skip_write)] u8);
+  |                    ^^^^^^^^^^^^^^^^^^^^^^

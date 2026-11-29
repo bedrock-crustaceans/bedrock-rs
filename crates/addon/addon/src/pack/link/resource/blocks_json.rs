@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use bedrock_addon_core::diagnostic::JsonPath;
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_core::document::Origin;
 use bedrock_addon_core::id::BlockId;
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};

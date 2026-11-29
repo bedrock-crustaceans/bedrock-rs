@@ -4,7 +4,7 @@
 //! The file is read by core's reader (`FromJson`) under the fixed-path read, every finding an
 //! information. The three levels derive their read; what each list does with what the game
 //! skips (an element that is no object with a member, a member that is no array) is the one
-//! function of the family that is hand-written (`objects`), a `schema::read_with` of
+//! function of the family that is hand-written (`objects`), a `read_with` of
 //! the list members.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
@@ -12,24 +12,22 @@
 pub mod codes;
 mod read;
 
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::kit::Written;
+use bedrock_addon_core::read::Written;
+use bedrock_addon_json::UnknownMembers;
 
-use bedrock_addon_core::diagnostic::{
-    CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath,
-};
+use bedrock_addon_core::diagnostic::{CodeDef, Diagnostic, DiagnosticDetail, Diagnostics};
 use bedrock_addon_core::document::unversioned::{document, lone, reject};
 use bedrock_addon_core::document::{Content, Document, Merge, Merged, Origin, Placed, Rejected};
-use bedrock_addon_core::json::build::{json_string, json_text};
-use bedrock_addon_core::json::jsoncpp::read;
-use bedrock_addon_core::json::kit::fixed_path::Authored;
-use bedrock_addon_core::json::{EncodeError, WriteStyle};
 use bedrock_addon_core::load::{
     self, AppDataPlace, CollectionLoader, FileCopy, LoadContext, StackCx, Walk,
 };
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::read::fixed_path::Authored;
+use bedrock_addon_core::schema::Schema;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::jsoncpp::read;
+use bedrock_addon_json::{EncodeError, WriteStyle};
+use bedrock_addon_json::{Writing, to_text_with, write_text};
 use indexmap::IndexMap;
 pub use read::check_starter_seeds;
 
@@ -69,42 +67,42 @@ pub struct Credits {
 }
 
 /// One section of the credits.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(unknown = "silent")]
 pub struct CreditsSection {
     /// JSON `section`: the heading.
-    #[facet(schema::reads_null, schema::read_with = read::text)]
+    #[json(reads_null, read_with = read::text)]
     pub section: Option<String>,
     /// JSON `disciplines`.
-    #[facet(schema::reads_null, schema::read_with = read::disciplines)]
+    #[json(reads_null, read_with = read::disciplines)]
     pub disciplines: Option<Vec<CreditsDiscipline>>,
     /// The other members.
     pub extra: UnknownMembers,
 }
 
 /// One discipline of a credits section.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(unknown = "silent")]
 pub struct CreditsDiscipline {
     /// JSON `discipline`: the heading.
-    #[facet(schema::reads_null, schema::read_with = read::text)]
+    #[json(reads_null, read_with = read::text)]
     pub discipline: Option<String>,
     /// JSON `titles`.
-    #[facet(schema::reads_null, schema::read_with = read::titles)]
+    #[json(reads_null, read_with = read::titles)]
     pub titles: Option<Vec<CreditsTitle>>,
     /// The other members.
     pub extra: UnknownMembers,
 }
 
 /// One title of a credits discipline, with the people who hold it.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "silent")]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
+#[json(unknown = "silent")]
 pub struct CreditsTitle {
     /// JSON `title`.
-    #[facet(schema::reads_null, schema::read_with = read::text)]
+    #[json(reads_null, read_with = read::text)]
     pub title: Option<String>,
     /// JSON `names`, each read as the game reads any value as a string.
-    #[facet(schema::reads_null, schema::read_with = read::names)]
+    #[json(reads_null, read_with = read::names)]
     pub names: Option<Vec<String>>,
     /// The other members.
     pub extra: UnknownMembers,
@@ -137,7 +135,7 @@ fn read_credits(origin: Origin, bytes: &[u8]) -> Result<Document<Credits>, Rejec
     };
     let mut diagnostics = Diagnostics::default();
     // A number no double holds is read as the largest finite one, with a warning.
-    bedrock_addon_core::json::clamp_non_finite_warned(
+    bedrock_addon_core::read::clamp_non_finite_warned(
         &mut root,
         None,
         &JsonPath::new(),
@@ -159,11 +157,11 @@ impl Content for Credits {
     }
 
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-        json_text(&self.to_value(), out, style)
+        write_text(&self.to_value(), out, style, Writing::REAL)
     }
 
     fn to_json(&self) -> Result<String, EncodeError> {
-        json_string(&self.to_value())
+        to_text_with(&self.to_value(), WriteStyle::default(), Writing::REAL)
     }
 }
 

@@ -591,8 +591,8 @@ fn the_chain_is_two_structs_from_the_floor() {
     assert_eq!(<CraftingCatalog as Versioned>::VERSION, super::V1_26_50);
     {
         use bedrock_addon_core::diagnostic::Severity;
-        use bedrock_addon_core::json::NullRule;
         use bedrock_addon_core::load::DocumentSource;
+        use bedrock_addon_core::read::NullRule;
         use bedrock_addon_core::versioning::{InputKind, StructIndex};
         type F = crate::CatalogFamily;
         assert_eq!(F::ENVELOPE.input, InputKind::Document);

@@ -1,8 +1,8 @@
 //! Format 1.19.50: the struct and the step to 1.19.60.
 
-use bedrock_addon_core::diagnostic::JsonPath;
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
+use bedrock_addon_json::JsonPath;
 
 use super::Payload;
 use super::fragments;

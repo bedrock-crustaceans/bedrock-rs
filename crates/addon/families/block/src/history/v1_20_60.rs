@@ -4,8 +4,8 @@ use indexmap::IndexMap;
 
 use super::legacy::{BlockPayload, component_path};
 use super::ops::{dropped_field, edit_object, is_opaque};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
+use bedrock_addon_json::Value;
 
 /// A block document of `[1.20.60, 1.21.30)`.
 pub type Block = Legacy<BlockPayload, 1, 20, 60>;

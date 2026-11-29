@@ -237,11 +237,7 @@ fn a_short_or_array_format_version_is_written_in_full_deviation() {
         let text = round_trip(&document, |text| attachable(text, &cx()));
         let json: bedrock_addon::json::Value = bedrock_addon::json::from_str_jsonc(&text).unwrap();
         let version = &json.as_object().unwrap()["format_version"];
-        assert_eq!(
-            version.as_string().map(facet_value::VString::as_str),
-            Some(written),
-            "{spelled}: {text}"
-        );
+        assert_eq!(version.as_str(), Some(written), "{spelled}: {text}");
         if written == "1.26.0" {
             assert_eq!(document.value(), full.value(), "{spelled}");
         }

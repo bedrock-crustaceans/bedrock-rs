@@ -3,9 +3,8 @@
 
 use std::convert::Infallible;
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
+use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::{Component, ComponentMap, ComponentSet, CustomComponent};
-use bedrock_addon_core::json::{JsonSlice, Value};
 use bedrock_addon_core::load::{Experiment, LoadContext, LoadRequirement};
 use bedrock_addon_core::molang::{
     Molang, MolangFieldSpec, MolangFields, MolangVisitor, visit_fields,
@@ -16,6 +15,8 @@ use bedrock_addon_core::versioning::{
     UpgradeCx, VersionChain,
 };
 use bedrock_addon_derive::Components;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{Described, Descriptor, JsonSlice, Value};
 
 /// A load requirement to put in `requires`.
 const REQUIREMENT: LoadRequirement =
@@ -59,19 +60,19 @@ impl Family for Toy {
 }
 
 /// `minecraft:friction`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, bedrock_addon_derive::Json)]
 struct Friction(f32);
 
 /// `minecraft:light_emission`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, bedrock_addon_derive::Json)]
 struct LightEmission(u8);
 
 /// `minecraft:glint`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, bedrock_addon_derive::Json)]
 struct Glint(bool);
 
 /// `minecraft:display_name`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, bedrock_addon_derive::Json)]
 struct DisplayName(String);
 
 /// The toy family's component enum. Variants are deliberately out of name order.
@@ -341,6 +342,36 @@ fn from_only_enum_gets_from_and_nothing_else() {
     assert!(matches!(custom, ToyComponentV1::Custom(_)));
 }
 
+/// A component of an older format that is read and upgraded, never written: described, with
+/// no writer.
+#[derive(Clone, Debug, PartialEq)]
+struct ReadOnly(Value);
+
+impl Described for ReadOnly {
+    const DESCRIPTOR: &'static Descriptor = &Descriptor {
+        name: "ReadOnly",
+        type_id: std::any::TypeId::of::<Self>,
+        ..Descriptor::EMPTY
+    };
+}
+
+/// A `from_only` enum is never written: it gets no writer, so its payloads need none.
+#[derive(Components, Clone, Debug, PartialEq)]
+#[component(from_only, custom = Custom, unknown = Unknown)]
+enum ReadOnlyComponent {
+    ReadOnly(ReadOnly),
+    Custom(CustomComponent),
+    Unknown(Value),
+}
+
+#[test]
+fn a_from_only_enum_needs_no_writer_of_its_payloads() {
+    assert_eq!(
+        ReadOnlyComponent::from(ReadOnly(Value::from(1))),
+        ReadOnlyComponent::ReadOnly(ReadOnly(Value::from(1)))
+    );
+}
+
 #[test]
 fn table_is_sorted_by_name() {
     let names: Vec<&str> = Toy::components().0.iter().map(|meta| meta.name).collect();
@@ -483,7 +514,7 @@ impl Family for Lit {
 }
 
 /// `minecraft:condition`: one Molang field.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, bedrock_addon_derive::Json)]
 struct Condition(Option<Molang>);
 
 impl MolangFields for Condition {
@@ -493,7 +524,7 @@ impl MolangFields for Condition {
 }
 
 /// `minecraft:dim`: no Molang.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, bedrock_addon_derive::Json)]
 struct Dim(u8);
 
 /// `Lit`'s component enum: one flagged variant, one without Molang.
@@ -563,4 +594,32 @@ fn the_derive_expands_inside_a_function_body() {
         LocalComponent::from(Friction(0.3)),
         LocalComponent::Friction(Friction(0.3))
     );
+}
+
+/// A component enum is described as an externally tagged enum whose typed variants are named by
+/// their component's key; the custom, unknown and dynamic ones by their own names.
+#[test]
+fn a_component_enum_is_described_by_its_component_keys() {
+    use bedrock_addon_json::descriptor::{Kind, Repr};
+    let descriptor = ToyComponent::DESCRIPTOR;
+    let Kind::Enum(shape) = descriptor.kind else {
+        panic!("an enum: {:?}", descriptor.kind);
+    };
+    assert_eq!(shape.repr, Repr::External);
+    let names: Vec<_> = shape.variants.iter().map(|v| v.name).collect();
+    assert_eq!(
+        names,
+        [
+            "minecraft:light_emission",
+            "minecraft:glint",
+            "minecraft:friction",
+            "minecraft:display_name",
+            "Custom",
+            "Unknown",
+            "Dynamic",
+        ]
+    );
+    let rust: Vec<_> = shape.variants.iter().map(|v| v.rust_name).collect();
+    assert_eq!(rust[2], "Friction");
+    assert!(shape.variants[2].fields[0].descriptor().is::<Friction>());
 }

@@ -88,7 +88,7 @@ fn e27_marker_with_a_stray_member_keeps_it_and_reports_unrecognized_field() {
     ));
     assert_eq!(
         d.unknown()
-            .get(&bedrock_addon_core::diagnostic::JsonPath::new(), "stray"),
+            .get(&bedrock_addon_json::JsonPath::new(), "stray"),
         Some(&json("1"))
     );
     assert_eq!(write_with(&marker, d.unknown()), json(r#"{"stray": 1}"#));
@@ -127,7 +127,7 @@ fn a_marker_that_is_not_an_object_is_a_warning_in_the_lenient_conversion() {
 fn inserted_marker<T>()
 where
     T: bedrock_addon_core::document::Component<Set = EntityComponent>
-        + for<'a> facet::Facet<'a>
+        + bedrock_addon_json::ToJson
         + PartialEq
         + std::fmt::Debug,
 {

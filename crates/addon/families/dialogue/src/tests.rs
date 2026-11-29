@@ -2,6 +2,7 @@
 
 use super::command::{CURRENT, command_version};
 use bedrock_addon_core::version::{MinEngineVersion, SemVersion};
+use bedrock_addon_test_support::assert_located;
 
 /// The command version of `major.minor.patch`.
 fn at(major: u16, minor: u16, patch: u16) -> u8 {
@@ -93,24 +94,6 @@ fn a_pre_release_engine_version_maps_below_its_release() {
     assert_eq!(command_version(Some(&pre("1.16.0"))), 12);
     assert_eq!(command_version(Some(&pre("1.8.0-beta"))), 8);
     assert_eq!(command_version(Some(&pre("1.26.10-beta"))), 45);
-}
-
-/// Every finding of `found` is in the app-data pack's file `path`.
-fn assert_located(found: &bedrock_addon_core::diagnostic::Diagnostics, path: &'static str) {
-    use bedrock_addon_core::pack_identity::{PackPath, PackRef};
-    assert!(!found.is_empty(), "no finding to place");
-    for finding in found {
-        assert_eq!(
-            finding.location.pack,
-            Some(PackRef::app_data()),
-            "{finding:?}"
-        );
-        assert_eq!(
-            finding.location.path,
-            Some(PackPath::from_static(path)),
-            "{finding:?}"
-        );
-    }
 }
 
 #[test]

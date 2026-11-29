@@ -11,6 +11,7 @@ use bedrock_addon_core::load::LoadOptions;
 use bedrock_addon_core::load::{LoadContext, StackCx, WalkFile};
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::pack_identity::{PackRef, PackSide};
+use bedrock_addon_test_support::assert_located;
 
 /// The texts the identifier check logs for `id`, in its order.
 fn failure_texts(id: &str) -> Option<Vec<&'static str>> {
@@ -334,8 +335,8 @@ fn processor_blocks_and_loot_tables_are_reported_once_per_member() {
 fn the_four_json_families_read_a_document_input_under_the_unstrict_mask() {
     use super::history::{PoolFamily, ProcessorListFamily, StructureFamily, StructureSetFamily};
     use bedrock_addon_core::diagnostic::Severity;
-    use bedrock_addon_core::json::NullRule;
     use bedrock_addon_core::load::DocumentSource;
+    use bedrock_addon_core::read::NullRule;
     use bedrock_addon_core::versioning::{Family, InputKind, StructIndex};
     // The game registers each of the four slices as not strict: unknown members are
     // warnings.
@@ -366,23 +367,6 @@ fn the_four_json_families_read_a_document_input_under_the_unstrict_mask() {
         assert_eq!(input, InputKind::Document);
         assert_eq!(rule, Some(NullRule::Rejected));
         assert_eq!(mask, Severity::Warning);
-    }
-}
-
-/// Every finding of `found` is in the app-data pack's file `path`.
-fn assert_located(found: &bedrock_addon_core::diagnostic::Diagnostics, path: &'static str) {
-    assert!(!found.is_empty(), "no finding to place");
-    for finding in found {
-        assert_eq!(
-            finding.location.pack,
-            Some(PackRef::app_data()),
-            "{finding:?}"
-        );
-        assert_eq!(
-            finding.location.path,
-            Some(PackPath::from_static(path)),
-            "{finding:?}"
-        );
     }
 }
 

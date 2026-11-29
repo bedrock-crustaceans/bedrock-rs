@@ -1,11 +1,13 @@
 //! `IntRange` / `FloatRange`: an inclusive range in any of the JSON forms vanilla's readers take.
 
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::Object;
 
 use super::read::{self, Failure, ROOT, ShapeError, ShapeErrorKind, wrong_type};
 use super::{finding, sealed};
-use crate::diagnostic::{Code, Diagnostics, JsonPath, Severity, codes};
-use crate::json::Value;
+use crate::diagnostic::{Code, Diagnostics, Severity, codes};
+use crate::schema::Json;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 /// An inclusive range of `T`: the game's integer and float ranges.
 ///
@@ -17,8 +19,8 @@ use crate::json::Value;
 /// When the document writes `max < min`, the ends are swapped on reading, as vanilla's reader
 /// does: `min ≤ max` holds whenever both ends were written. An object may leave an end out;
 /// it then holds `T::default()` and the member's default applies ([`Range::resolve`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq, facet::Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Json)]
+#[json(via = Value)]
 #[doc(alias = "range")]
 pub struct Range<T: RangeEnd> {
     /// The lower end (JSON `min`, `range_min` or the first array element).
@@ -70,7 +72,7 @@ pub trait RangeEnd: Copy + Default + PartialOrd + sealed::Sealed {
     /// Reads the array form.
     // hidden: methods of a public trait, which cannot be narrowed; only core implements them
     #[doc(hidden)]
-    fn read_array(array: &VArray) -> Result<(Self, Self), ShapeError>;
+    fn read_array(array: &[Value]) -> Result<(Self, Self), ShapeError>;
 }
 
 impl sealed::Sealed for i32 {}
@@ -85,9 +87,9 @@ impl RangeEnd for i32 {
         Ok(Value::from(i64::from(self)))
     }
 
-    fn read_array(array: &VArray) -> Result<(Self, Self), ShapeError> {
+    fn read_array(array: &[Value]) -> Result<(Self, Self), ShapeError> {
         // An array of at least two elements is `[a[0], a[1]]`.
-        match array.as_slice() {
+        match array {
             [min, max, ..] => Ok((
                 read::int(ROOT, min).map_err(|f| f.index(0))?,
                 read::int(ROOT, max).map_err(|f| f.index(1))?,
@@ -110,10 +112,10 @@ impl RangeEnd for f32 {
         read::f32_value(self).map_err(Into::into)
     }
 
-    fn read_array(array: &VArray) -> Result<(Self, Self), ShapeError> {
+    fn read_array(array: &[Value]) -> Result<(Self, Self), ShapeError> {
         // Any other length is "Float range array was not parsed. Float range arrays should
         // have 2 values."
-        match array.as_slice() {
+        match array {
             [min, max] => Ok((
                 read::float(ROOT, min).map_err(|f| f.index(0))?,
                 read::float(ROOT, max).map_err(|f| f.index(1))?,
@@ -130,7 +132,7 @@ impl RangeEnd for f32 {
 /// The members of a range's object form that the range does not read: every key but the two
 /// ends of the form it is read as (`range_min` / `range_max` when one of them is there, else
 /// `min` / `max`), in document order.
-pub(crate) fn unread_range_members(object: &VObject) -> Vec<&str> {
+pub(crate) fn unread_range_members(object: &Object) -> Vec<&str> {
     let json_util = object.contains_key("range_min") || object.contains_key("range_max");
     let ends = if json_util {
         ["range_min", "range_max"]
@@ -139,7 +141,7 @@ pub(crate) fn unread_range_members(object: &VObject) -> Vec<&str> {
     };
     object
         .keys()
-        .map(facet_value::VString::as_str)
+        .map(String::as_str)
         .filter(|key| !ends.contains(key))
         .collect()
 }
@@ -183,7 +185,7 @@ impl<T: RangeEnd> Range<T> {
     }
 
     /// Reads the object form.
-    fn read_object(object: &VObject) -> Result<Self, ShapeError> {
+    fn read_object(object: &Object) -> Result<Self, ShapeError> {
         let cereal = (object.get("min"), object.get("max"));
         let json_util = (object.get("range_min"), object.get("range_max"));
         let (form, (min, max), names) = if json_util.0.is_some() || json_util.1.is_some() {
@@ -222,7 +224,7 @@ impl<T: RangeEnd> Range<T> {
     }
 }
 
-/// A member whose `schema::fallback` is a pair of ends, `(low, high)`: the derived getter
+/// A member whose `fallback` is a pair of ends, `(low, high)`: the derived getter
 /// answers the two ends it resolves to, the pair where the document has none.
 pub trait Resolve {
     /// The type of an end.
@@ -279,15 +281,12 @@ impl<T: RangeEnd> TryFrom<&Range<T>> for Value {
                 return min.write_end();
             }
             RangeForm::Scalar | RangeForm::Array => {
-                let mut array = VArray::new();
-                array.push(min.write_end()?);
-                array.push(max.write_end()?);
-                return Ok(Value::from(array));
+                return Ok(Value::Array(vec![min.write_end()?, max.write_end()?]));
             }
             RangeForm::MinMax => ("min", "max"),
             RangeForm::RangeMinMax => ("range_min", "range_max"),
         };
-        let mut object = VObject::new();
+        let mut object = Object::new();
         if !range.missing_min {
             object.insert(names.0, min.write_end()?);
         }

@@ -55,14 +55,7 @@ fn options(app_data: Option<AppData>) -> LoadOptions {
 
 /// The MCB documents on disk of the pack `dir`'s attachables.
 fn attachable_mcb(dir: &Path) -> usize {
-    [
-        dir.join("attachables"),
-        dir.join("__brarchive").join("attachables.brarchive"),
-    ]
-    .iter()
-    .filter(|path| path.exists())
-    .map(|path| game_files::mcb_on_disk(path).total())
-    .sum()
+    game_files::mcb_in([dir], &["attachables"], false).total()
 }
 
 /// What the packs of one source reported.

@@ -71,7 +71,7 @@ pub struct LoadContext {
     /// `Family::reading`; `None`
     /// (each read takes `null` as it does) outside a versioned load and for a family of the
     /// first run's input kind.
-    pub null_rule: Option<crate::json::NullRule>,
+    pub null_rule: Option<crate::read::NullRule>,
     /// The reading of the slice being parsed, which grades its findings
     /// ([`grade`](Self::grade)): set by the versioning load from the slice's `Family::reading`
     /// for the parse of the struct alone (not its upgrade steps or its checks), and
@@ -87,7 +87,7 @@ pub struct LoadContext {
     /// The format version the document being read is written at, for a part read apart from
     /// its document (a component, `versioning::read_component`): set by
     /// `versioning::read_component_map_by` from the read's versions, so a member of a component
-    /// `schema::since_format` a later version is an unknown one; `None` outside it.
+    /// `since_format` a later version is an unknown one; `None` outside it.
     pub document_format: Option<FormatVersion>,
     /// What the document's bytes were before the loader read them: JSON text, or a
     /// binary `\x7FMCB` document the stack turned into text. The game reads an MCB as a

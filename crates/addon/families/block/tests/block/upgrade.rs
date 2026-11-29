@@ -1,10 +1,8 @@
 //! The single-step cases: each runs exactly one
 //! `Upgrade::upgrade` on `upgrade/<name>.before.json` and compares the written result with
 //! `<name>.after.json`, then checks the findings by code (and text where the row quotes it).
-
 use bedrock_addon_core::diagnostic::codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostics, JsonPath, Kind, Severity};
-use bedrock_addon_core::json::{JsonSlice, Value};
+use bedrock_addon_core::diagnostic::{Code, Diagnostics, Kind, Severity};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
@@ -13,6 +11,9 @@ use bedrock_addon_family_block::history::{
     v1_16_0, v1_16_100, v1_18_0, v1_19_10, v1_19_20, v1_19_30, v1_19_40, v1_19_80, v1_20_10,
     v1_20_60, v1_21_30, v1_21_60, v1_21_90, v1_26_0,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::{JsonSlice, Value};
 
 use super::common::{allow_listed, context, document, fixture, has, load, loads, rejected};
 
@@ -36,12 +37,12 @@ where
     S: Upgrade + VersionStruct,
     S::Next: VersionStruct,
 {
-    let root: Value = bedrock_addon_core::json::from_str_jsonc(text).expect("fixture JSON");
+    let root: Value = bedrock_addon_json::from_str_jsonc(text).expect("fixture JSON");
     let written = root
         .as_object()
         .and_then(|o| o.get("format_version"))
-        .and_then(Value::as_string)
-        .and_then(|v| FormatVersionInput::parse(v.as_str()))
+        .and_then(Value::as_str)
+        .and_then(FormatVersionInput::parse)
         .and_then(|v| v.version)
         .expect("a format_version");
     let version = original.unwrap_or(written);
@@ -74,7 +75,7 @@ where
     {
         written
     } else {
-        let mut root = facet_value::VObject::new();
+        let mut root = Object::new();
         root.insert("format_version", "1.26.20");
         root.insert("minecraft:block", written);
         root.into()
@@ -91,12 +92,12 @@ where
 {
     let before = fixture(&format!("upgrade/{name}.before.json"));
     let after: Value =
-        bedrock_addon_core::json::from_str_jsonc(&fixture(&format!("upgrade/{name}.after.json")))
+        bedrock_addon_json::from_str_jsonc(&fixture(&format!("upgrade/{name}.after.json")))
             .expect("after JSON");
     let (out, d) = step::<S>(&before, cx);
     assert_eq!(
-        bedrock_addon_core::json::to_json(&out).unwrap(),
-        bedrock_addon_core::json::to_json(&after).unwrap(),
+        bedrock_addon_json::to_text(&out).unwrap(),
+        bedrock_addon_json::to_text(&after).unwrap(),
         "{name}: the step's output differs from the .after.json; findings: {d:#?}"
     );
     d
@@ -321,8 +322,8 @@ fn s05_1_19_30_menu_category_rules() {
             .expect("menu_category");
         let out_category = out_menu
             .get("category")
-            .and_then(Value::as_string)
-            .map(|s| s.as_str().to_owned());
+            .and_then(Value::as_str)
+            .map(std::borrow::ToOwned::to_owned);
         if let Some(category) = category {
             assert_eq!(out_category.as_deref(), Some(category), "{written:?}");
         } else {
@@ -520,7 +521,7 @@ fn property_to_state() {
         1,
     );
     let (out, d) = step::<v1_20_10::Block>(&at_1_20_20, &context());
-    let text = bedrock_addon_core::json::to_json(&out).unwrap();
+    let text = bedrock_addon_json::to_text(&out).unwrap();
     assert!(
         !text.contains("properties")
             && text.contains("block_property")
@@ -631,13 +632,13 @@ fn s13_1_26_0_conversion() {
         &allow_listed(),
         Some(FormatVersion::new(1, 20, 10)),
     );
-    let after: Value = bedrock_addon_core::json::from_str_jsonc(&fixture(
+    let after: Value = bedrock_addon_json::from_str_jsonc(&fixture(
         "upgrade/s13_unit_cube_below_1_20_60.after.json",
     ))
     .unwrap();
     assert_eq!(
-        bedrock_addon_core::json::to_json(&out).unwrap(),
-        bedrock_addon_core::json::to_json(&after).unwrap()
+        bedrock_addon_json::to_text(&out).unwrap(),
+        bedrock_addon_json::to_text(&after).unwrap()
     );
     let block = loads(
         &fixture("upgrade/s13_1_26_0_conversion.before.json"),
@@ -734,7 +735,7 @@ fn an_emission_object_without_emission_is_discarded_with_the_game_line() {
             "permutations": [{"condition": "1", "components": {"minecraft:block_light_emission": {}}}]}"#,
     );
     let (out, d) = step::<v1_18_0::Block>(&text, &context());
-    let text = bedrock_addon_core::json::to_json(&out).unwrap();
+    let text = bedrock_addon_json::to_text(&out).unwrap();
     assert!(!text.contains("light_emission"), "{text}");
     let told: Vec<&bedrock_addon_core::diagnostic::Diagnostic> = d
         .iter()
@@ -784,7 +785,7 @@ fn only_an_object_without_the_member_is_discarded_with_the_missing_field_line() 
                 .any(|f| f.code.to_string().contains("is missing required field")),
             "{components}: {d:#?}"
         );
-        let text = bedrock_addon_core::json::to_json(&out).unwrap();
+        let text = bedrock_addon_json::to_text(&out).unwrap();
         assert!(
             text.contains("queued_ticking") || text.contains("flammable"),
             "{components}: {text}"

@@ -13,6 +13,8 @@ mod redstone;
 mod types;
 mod visual;
 
+use bedrock_addon_derive::Components;
+use bedrock_addon_json::Object;
 pub use collision::{CollisionBoundingBox, CollisionBox};
 pub(crate) use collision::{legacy_constraint, read_collision_box};
 pub use deprecated::{
@@ -40,18 +42,17 @@ pub use visual::{
     Transformation, UvLock,
 };
 
-use bedrock_addon_derive::Components;
-
 use super::history::BlockFamily;
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPathSegment, Severity, codes as core_codes};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity, codes as core_codes};
 use bedrock_addon_core::document::{ComponentMap, ComponentRef, CustomComponent};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::load::{Experiment, LoadContext, LoadRequirement};
 use bedrock_addon_core::molang::{
     BLOCK_STATE_QUERIES, EmptyRule, MolangFieldSpec, MolangVersion, MolangVersionSource, OpsRule,
     ReaderKind,
 };
 use bedrock_addon_core::versioning::{ConvertMode, NullHandling, read_component_with};
+use bedrock_addon_json::JsonPathSegment;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// The parser of a typed component's table row: the component from its slice, its unknown
 /// members kept ([`crate::typed_read`]).
@@ -62,7 +63,7 @@ fn typed<T>(
     d: &mut Diagnostics,
 ) -> Option<BlockComponent>
 where
-    T: bedrock_addon_core::schema::FromJson + for<'a> facet::Facet<'a> + Into<BlockComponent>,
+    T: bedrock_addon_core::schema::FromJson + bedrock_addon_json::Described + Into<BlockComponent>,
 {
     read_component_with::<T, BlockComponent>(slice, mode, cx, d, crate::typed_read)
 }
@@ -77,7 +78,7 @@ fn read_instances<T, const NESTED: bool>(
     d: &mut Diagnostics,
 ) -> Option<BlockComponent>
 where
-    T: bedrock_addon_core::schema::FromJson + for<'a> facet::Facet<'a> + Into<BlockComponent>,
+    T: bedrock_addon_core::schema::FromJson + bedrock_addon_json::Described + Into<BlockComponent>,
 {
     let before = d.len();
     let component = read_component_with::<T, BlockComponent>(slice, mode, cx, d, crate::typed_read);
@@ -106,7 +107,7 @@ const UCF: LoadRequirement = LoadRequirement::Experiment(Experiment::UpcomingCre
 /// One component of a block: the closed set of `minecraft:` components the 1.26.20 document
 /// declares, plus custom (`ns:name`) and unknown keys.
 #[derive(Clone, Debug, PartialEq, Components)]
-#[component(family = BlockFamily, custom = Custom, unknown = Unknown, write)]
+#[component(family = BlockFamily, custom = Custom, unknown = Unknown)]
 #[non_exhaustive]
 pub enum BlockComponent {
     /// `minecraft:block_entity`. No member of a legacy document; its `container` and
@@ -262,8 +263,8 @@ fn parse_collision_box(
 }
 
 /// One collision box written as an object.
-#[derive(facet::Facet, bedrock_addon_core::schema::Schema)]
-#[facet(transparent)]
+#[derive(bedrock_addon_core::schema::Schema)]
+#[json(transparent)]
 struct OneCollisionBox(CollisionBoundingBox);
 
 impl From<OneCollisionBox> for BlockComponent {
@@ -274,10 +275,13 @@ impl From<OneCollisionBox> for BlockComponent {
 
 /// A component map as a JSON object, in map order.
 pub(crate) fn write_components(map: &ComponentMap<BlockComponent>) -> Result<Value, EncodeError> {
-    let mut object = facet_value::VObject::new();
+    let mut object = Object::new();
     for entry in map.iter() {
         let (name, json) = match entry {
-            ComponentRef::Typed { name, value, .. } => (name.to_owned(), value.write_component()?),
+            ComponentRef::Typed { name, value, .. } => (
+                name.to_owned(),
+                bedrock_addon_core::schema::write_value(value)?,
+            ),
             ComponentRef::Custom(c) => (c.name.clone(), c.parameters.clone()),
             ComponentRef::Dynamic { name, json } | ComponentRef::Unknown { name, json } => {
                 (name.to_owned(), json.clone())
@@ -334,10 +338,10 @@ pub(crate) const TRIGGER_CONDITION: MolangFieldSpec = MolangFieldSpec::KEPT
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bedrock_addon_core::diagnostic::JsonPath;
     use bedrock_addon_core::molang::visit_fields;
     use bedrock_addon_core::schema::misshapen_shorthand_rows;
     use bedrock_addon_core::versioning::Reading;
+    use bedrock_addon_json::JsonPath;
 
     /// The paths and specs the Molang walk of `value` visits.
     fn walked<T: bedrock_addon_core::molang::MolangFields>(
@@ -351,8 +355,8 @@ mod tests {
     }
 
     fn from_json<T: bedrock_addon_core::schema::FromJson>(text: &str) -> T {
-        use bedrock_addon_core::json::kit::{Node, Read};
-        let value: Value = bedrock_addon_core::json::from_str_jsonc(text).expect("a text");
+        use bedrock_addon_core::read::{Node, Read};
+        let value: Value = bedrock_addon_json::from_str_jsonc(text).expect("a text");
         let mut found = Diagnostics::default();
         let mut read = Read::new(Reading::OWN, &mut found);
         bedrock_addon_core::schema::read_document(&Node::new(&value, JsonPath::new()), &mut read)

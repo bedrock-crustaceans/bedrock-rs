@@ -6,6 +6,7 @@ use bedrock_addon_family_material::{
     RENDER_STATES, SHADER_STAGES, STENCIL_OPS, StencilFace, StencilRefOverride, TEXTURE_FILTERS,
     TEXTURE_FORMATS, TEXTURE_WRAPS, VERTEX_FIELDS,
 };
+use bedrock_addon_json::Number;
 
 use crate::common::{Rendered, file, finding, flat, parse, rendered, wrapped};
 
@@ -1106,11 +1107,7 @@ fn an_unsigned_member_past_the_doubles_has_one_finding() {
                 );
                 let read = x(&text);
                 let kept = read.extra.get(key).and_then(|value| value.as_number());
-                assert_eq!(
-                    kept.map(facet_value::VNumber::to_f64_lossy),
-                    Some(held),
-                    "{key} {number}"
-                );
+                assert_eq!(kept.map(Number::as_f64), Some(held), "{key} {number}");
                 assert_eq!(
                     (
                         read.stencil_ref,

@@ -16,15 +16,16 @@
 pub(crate) mod numeric;
 mod numeric_table;
 mod table;
-
 use crate::codes;
 use bedrock_addon_core::diagnostic::Code;
+use bedrock_addon_json::Object;
 use std::fmt::Write as _;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase, Severity};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase, Severity};
 use bedrock_addon_core::version::FormatVersion;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 /// The JSON types a node accepts, as jsoncpp's value types: null.
 pub(crate) const NULL: u8 = 1;
@@ -341,7 +342,7 @@ impl Outcome {
     /// `None` when it reads the component as it is.
     pub(crate) fn replacement(&self) -> Option<Value> {
         if self.failed {
-            Some(Value::from(facet_value::VObject::new()))
+            Some(Value::from(Object::new()))
         } else {
             self.json.clone()
         }
@@ -475,7 +476,7 @@ impl Cx {
 
     fn node(&mut self, node: &'static Node, value: &mut Value, at: &JsonPath) -> bool {
         if !node.values.is_empty() {
-            let Some(text) = value.as_string().map(|s| s.as_str().to_owned()) else {
+            let Some(text) = value.as_str().map(str::to_owned) else {
                 return true;
             };
             // The enum node looks the value up lower-cased.
@@ -547,7 +548,7 @@ fn kind_of(value: &Value) -> u8 {
         BOOL
     } else if let Some(number) = value.as_number() {
         if number.is_integer() {
-            if number.to_f64_lossy() < 0.0 {
+            if number.as_f64() < 0.0 {
                 INT
             } else {
                 INT | UINT
@@ -642,13 +643,13 @@ mod tests {
         }];
         let ok = validate(
             &MEMBERS,
-            &bedrock_addon_core::json::from_str_jsonc(r#"{"min_difficulty": "HARD"}"#).unwrap(),
+            &bedrock_addon_json::from_str_jsonc(r#"{"min_difficulty": "HARD"}"#).unwrap(),
             true,
         );
         assert!(!ok.failed && ok.problems.is_empty(), "{ok:?}");
         let bad = validate(
             &MEMBERS,
-            &bedrock_addon_core::json::from_str_jsonc(r#"{"min_difficulty": "extreme"}"#).unwrap(),
+            &bedrock_addon_json::from_str_jsonc(r#"{"min_difficulty": "extreme"}"#).unwrap(),
             false,
         );
         assert!(bad.failed);
@@ -672,7 +673,7 @@ mod tests {
         }];
         let empty = validate(
             &MEMBERS,
-            &bedrock_addon_core::json::from_str_jsonc("{}").unwrap(),
+            &bedrock_addon_json::from_str_jsonc("{}").unwrap(),
             true,
         );
         assert!(empty.failed);
@@ -682,7 +683,7 @@ mod tests {
         ));
         let unknown = validate(
             &MEMBERS,
-            &bedrock_addon_core::json::from_str_jsonc(r#"{"x": 1}"#).unwrap(),
+            &bedrock_addon_json::from_str_jsonc(r#"{"x": 1}"#).unwrap(),
             true,
         );
         assert!(matches!(unknown.problems[..], [Problem::Unknown { .. }]));
@@ -699,14 +700,14 @@ mod tests {
     fn load(text: &str) -> (Option<Value>, Diagnostics) {
         use bedrock_addon_core::document::Content;
         let loaded = bedrock_addon_core::versioning::load::<crate::Entity>(
-            bedrock_addon_core::json::JsonSlice::new(text),
+            bedrock_addon_json::JsonSlice::new(text),
             &bedrock_addon_core::load::LoadContext::detached(),
         );
         let written = match &loaded.value {
             Some(bedrock_addon_core::versioning::Loaded::Stable(entity)) => entity
                 .to_json()
                 .ok()
-                .and_then(|text| bedrock_addon_core::json::from_str_jsonc(&text).ok()),
+                .and_then(|text| bedrock_addon_json::from_str_jsonc(&text).ok()),
             _ => None,
         };
         (written, loaded.diagnostics)

@@ -1,15 +1,17 @@
 //! `Filter`: filter groups, the conditions entity events, components, biome filters and trades
 //! test.
 
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::Number;
+use bedrock_addon_json::Object;
 
 use super::read::{self, Failure, ROOT, ShapeError, ShapeErrorKind, fail, wrong_type};
 use super::{finding, unrecognized};
-use crate::diagnostic::{Diagnostics, JsonPath, Severity, codes};
-use crate::document::UnknownMembers;
-use crate::json::Value;
-use crate::json::kit::{Node, Read};
-use crate::schema::{FromJson, from_value_ref};
+use crate::diagnostic::{Diagnostics, Severity, codes};
+use crate::read::{Node, Read};
+use crate::schema::{FromJson, Json, from_value_ref};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
 
 /// A filter group: one test, a list (every element must pass), or a group of collection keys, as
 /// the game's filter group.
@@ -18,8 +20,8 @@ use crate::schema::{FromJson, from_value_ref};
 /// `AND`, `any_of`, `any`, `OR`, `none_of`, `NOT`. An object with a `test` member is a test;
 /// any other object is a group. The default is the empty group, which vanilla treats as
 /// unfiltered. Filters are not Molang.
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 #[doc(alias = "filter_group")]
@@ -36,8 +38,8 @@ pub enum Filter {
 ///
 /// JSON: `{"test": string, "subject"?, "operator"?, "domain"?, "value"?}`. Test names are an open
 /// set: an unknown name loads (with a warning from [`Filter::check`]) and evaluates false.
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 pub struct FilterTest {
     /// The test's name (JSON `test`, required).
     pub test: String,
@@ -57,8 +59,8 @@ pub struct FilterTest {
 /// A group of filters by collection key, as the game's filter group map. The aliases (`all_of`,
 /// `all`, `AND`; `any_of`, `any`, `OR`; `none_of`, `NOT`) are kept apart, so writing keeps the
 /// key the document used. Every member absent is the empty group (unfiltered).
-#[derive(Clone, Debug, Default, PartialEq, facet::Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, Default, PartialEq, Json)]
+#[json(via = Value)]
 pub struct FilterGroup {
     /// Every filter must pass (JSON `all_of`).
     pub all_of: Option<Box<Filter>>,
@@ -83,8 +85,8 @@ pub struct FilterGroup {
 /// Whom a filter test looks at, as in the game. JSON: `self`, `other`, `player`,
 /// `target`, `parent`, `baby`, `block`, `damager`, `holder`, `item`, or vanilla's number for
 /// one of them (`0` for `self` … `9` for `item`), which vanilla's own re-serialised files use.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, facet::Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum FilterSubject {
@@ -114,8 +116,8 @@ pub enum FilterSubject {
 /// A filter test's `domain` or `value`: `bool | int | float | string`, as vanilla's
 /// `optional<variant<bool, int, float, string>>`; the JSON type is kept (`1` is an `Int`, `1.0`
 /// a `Float`).
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum FilterScalar {
@@ -354,7 +356,7 @@ impl Filter {
         match self {
             Self::Test(test) => test.write(),
             Self::List(list) => {
-                let mut array = VArray::new();
+                let mut array = Vec::new();
                 for (index, filter) in list.iter().enumerate() {
                     array.push(filter.write().map_err(|f| f.index(index))?);
                 }
@@ -379,7 +381,7 @@ impl FilterTest {
     }
 
     /// Reads a test object; `null` members are absent.
-    fn read(object: &VObject) -> Result<Self, Failure> {
+    fn read(object: &Object) -> Result<Self, Failure> {
         let member = |key| object.get(key).filter(|v| !v.is_null());
         let test = member("test")
             .ok_or_else(|| Failure::new(ShapeErrorKind::MissingMember { member: "test" }))?;
@@ -406,7 +408,7 @@ impl FilterTest {
     }
 
     fn write(&self) -> Result<Value, Failure> {
-        let mut object = VObject::new();
+        let mut object = Object::new();
         object.insert("test", Value::from(self.test.as_str()));
         if let Some(subject) = self.subject {
             object.insert("subject", Value::from(subject.name()));
@@ -429,12 +431,12 @@ impl FilterTest {
 
 /// Reads an operator: a string as written, or vanilla's number for equality or inequality.
 fn read_operator(value: &Value) -> Result<String, Failure> {
-    if let Some(text) = value.as_string() {
-        return Ok(text.as_str().to_owned());
+    if let Some(text) = value.as_str() {
+        return Ok(text.to_owned());
     }
     match value.as_number() {
         Some(n) if !n.is_float() => n
-            .to_u64()
+            .as_u64()
             .and_then(|i| usize::try_from(i).ok())
             .and_then(|i| NUMBERED_OPERATORS.get(i))
             .map(|op| (*op).to_owned())
@@ -459,7 +461,7 @@ impl FilterGroup {
     }
 
     /// Reads a group object; `null` members are absent.
-    fn read(object: &VObject) -> Result<Self, Failure> {
+    fn read(object: &Object) -> Result<Self, Failure> {
         let member = |key: &str| -> Result<Option<Box<Filter>>, Failure> {
             match object.get(key) {
                 Some(value) if !value.is_null() => Filter::read(value)
@@ -488,7 +490,7 @@ impl FilterGroup {
     }
 
     fn write(&self) -> Result<Value, Failure> {
-        let mut object = VObject::new();
+        let mut object = Object::new();
         for (key, member) in GROUP_KEYS.iter().zip(self.members()) {
             if let Some(filter) = member {
                 object.insert(*key, filter.write().map_err(|f| f.key(key))?);
@@ -512,10 +514,10 @@ impl FilterSubject {
 
     /// Reads a subject by name or by vanilla's number; the failure is the value's own.
     pub(crate) fn read(value: &Value) -> Result<Self, Failure> {
-        let found = if let Some(name) = value.as_string() {
-            SUBJECTS.iter().find(|(_, n)| *n == name.as_str())
+        let found = if let Some(name) = value.as_str() {
+            SUBJECTS.iter().find(|(_, n)| *n == name)
         } else if let Some(n) = value.as_number().filter(|n| !n.is_float()) {
-            n.to_u64()
+            n.as_u64()
                 .and_then(|i| usize::try_from(i).ok())
                 .and_then(|i| SUBJECTS.get(i))
         } else {
@@ -532,12 +534,9 @@ impl FilterScalar {
     fn read(member: &'static str, value: &Value) -> Result<Self, Failure> {
         if let Some(b) = value.as_bool() {
             Ok(Self::Bool(b))
-        } else if let Some(s) = value.as_string() {
-            Ok(Self::String(s.as_str().to_owned()))
-        } else if value
-            .as_number()
-            .is_some_and(facet_value::VNumber::is_float)
-        {
+        } else if let Some(s) = value.as_str() {
+            Ok(Self::String(s.to_owned()))
+        } else if value.as_number().is_some_and(Number::is_float) {
             read::float(member, value).map(Self::Float)
         } else if value.is_number() {
             read::int(member, value).map(Self::Int)

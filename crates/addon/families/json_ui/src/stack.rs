@@ -19,14 +19,15 @@ use super::{
 };
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Kind, Phase, Severity,
-    builders,
+    Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, Kind, Phase, Severity, builders,
 };
 use bedrock_addon_core::document::{
     Content, Document, Merge, Merged, Origin, Placed, RawLayer, Rejected, unversioned,
 };
-use bedrock_addon_core::json::jsoncpp::read;
-use bedrock_addon_core::json::{EncodeError, Value, WriteStyle, write_json};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::jsoncpp::read;
+use bedrock_addon_json::{EncodeError, Value, WriteStyle, write_text};
 
 /// The directory the listed files live in.
 const UI: &str = "ui";
@@ -52,9 +53,9 @@ impl UiFile {
         let mut bad_namespace = false;
         for (key, value) in root {
             if key.as_str() == "namespace" && !value.is_null() {
-                match value.as_string() {
+                match value.as_str() {
                     Some(namespace) => {
-                        file.namespace = Some(namespace.as_str().to_owned());
+                        file.namespace = Some(namespace.to_owned());
                         continue;
                     }
                     None => bad_namespace = true,
@@ -87,7 +88,7 @@ fn root_object(origin: &Origin, bytes: &[u8]) -> Result<Value, Rejected> {
 }
 
 fn json_text(value: &Value, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
-    write_json(value, out, style)
+    write_text(value, out, style, Writing::REAL)
 }
 
 impl Content for UiFile {
@@ -101,7 +102,7 @@ impl Content for UiFile {
         let mut root = root_object(&origin, bytes)?;
         let mut diagnostics = Diagnostics::default();
         // A number no double holds is read as the largest finite one, with a warning.
-        bedrock_addon_core::json::clamp_non_finite_warned(
+        bedrock_addon_core::read::clamp_non_finite_warned(
             &mut root,
             None,
             &JsonPath::new(),
@@ -138,7 +139,7 @@ impl Content for UiDefsList {
         let mut list = Self::default();
         let mut diagnostics = Diagnostics::default();
         // A number no double holds is read as the largest finite one, with a warning.
-        bedrock_addon_core::json::clamp_non_finite_warned(
+        bedrock_addon_core::read::clamp_non_finite_warned(
             &mut root,
             None,
             &JsonPath::new(),
@@ -213,7 +214,7 @@ impl Content for GlobalVariables {
         let mut root = root_object(&origin, bytes)?;
         let mut diagnostics = Diagnostics::default();
         // A number no double holds is read as the largest finite one, with a warning.
-        bedrock_addon_core::json::clamp_non_finite_warned(
+        bedrock_addon_core::read::clamp_non_finite_warned(
             &mut root,
             None,
             &JsonPath::new(),
@@ -394,7 +395,7 @@ impl Report {
 
     /// One `uiPackError`: into the pack's report and the findings.
     fn pack_error(&mut self, error: UiPackError, origin: &Origin) {
-        // A pack error has no code of its own: each kind's definition was the legacy code of
+        // A pack error has no code of its own: each kind's definition is the code of
         // its nature.
         let args = &error.args;
         let code = match error.kind {

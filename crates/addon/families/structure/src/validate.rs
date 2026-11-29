@@ -2,7 +2,8 @@
 
 use super::Structure;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase, Severity};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase, Severity};
+use bedrock_addon_json::JsonPath;
 
 /// An info for the first index of each layer outside `-1..len` of the `default` palette
 /// (the crate's own note; vanilla is silent:

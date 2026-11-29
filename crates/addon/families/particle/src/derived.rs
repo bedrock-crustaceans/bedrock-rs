@@ -1,7 +1,7 @@
 //! The read of a particle document: the two eras as the schema reader's
 //! [`schema::VersionRange`]s and the kit's read of each, particle's own read of Molang (the
 //! read's [`MolangLeaf`]), and the helpers the leaves the derive has no form for (read with
-//! `schema::read_with`, or a [`FromJson`] of their own) tell the game's lines with.
+//! `read_with`, or a [`FromJson`] of their own) tell the game's lines with.
 
 #![allow(
     clippy::single_match_else,
@@ -9,15 +9,16 @@
 )]
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostic, Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::kit::{self, Profile, Read, Texts, UnknownAt, WrongAt};
+use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostic, Diagnostics, Severity};
 use bedrock_addon_core::molang::{
     JsonScalar, Molang, MolangFailure, MolangFieldMut, MolangFieldSpec, MolangFields, MolangSource,
     MolangVisitor, RawVersion, ReadField, ReaderKind, Step, json_scalar,
 };
+use bedrock_addon_core::read::{self, Profile, Read, Texts, UnknownAt, WrongAt};
 use bedrock_addon_core::schema::{self, FromJson, MolangLeaf};
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{BeyondWidth, MemberFailure, NullHandling, Reading, Scalars};
+use bedrock_addon_json::JsonPath;
 use indexmap::IndexMap;
 
 use crate::codes;
@@ -78,7 +79,7 @@ fn reading(legacy: bool) -> Reading {
 
 /// A value of the wrong type in a legacy document whose field states no line of the game's:
 /// the crate's own information.
-fn invalid_value(_: &bedrock_addon_core::diagnostic::JsonPath) -> Code {
+fn invalid_value(_: &bedrock_addon_json::JsonPath) -> Code {
     Code::from(&core_codes::INVALID_VALUE)
 }
 
@@ -141,7 +142,7 @@ pub(crate) fn line(read: &mut Read<'_>, at: &JsonPath, code: &'static CodeDef<0>
 /// `node` is of the wrong JSON type: the legacy parser logs `code` (the crate notes it, at the
 /// information level, when the parser has no line) and the caller takes the default; a
 /// 1.20.80 document is refused.
-pub(crate) fn wrong(read: &mut Read<'_>, node: &kit::Node<'_>, code: Option<&'static CodeDef<0>>) {
+pub(crate) fn wrong(read: &mut Read<'_>, node: &read::Node<'_>, code: Option<&'static CodeDef<0>>) {
     match code {
         _ if !legacy(read) => read.wrong_type(node),
         Some(code) => line(read, node.path(), code),
@@ -152,7 +153,7 @@ pub(crate) fn wrong(read: &mut Read<'_>, node: &kit::Node<'_>, code: Option<&'st
 /// `T` read from `node`, which must be an object: `code` the legacy parser's line for one that
 /// is none.
 pub(crate) fn object<T: FromJson>(
-    node: &kit::Node<'_>,
+    node: &read::Node<'_>,
     read: &mut Read<'_>,
     code: Option<&'static CodeDef<0>>,
 ) -> Option<T> {
@@ -167,10 +168,10 @@ pub(crate) fn object<T: FromJson>(
 /// used is left out (the legacy parser goes on without it; a 1.20.80 document is refused by
 /// its finding). `code` is the legacy parser's line for a value that is no object.
 pub(crate) fn entries<T>(
-    node: &kit::Node<'_>,
+    node: &read::Node<'_>,
     read: &mut Read<'_>,
     code: Option<&'static CodeDef<0>>,
-    mut entry: impl FnMut(&str, &kit::Node<'_>, &mut Read<'_>) -> Option<T>,
+    mut entry: impl FnMut(&str, &read::Node<'_>, &mut Read<'_>) -> Option<T>,
 ) -> Option<IndexMap<String, T>> {
     if !node.value().is_object() {
         wrong(read, node, code);
@@ -190,10 +191,10 @@ pub(crate) fn entries<T>(
 /// out, and what is told of the others from here on is at the index the file has. `code` is
 /// the legacy parser's line for a value that is no array.
 pub(crate) fn elements<T>(
-    node: &kit::Node<'_>,
+    node: &read::Node<'_>,
     read: &mut Read<'_>,
     code: Option<&'static CodeDef<0>>,
-    mut element: impl FnMut(&kit::Node<'_>, &mut Read<'_>) -> Option<T>,
+    mut element: impl FnMut(&read::Node<'_>, &mut Read<'_>) -> Option<T>,
 ) -> Option<Vec<T>> {
     if !node.value().is_array() {
         wrong(read, node, code);
@@ -230,8 +231,8 @@ pub(crate) const LEAF: MolangLeaf = MolangLeaf {
 
 /// The `f32` of a JSON number; one whose nearest `f32` is infinite is the largest finite float
 /// of its sign, with an information.
-pub(crate) fn float(node: &kit::Node<'_>, read: &mut Read<'_>) -> Option<f32> {
-    let number = node.value().as_number()?.to_f64_lossy();
+pub(crate) fn float(node: &read::Node<'_>, read: &mut Read<'_>) -> Option<f32> {
+    let number = node.value().as_number()?.as_f64();
     #[allow(
         clippy::cast_possible_truncation,
         reason = "the nearest f32 is the reading"
@@ -244,7 +245,7 @@ pub(crate) fn float(node: &kit::Node<'_>, read: &mut Read<'_>) -> Option<f32> {
     Some(if number < 0.0 { f32::MIN } else { f32::MAX })
 }
 
-fn molang_member(node: &kit::Node<'_>, read: &mut Read<'_>) -> Option<Molang> {
+fn molang_member(node: &read::Node<'_>, read: &mut Read<'_>) -> Option<Molang> {
     let spec = read.member_molang(node);
     molang(node, read, spec, &codes::NOT_MOLANG)
 }
@@ -253,7 +254,7 @@ fn molang_member(node: &kit::Node<'_>, read: &mut Read<'_>) -> Option<Molang> {
 /// derived struct: a list's element), `code` the legacy parser's line for a value it cannot
 /// read.
 fn molang(
-    node: &kit::Node<'_>,
+    node: &read::Node<'_>,
     read: &mut Read<'_>,
     spec: Option<MolangFieldSpec>,
     code: &'static CodeDef<0>,
@@ -294,7 +295,7 @@ fn molang(
     }
 }
 
-fn molang_array(node: &kit::Node<'_>, read: &mut Read<'_>, len: usize) -> Option<Vec<Molang>> {
+fn molang_array(node: &read::Node<'_>, read: &mut Read<'_>, len: usize) -> Option<Vec<Molang>> {
     let spec = read.member_molang(node);
     molangs(node, read, len, spec)
 }
@@ -302,7 +303,7 @@ fn molang_array(node: &kit::Node<'_>, read: &mut Read<'_>, len: usize) -> Option
 /// A `[Molang; len]` under `spec`: the legacy parser takes an array of exactly `len`, or logs
 /// "error reading array" and leaves every element at the default.
 fn molangs(
-    node: &kit::Node<'_>,
+    node: &read::Node<'_>,
     read: &mut Read<'_>,
     len: usize,
     spec: Option<MolangFieldSpec>,
@@ -338,13 +339,17 @@ fn molangs(
 }
 
 /// One Molang value of a leaf read by hand, whose legacy default is `default`.
-pub(crate) fn molang_of(node: &kit::Node<'_>, read: &mut Read<'_>, default: f32) -> Option<Molang> {
+pub(crate) fn molang_of(
+    node: &read::Node<'_>,
+    read: &mut Read<'_>,
+    default: f32,
+) -> Option<Molang> {
     molang(node, read, Some(legacy_spec(default)), &codes::NOT_MOLANG)
 }
 
 /// `[Molang; N]` of a leaf read by hand, whose legacy default is `default`.
 pub(crate) fn molang_array_of<const N: usize>(
-    node: &kit::Node<'_>,
+    node: &read::Node<'_>,
     read: &mut Read<'_>,
     default: f32,
 ) -> Option<[Molang; N]> {
@@ -354,14 +359,11 @@ pub(crate) fn molang_array_of<const N: usize>(
 
 /// A string of a leaf read by hand; `code` the legacy parser's line for a value that is none.
 pub(crate) fn string(
-    node: &kit::Node<'_>,
+    node: &read::Node<'_>,
     read: &mut Read<'_>,
     code: Option<&'static CodeDef<0>>,
 ) -> Option<String> {
-    let text = node
-        .value()
-        .as_string()
-        .map(|text| text.as_str().to_owned());
+    let text = node.value().as_str().map(std::borrow::ToOwned::to_owned);
     if text.is_none() {
         wrong(read, node, code);
     }

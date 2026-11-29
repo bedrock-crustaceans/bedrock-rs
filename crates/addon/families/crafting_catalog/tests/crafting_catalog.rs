@@ -1,8 +1,6 @@
 //! The crafting item catalogue (`item_catalog/crafting_item_catalog.json`,
 //! `minecraft:crafting_items_catalog`): its rules, the chain, round trips and the stack accessor.
 
-#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
-
 #[path = "crafting_catalog/common.rs"]
 mod common;
 

@@ -6,7 +6,7 @@ use bedrock_addon_core::molang::{
     Step,
 };
 
-use super::{AnimateEntry, Beta, Entity, PropertyDefault};
+use super::{AnimateEntry, Entity, PropertyDefault};
 
 /// `description.scripts.animate[].<name>`: a Molang string at the pack's version; a rejected
 /// expression is kept and evaluates to 0.
@@ -59,11 +59,5 @@ impl MolangFields for Entity {
             visitor.nested(name.as_str(), &mut group.components);
         }
         visitor.leave();
-    }
-}
-
-impl MolangFields for Beta {
-    fn visit_molang(&mut self, visitor: &mut MolangVisitor<'_>) {
-        self.0.visit_molang(visitor);
     }
 }

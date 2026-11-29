@@ -4,16 +4,18 @@
 //! raw-text struct writes. The files themselves are read by core's `parse_document`.
 
 use crate::diagnostic::codes as core_codes;
-use crate::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath};
+use crate::diagnostic::{Code, Diagnostic, Diagnostics};
 use crate::document::{Document, Rejected};
-use crate::json::kit::{Expected, Profile, Texts, WrongKind};
-use crate::json::{JsonSlice, Value};
 use crate::load::LoadContext;
+use crate::read::{Expected, Profile, Texts, WrongKind};
 use crate::schema::{FromJson, Schema, SchemaCx};
 use crate::version::FormatVersionInput;
 use crate::versioning::{
     Family, Identity, Loaded, ParseCx, Parsed, Scalars, beta_refused, finish, read_payload_with,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::{JsonSlice, Value};
 
 /// A value of another JSON type than a member takes, as the strict cereal loaders word it: an
 /// object where a struct or a map is bound, an array where a list is, the plain type error for
@@ -31,7 +33,7 @@ fn wrong_kind(expected: Expected, _: &Value) -> Code {
 /// member and a wrong type as the loader words them, an unknown member worded `unknown` (the
 /// family's line). `rewritten` is the note a scalar is told with that a slice read by the
 /// non-strict reader ([`Scalars::NonStrict`] in its reading) takes as the other JSON type
-/// ([`Read::non_strict`](crate::json::kit::Read::non_strict)); a strict slice tells none.
+/// ([`Read::non_strict`](crate::read::Read::non_strict)); a strict slice tells none.
 pub fn read<T: FromJson>(
     text: JsonSlice<'_>,
     cx: &ParseCx<'_>,
@@ -110,18 +112,9 @@ pub fn upgrade<F: Family>(
 /// The identity of a payload whose identifier is its own member `key` (not in a
 /// `description`).
 pub fn identity(payload: JsonSlice<'_>, key: &str) -> Identity {
-    let identifier = crate::json::from_str_jsonc(payload.text)
+    let identifier = bedrock_addon_json::from_str_jsonc(payload.text)
         .ok()
-        .and_then(|value| {
-            Some(
-                value
-                    .as_object()?
-                    .get(key)?
-                    .as_string()?
-                    .as_str()
-                    .to_owned(),
-            )
-        });
+        .and_then(|value| Some(value.as_object()?.get(key)?.as_str()?.to_owned()));
     Identity {
         identifier,
         runtime_identifier: None,
@@ -130,7 +123,7 @@ pub fn identity(payload: JsonSlice<'_>, key: &str) -> Identity {
 
 /// `{"format_version": version, key: payload}`: the whole document of a family read whole.
 pub fn document(version: &str, key: &str, payload: Value) -> Value {
-    let mut root = facet_value::VObject::new();
+    let mut root = Object::new();
     root.insert("format_version", version);
     root.insert(key, payload);
     root.into()
@@ -141,7 +134,7 @@ mod tests {
     use super::*;
     use crate::diagnostic::{Location, Phase, Severity};
     use crate::load::LoadContext;
-    use crate::schema;
+
     use crate::version::{FormatVersion, FormatVersionInput};
     use crate::versioning::Reading;
 
@@ -161,14 +154,14 @@ mod tests {
         );
     }
 
-    #[derive(Debug, PartialEq, facet::Facet, Schema)]
+    #[derive(Debug, PartialEq, Schema)]
     struct Probe {
-        #[facet(schema::min = 0.0)]
+        #[json(min = 0.0)]
         least: Option<f32>,
-        #[facet(schema::min = 0.0, schema::max = 1.0)]
+        #[json(min = 0.0, max = 1.0)]
         unit: Option<f32>,
         list: Option<Vec<u8>>,
-        #[facet(schema::required)]
+        #[json(required)]
         name: Option<String>,
     }
 

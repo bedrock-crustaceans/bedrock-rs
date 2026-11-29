@@ -1,6 +1,6 @@
 //! The structure a feature places (`structure_template_feature.structure_name`).
 
-use crate::diagnostic::{JsonPath, Severity, sentence};
+use crate::{json::JsonPath, diagnostic::{Severity, sentence}};
 use crate::document::Document;
 use crate::families::feature::Feature;
 use crate::id::StructureId;

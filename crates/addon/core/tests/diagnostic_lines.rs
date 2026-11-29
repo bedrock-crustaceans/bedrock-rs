@@ -1,6 +1,5 @@
 //! The lines of the core's definitions: each definition with sample arguments renders the line
-//! the legacy code it replaced rendered, byte for byte, and gives the game's sentence where the
-//! legacy code gave one. The lines were taken from the legacy codes when the enum was deleted.
+//! pinned here, byte for byte, and gives the game's sentence where the game has one.
 //! This is the one test in the crate family that matches on diagnostic text.
 
 use bedrock_addon_core::diagnostic::{Code, codes};

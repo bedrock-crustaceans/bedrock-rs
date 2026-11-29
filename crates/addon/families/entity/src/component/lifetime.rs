@@ -3,27 +3,26 @@
 //! `transformation`, `timer`, `scale_by_age`.
 // Types and defaults follow the game's schemas: `instant_despawn` and `home` from 1.26.50,
 // `tick_world` from 1.21.100, `spawn_on_death` from 1.26.20 and `addrider` from 1.21.130.
-
 use crate::codes;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, JsonPath, Severity};
-use bedrock_addon_core::json::Value;
-use bedrock_addon_core::json::kit::Recovery;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::diagnostic::{Code, Severity};
+use bedrock_addon_core::read::Recovery;
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::shared::{EventTrigger, Filter, FloatRange, IntRange};
 use bedrock_addon_core::versioning::ConvertMode;
-use facet::Facet;
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 use super::parse::{ComponentCheck, Typed};
 use super::value::one_element;
 
 /// `minecraft:instant_despawn`: the entity despawns at once.
 #[doc(alias = "minecraft:instant_despawn")]
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct InstantDespawn {
     /// `remove_child_entities`: the entity's children despawn with it; default `false`.
-    #[facet(default = false)]
+    #[json(default = false)]
     pub remove_child_entities: bool,
 }
 
@@ -31,17 +30,17 @@ impl Typed for InstantDespawn {}
 
 /// `minecraft:tick_world`: the entity keeps the chunks around it ticking.
 #[doc(alias = "minecraft:tick_world")]
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TickWorld {
     /// `distance_to_players`: beyond this distance from every player the entity may despawn
     /// (unless `never_despawn`); at least 128, the default.
-    #[facet(default = 128.0_f32, schema::min = 128.0)]
+    #[json(default = 128.0_f32, min = 128.0)]
     pub distance_to_players: f32,
     /// `never_despawn`: the entity never despawns; default `true`.
-    #[facet(default = true)]
+    #[json(default = true)]
     pub never_despawn: bool,
     /// `radius`: the ticking area's radius in chunks, 2 to 6; default 2.
-    #[facet(default = 2_u32, schema::min = 2, schema::max = 6)]
+    #[json(default = 2_u32, min = 2, max = 6)]
     pub radius: u32,
 }
 
@@ -54,26 +53,26 @@ impl Typed for TickWorld {
 
 /// `minecraft:spawn_on_death`: entities spawned where the entity dies.
 #[doc(alias = "minecraft:spawn_on_death")]
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SpawnOnDeath {
     /// `additional_spawn_range`: a random number of extra entities in this range; default
     /// `{min: 0, max: 0}`.
-    #[facet(default = IntRange::default())]
+    #[json(default = IntRange::default())]
     pub additional_spawn_range: IntRange,
     /// `entity_to_spawn`: the entity identifier, or `self` for the dying entity's own type;
     /// default `self`.
-    #[facet(default = "self".to_owned())]
+    #[json(default = "self".to_owned())]
     pub entity_to_spawn: String,
     /// `filters`: the condition for spawning; absent means always.
     pub filters: Option<Filter>,
     /// `inherit_parent_name`: the spawned entities take the dying entity's name; default `true`.
-    #[facet(default = true)]
+    #[json(default = true)]
     pub inherit_parent_name: bool,
     /// `spawn_amount`: how many entities spawn; default 1.
-    #[facet(default = 1_i32)]
+    #[json(default = 1_i32)]
     pub spawn_amount: i32,
     /// `spawn_method`: the spawn reason the new entities get; default `spawned`.
-    #[facet(default = "spawned".to_owned())]
+    #[json(default = "spawned".to_owned())]
     pub spawn_method: String,
 }
 
@@ -91,20 +90,20 @@ impl Typed for SpawnOnDeath {
 
 /// `minecraft:addrider`: entities that ride this one when it spawns.
 #[doc(alias = "minecraft:addrider")]
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Addrider {
     /// `riders`: the riders, in seat order.
-    #[facet(default)]
+    #[json(default)]
     pub riders: Vec<Rider>,
 }
 
 /// One rider of [`Addrider`].
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Rider {
     /// `entity_type`: the rider's entity identifier; required.
     pub entity_type: String,
     /// `spawn_event`: the event the rider spawns with; default none (empty).
-    #[facet(default = String::new())]
+    #[json(default = String::new())]
     pub spawn_event: String,
 }
 
@@ -128,15 +127,13 @@ impl Typed for Addrider {
     // empty, then a non-empty `entity_type` makes the rider, with `spawn_event` as its init
     // event. Without one the two members are read and never used: dropped, each with an
     // information.
-    fn prepare(json: &mut VObject, cx: &mut ComponentCheck<'_>) -> bool {
+    fn prepare(json: &mut Object, cx: &mut ComponentCheck<'_>) -> bool {
         if !matches!(cx.mode(), ConvertMode::Lenient) || json.contains_key("riders") {
             return false;
         }
-        let no_type = json.get("entity_type").is_none_or(|value| {
-            value
-                .as_string()
-                .is_some_and(facet_value::VString::is_empty)
-        });
+        let no_type = json
+            .get("entity_type")
+            .is_none_or(|value| value.as_str().is_some_and(str::is_empty));
         if no_type {
             let mut changed = false;
             for key in ["entity_type", "spawn_event"] {
@@ -155,15 +152,14 @@ impl Typed for Addrider {
         // there.
         let element = JsonPath::new().child("riders").index(0);
         cx.moved(JsonPath::new(), element.clone());
-        let mut rider = VObject::new();
+        let mut rider = Object::new();
         for key in ["entity_type", "spawn_event"] {
             if let Some(value) = json.remove(key) {
                 rider.insert(key, value);
                 cx.moved(JsonPath::new().child(key), element.child(key));
             }
         }
-        let mut riders = VArray::new();
-        riders.push(Value::from(rider));
+        let riders = vec![Value::from(rider)];
         json.insert("riders", Value::from(riders));
         true
     }
@@ -171,35 +167,35 @@ impl Typed for Addrider {
 
 /// `minecraft:home`: the entity remembers where it spawned and stays near it.
 #[doc(alias = "minecraft:home")]
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Home {
     /// `home_block_list`: the block identifiers that can be the entity's home.
-    #[facet(default)]
+    #[json(default)]
     pub home_block_list: Vec<String>,
     /// `restriction_radius`: how far from home the entity may go; 0 (the default) is no limit.
-    #[facet(default = 0_i32)]
+    #[json(default = 0_i32)]
     pub restriction_radius: i32,
     /// `restriction_type`: which movement the radius limits; default `none`.
-    #[facet(default = RestrictionType::None)]
+    #[json(default = RestrictionType::None)]
     pub restriction_type: RestrictionType,
 }
 
 impl Typed for Home {}
 
 /// What a [`Home`]'s `restriction_radius` limits.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet, Schema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum RestrictionType {
     /// Nothing (JSON `none`).
     #[default]
-    #[facet(rename = "none")]
+    #[json(rename = "none")]
     None,
     /// Every movement (JSON `all_movement`).
-    #[facet(rename = "all_movement")]
+    #[json(rename = "all_movement")]
     AllMovement,
     /// Random wandering only (JSON `random_movement`).
-    #[facet(rename = "random_movement")]
+    #[json(rename = "random_movement")]
     RandomMovement,
 }
 
@@ -214,74 +210,74 @@ pub enum RestrictionType {
     reason = "the game's flags, one member each"
 )]
 #[doc(alias = "minecraft:transformation")]
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Transformation {
     /// `into`: the definition it turns into (with an optional `<event>`); default none.
-    #[facet(default = String::new())]
+    #[json(default = String::new())]
     pub into: String,
     /// `begin_transform_sound`: the sounds when the transformation starts; default none.
-    #[facet(default)]
+    #[json(default)]
     pub begin_transform_sound: Vec<String>,
     /// `transformation_sound`: the sounds when it is done; default none.
-    #[facet(default)]
+    #[json(default)]
     pub transformation_sound: Vec<String>,
     /// `drop_equipment`: it drops its equipment; default `false`.
-    #[facet(default = false)]
+    #[json(default = false)]
     pub drop_equipment: bool,
     /// `drop_inventory`: it drops its inventory; default `false`.
-    #[facet(default = false)]
+    #[json(default = false)]
     pub drop_inventory: bool,
     /// `preserve_equipment`: it keeps its equipment; default `false`.
-    #[facet(default = false)]
+    #[json(default = false)]
     pub preserve_equipment: bool,
     /// `keep_owner`: an owned entity stays owned; default `false`.
-    #[facet(default = false)]
+    #[json(default = false)]
     pub keep_owner: bool,
     /// `keep_level`: a trader keeps its level; default `false`.
-    #[facet(default = false)]
+    #[json(default = false)]
     pub keep_level: bool,
     /// `add`: what the new entity gets.
-    #[facet(default)]
+    #[json(default)]
     pub add: TransformationAdd,
     /// `delay`: how long the transformation takes.
-    #[facet(default)]
+    #[json(default)]
     pub delay: TransformationDelay,
 }
 
 /// The `add` of a [`Transformation`].
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TransformationAdd {
     /// `component_groups`: the component groups added.
-    #[facet(default)]
+    #[json(default)]
     pub component_groups: Vec<String>,
 }
 
 /// The `delay` of a [`Transformation`]; every member defaults to 0.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TransformationDelay {
     /// `value`: seconds before it transforms; at least 0.
-    #[facet(default = 0.0_f32)]
+    #[json(default = 0.0_f32)]
     pub value: f32,
     /// `range_min`: seconds added to `value` for the low end of a random time.
-    #[facet(default = 0.0_f32)]
+    #[json(default = 0.0_f32)]
     pub range_min: f32,
     /// `range_max`: seconds added to `value` for the high end of a random time.
-    #[facet(default = 0.0_f32)]
+    #[json(default = 0.0_f32)]
     pub range_max: f32,
     /// `block_assist_chance`: the chance it looks for blocks that speed it up; 0 to 1.
-    #[facet(default = 0.0_f32)]
+    #[json(default = 0.0_f32)]
     pub block_assist_chance: f32,
     /// `block_radius`: how far it looks for those blocks; at least 0.
-    #[facet(default = 0_i32)]
+    #[json(default = 0_i32)]
     pub block_radius: i32,
     /// `block_max`: the most blocks it looks for (0: the radius); at least 0.
-    #[facet(default = 0_i32)]
+    #[json(default = 0_i32)]
     pub block_max: i32,
     /// `block_chance`: the chance a found block helps; 0 to 1.
-    #[facet(default = 0.0_f32)]
+    #[json(default = 0.0_f32)]
     pub block_chance: f32,
     /// `block_types`: the blocks that help.
-    #[facet(default)]
+    #[json(default)]
     pub block_types: Vec<String>,
 }
 
@@ -293,7 +289,7 @@ impl Typed for Transformation {
     /// name: the game logs `expected an array` for a value that is no array. A `delay` that is
     /// neither a number nor an object gets the game's `Expected Number or Object.` text (for
     /// example `delay: 15.0` is a number and stays).
-    fn prepare(json: &mut VObject, cx: &mut ComponentCheck<'_>) -> bool {
+    fn prepare(json: &mut Object, cx: &mut ComponentCheck<'_>) -> bool {
         if !matches!(cx.mode(), ConvertMode::Lenient) {
             return false;
         }
@@ -323,7 +319,7 @@ impl Typed for Transformation {
         else {
             return changed;
         };
-        let mut delay = VObject::new();
+        let mut delay = Object::new();
         delay.insert("value", number.clone());
         json.insert("delay", Value::from(delay));
         cx.moved(
@@ -367,31 +363,31 @@ impl Typed for Transformation {
 // type binds), `time` is an optional range, and the trigger and the weighted choices follow;
 // the legacy `{range_min, range_max}` time is the typed `{min, max}`.
 #[doc(alias = "minecraft:timer")]
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Timer {
     /// `looping`: the timer restarts when it fires; default `true`.
-    #[facet(default = true)]
+    #[json(default = true)]
     pub looping: bool,
     /// `randomInterval`: the time is random between `time`'s ends; default `true`.
-    #[facet(rename = "randomInterval", default = true)]
+    #[json(rename = "randomInterval", default = true)]
     pub random_interval: bool,
     /// `time`: the seconds on the timer, a range; absent when `random_time_choices` is used.
     pub time: Option<FloatRange>,
     /// `time_down_event`: the event fired when the time runs out.
     pub time_down_event: Option<EventTrigger>,
     /// `random_time_choices`: weighted times, one picked each time.
-    #[facet(default)]
+    #[json(default)]
     pub random_time_choices: Vec<TimeChoice>,
 }
 
 /// One of a [`Timer`]'s `random_time_choices`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TimeChoice {
     /// `value`: the seconds; default 0.
-    #[facet(default = 0.0_f32)]
+    #[json(default = 0.0_f32)]
     pub value: f32,
     /// `weight`: how likely this choice is; default 0.
-    #[facet(default = 0.0_f32)]
+    #[json(default = 0.0_f32)]
     pub weight: f32,
 }
 
@@ -400,7 +396,7 @@ impl Typed for Timer {
     // the whole tree before it parses: a nested value of another type never reaches this
     // read; from 1.15.0 it defaults the whole component.
 
-    fn prepare(json: &mut VObject, cx: &mut ComponentCheck<'_>) -> bool {
+    fn prepare(json: &mut Object, cx: &mut ComponentCheck<'_>) -> bool {
         if !matches!(cx.mode(), ConvertMode::Lenient) {
             return false;
         }
@@ -420,13 +416,13 @@ impl Typed for Timer {
 /// `minecraft:scale_by_age`: the entity's size follows its age.
 // `scale_by_age`: the start and end scale default to 1.
 #[doc(alias = "minecraft:scale_by_age")]
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ScaleByAge {
     /// `start_scale`: the scale of the newborn; default 1.
-    #[facet(default = 1.0_f32)]
+    #[json(default = 1.0_f32)]
     pub start_scale: f32,
     /// `end_scale`: the scale when fully grown; default 1.
-    #[facet(default = 1.0_f32)]
+    #[json(default = 1.0_f32)]
     pub end_scale: f32,
 }
 

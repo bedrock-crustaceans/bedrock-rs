@@ -1,21 +1,21 @@
 //! [`VersionRange`]: a half-open range of versions: the format versions one of the game's
-//! readers reads (a field's `schema::era(RANGE, ..)` keys hold in it), or the engines a member or
-//! a variant is of (`schema::since_engine`, `schema::until_engine`).
+//! readers reads (a field's `era(RANGE, ..)` keys hold in it), or the engines a member or
+//! a variant is of (`since_engine`, `until_engine`).
 
 use crate::version::FormatVersion;
 
 /// A half-open range of versions, `since` included and `until` not.
 ///
-/// Two keys take one. A field's `schema::era(RANGE, key = value, ..)` keys hold in a document
+/// Two keys take one. A field's `era(RANGE, key = value, ..)` keys hold in a document
 /// whose FORMAT version is in the range (particle's legacy parser below 1.20.80, its strict
 /// reader from it), in place of the field's own: its codes (`wrong_type`, `missing`,
 /// `invalid`), told at their own severity, and its Molang spec (`molang`). The read asks the
-/// format it knows ([`Read::known_format`](crate::json::kit::Read::known_format)), the Molang
+/// format it knows ([`Read::known_format`](crate::read::Read::known_format)), the Molang
 /// walk the one it is given ([`MolangVisitor::format`](crate::molang::MolangVisitor::format)); a
 /// read or a walk that knows none is in no range. And the ENGINES a field or a variant of a
-/// tagged enum is of, as the `Shape` stores its `schema::since_engine` and
-/// `schema::until_engine` ([`engines`](Self::engines)), for code that looks a member or a
-/// variant up by engine (a `tag_with` function, a view of an enum).
+/// tagged enum is of, as the descriptor links its `since_engine` and `until_engine`
+/// ([`Facts::engines`](super::Facts::engines)), for code that looks a member or a variant up by
+/// engine (a `tag_with` function, a view of an enum).
 ///
 /// ```
 /// use bedrock_addon_core::schema::VersionRange;
@@ -63,23 +63,6 @@ impl VersionRange {
         }
     }
 
-    /// The engines `attrs` state (a field's or a variant's attributes, `schema::since_engine`
-    /// and `schema::until_engine` as the `Shape` stores them); open at an end they do not state.
-    #[must_use]
-    pub fn engines(attrs: &[facet::Attr]) -> Self {
-        let stored = |key: &str| {
-            attrs
-                .iter()
-                .find(|attr| attr.ns() == Some("schema") && attr.key() == key)
-                .and_then(|attr| attr.get_as::<&'static str>())
-                .and_then(|text| crate::version::FormatVersionInput::parse(text)?.version)
-        };
-        Self {
-            since: stored("since_engine"),
-            until: stored("until_engine"),
-        }
-    }
-
     /// Whether `version` is in the range; no known version is in none.
     #[must_use]
     pub fn holds(self, version: Option<FormatVersion>) -> bool {
@@ -92,15 +75,15 @@ impl VersionRange {
 
 #[cfg(test)]
 mod tests {
-    use facet::Facet;
 
     use super::VersionRange;
-    use crate::diagnostic::{Class, CodeDef, Diagnostics, JsonPath, Kind};
-    use crate::json::kit::{Node, Profile, Read};
-    use crate::json::{JsonSlice, parse};
-    use crate::schema::{self, FromJson, Schema};
+    use crate::diagnostic::{Class, CodeDef, Diagnostics, Kind};
+    use crate::read::{Node, Profile, Read};
+    use crate::schema::{FromJson, Schema};
     use crate::version::FormatVersion;
     use crate::versioning::{MemberFailure, NullHandling, Reading};
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::{JsonSlice, parse};
 
     const STRICT: FormatVersion = FormatVersion::new(1, 20, 80);
     const OLD: VersionRange = VersionRange::below(STRICT);
@@ -152,11 +135,11 @@ mod tests {
 
     const LEGACY: FormatVersion = FormatVersion::new(1, 10, 0);
 
-    #[derive(Clone, Debug, PartialEq, Facet, Schema)]
+    #[derive(Clone, Debug, PartialEq, Schema)]
     struct Spark {
-        #[facet(default = 2.0, schema::era(OLD, wrong_type = OLD_WRONG, missing = OLD_MISSING))]
+        #[json(default = 2.0, era(OLD, wrong_type = OLD_WRONG, missing = OLD_MISSING))]
         radius: f32,
-        #[facet(schema::era(OLD, wrong_type = OLD_WRONG))]
+        #[json(era(OLD, wrong_type = OLD_WRONG))]
         rate: Option<f32>,
     }
 
@@ -218,7 +201,7 @@ mod tests {
         .on_failure(crate::molang::MolangFailure::ReplaceWith(1.0));
 
     /// A leaf that reads the spec of its member's era, for the read's half of the test.
-    #[allow(clippy::unnecessary_wraps, reason = "a `schema::read_with` fn")]
+    #[allow(clippy::unnecessary_wraps, reason = "a `read_with` fn")]
     fn spec_default(node: &Node<'_>, read: &mut Read<'_>) -> Option<crate::molang::Molang> {
         let replaced = match read.member_molang(node).map(|spec| spec.on_failure) {
             Some(crate::molang::MolangFailure::ReplaceWith(x)) => x,
@@ -227,11 +210,11 @@ mod tests {
         Some(crate::molang::Molang::Const(replaced))
     }
 
-    #[derive(Clone, Debug, PartialEq, Facet, Schema)]
+    #[derive(Clone, Debug, PartialEq, Schema)]
     struct Glow {
-        #[facet(schema::era(OLD, molang = REPLACED))]
+        #[json(era(OLD, molang = REPLACED))]
         level: Option<crate::molang::Molang>,
-        #[facet(schema::read_with = spec_default, schema::era(OLD, molang = REPLACED))]
+        #[json(read_with = spec_default, era(OLD, molang = REPLACED))]
         read_level: Option<crate::molang::Molang>,
     }
 

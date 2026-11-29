@@ -1,27 +1,28 @@
 //! Reading and writing the camera documents. Each is read member by member by core's reader as
 //! vanilla's strict cereal loader reads it (`chain_file::read`: every failure told in file order,
 //! an unknown member always an error, a wrong type worded as the game words it). The bounds the
-//! types state (`schema::min`, `schema::max`) are checked by the derived `Schema::check`
+//! types state (`min`, `max`) are checked by the derived `Schema::check`
 //! (`chain_file::check`) once the document is read, as the loader checks them once it is bound.
 //!
 //! What is the family's own: a name that must be `namespace:name`, a time that must not be
-//! negative (each with the game's line, `schema::read_with`), and the rotation limits, whose
+//! negative (each with the game's line, `read_with`), and the rotation limits, whose
 //! constraints the game checks in an order of its own. Its enums are read from a string and
-//! nothing else (`schema::string_only`), a spline type outside the two with the game's line
-//! (`schema::invalid`).
+//! nothing else (`string_only`), a spline type outside the two with the game's line
+//! (`invalid`).
 
 use super::history::v1_19_50;
 use super::{CameraEntity, CameraList, CameraPreset, CameraSpline};
 use super::{V1_19_50, V1_26_50, codes};
 use bedrock_addon_core::diagnostic::cereal::{self, NumericRange};
-use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostic, Diagnostics, JsonPath, Severity};
+use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostic, Diagnostics, Severity};
 use bedrock_addon_core::id::syntax::{is_word_byte, namespaced_by};
 use bedrock_addon_core::id::{Id, Kind};
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::{FromJson, Schema};
 use bedrock_addon_core::versioning::chain_file::{check, document, read};
 use bedrock_addon_core::versioning::{ParseCx, VersionStruct, Versioned, write_payload};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 /// The note of a scalar the legacy preset reader reads as the other JSON type: write-back
 /// writes the member's own type there, so nothing is changed in silence.
@@ -52,7 +53,7 @@ fn violated(read: &mut Read<'_>, node: &Node<'_>, line: &'static CodeDef<0>) {
     read.push(finding);
 }
 
-/// A preset's `identifier` and `inherit_from` (`schema::read_with`): `^(\w+:\w+)?$`, so the
+/// A preset's `identifier` and `inherit_from` (`read_with`): `^(\w+:\w+)?$`, so the
 /// empty string passes.
 pub(crate) fn preset_name<K: Kind>(node: &Node<'_>, read: &mut Read<'_>) -> Option<Id<K>> {
     let id = Id::<K>::from_json(node, read)?;
@@ -175,29 +176,29 @@ fn rotation_limits(
 }
 
 /// The preset file (1.26.50): the version and the payload.
-#[derive(facet::Facet, Schema)]
+#[derive(Schema)]
 struct PresetFile {
     #[allow(dead_code, reason = "the envelope's version, read by the pipeline")]
     format_version: String,
-    #[facet(rename = "minecraft:camera_preset")]
+    #[json(rename = "minecraft:camera_preset")]
     payload: CameraPreset,
 }
 
 /// The preset file below 1.26.50.
-#[derive(facet::Facet, Schema)]
+#[derive(Schema)]
 struct LegacyPresetFile {
     #[allow(dead_code, reason = "the envelope's version, read by the pipeline")]
     format_version: String,
-    #[facet(rename = "minecraft:camera_preset")]
+    #[json(rename = "minecraft:camera_preset")]
     payload: v1_19_50::CameraPreset,
 }
 
 /// The list file.
-#[derive(facet::Facet, Schema)]
+#[derive(Schema)]
 struct ListFile {
     #[allow(dead_code, reason = "the envelope's version, read by the pipeline")]
     format_version: String,
-    #[facet(rename = "minecraft:camera_list")]
+    #[json(rename = "minecraft:camera_list")]
     payload: CameraList,
 }
 

@@ -127,7 +127,7 @@ fn document(version: &str, at: &str, json: &str) -> String {
 /// `reread` holds it), or what the load tells at it, or `LOST`.
 fn outcome(
     diagnostics: &bedrock_addon_core::diagnostic::Diagnostics,
-    written: Result<String, bedrock_addon_core::json::EncodeError>,
+    written: Result<String, bedrock_addon_json::EncodeError>,
     reread: &dyn Fn(&str) -> Option<String>,
     at: &str,
     token: &str,
@@ -137,7 +137,7 @@ fn outcome(
         .iter()
         .filter(|f| {
             f.location.json_path.segments().any(|segment| {
-                matches!(segment, bedrock_addon_core::diagnostic::JsonPathSegment::Key(key) if key == member)
+                matches!(segment, bedrock_addon_json::JsonPathSegment::Key(key) if key == member)
             })
         })
         .map(|f| format!("{} {:?}", f.code.id(), f.severity))
@@ -471,10 +471,7 @@ fn a_top_level_category_is_kept_where_its_format_tells_of_it_and_noted_where_it_
         d.iter()
             .filter(|f| {
                 f.location.json_path.segments().last().is_some_and(|last| {
-                    matches!(
-                        last,
-                        bedrock_addon_core::diagnostic::JsonPathSegment::Key("category")
-                    )
+                    matches!(last, bedrock_addon_json::JsonPathSegment::Key("category"))
                 })
             })
             .filter(|f| f.location.json_path.segments().len() == 3)
@@ -551,7 +548,7 @@ fn rarity_told(version: &str, value: &str) -> Vec<String> {
             f.location.json_path.segments().any(|segment| {
                 matches!(
                     segment,
-                    bedrock_addon_core::diagnostic::JsonPathSegment::Key("minecraft:rarity")
+                    bedrock_addon_json::JsonPathSegment::Key("minecraft:rarity")
                 )
             })
         })
@@ -582,8 +579,7 @@ fn rarity_written(version: &str, value: &str) -> String {
         return "refused".to_owned();
     };
     let written = document.to_json().expect("written");
-    let value: bedrock_addon_core::json::Value =
-        bedrock_addon_core::json::from_str_jsonc(&written).unwrap();
+    let value: bedrock_addon_json::Value = bedrock_addon_json::from_str_jsonc(&written).unwrap();
     let rarity = value.as_object().and_then(|root| {
         root.get("minecraft:item")?
             .as_object()?
@@ -594,7 +590,7 @@ fn rarity_written(version: &str, value: &str) -> String {
     });
     rarity.map_or_else(
         || "absent".to_owned(),
-        |rarity| bedrock_addon_core::json::to_json(&rarity).unwrap(),
+        |rarity| bedrock_addon_json::to_text(&rarity).unwrap(),
     )
 }
 

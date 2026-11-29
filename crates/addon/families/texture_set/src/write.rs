@@ -1,16 +1,16 @@
 //! Writing a texture set, and the chain's view of the newest struct: the payload object (the
-//! envelope is core's `write_envelope`). A layer the value does not hold is not written.
-
-use facet_value::{VArray, VObject};
+//! envelope is core's `write_envelope`), through the derived `ToJson`. A layer the value does
+//! not hold is not written; what stays here is how a uniform colour is spelt.
 
 use super::read::{Schema, V1_21_30, read_layers};
-use super::types::{LayerKind, LayerValue, Rgb, Rgba, TextureName, TextureSet};
+use super::types::{LayerValue, Rgb, Rgba, TextureSet};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath};
-use bedrock_addon_core::json::jsoncpp::lenient::read_lenient;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics};
 use bedrock_addon_core::version::FormatVersion;
-use bedrock_addon_core::versioning::{ParseCx, VersionStruct, Versioned};
+use bedrock_addon_core::versioning::{ParseCx, VersionStruct, Versioned, write_payload};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::jsoncpp::lenient::read_lenient;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value, Writer};
 
 impl Versioned for TextureSet {
     const VERSION: FormatVersion = V1_21_30;
@@ -22,7 +22,7 @@ impl VersionStruct for TextureSet {
     }
 
     fn write(&self) -> Result<Value, EncodeError> {
-        Ok(write_layers(self))
+        write_payload(self)
     }
 }
 
@@ -55,72 +55,40 @@ fn channel(value: f32) -> u8 {
     value.round().clamp(0.0, 255.0) as u8
 }
 
-/// A texture name as JSON.
-fn name(name: &TextureName) -> Value {
-    Value::from(name.0.as_str())
-}
-
-/// An array of channels as JSON.
-fn array(channels: &[f32]) -> Value {
-    let mut out = VArray::new();
+/// An array of channels.
+fn array(channels: &[f32], w: &mut Writer) -> Result<(), EncodeError> {
+    w.begin_array()?;
     for value in channels {
-        out.push(Value::from(i64::from(channel(*value))));
+        w.i64(i64::from(channel(*value)))?;
     }
-    out.into()
+    w.end_array()
 }
 
-/// A four-channel layer as JSON: the name, `#AARRGGBB`, or `[r, g, b, a]`.
-fn rgba(value: &LayerValue<Rgba>) -> Value {
+/// A four-channel layer: the name, `#AARRGGBB`, or `[r, g, b, a]`.
+pub(crate) fn rgba(value: &LayerValue<Rgba>, w: &mut Writer) -> Result<(), EncodeError> {
     match value {
-        LayerValue::Texture(texture) => name(texture),
-        LayerValue::Hex(c) => Value::from(
-            format!(
-                "#{:02X}{:02X}{:02X}{:02X}",
-                channel(c.a),
-                channel(c.r),
-                channel(c.g),
-                channel(c.b)
-            )
-            .as_str(),
-        ),
-        LayerValue::Array(c) => array(&[c.r, c.g, c.b, c.a]),
+        LayerValue::Texture(texture) => w.write(texture),
+        LayerValue::Hex(c) => w.str(&format!(
+            "#{:02X}{:02X}{:02X}{:02X}",
+            channel(c.a),
+            channel(c.r),
+            channel(c.g),
+            channel(c.b)
+        )),
+        LayerValue::Array(c) => array(&[c.r, c.g, c.b, c.a], w),
     }
 }
 
-/// A three-channel layer as JSON: the name, `#RRGGBB`, or `[r, g, b]`.
-fn rgb(value: &LayerValue<Rgb>) -> Value {
+/// A three-channel layer: the name, `#RRGGBB`, or `[r, g, b]`.
+pub(crate) fn rgb(value: &LayerValue<Rgb>, w: &mut Writer) -> Result<(), EncodeError> {
     match value {
-        LayerValue::Texture(texture) => name(texture),
-        LayerValue::Hex(c) => Value::from(
-            format!(
-                "#{:02X}{:02X}{:02X}",
-                channel(c.r),
-                channel(c.g),
-                channel(c.b)
-            )
-            .as_str(),
-        ),
-        LayerValue::Array(c) => array(&[c.r, c.g, c.b]),
+        LayerValue::Texture(texture) => w.write(texture),
+        LayerValue::Hex(c) => w.str(&format!(
+            "#{:02X}{:02X}{:02X}",
+            channel(c.r),
+            channel(c.g),
+            channel(c.b)
+        )),
+        LayerValue::Array(c) => array(&[c.r, c.g, c.b], w),
     }
-}
-
-/// The payload object: each layer the set holds, in the schema's order.
-pub(super) fn write_layers(set: &TextureSet) -> Value {
-    let mut object = VObject::new();
-    for layer in LayerKind::ALL {
-        let value = match layer {
-            LayerKind::Color => set.color.as_ref().map(rgba),
-            LayerKind::Normal => set.normal.as_ref().map(name),
-            LayerKind::Heightmap => set.heightmap.as_ref().map(name),
-            LayerKind::Mer => set.metalness_emissive_roughness.as_ref().map(rgb),
-            LayerKind::Mers => set
-                .metalness_emissive_roughness_subsurface
-                .as_ref()
-                .map(rgba),
-        };
-        if let Some(value) = value {
-            object.insert(layer.key(), value);
-        }
-    }
-    object.into()
 }

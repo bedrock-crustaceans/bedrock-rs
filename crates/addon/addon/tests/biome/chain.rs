@@ -291,7 +291,7 @@ fn the_beta_struct_follows_the_1_26_51_headers_deviation() {
 /// table of a document as written (an edit) is upgraded with its object, as a step moves it.
 #[test]
 fn upgrade_keeps_the_unknown_members_of_the_document_as_written() {
-    use bedrock_addon::diagnostic::JsonPath;
+    use bedrock_addon::json::JsonPath;
     use bedrock_addon::json::Value;
     let description = JsonPath::new()
         .child("minecraft:biome")

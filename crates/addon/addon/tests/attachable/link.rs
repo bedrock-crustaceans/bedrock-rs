@@ -13,6 +13,7 @@ use bedrock_addon::pack::StackSet;
 
 use super::common::*;
 use super::stacks::*;
+use bedrock_addon_test_support::none_of_kind;
 
 const WAND: &str = "attachables/wand.json";
 
@@ -23,16 +24,6 @@ fn wand(members: &str) -> String {
         "1.10.0",
         &format!(r#"{{"identifier": "example:wand"{comma}{members}}}"#),
     )
-}
-
-/// Requires no finding of `kind`.
-#[track_caller]
-fn none_of_kind(d: &Diagnostics, kind: Kind) {
-    assert!(
-        d.iter().all(|f| f.code.kind() != kind),
-        "{}",
-        lines(d).join("\n")
-    );
 }
 
 /// The link findings about `attachables/wand.json` of `set`.

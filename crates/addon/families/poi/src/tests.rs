@@ -340,8 +340,8 @@ fn the_documents_are_the_content_types_of_the_behaviour_side() {
 
 #[test]
 fn a_value_the_writer_refuses_is_an_error_of_validate_not_silence() {
-    use bedrock_addon_core::diagnostic::JsonPath;
-    use bedrock_addon_core::json::{EncodeError, Unrepresentable};
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::{EncodeError, Unrepresentable};
     // No POI value can be refused at present, so the finding is built from the writer's error.
     let mut member = JsonPath::new();
     member.push("tickets");
@@ -382,8 +382,8 @@ fn a_value_the_writer_refuses_is_an_error_of_validate_not_silence() {
 fn both_documents_read_a_minecraft_document_input_under_the_strict_mask() {
     use super::history::{PoiTagFamily, PoiTypeFamily};
     use bedrock_addon_core::diagnostic::Severity;
-    use bedrock_addon_core::json::NullRule;
     use bedrock_addon_core::load::DocumentSource;
+    use bedrock_addon_core::read::NullRule;
     use bedrock_addon_core::versioning::{Family, InputKind, StructIndex};
     // Both loaders read a document input, and the one slice of each is read strictly.
     let slice = StructIndex::Stable(0);

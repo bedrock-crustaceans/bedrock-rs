@@ -7,9 +7,8 @@ use super::codes;
 use super::{KeyFilter, LangFile, LangLayout, Language, Line, Translations};
 use crate::scan::{BOM, End, Kind, scan};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Severity, Span,
-};
+use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, Severity};
+use bedrock_addon_json::{JsonPath, Span};
 
 /// Bytes as text: vanilla copies bytes without decoding them.
 fn text(bytes: &[u8]) -> String {

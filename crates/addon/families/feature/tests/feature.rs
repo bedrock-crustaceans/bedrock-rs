@@ -1,8 +1,6 @@
 //! The feature family (`features/`, one schema per feature type): the fixture rows, the
 //! steps, the chains, round trips, Molang and the stack.
 
-#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
-
 #[path = "feature/common.rs"]
 mod common;
 

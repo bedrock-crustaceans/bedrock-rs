@@ -71,7 +71,7 @@ fn drawn(atlas: &BTreeMap<String, Value>, name: &str) -> String {
         return "<missing texture>".to_owned();
     };
     let element = match textures.as_array() {
-        Some(elements) => match elements.get(index).or_else(|| elements.get(0)) {
+        Some(elements) => match elements.get(index).or_else(|| elements.first()) {
             Some(element) => element,
             None => return format!("<{item} has no elements>"),
         },
@@ -194,12 +194,9 @@ fn assert_names_no_element(file: &str) {
             let Some(value) = entry.get(member) else {
                 continue;
             };
-            let names: Vec<&str> = match (value.as_string(), value.as_object()) {
-                (Some(name), _) => vec![name.as_str()],
-                (_, Some(faces)) => faces
-                    .iter()
-                    .filter_map(|(_, name)| name.as_string().map(facet_value::VString::as_str))
-                    .collect(),
+            let names: Vec<&str> = match (value.as_str(), value.as_object()) {
+                (Some(name), _) => vec![name],
+                (_, Some(faces)) => faces.iter().filter_map(|(_, name)| name.as_str()).collect(),
                 _ => Vec::new(),
             };
             assert!(

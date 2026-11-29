@@ -2,12 +2,12 @@
 //! and takes a `null` for the default): `Scalars::Fork`, `NullHandling::AbsentSilently`.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase};
-use bedrock_addon_core::json::kit::{Node, Present, Profile, Read};
-use bedrock_addon_core::json::{Value, from_str_jsonc};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase};
+use bedrock_addon_core::read::{Node, Present, Profile, Read};
 use bedrock_addon_core::schema::{self, FromJson, Schema};
 use bedrock_addon_core::versioning::{NullHandling, Reading, Scalars};
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{Value, from_str_jsonc};
 
 /// Reads `text` as `T` under `reading`, every failure told: the value and each finding as
 /// `severity path code`.
@@ -25,15 +25,15 @@ fn read_as<T: FromJson>(text: &str, reading: Reading) -> (Option<T>, Vec<String>
     (value, told)
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Coerced {
-    #[facet(default)]
+    #[json(default)]
     size: f32,
-    #[facet(default)]
+    #[json(default)]
     on: bool,
-    #[facet(default)]
+    #[json(default)]
     count: i32,
-    #[facet(default)]
+    #[json(default)]
     name: String,
 }
 
@@ -101,9 +101,9 @@ fn the_fork_profile_coerces_every_member_and_tells_what_is_of_another_type() {
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Volume {
-    #[facet(default = 1.0)]
+    #[json(default = 1.0)]
     volume: f32,
     name: Option<String>,
 }
@@ -128,14 +128,14 @@ fn a_silent_null_member_is_absent_and_told_nothing() {
     assert_eq!(told.len(), 2, "{told:?}");
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Written3 {
-    #[facet(default)]
+    #[json(default)]
     a: i32,
-    #[facet(default, rename = "bee")]
+    #[json(default, rename = "bee")]
     b: i32,
     c: Option<i32>,
-    #[facet(skip)]
+    #[json(skip)]
     present: Present,
 }
 
@@ -159,12 +159,12 @@ fn a_present_field_holds_the_members_the_object_wrote() {
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::after_read = follow)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(after_read = follow)]
 struct Following {
-    #[facet(default)]
+    #[json(default)]
     kind: String,
-    #[facet(default)]
+    #[json(default)]
     size: f32,
     extra: Option<Value>,
 }
@@ -204,9 +204,9 @@ fn an_after_read_hook_runs_over_the_value_read() {
     );
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Raw {
-    #[facet(schema::reads_null)]
+    #[json(reads_null)]
     raw: Option<Value>,
     other: Option<Value>,
 }
@@ -250,14 +250,14 @@ fn a_read_with_a_phase_tells_its_findings_in_it() {
     assert_eq!(phases, [Phase::Validate; 3]);
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::quiet = "volume pitch", schema::after_read = list_later)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(quiet = "volume pitch", after_read = list_later)]
 struct Table {
-    #[facet(default)]
+    #[json(default)]
     name: String,
-    #[facet(default, schema::read_with = schema::read_later)]
+    #[json(default, read_with = schema::read_later)]
     sounds: Vec<String>,
-    extra: bedrock_addon_core::document::UnknownMembers,
+    extra: bedrock_addon_json::UnknownMembers,
 }
 
 /// The rule of the table reads the member the derived read left to it.

@@ -3,15 +3,15 @@
 //! reader (`versioning::read_payload`).
 //!
 //! What is the family's own: a `distribution`'s three coordinates are required in a document
-//! (`schema::read_with = distribution`; they are optional in the shared type, which a scatter
+//! (`read_with = distribution`; they are optional in the shared type, which a scatter
 //! feature of an old format fills in part), and a loaded rule's biome filter is checked.
 
 use super::FeatureRule;
 use bedrock_addon_core::diagnostic::{Class, Diagnostics};
-use bedrock_addon_core::json::JsonSlice;
-use bedrock_addon_core::json::kit::{Node, Read};
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::{FromJson, Schema, SchemaCx};
 use bedrock_addon_core::versioning::{ParseCx, read_payload};
+use bedrock_addon_json::JsonSlice;
 use bedrock_addon_shared_scatter::ScatterParams;
 
 /// Reads one `minecraft:feature_rules` payload; `None` (with an error in `d`) when vanilla's
@@ -38,7 +38,7 @@ pub(crate) fn parse_rule(
     Some(rule)
 }
 
-/// `distribution` (`schema::read_with` of `distribution`): the scatter parameters, each
+/// `distribution` (`read_with` of `distribution`): the scatter parameters, each
 /// coordinate present.
 pub(crate) fn distribution(node: &Node<'_>, read: &mut Read<'_>) -> Option<ScatterParams> {
     let params = ScatterParams::from_json(node, read)?;

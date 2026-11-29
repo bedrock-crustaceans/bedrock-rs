@@ -70,10 +70,7 @@ pub fn message(found: &Diagnostic) -> String {
 }
 
 /// Whether two values are the same JSON, members compared by key and numbers by value.
-pub fn same_value(
-    a: &bedrock_addon_core::json::Value,
-    b: &bedrock_addon_core::json::Value,
-) -> bool {
+pub fn same_value(a: &bedrock_addon_json::Value, b: &bedrock_addon_json::Value) -> bool {
     if let (Some(a), Some(b)) = (a.as_object(), b.as_object()) {
         return a.len() == b.len()
             && a.iter().all(|(key, value)| {
@@ -89,7 +86,7 @@ pub fn same_value(
                 .all(|(a, b)| same_value(a, b));
     }
     if let (Some(a), Some(b)) = (a.as_number(), b.as_number()) {
-        return a.to_f64_lossy().to_bits() == b.to_f64_lossy().to_bits();
+        return a.as_f64().to_bits() == b.as_f64().to_bits();
     }
     a == b
 }
@@ -97,7 +94,7 @@ pub fn same_value(
 /// Whether two JSON texts hold the same JSON ([`same_value`]).
 pub fn same_json(a: &str, b: &str) -> bool {
     let read = |text: &str| {
-        bedrock_addon_core::json::from_str_jsonc(text).unwrap_or_else(|e| panic!("{text}: {e}"))
+        bedrock_addon_json::from_str_jsonc(text).unwrap_or_else(|e| panic!("{text}: {e}"))
     };
     same_value(&read(a), &read(b))
 }

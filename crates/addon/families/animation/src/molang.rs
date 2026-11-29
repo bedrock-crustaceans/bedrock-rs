@@ -76,10 +76,10 @@ fn timed<T>(
     visitor.leave();
 }
 
-/// The Molang walk of a value its channel walks (`schema::molang_with`): nothing of its own.
+/// The Molang walk of a value its channel walks (`molang_with`): nothing of its own.
 pub(crate) fn by_channel<T>(_: &mut T, _: &mut MolangVisitor<'_>) {}
 
-/// The Molang walk of an animation (`schema::molang_with`).
+/// The Molang walk of an animation (`molang_with`).
 pub(crate) fn animation(this: &mut super::Animation, visitor: &mut MolangVisitor<'_>) {
     let spec = &ANIMATION_VALUE;
     visitor.field("start_delay", spec, &mut this.start_delay);

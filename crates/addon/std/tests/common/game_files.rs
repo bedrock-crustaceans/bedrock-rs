@@ -147,6 +147,33 @@ impl std::iter::Sum for McbCount {
     }
 }
 
+/// MCB documents on disk of the content `folders` of each pack root in `roots`: each folder
+/// and its `__brarchive/<folder>.brarchive`, and with `archive_folders` also a
+/// `__brarchive/<folder>` folder.
+pub fn mcb_in<P: AsRef<Path>>(
+    roots: impl IntoIterator<Item = P>,
+    folders: &[&str],
+    archive_folders: bool,
+) -> McbCount {
+    roots
+        .into_iter()
+        .flat_map(|root| {
+            let root = root.as_ref().to_path_buf();
+            folders.iter().flat_map(move |folder| {
+                let archive = root.join("__brarchive");
+                let mut found = vec![root.join(folder)];
+                if archive_folders {
+                    found.push(archive.join(folder));
+                }
+                found.push(archive.join(format!("{folder}.brarchive")));
+                found
+            })
+        })
+        .filter(|path| path.exists())
+        .map(|path| mcb_on_disk(&path))
+        .sum()
+}
+
 /// MCB documents below `candidate` on disk (following symlinks): loose files and brarchive
 /// entries, read from the two layouts directly and independent of the loaders.
 pub fn mcb_on_disk(candidate: &Path) -> McbCount {

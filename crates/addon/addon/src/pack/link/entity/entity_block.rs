@@ -1,5 +1,6 @@
 //! The blocks an entity's components name.
-use bedrock_addon_core::diagnostic::{JsonPath, JsonPathSegment, Kind, Severity, sentence};
+use bedrock_addon_json::{JsonPath, JsonPathSegment};
+use bedrock_addon_core::diagnostic::{Kind, Severity, sentence};
 use bedrock_addon_core::id::BlockId;
 use bedrock_addon_shared_shapes::{BlockDescriptor, ItemDescriptor};
 

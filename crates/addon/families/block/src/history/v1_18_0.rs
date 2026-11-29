@@ -9,8 +9,8 @@ use super::legacy::{BlockPayload, component_path, input_check_failed, number};
 use super::ops::{clamp, int, missing_field, number_member, real, unwrap, whole};
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx, Versioned};
+use bedrock_addon_json::Value;
 
 /// A block document of `[1.18.0, 1.19.10)`.
 pub type Block = Legacy<BlockPayload, 1, 18, 0>;
@@ -362,7 +362,7 @@ fn convert_ticking(
         ends.push((index, ticks.round()));
     }
     ends.sort_by(|a, b| a.1.total_cmp(&b.1));
-    let ticks: facet_value::VArray = ends.iter().map(|(_, n)| int(whole(*n))).collect();
+    let ticks: Vec<Value> = ends.iter().map(|(_, n)| int(whole(*n))).collect();
     let index = ticking.get_index_of("range").unwrap_or(0);
     ticking.shift_remove("range");
     let mut interval = component_path(section, "minecraft:ticking");

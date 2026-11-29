@@ -1,6 +1,7 @@
 //! The test `#[derive(Schema)]` emits beside the `Default` it emits: the default is the value
 //! read from an empty object, and it reads back unchanged from what the writer makes of it.
 
+use bedrock_addon_json::Object;
 /// How a type's `Default` failed [`default_round_trip`].
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
@@ -13,7 +14,7 @@ pub enum DefaultFault {
     NotTheEmptyObject,
     /// The writer refuses the default; the writer's error.
     #[error("the default cannot be written")]
-    Unwritten(#[source] crate::json::EncodeError),
+    Unwritten(#[source] bedrock_addon_json::EncodeError),
     /// What the writer made of the default is no JSON, or does not read as the type.
     #[error("the written default does not read")]
     WrittenUnread,
@@ -29,7 +30,7 @@ pub enum DefaultFault {
 }
 
 /// Checks `T::default()` against the reader and the writer: with `empty_object`, that `{}`
-/// reads as the default (a `#[facet(transparent)]` newtype is no object, and passes `false`),
+/// reads as the default (a `#[json(transparent)]` newtype is no object, and passes `false`),
 /// then that the default written and read back is the default.
 ///
 /// # Errors
@@ -37,18 +38,18 @@ pub enum DefaultFault {
 /// Returns the first [`DefaultFault`] found, in the order above.
 pub fn default_round_trip<T>(empty_object: bool) -> Result<(), DefaultFault>
 where
-    T: Default + PartialEq + core::fmt::Debug + facet::Facet<'static> + super::FromJson,
+    T: Default + PartialEq + core::fmt::Debug + super::FromJson + bedrock_addon_json::ToJson,
 {
     let default = T::default();
     if empty_object {
-        let empty = crate::json::Value::from(facet_value::VObject::new());
+        let empty = bedrock_addon_json::Value::Object(Object::new());
         let parsed: T = super::read_value(&empty).ok_or(DefaultFault::EmptyObjectUnread)?;
         if parsed != default {
             return Err(DefaultFault::NotTheEmptyObject);
         }
     }
-    let written = crate::json::to_json(&default).map_err(DefaultFault::Unwritten)?;
-    let again: T = crate::json::from_str_jsonc(&written)
+    let written = bedrock_addon_json::to_text(&default).map_err(DefaultFault::Unwritten)?;
+    let again: T = bedrock_addon_json::from_str_jsonc(&written)
         .ok()
         .and_then(|json| super::read_value(&json))
         .ok_or(DefaultFault::WrittenUnread)?;
@@ -58,7 +59,7 @@ where
     Ok(())
 }
 
-/// Checks the `Default` of a type with a `schema::required` option, which no text spells: the
+/// Checks the `Default` of a type with a `required` option, which no text spells: the
 /// default is written, and neither `{}` nor what the writer made of it reads (the member is told
 /// missing, as the game asks for it).
 ///
@@ -68,12 +69,12 @@ where
 /// [`DefaultFault::ReadsWithoutRequired`] when either text reads.
 pub fn default_refused<T>() -> Result<(), DefaultFault>
 where
-    T: Default + facet::Facet<'static> + super::FromJson,
+    T: Default + super::FromJson + bedrock_addon_json::ToJson,
 {
-    let written = crate::json::to_json(&T::default()).map_err(DefaultFault::Unwritten)?;
-    let empty = crate::json::Value::from(facet_value::VObject::new());
-    let reads = |json: &crate::json::Value| super::read_value::<T>(json).is_some();
-    let written = crate::json::from_str_jsonc(&written).ok();
+    let written = bedrock_addon_json::to_text(&T::default()).map_err(DefaultFault::Unwritten)?;
+    let empty = bedrock_addon_json::Value::Object(Object::new());
+    let reads = |json: &bedrock_addon_json::Value| super::read_value::<T>(json).is_some();
+    let written = bedrock_addon_json::from_str_jsonc(&written).ok();
     if reads(&empty) || written.as_ref().is_some_and(reads) {
         return Err(DefaultFault::ReadsWithoutRequired);
     }
@@ -83,13 +84,12 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::json::kit::{Node, Read};
-    use crate::schema::{self, FromJson, Schema};
-    use facet::Facet;
+    use crate::read::{Node, Read};
+    use crate::schema::{FromJson, Json, Schema};
 
-    /// A hand `Default` the empty object does not give back: facet reads an object holding
-    /// none of a type's fields as the type's `Default`, and a NaN is not equal to itself.
-    #[derive(Debug, PartialEq, Facet)]
+    /// A hand `Default` the empty object does not give back: an object
+    /// holding none of a type's fields reads as the type's `Default`, and a NaN is not equal to itself.
+    #[derive(Debug, PartialEq, Json)]
     struct HandDefault {
         level: f32,
     }
@@ -110,22 +110,22 @@ mod tests {
 
     /// A struct whose `Default` the schema derive emits: an optional, a filled and a skipped
     /// field.
-    #[derive(Debug, PartialEq, Facet, Schema)]
+    #[derive(Debug, PartialEq, Schema)]
     struct Derived {
-        #[facet(schema::fallback = 1)]
+        #[json(fallback = 1)]
         priority: Option<i32>,
-        #[facet(default = 0.5)]
+        #[json(default = 0.5)]
         speed: f32,
-        #[facet(skip)]
+        #[json(skip)]
         seen: bool,
     }
 
     /// A hand `Default` that sets a skipped field: the writer leaves the field out, so the
     /// written default reads back with the field's own default instead.
-    #[derive(Debug, PartialEq, Facet)]
+    #[derive(Debug, PartialEq, Json)]
     struct Unkept {
         level: i32,
-        #[facet(skip)]
+        #[json(skip)]
         seen: bool,
     }
 
@@ -138,8 +138,8 @@ mod tests {
         }
     }
 
-    /// The empty object reads as the default, as facet-json read a struct of no member; a `level`
-    /// member is read, and the skipped field is its own default.
+    /// The empty object reads as the default, as a struct of no member does; a
+    /// `level` member is read, and the skipped field is its own default.
     impl FromJson for Unkept {
         fn from_json(node: &Node<'_>, read: &mut Read<'_>) -> Option<Self> {
             let members = read.object(node)?;
@@ -155,9 +155,9 @@ mod tests {
     }
 
     /// A transparent newtype: written as a bare number, so `{}` is not its text.
-    #[derive(Debug, PartialEq, Facet, Schema)]
-    #[facet(transparent)]
-    struct Bare(#[facet(default = 0.4)] f32);
+    #[derive(Debug, PartialEq, Schema)]
+    #[json(transparent)]
+    struct Bare(#[json(default = 0.4)] f32);
 
     #[test]
     fn a_default_the_empty_object_does_not_read_is_told() {
@@ -184,9 +184,9 @@ mod tests {
     }
 
     /// A required option: no text spells the default.
-    #[derive(Debug, PartialEq, Facet, Schema)]
+    #[derive(Debug, PartialEq, Schema)]
     struct Needs {
-        #[facet(schema::required)]
+        #[json(required)]
         name: Option<String>,
     }
 

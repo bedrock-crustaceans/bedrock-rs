@@ -2,7 +2,7 @@
 //! files. The pack built from files is in `bedrock_addon`'s `tests/block/stacks.rs`.
 
 #![allow(dead_code, reason = "each test module uses part of the helpers")]
-
+use bedrock_addon_json::Object;
 use std::path::PathBuf;
 
 use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Severity};
@@ -166,15 +166,15 @@ pub fn manifest(uuid: u128, module: &str, name: &str) -> String {
 /// an upgrade gave, whatever version the writer would write it at.
 pub fn newest_shape(
     block: &bedrock_addon_core::document::Document<Block>,
-) -> bedrock_addon_core::json::Value {
+) -> bedrock_addon_json::Value {
     use bedrock_addon_core::versioning::VersionStruct;
-    let mut object = facet_value::VObject::new();
+    let mut object = Object::new();
     object.insert(
         "minecraft:block",
         block.value().write().expect("the block has a JSON form"),
     );
     // With the document's unknown members, where the document has them.
     let mut value = object.into();
-    let _ = bedrock_addon_core::json::merge_unknown(&mut value, block.unknown());
+    let _ = bedrock_addon_core::document::merge_unknown(&mut value, block.unknown());
     value
 }

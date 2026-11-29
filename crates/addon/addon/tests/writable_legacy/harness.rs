@@ -611,8 +611,8 @@ fn identifier(payload: &Value) -> String {
         .and_then(|payload| payload.get("description"))
         .and_then(Value::as_object)
         .and_then(|description| description.get("identifier"))
-        .and_then(Value::as_string)
-        .map_or_default(|name| name.as_str().to_owned())
+        .and_then(Value::as_str)
+        .map_or_default(str::to_owned)
 }
 
 /// The step of `S`, run in the context `load` gives.
@@ -711,18 +711,18 @@ fn version_of(text: &str) -> Option<(u32, u32, u32)> {
 /// The `format_version` a document carries, as a text.
 fn format_version(value: &Value) -> Option<String> {
     let member = value.as_object()?.get("format_version")?;
-    if let Some(text) = member.as_string() {
-        Some(text.as_str().to_owned())
+    if let Some(text) = member.as_str() {
+        Some(text.to_owned())
     } else {
         member
             .as_number()
-            .map(|number| format!("{}", number.to_f64_lossy()))
+            .map(|number| format!("{}", number.as_f64()))
     }
 }
 
 /// `value` as plain JSON on one line.
 fn plain(value: &Value) -> Option<String> {
-    bedrock_addon::json::to_json(value).ok()
+    bedrock_addon::json::to_text(value).ok()
 }
 
 /// `key` as a JSON string (`None` for a key with a character JSON escapes).
@@ -2671,8 +2671,8 @@ fn probe_made_members(
                 if let Some(name) = more
                     .as_object()
                     .and_then(|element| element.get("name"))
-                    .and_then(Value::as_string)
-                    .map(|name| format!("{}_more", name.as_str()))
+                    .and_then(Value::as_str)
+                    .map(|name| format!("{name}_more"))
                     && let Some(element) = more.as_object_mut()
                 {
                     element.insert("name", name);

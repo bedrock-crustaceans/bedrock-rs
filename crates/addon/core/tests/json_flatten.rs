@@ -1,26 +1,27 @@
-//! The canary of `#[facet(flatten)]` through the reader: a struct that flattens a struct of
+//! The canary of `#[json(flatten)]` through the reader: a struct that flattens a struct of
 //! plain scalars, a Molang member, an untyped value and a nested struct is read, judged,
 //! walked for unknown and `null` members and placed in its errors as if the flattened
 //! members were its own. No JSON level belongs to the flattened field.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::parse::{Options, parse};
-use bedrock_addon_core::json::{Value, from_str_jsonc, null_members_of_shape};
+use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::molang::Molang;
+use bedrock_addon_core::read::null_members_of_shape;
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{Schema, read_document};
 use bedrock_addon_core::versioning::Reading;
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::parse::{Options, parse};
+use bedrock_addon_json::{Described, Value, from_str_jsonc};
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Outer {
     identifier: String,
-    #[facet(flatten)]
+    #[json(flatten)]
     slots: Slots,
     tail: Option<bool>,
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Slots {
     flag: Option<bool>,
     count: Option<u8>,
@@ -29,7 +30,7 @@ struct Slots {
     inner: Option<Inner>,
 }
 
-#[derive(Debug, PartialEq, Facet, Schema)]
+#[derive(Debug, PartialEq, Schema)]
 struct Inner {
     a: Option<u8>,
 }
@@ -98,7 +99,7 @@ fn a_flattened_structs_null_members_are_found() {
     let json: Value =
         from_str_jsonc(r#"{"identifier": "x", "count": null, "inner": {"a": null}, "tail": null}"#)
             .unwrap();
-    let nulls: Vec<String> = null_members_of_shape(Outer::SHAPE, &json)
+    let nulls: Vec<String> = null_members_of_shape(Outer::DESCRIPTOR, &json)
         .iter()
         .map(ToString::to_string)
         .collect();

@@ -4,14 +4,14 @@ use super::validate::validate_detached;
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::id::{JigsawStructureId, StructureSetId};
 use bedrock_addon_core::load::LoadContext;
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 
 /// A structure set: jigsaw structures placed by one placement rule (`minecraft:structure_set`,
 /// in `worldgen/structure_sets/`).
 ///
 /// JSON: `{"format_version": "1.21.20", "minecraft:structure_set": {"description",
 /// "placement", "structures"}}`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 #[doc(alias = "minecraft:structure_set")]
 #[doc(alias = "JigsawStructureSet")]
 pub struct StructureSet {
@@ -24,7 +24,7 @@ pub struct StructureSet {
 }
 
 /// `minecraft:structure_set/description`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct StructureSetDescription {
     /// The set's identifier, `namespace:name` (JSON `identifier`).
     pub identifier: StructureSetId,
@@ -32,36 +32,36 @@ pub struct StructureSetDescription {
 
 /// The placement of a structure set: one attempt per grid cell of `spacing` chunks, at least
 /// `separation` chunks from the cell's edge; `spacing` must be more than twice `separation`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RandomSpreadPlacement {
     /// The placement type, only `minecraft:random_spread` (JSON `type`).
-    #[facet(rename = "type")]
+    #[json(rename = "type")]
     pub placement_type: PlacementType,
     /// Seeds the placement (JSON `salt`).
     pub salt: i32,
     /// The minimum distance in chunks between two placements (JSON `separation`).
     pub separation: u16,
     /// The grid size in chunks, 1 or more (JSON `spacing`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub spacing: u16,
     /// How the offset inside a cell is drawn (JSON `spread_type`, default `linear`).
     pub spread_type: Option<SpreadType>,
 }
 
 /// The placement type of a structure set (`placement.type`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, facet::Facet, Schema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum PlacementType {
     /// JSON `minecraft:random_spread`.
     #[default]
-    #[facet(rename = "minecraft:random_spread")]
+    #[json(rename = "minecraft:random_spread")]
     RandomSpread,
 }
 
 /// How a placement's offset inside its cell is drawn (`spread_type`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, facet::Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum SpreadType {
@@ -73,12 +73,12 @@ pub enum SpreadType {
 }
 
 /// One structure of a set (`structures[]`).
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct StructureSetEntry {
     /// The jigsaw structure (JSON `structure`).
     pub structure: JigsawStructureId,
     /// Its weight, 1 to 200 (JSON `weight`).
-    #[facet(schema::min = 1, schema::max = 200)]
+    #[json(min = 1, max = 200)]
     pub weight: u8,
 }
 

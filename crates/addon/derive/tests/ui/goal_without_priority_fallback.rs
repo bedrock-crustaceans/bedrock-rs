@@ -1,7 +1,7 @@
 use std::convert::Infallible;
 
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::json::{JsonSlice, Value};
+use bedrock_addon_json::{JsonSlice, Value};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::schema::{GoalMeta, Schema};
 use bedrock_addon_core::version::FormatVersion;
@@ -36,13 +36,13 @@ impl Family for Toy {
     }
 }
 
-#[derive(Debug, PartialEq)] // A `priority` with no `schema::fallback`: nothing to answer for an absent one.
-#[derive(facet::Facet, Schema)]
+#[derive(Debug, PartialEq)] // A `priority` with no `fallback`: nothing to answer for an absent one.
+#[derive(Schema)]
 struct Float {
     priority: Option<i32>,
 }
 
-#[derive(Debug, PartialEq, facet::Facet)] // Not a `Schema` struct at all.
+#[derive(Debug, PartialEq, bedrock_addon_derive::Json)] // Not a `Schema` struct at all.
 struct Drift {
     priority: Option<i32>,
 }

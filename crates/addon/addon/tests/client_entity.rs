@@ -18,11 +18,14 @@ mod molang;
 #[path = "client_entity/round_trip.rs"]
 mod round_trip;
 
+#[path = "common/entity_rules.rs"]
+mod entity_rules;
+
 #[path = "client_entity/rows.rs"]
 mod rows;
 
 #[path = "client_entity/stack.rs"]
 mod stack;
 
-#[path = "client_entity/stacks.rs"]
+#[path = "common/min_engine_stacks.rs"]
 mod stacks;

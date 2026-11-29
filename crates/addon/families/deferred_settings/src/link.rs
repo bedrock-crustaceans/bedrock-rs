@@ -9,11 +9,10 @@
 
 use super::DeferredSettings;
 use super::codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Phase,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, DiagnosticDetail, Diagnostics, Phase};
 use bedrock_addon_core::document::Origin;
 use bedrock_addon_core::id::BlockId;
+use bedrock_addon_json::JsonPath;
 
 /// What a caustics texture path names in the resource stack.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

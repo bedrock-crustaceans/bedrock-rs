@@ -1,12 +1,13 @@
 //! Helpers for the shared-type tests: read a value from JSON text the way a family reads a
 //! member (the jsonc entry point), write it back, and compare at the value level.
 
-use bedrock_addon_core::json::{Indent, Value, WriteStyle, from_str_jsonc, write_json};
-use bedrock_addon_core::schema::{FromJson, read_value};
-use facet::Facet;
+use bedrock_addon_core::schema::{FromJson, Json, read_value};
+use bedrock_addon_json::ToJson;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{Indent, Value, WriteStyle, from_str_jsonc, write_text};
 
 /// Wraps the value in `{ "v": … }`, the way a family holds a member.
-#[derive(Debug, Facet)]
+#[derive(Debug, Json)]
 pub struct Holder<T> {
     pub v: T,
 }
@@ -17,13 +18,13 @@ pub fn read<T: FromJson>(json: &str) -> Option<T> {
 }
 
 /// Writes `value` as one line of JSON.
-pub fn compact<'f, T: Facet<'f>>(value: &T) -> String {
+pub fn compact<T: ToJson + ?Sized>(value: &T) -> String {
     let mut out = Vec::new();
     let style = WriteStyle {
         indent: Indent::Compact,
         trailing_newline: false,
     };
-    write_json(value, &mut out, style).expect("the value has a JSON form");
+    write_text(value, &mut out, style, Writing::REAL).expect("the value has a JSON form");
     String::from_utf8(out).unwrap()
 }
 
@@ -35,7 +36,7 @@ pub fn normalised(json: &str) -> String {
 
 /// Reads `json`, requires the written value to be `json` itself (member order, number tags),
 /// and the written text to read back to an equal value.
-pub fn round_trip<T: FromJson + for<'a> Facet<'a> + PartialEq + std::fmt::Debug>(json: &str) -> T {
+pub fn round_trip<T: FromJson + ToJson + PartialEq + std::fmt::Debug>(json: &str) -> T {
     let value: T = read(json).unwrap_or_else(|| panic!("{json} does not read"));
     let written = compact(&value);
     assert_eq!(

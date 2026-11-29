@@ -8,11 +8,10 @@ use std::collections::HashMap;
 use super::read::{PAYLOAD, ROOT};
 use super::{BehaviorTree, Node};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Phase,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, DiagnosticDetail, Diagnostics, Phase};
 use bedrock_addon_core::document::Registry;
 use bedrock_addon_core::id::BehaviorTreeId;
+use bedrock_addon_json::JsonPath;
 
 /// The `minecraft:subtree` nodes of `tree` in document order: each node's target and the
 /// path of its `subtree_id`.

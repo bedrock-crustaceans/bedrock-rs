@@ -24,13 +24,11 @@ miniz_oxide = { version = "0.9" }
 
 bedrock_shared = { path = "../shared" }
 nbtx.workspace = true
-# `#[derive(Facet)]` expands to `::facet::`-rooted paths, so a crate that derives it needs
-# facet directly.
+# The NBT derive of `nbtx` expands to this crate's paths, so a crate that uses it needs it.
 facet.workspace = true
 # `nbtx::Value::String` and `Compound` keys are raw bytes (`bstr::BString`).
 bstr.workspace = true
-# Order-preserving map for `BlockDef::states`; facet implements `Facet` for it through the
-# workspace's `indexmap` feature.
+# Order-preserving map for `BlockDef::states`.
 indexmap.workspace = true
 
 thiserror.workspace = true
@@ -47,6 +45,5 @@ flate2.workspace = true
 tempfile.workspace = true
 criterion.workspace = true
 proptest.workspace = true
-# Parses the test-fixture index (`tests/fixtures/index.json`) through the same
-# `#[derive(Facet)]` machinery `nbtx` uses, rather than adding a second JSON stack.
-facet-json.workspace = true
+# Parses the test-fixture index (`tests/fixtures/index.json`).
+bedrock_addon_json = { path = "../addon/json" }

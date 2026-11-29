@@ -5,9 +5,10 @@ use super::codes;
 use super::read::V1_17_30;
 use super::{AnimationControllerFile, State};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::version::SemVersion;
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_shared_animation::validate::{command_version_unset, events};
 use bedrock_addon_shared_animation::walk::atof;
 

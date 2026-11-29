@@ -2,10 +2,10 @@
 
 use super::read::{self, Range};
 use super::value::{Description, Keyframe, Keyframes, Rgb8};
-use bedrock_addon_core::document::UnknownMembers;
+use super::write;
 use bedrock_addon_core::id::{LightingSettingsId, kind};
-use bedrock_addon_core::schema::{self, FromJson, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::{FromJson, Schema};
+use bedrock_addon_json::UnknownMembers;
 
 const ILLUMINANCE: Range = read::range(0.0, 110_000.0);
 const ORBITAL_OFFSET: Range = read::range(0.0, 359.99);
@@ -23,7 +23,7 @@ pub(crate) const SKY: Range = read::range(0.1, 1.0);
 /// identifier (`minecraft:lighting_identifier`); the identifier of the top pack's
 /// `lighting/global.json` is the default of every other biome. A member the document leaves
 /// out is not written back. A file without `description` loads but can be named by no biome.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 #[doc(alias = "minecraft:lighting_settings")]
 #[doc(alias = "lighting")]
 pub struct LightingSettings {
@@ -43,7 +43,7 @@ pub struct LightingSettings {
 
 /// The directional lights (JSON `directional_lights`, from format 1.21.80; older formats hold
 /// the members of `orbital` here).
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct DirectionalLights {
     /// The sun and the moon (JSON `orbital`).
     pub orbital: Option<OrbitalLights>,
@@ -55,7 +55,7 @@ pub struct DirectionalLights {
 
 /// The sun and the moon (JSON `orbital`). `C` is the colour form: [`Rgb8`] from format
 /// 1.21.60, [`Rgba8`](super::Rgba8) in 1.21.40.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct OrbitalLights<C = Rgb8> {
     /// The sun (JSON `sun`).
     pub sun: Option<OrbitalLight<C>>,
@@ -63,55 +63,70 @@ pub struct OrbitalLights<C = Rgb8> {
     pub moon: Option<OrbitalLight<C>>,
     /// The tilt of the sun's and moon's path in degrees, each value 0–359.99 (JSON
     /// `orbital_offset_degrees`).
-    #[facet(schema::read_with = read::keyframed_in(ORBITAL_OFFSET))]
+    #[json(
+        read_with = read::keyframed_in(ORBITAL_OFFSET),
+        write_with = write::keyframes_in(ORBITAL_OFFSET)
+    )]
     pub orbital_offset_degrees: Option<Keyframes<f32>>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
 }
 
 /// The sun or the moon.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct OrbitalLight<C = Rgb8> {
     /// The light's strength in lux over the day, each value 0–110000 (JSON `illuminance`).
-    #[facet(schema::read_with = read::keyframed_in(ILLUMINANCE))]
+    #[json(
+        read_with = read::keyframed_in(ILLUMINANCE),
+        write_with = write::keyframes_in(ILLUMINANCE)
+    )]
     pub illuminance: Option<Keyframes<f32>>,
     /// The light's colour over the day (JSON `color`).
-    #[facet(schema::read_with = read::keyframed(C::from_json))]
+    #[json(read_with = read::keyframed(C::from_json), write_with = write::keyframes)]
     pub color: Option<Keyframes<C>>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
 }
 
 /// The flashes of the End's sky (JSON `flash`).
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct Flash {
     /// The flash's colour (JSON `color`).
     pub color: Option<Rgb8>,
     /// The flash's strength in lux (JSON `illuminance`; the game sets no bound).
-    #[facet(schema::finite)]
+    #[json(finite, write_with = write::finite)]
     pub illuminance: Option<f32>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
 }
 
 /// How light-emitting surfaces are drawn (JSON `emissive`).
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct Emissive {
     /// How much emissive colours are desaturated, 0–1 (JSON `desaturation`).
-    #[facet(schema::read_with = read::float_in(DESATURATION))]
+    #[json(
+        read_with = read::float_in(DESATURATION),
+        write_with = write::float_in(DESATURATION)
+    )]
     pub desaturation: Option<f32>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
 }
 
 /// The light that reaches every surface (JSON `ambient`); both members are required.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AmbientLight {
     /// The ambient colour over the day (JSON `color`).
-    #[facet(schema::read_with = read::present(read::keyframed(Rgb8::from_json)))]
+    #[json(
+        read_with = read::present(read::keyframed(Rgb8::from_json)),
+        write_with = write::keyframes
+    )]
     pub color: Keyframes<Rgb8>,
     /// The ambient strength over the day, each value 0–5 (JSON `illuminance`).
-    #[facet(schema::read_with = read::present(read::keyframed_in(AMBIENT)))]
+    #[json(
+        read_with = read::present(read::keyframed_in(AMBIENT)),
+        write_with = write::keyframes_in(AMBIENT)
+    )]
     pub illuminance: Keyframes<f32>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
@@ -129,10 +144,13 @@ impl Default for AmbientLight {
 }
 
 /// The light of the sky (JSON `sky`).
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct Sky {
     /// The strength of the sky light over the day, each value 0.1–1 (JSON `intensity`).
-    #[facet(schema::read_with = read::keyframed_in(SKY))]
+    #[json(
+        read_with = read::keyframed_in(SKY),
+        write_with = write::keyframes_in(SKY)
+    )]
     pub intensity: Option<Keyframes<f32>>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
@@ -247,142 +265,24 @@ mod codec {
     //! Reading and writing `minecraft:lighting_settings` at its five format versions, and the
     //! steps between them.
 
-    use super::{AMBIENT, DESATURATION, ILLUMINANCE, ORBITAL_OFFSET, SKY};
     use super::{
-        AmbientLight, DEFAULT_SKY_INTENSITY, DirectionalLights, Emissive, Flash, LightingSettings,
-        OrbitalLight, OrbitalLights, Sky,
+        AmbientLight, DEFAULT_SKY_INTENSITY, DirectionalLights, LightingSettings, OrbitalLight,
+        OrbitalLights, Sky,
     };
     use crate::history::lighting::{self as history, v1_21_40, v1_21_60, v1_21_70, v1_21_80};
-    use crate::read::{self, Range};
+    use crate::read;
     use crate::value::{Keyframes, Rgb8, Rgba8};
-    use crate::write::{self, Object, Written};
+    use crate::write;
     use crate::{V1_21_70, V1_21_80};
     use bedrock_addon_core::diagnostic::codes as core_codes;
-    use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, JsonPath, Phase};
-    use bedrock_addon_core::document::UnknownMembers;
-    use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+    use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase};
     use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct};
+    use bedrock_addon_json::JsonPath;
+    use bedrock_addon_json::UnknownMembers;
+    use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
     const KEY: &str = "minecraft:lighting_settings";
 
-    /// The colour form of the sun and the moon: with alpha in 1.21.40, without from 1.21.60.
-    trait Colour: Copy {
-        fn write(&self, at: &JsonPath) -> Written;
-    }
-
-    impl Colour for Rgb8 {
-        fn write(&self, at: &JsonPath) -> Written {
-            write::rgb(self, at)
-        }
-    }
-
-    impl Colour for Rgba8 {
-        fn write(&self, at: &JsonPath) -> Written {
-            write::rgba(self, at)
-        }
-    }
-
-    fn write_ranged(range: Range, value: &Keyframes<f32>, at: &JsonPath) -> Written {
-        write::keyframes(value, at, |v, at| write::float_in(range, *v, at))
-    }
-
-    fn write_orbital_light<C: Colour>(value: &OrbitalLight<C>, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.opt("illuminance", value.illuminance.as_ref(), |v, at| {
-            write_ranged(ILLUMINANCE, v, at)
-        })?;
-        object.opt("color", value.color.as_ref(), |frames, at| {
-            write::keyframes(frames, at, C::write)
-        })?;
-        object.finish(&value.extra, &["illuminance", "color"])
-    }
-
-    /// The members of the orbital lights; as `directional_lights` (before 1.21.80) nothing
-    /// else is declared at the level.
-    const ORBITAL: &[&str] = &["sun", "moon", "orbital_offset_degrees"];
-
-    fn write_orbital<C: Colour>(value: &OrbitalLights<C>, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.opt("sun", value.sun.as_ref(), write_orbital_light)?;
-        object.opt("moon", value.moon.as_ref(), write_orbital_light)?;
-        object.opt(
-            "orbital_offset_degrees",
-            value.orbital_offset_degrees.as_ref(),
-            |v, at| write_ranged(ORBITAL_OFFSET, v, at),
-        )?;
-        object.finish(&value.extra, ORBITAL)
-    }
-
-    fn write_flash(value: &Flash, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.opt("color", value.color.as_ref(), write::rgb)?;
-        object.opt("illuminance", value.illuminance.as_ref(), |v, at| {
-            write::float(*v, at)
-        })?;
-        object.finish(&value.extra, &["color", "illuminance"])
-    }
-
-    fn write_directional(value: &DirectionalLights, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.opt("orbital", value.orbital.as_ref(), write_orbital)?;
-        object.opt("flash", value.flash.as_ref(), write_flash)?;
-        object.finish(&value.extra, &["orbital", "flash"])
-    }
-
-    fn write_emissive(value: &Emissive, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.opt("desaturation", value.desaturation.as_ref(), |v, at| {
-            write::float_in(DESATURATION, *v, at)
-        })?;
-        object.finish(&value.extra, &["desaturation"])
-    }
-
-    fn write_plain_ambient(value: &history::AmbientLight, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.req("color", &value.color, write::rgb)?;
-        object.req("illuminance", &value.illuminance, |v, at| {
-            write::float_in(AMBIENT, *v, at)
-        })?;
-        object.finish(&value.extra, &["color", "illuminance"])
-    }
-
-    fn write_ambient(value: &AmbientLight, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.req("color", &value.color, |frames, at| {
-            write::keyframes(frames, at, write::rgb)
-        })?;
-        object.req("illuminance", &value.illuminance, |v, at| {
-            write_ranged(AMBIENT, v, at)
-        })?;
-        object.finish(&value.extra, &["color", "illuminance"])
-    }
-
-    fn write_plain_sky(value: &history::Sky, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.opt("intensity", value.intensity.as_ref(), |v, at| {
-            write::float_in(SKY, *v, at)
-        })?;
-        object.finish(&value.extra, &["intensity"])
-    }
-
-    fn write_sky(value: &Sky, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.opt("intensity", value.intensity.as_ref(), |v, at| {
-            write_ranged(SKY, v, at)
-        })?;
-        object.finish(&value.extra, &["intensity"])
-    }
-
-    /// The members of the payload before 1.21.70.
-    const WITHOUT_SKY: &[&str] = &["description", "directional_lights", "emissive", "ambient"];
-    /// The members of the payload from 1.21.70.
-    const MEMBERS: &[&str] = &[
-        "description",
-        "directional_lights",
-        "emissive",
-        "ambient",
-        "sky",
-    ];
     /// Before 1.21.80 `directional_lights` holds the orbital lights themselves.
     const FLAT_LATER: &[read::Hint] = &[
         read::later("directional_lights/orbital", V1_21_80),
@@ -408,16 +308,7 @@ mod codec {
                 }
 
                 fn write(&self) -> Result<Value, EncodeError> {
-                    let mut object = Object::new(&write::payload(KEY));
-                    object.opt("description", self.description.as_ref(), write::description)?;
-                    object.opt(
-                        "directional_lights",
-                        self.directional_lights.as_ref(),
-                        write_orbital,
-                    )?;
-                    object.opt("emissive", self.emissive.as_ref(), write_emissive)?;
-                    object.opt("ambient", self.ambient.as_ref(), write_plain_ambient)?;
-                    object.finish(&self.extra, WITHOUT_SKY)
+                    write::json(self, KEY)
                 }
             }
         };
@@ -432,17 +323,7 @@ mod codec {
         }
 
         fn write(&self) -> Result<Value, EncodeError> {
-            let mut object = Object::new(&write::payload(KEY));
-            object.opt("description", self.description.as_ref(), write::description)?;
-            object.opt(
-                "directional_lights",
-                self.directional_lights.as_ref(),
-                write_orbital,
-            )?;
-            object.opt("emissive", self.emissive.as_ref(), write_emissive)?;
-            object.opt("ambient", self.ambient.as_ref(), write_plain_ambient)?;
-            object.opt("sky", self.sky.as_ref(), write_plain_sky)?;
-            object.finish(&self.extra, MEMBERS)
+            write::json(self, KEY)
         }
     }
 
@@ -452,17 +333,7 @@ mod codec {
         }
 
         fn write(&self) -> Result<Value, EncodeError> {
-            let mut object = Object::new(&write::payload(KEY));
-            object.opt("description", self.description.as_ref(), write::description)?;
-            object.opt(
-                "directional_lights",
-                self.directional_lights.as_ref(),
-                write_directional,
-            )?;
-            object.opt("emissive", self.emissive.as_ref(), write_emissive)?;
-            object.opt("ambient", self.ambient.as_ref(), write_plain_ambient)?;
-            object.opt("sky", self.sky.as_ref(), write_plain_sky)?;
-            object.finish(&self.extra, MEMBERS)
+            write::json(self, KEY)
         }
     }
 
@@ -472,17 +343,7 @@ mod codec {
         }
 
         fn write(&self) -> Result<Value, EncodeError> {
-            let mut object = Object::new(&write::payload(KEY));
-            object.opt("description", self.description.as_ref(), write::description)?;
-            object.opt(
-                "directional_lights",
-                self.directional_lights.as_ref(),
-                write_directional,
-            )?;
-            object.opt("emissive", self.emissive.as_ref(), write_emissive)?;
-            object.opt("ambient", self.ambient.as_ref(), write_ambient)?;
-            object.opt("sky", self.sky.as_ref(), write_sky)?;
-            object.finish(&self.extra, MEMBERS)
+            write::json(self, KEY)
         }
     }
 

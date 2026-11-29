@@ -7,16 +7,15 @@ use std::convert::Infallible;
 
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::{Component, CustomComponent};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::load::LoadContext;
-use bedrock_addon_core::schema::{self, ComponentRow, GoalMeta, GoalVisitor, Schema, Shorthand};
+use bedrock_addon_core::schema::{ComponentRow, GoalMeta, GoalVisitor, Schema, Shorthand};
 use bedrock_addon_core::shared::EventTrigger;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{
     ComponentTable, ConvertMode, Family, Loaded, NoStable, UpgradeCx, VersionChain, write_payload,
 };
 use bedrock_addon_derive::Components;
-use facet::Facet;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 struct Toy;
 
@@ -54,22 +53,22 @@ impl Family for Toy {
 }
 
 /// `minecraft:friction`: written as a bare number.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(transparent)]
-pub struct Friction(#[facet(default = 0.4)] pub f32);
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(transparent)]
+pub struct Friction(#[json(default = 0.4)] pub f32);
 
 /// `minecraft:interact`: one trigger of this entity, one of another's.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Interact {
     pub on_interact: Option<EventTrigger>,
-    #[facet(schema::foreign_event)]
+    #[json(foreign_event)]
     pub on_spawn: Option<EventTrigger>,
 }
 
 /// `minecraft:behavior.float`: a goal.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Float {
-    #[facet(schema::fallback = 0)]
+    #[json(fallback = 0)]
     pub priority: Option<i32>,
     pub control_flags: Option<Vec<String>>,
 }
@@ -81,7 +80,6 @@ pub struct Float {
     custom = Custom,
     unknown = Unknown,
     dynamic = Dynamic,
-    write,
     versioned = parse_versioned,
     // An absolute path: the generated test module names it as written.
     typed_table = crate::game_typed,
@@ -200,7 +198,10 @@ fn visit_goals_hands_each_goal_row_its_type_and_typed_version() {
     impl GoalVisitor<ToyComponent> for Collect {
         fn goal<T>(&mut self, key: &'static str, typed: FormatVersion)
         where
-            T: Component<Set = ToyComponent> + for<'a> Facet<'a> + PartialEq + std::fmt::Debug,
+            T: Component<Set = ToyComponent>
+                + bedrock_addon_json::ToJson
+                + PartialEq
+                + std::fmt::Debug,
         {
             self.0.push((key, typed, std::any::type_name::<T>()));
         }
@@ -218,21 +219,24 @@ fn visit_goals_hands_each_goal_row_its_type_and_typed_version() {
 }
 
 #[test]
-fn the_write_dispatch_writes_each_variant() -> Result<(), EncodeError> {
-    let friction = ToyComponent::Friction(Friction(0.5)).write_component()?;
+fn the_enums_to_json_writes_each_variant() -> Result<(), EncodeError> {
+    let friction = bedrock_addon_core::schema::write_value(&ToyComponent::Friction(Friction(0.5)))?;
     assert_eq!(friction, write_payload(&Friction(0.5))?);
     let custom = ToyComponent::Custom(CustomComponent {
         name: "toy:custom".to_owned(),
         parameters: Value::from(7),
         from_v1_list: false,
     });
-    assert_eq!(custom.write_component()?, Value::from(7));
     assert_eq!(
-        ToyComponent::Dynamic(Value::from(3)).write_component()?,
+        bedrock_addon_core::schema::write_value(&custom)?,
+        Value::from(7)
+    );
+    assert_eq!(
+        bedrock_addon_core::schema::write_value(&ToyComponent::Dynamic(Value::from(3)))?,
         Value::from(3)
     );
     assert_eq!(
-        ToyComponent::Unknown(Value::from(2)).write_component()?,
+        bedrock_addon_core::schema::write_value(&ToyComponent::Unknown(Value::from(2)))?,
         Value::from(2)
     );
     Ok(())
@@ -253,13 +257,13 @@ fn triggers_list_the_typed_members_and_the_rows_own_sorted() {
 }
 
 /// `minecraft:climate`: a component whose writer strips `null` members.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Climate {
     pub downfall: Option<f32>,
 }
 
 /// A writer that marks what it wrote, standing in for biome's null-stripping `written`.
-fn written<'f, T: Facet<'f>>(component: &T) -> Result<Value, EncodeError> {
+fn written<T: bedrock_addon_json::ToJson>(component: &T) -> Result<Value, EncodeError> {
     let json = write_payload(component)?;
     Ok(Value::from(format!("written {json:?}").as_str()))
 }
@@ -321,10 +325,11 @@ fn write_with_routes_every_typed_arm_through_the_enums_writer() -> Result<(), En
     let climate = Climate {
         downfall: Some(0.5),
     };
-    let written_by_enum = BiomeComponent::Climate(climate.clone()).write_component()?;
+    let written_by_enum =
+        bedrock_addon_core::schema::write_value(&BiomeComponent::Climate(climate.clone()))?;
     assert_eq!(written_by_enum, written(&climate)?);
     assert_eq!(
-        BiomeComponent::Unknown(Value::from(1)).write_component()?,
+        bedrock_addon_core::schema::write_value(&BiomeComponent::Unknown(Value::from(1)))?,
         Value::from(1)
     );
     Ok(())

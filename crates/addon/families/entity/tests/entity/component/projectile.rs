@@ -180,10 +180,7 @@ fn legacy_aliases_are_read_by_the_lenient_conversion_only() {
     assert!(old.reflect_on_hurt);
     assert!(
         d.unknown()
-            .get(
-                &bedrock_addon_core::diagnostic::JsonPath::new(),
-                "reflectOnHurt"
-            )
+            .get(&bedrock_addon_json::JsonPath::new(), "reflectOnHurt")
             .is_none()
     );
     let (new, d) = strict::<Projectile>(&text);

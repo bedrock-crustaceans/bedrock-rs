@@ -2,10 +2,10 @@
 
 use super::read::{self, Range};
 use super::value::Vec3;
-use bedrock_addon_core::document::UnknownMembers;
+use super::write;
 use bedrock_addon_core::id::ColorGradingSettingsId;
-use bedrock_addon_core::schema::{self, Schema};
-use facet::Facet;
+use bedrock_addon_core::schema::Schema;
+use bedrock_addon_json::UnknownMembers;
 
 // The bounds of each component of the five controls.
 const CONTRAST: Range = read::range(0.0, 4.0);
@@ -29,7 +29,7 @@ const TEMPERATURE: Range = read::range(1000.0, 15000.0);
 /// settings by their identifier (`minecraft:color_grading_identifier`); the identifier of the
 /// top pack's `color_grading/color_grading.json` is the default of every other biome. A file
 /// without an identifier loads but can be named by no biome.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 #[doc(alias = "minecraft:color_grading_settings")]
 #[doc(alias = "color_grading")]
 pub struct ColorGradingSettings {
@@ -45,17 +45,17 @@ pub struct ColorGradingSettings {
 
 /// The `description` of colour-grading settings: unlike the other settings, its `identifier`
 /// is optional too.
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct ColorGradingDescription {
     /// The settings' name (JSON `identifier`).
-    #[facet(schema::read_with = read::identifier)]
+    #[json(read_with = read::identifier)]
     pub identifier: Option<ColorGradingSettingsId>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
 }
 
 /// The grading controls (JSON `color_grading`).
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct ColorGrading {
     /// The controls of the mid tones, which always apply (JSON `midtones`).
     pub midtones: Option<Midtones>,
@@ -76,23 +76,38 @@ macro_rules! tones {
         $name:ident { $($(#[$fmeta:meta])* $field:ident: $t:ty,)* }
     ) => {
         $(#[$meta])*
-        #[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+        #[derive(Clone, Debug, Default, PartialEq, Schema)]
         pub struct $name {
             $($(#[$fmeta])* pub $field: Option<$t>,)*
             /// The contrast per channel, each 0–4 (JSON `contrast`).
-            #[facet(schema::read_with = read::vec3_in(CONTRAST))]
+            #[json(
+                read_with = read::vec3_in(CONTRAST),
+                write_with = write::vec3_in(CONTRAST)
+            )]
             pub contrast: Option<Vec3>,
             /// The gain per channel, each 0–10 (JSON `gain`).
-            #[facet(schema::read_with = read::vec3_in(GAIN))]
+            #[json(
+                read_with = read::vec3_in(GAIN),
+                write_with = write::vec3_in(GAIN)
+            )]
             pub gain: Option<Vec3>,
             /// The gamma per channel, each 0–4 (JSON `gamma`).
-            #[facet(schema::read_with = read::vec3_in(GAMMA))]
+            #[json(
+                read_with = read::vec3_in(GAMMA),
+                write_with = write::vec3_in(GAMMA)
+            )]
             pub gamma: Option<Vec3>,
             /// The offset per channel, each −1–1 (JSON `offset`).
-            #[facet(schema::read_with = read::vec3_in(OFFSET))]
+            #[json(
+                read_with = read::vec3_in(OFFSET),
+                write_with = write::vec3_in(OFFSET)
+            )]
             pub offset: Option<Vec3>,
             /// The saturation per channel, each 0–10 (JSON `saturation`).
-            #[facet(schema::read_with = read::vec3_in(SATURATION))]
+            #[json(
+                read_with = read::vec3_in(SATURATION),
+                write_with = write::vec3_in(SATURATION)
+            )]
             pub saturation: Option<Vec3>,
             /// Members the game does not know, kept for write-back.
             pub extra: UnknownMembers,
@@ -121,7 +136,11 @@ tones! {
         /// Whether the highlight controls apply (JSON `enabled`).
         enabled: bool,
         /// The luminance from which a tone is a highlight, 1–20 (JSON `highlightsMin`).
-        #[facet(rename = "highlightsMin", schema::read_with = read::float_in(HIGHLIGHTS_MIN))]
+        #[json(
+            rename = "highlightsMin",
+            read_with = read::float_in(HIGHLIGHTS_MIN),
+            write_with = write::float_in(HIGHLIGHTS_MIN)
+        )]
         highlights_min: f32,
     }
 }
@@ -132,7 +151,11 @@ tones! {
         /// Whether the shadow controls apply (JSON `enabled`).
         enabled: bool,
         /// The luminance up to which a tone is a shadow, 0–1 (JSON `shadowsMax`).
-        #[facet(rename = "shadowsMax", schema::read_with = read::float_in(SHADOWS_MAX))]
+        #[json(
+            rename = "shadowsMax",
+            read_with = read::float_in(SHADOWS_MAX),
+            write_with = write::float_in(SHADOWS_MAX)
+        )]
         shadows_max: f32,
     }
 }
@@ -152,15 +175,18 @@ super::defaults! {
 }
 
 /// The white balance (JSON `temperature`, from format 1.21.90).
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct Temperature {
     /// Whether the white balance applies (JSON `enabled`).
     pub enabled: Option<bool>,
     /// The colour temperature in kelvin, 1000–15000 (JSON `temperature`).
-    #[facet(schema::read_with = read::float_in(TEMPERATURE))]
+    #[json(
+        read_with = read::float_in(TEMPERATURE),
+        write_with = write::float_in(TEMPERATURE)
+    )]
     pub temperature: Option<f32>,
     /// How the temperature is applied (JSON `type`).
-    #[facet(rename = "type")]
+    #[json(rename = "type")]
     pub kind: Option<TemperatureType>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
@@ -175,8 +201,8 @@ super::defaults! {
 }
 
 /// How a colour temperature is applied.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(schema::string_only, rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(string_only, rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum TemperatureType {
@@ -188,7 +214,7 @@ pub enum TemperatureType {
 }
 
 /// The tone mapper (JSON `tone_mapping`).
-#[derive(Clone, Debug, Default, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct ToneMapping {
     /// The curve that maps scene luminance to the display (JSON `operator`).
     pub operator: Option<ToneMappingOperator>,
@@ -203,8 +229,8 @@ super::defaults! {
 }
 
 /// A tone-mapping curve.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(schema::string_only, rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(string_only, rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum ToneMappingOperator {
@@ -227,168 +253,20 @@ mod codec {
     //! Reading and writing `minecraft:color_grading_settings` at both format versions, and
     //! the step between them.
 
-    use super::{
-        CONTRAST, ColorGrading, ColorGradingDescription, ColorGradingSettings, GAIN, GAMMA,
-        HIGHLIGHTS_MIN, Highlights, Midtones, OFFSET, SATURATION, SHADOWS_MAX, Shadows,
-        TEMPERATURE, Temperature, TemperatureType, ToneMapping,
-    };
+    use super::{ColorGrading, ColorGradingSettings, Temperature, TemperatureType};
     use crate::V1_21_90;
     use crate::history::color_grading::v1_21_40;
-    use crate::read::{self, Range};
-    use crate::value::Vec3;
-    use crate::write::{self, Object, Written};
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::document::UnknownMembers;
-    use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
+    use crate::read;
+    use crate::write;
+    use bedrock_addon_core::diagnostic::Diagnostics;
     use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct};
+    use bedrock_addon_json::UnknownMembers;
+    use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
     const KEY: &str = "minecraft:color_grading_settings";
 
     /// The game's temperature of a file that names none.
     const DEFAULT_TEMPERATURE: f32 = 6500.0;
-
-    /// The five controls, in the order the game reads them, with their bounds.
-    const CONTROLS: [(&str, Range); 5] = [
-        ("contrast", CONTRAST),
-        ("gain", GAIN),
-        ("gamma", GAMMA),
-        ("offset", OFFSET),
-        ("saturation", SATURATION),
-    ];
-
-    /// Writes the five controls of one tonal range.
-    fn write_controls(object: &mut Object, values: [Option<&Vec3>; 5]) -> Written<()> {
-        for ((key, range), value) in CONTROLS.into_iter().zip(values) {
-            object.opt(key, value, |v, at| write::vec3_in(range, v, at))?;
-        }
-        Ok(())
-    }
-
-    fn write_midtones(value: &Midtones, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        write_controls(
-            &mut object,
-            [
-                value.contrast.as_ref(),
-                value.gain.as_ref(),
-                value.gamma.as_ref(),
-                value.offset.as_ref(),
-                value.saturation.as_ref(),
-            ],
-        )?;
-        object.finish(
-            &value.extra,
-            &["contrast", "gain", "gamma", "offset", "saturation"],
-        )
-    }
-
-    fn write_highlights(value: &Highlights, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.opt("enabled", value.enabled.as_ref(), write::boolean)?;
-        object.opt("highlightsMin", value.highlights_min.as_ref(), |v, at| {
-            write::float_in(HIGHLIGHTS_MIN, *v, at)
-        })?;
-        write_controls(
-            &mut object,
-            [
-                value.contrast.as_ref(),
-                value.gain.as_ref(),
-                value.gamma.as_ref(),
-                value.offset.as_ref(),
-                value.saturation.as_ref(),
-            ],
-        )?;
-        object.finish(
-            &value.extra,
-            &[
-                "enabled",
-                "highlightsMin",
-                "contrast",
-                "gain",
-                "gamma",
-                "offset",
-                "saturation",
-            ],
-        )
-    }
-
-    fn write_shadows(value: &Shadows, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.opt("enabled", value.enabled.as_ref(), write::boolean)?;
-        object.opt("shadowsMax", value.shadows_max.as_ref(), |v, at| {
-            write::float_in(SHADOWS_MAX, *v, at)
-        })?;
-        write_controls(
-            &mut object,
-            [
-                value.contrast.as_ref(),
-                value.gain.as_ref(),
-                value.gamma.as_ref(),
-                value.offset.as_ref(),
-                value.saturation.as_ref(),
-            ],
-        )?;
-        object.finish(
-            &value.extra,
-            &[
-                "enabled",
-                "shadowsMax",
-                "contrast",
-                "gain",
-                "gamma",
-                "offset",
-                "saturation",
-            ],
-        )
-    }
-
-    fn write_temperature(value: &Temperature, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.opt("enabled", value.enabled.as_ref(), write::boolean)?;
-        object.opt("temperature", value.temperature.as_ref(), |v, at| {
-            write::float_in(TEMPERATURE, *v, at)
-        })?;
-        object.opt("type", value.kind.as_ref(), |kind, _| {
-            Ok(Value::from(kind.name()))
-        })?;
-        object.finish(&value.extra, &["enabled", "temperature", "type"])
-    }
-
-    fn write_tone_mapping(value: &ToneMapping, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.opt("operator", value.operator.as_ref(), |operator, _| {
-            Ok(Value::from(operator.name()))
-        })?;
-        object.finish(&value.extra, &["operator"])
-    }
-
-    fn write_description(value: &ColorGradingDescription, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.opt("identifier", value.identifier.as_ref(), |id, _| {
-            Ok(Value::from(id.as_str()))
-        })?;
-        object.finish(&value.extra, &["identifier"])
-    }
-
-    /// The members of `color_grading` in 1.21.90; 1.21.40 has no `temperature`.
-    const GRADING: &[&str] = &["midtones", "highlights", "shadows", "temperature"];
-
-    fn write_grading(value: &ColorGrading, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.opt("midtones", value.midtones.as_ref(), write_midtones)?;
-        object.opt("highlights", value.highlights.as_ref(), write_highlights)?;
-        object.opt("shadows", value.shadows.as_ref(), write_shadows)?;
-        object.opt("temperature", value.temperature.as_ref(), write_temperature)?;
-        object.finish(&value.extra, GRADING)
-    }
-
-    fn write_grading_1_21_40(value: &v1_21_40::ColorGrading, at: &JsonPath) -> Written {
-        let mut object = Object::new(at);
-        object.opt("midtones", value.midtones.as_ref(), write_midtones)?;
-        object.opt("highlights", value.highlights.as_ref(), write_highlights)?;
-        object.opt("shadows", value.shadows.as_ref(), write_shadows)?;
-        object.finish(&value.extra, &GRADING[..3])
-    }
 
     /// `temperature` is a member of 1.21.90, which 1.21.40 does not know.
     const TEMPERATURE_LATER: &[read::Hint] = &[(
@@ -397,28 +275,13 @@ mod codec {
         V1_21_90,
     )];
 
-    /// The members of the payload, the same in both structs.
-    const MEMBERS: &[&str] = &["description", "color_grading", "tone_mapping"];
-
     impl VersionStruct for v1_21_40::ColorGradingSettings {
         fn parse(payload: JsonSlice<'_>, cx: &ParseCx<'_>, d: &mut Diagnostics) -> Option<Self> {
             read::payload_hinted(payload, cx, d, TEMPERATURE_LATER)
         }
 
         fn write(&self) -> Result<Value, EncodeError> {
-            let mut object = Object::new(&write::payload(KEY));
-            object.opt("description", self.description.as_ref(), write_description)?;
-            object.opt(
-                "color_grading",
-                self.color_grading.as_ref(),
-                write_grading_1_21_40,
-            )?;
-            object.opt(
-                "tone_mapping",
-                self.tone_mapping.as_ref(),
-                write_tone_mapping,
-            )?;
-            object.finish(&self.extra, MEMBERS)
+            write::json(self, KEY)
         }
     }
 
@@ -428,15 +291,7 @@ mod codec {
         }
 
         fn write(&self) -> Result<Value, EncodeError> {
-            let mut object = Object::new(&write::payload(KEY));
-            object.opt("description", self.description.as_ref(), write_description)?;
-            object.opt("color_grading", self.color_grading.as_ref(), write_grading)?;
-            object.opt(
-                "tone_mapping",
-                self.tone_mapping.as_ref(),
-                write_tone_mapping,
-            )?;
-            object.finish(&self.extra, MEMBERS)
+            write::json(self, KEY)
         }
     }
 

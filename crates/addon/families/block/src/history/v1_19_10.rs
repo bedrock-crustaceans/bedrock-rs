@@ -1,12 +1,13 @@
 //! Format 1.19.10: the unwrapped components (`collision_box`, `light_emission`,
 //! `queued_ticking`, …).
-
 use super::legacy::{BlockPayload, input_check_failed, number};
 use super::ops::{clamp, real};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath, Phase};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::{Diagnostic, Phase};
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx, Versioned};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 /// A block document of `[1.19.10, 1.19.20)`.
 pub type Block = Legacy<BlockPayload, 1, 19, 10>;
@@ -49,7 +50,7 @@ impl LegacyStep<1, 19, 10> for BlockPayload {
         for (section, category) in categories {
             // Where the file has the category, for the step that judges it.
             block.category_from = Some(section);
-            let mut menu = facet_value::VObject::new();
+            let mut menu = Object::new();
             if let Some(object) = category.as_object() {
                 for key in ["category", "group"] {
                     if let Some(value) = object.get(key) {

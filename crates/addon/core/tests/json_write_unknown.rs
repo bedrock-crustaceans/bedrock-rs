@@ -3,38 +3,20 @@
 //! value no longer holds is left out and told (`DroppedField`, a warning of the write); a row
 //! of a key the object holds replaces that member's value in place, untold.
 
-#![allow(
-    clippy::disallowed_methods,
-    clippy::disallowed_types,
-    reason = "tests read fixtures and call facet-json directly"
-)]
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath, Phase, Severity, codes};
-use bedrock_addon_core::document::Unknown;
-use bedrock_addon_core::json::{
-    Indent, Value, WriteStyle, merge_unknown, write_json, write_json_with,
-};
-use facet::Facet;
+use bedrock_addon_core::diagnostic::{Diagnostic, Phase, Severity, codes};
+use bedrock_addon_core::document::{merge_unknown, write_json_with};
+use bedrock_addon_core::schema::Json;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Unknown;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{Indent, Value, WriteStyle, write_text};
 use indexmap::IndexMap;
 
 /// `text` read as `T` by the crate's typed reader (`schema::read_value`); `Err` when it does
 /// not read.
 fn typed<T: bedrock_addon_core::schema::FromJson>(text: &str) -> Result<T, ()> {
-    let value = bedrock_addon_core::json::from_str_jsonc(text).map_err(|_| ())?;
+    let value = bedrock_addon_json::from_str_jsonc(text).map_err(|_| ())?;
     bedrock_addon_core::schema::read_value::<T>(&value).ok_or(())
-}
-
-/// `value` written on one line by the crate's writer.
-#[allow(dead_code, reason = "not every file writes")]
-fn compact_text<'f, T: facet::Facet<'f>>(
-    value: &T,
-) -> Result<String, bedrock_addon_core::json::EncodeError> {
-    let mut out = Vec::new();
-    let style = bedrock_addon_core::json::WriteStyle {
-        indent: bedrock_addon_core::json::Indent::Compact,
-        trailing_newline: false,
-    };
-    bedrock_addon_core::json::write_json(value, &mut out, style)?;
-    Ok(String::from_utf8(out).unwrap_or_default())
 }
 
 const COMPACT: WriteStyle = WriteStyle {
@@ -43,7 +25,7 @@ const COMPACT: WriteStyle = WriteStyle {
 };
 
 /// `value` written with `unknown`, and the findings of the write.
-fn with<'f, T: Facet<'f>>(value: &T, unknown: &Unknown) -> (String, Vec<Diagnostic>) {
+fn with<T: bedrock_addon_json::ToJson>(value: &T, unknown: &Unknown) -> (String, Vec<Diagnostic>) {
     let mut out = Vec::new();
     let told = write_json_with(value, unknown, &mut out, COMPACT).unwrap();
     (String::from_utf8(out).unwrap(), told)
@@ -53,17 +35,17 @@ fn path(keys: &[&str]) -> JsonPath {
     JsonPath::of_keys(keys)
 }
 
-#[derive(Debug, Default, Facet)]
+#[derive(Debug, Default, Json)]
 struct Leaf {
     z: i32,
 }
 
-#[derive(Debug, Default, Facet)]
+#[derive(Debug, Default, Json)]
 struct Tree {
     name: String,
-    #[facet(default)]
+    #[json(default)]
     leaves: Vec<Leaf>,
-    #[facet(default)]
+    #[json(default)]
     named: IndexMap<String, Leaf>,
     inner: Option<Leaf>,
 }
@@ -82,7 +64,7 @@ fn tree() -> Tree {
 #[test]
 fn an_empty_table_writes_what_write_json_writes() {
     let mut plain = Vec::new();
-    write_json(&tree(), &mut plain, COMPACT).unwrap();
+    write_text(&tree(), &mut plain, COMPACT, Writing::REAL).unwrap();
     let (written, told) = with(&tree(), &Unknown::new());
     assert_eq!(written.as_bytes(), plain);
     assert!(told.is_empty());
@@ -151,7 +133,7 @@ fn merge_puts_the_rows_into_a_value_as_the_writer_writes_them() {
     assert_eq!(told[0].location.json_path.to_string(), "gone/f");
 }
 
-#[derive(Debug, Facet)]
+#[derive(Debug, Json)]
 #[repr(u8)]
 #[allow(dead_code)]
 enum External {
@@ -159,16 +141,16 @@ enum External {
     Unit,
 }
 
-#[derive(Debug, Facet)]
-#[facet(tag = "type")]
+#[derive(Debug, Json)]
+#[json(tag = "type")]
 #[repr(u8)]
 #[allow(dead_code)]
 enum Internal {
     Named { name: String },
 }
 
-#[derive(Debug, Facet)]
-#[facet(untagged)]
+#[derive(Debug, Json)]
+#[json(untagged)]
 #[repr(u8)]
 #[allow(dead_code)]
 enum Untagged {
@@ -210,10 +192,10 @@ fn a_value_has_the_members_of_its_objects_by_path() {
     );
 }
 
-#[derive(Debug, Facet)]
+#[derive(Debug, Json)]
 struct Flattened {
     name: String,
-    #[facet(flatten)]
+    #[json(flatten)]
     leaf: Leaf,
 }
 
@@ -239,7 +221,8 @@ fn a_flattened_struct_has_its_members_at_its_parent_object() {
 
 #[test]
 fn under_known_wins_a_row_of_a_key_the_object_holds_is_left_out_untold() {
-    use bedrock_addon_core::json::{Precedence, merge_unknown_with};
+    use bedrock_addon_core::document::merge_unknown_with;
+    use bedrock_addon_json::Precedence;
     let text = r#"{"name":"tree","leaf":{"size":1}}"#;
     let mut unknown = Unknown::new();
     unknown.put(&JsonPath::new(), "name", Value::from("again"));
@@ -275,10 +258,10 @@ impl<const KNOWN_WINS: bool> bedrock_addon_core::document::Content for Named<KNO
     const NAME: &'static str = "named";
     const SIDES: &'static [bedrock_addon_core::pack_identity::PackSide] =
         &[bedrock_addon_core::pack_identity::PackSide::Behavior];
-    const UNKNOWN_PRECEDENCE: bedrock_addon_core::json::Precedence = if KNOWN_WINS {
-        bedrock_addon_core::json::Precedence::KnownWins
+    const UNKNOWN_PRECEDENCE: bedrock_addon_json::Precedence = if KNOWN_WINS {
+        bedrock_addon_json::Precedence::KnownWins
     } else {
-        bedrock_addon_core::json::Precedence::UnknownWins
+        bedrock_addon_json::Precedence::UnknownWins
     };
 
     fn parse(
@@ -294,10 +277,10 @@ impl<const KNOWN_WINS: bool> bedrock_addon_core::document::Content for Named<KNO
         &self,
         out: &mut Vec<u8>,
         style: WriteStyle,
-    ) -> Result<(), bedrock_addon_core::json::EncodeError> {
+    ) -> Result<(), bedrock_addon_json::EncodeError> {
         let mut root = IndexMap::new();
         root.insert("name".to_owned(), self.0.to_owned());
-        write_json(&root, out, style)
+        write_text(&root, out, style, Writing::REAL)
     }
 }
 

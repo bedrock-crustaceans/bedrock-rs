@@ -20,8 +20,7 @@ molang = ["bedrock_addon_core/molang"]
 bedrock_addon_core = { path = "../../core" }
 bedrock_addon_shared_shapes = { path = "../../shared/shapes" }
 bedrock_addon_derive = { path = "../../derive" }
-facet = { workspace = true }
-facet-value = { workspace = true }
+bedrock_addon_json = { path = "../../json" }
 indexmap = { workspace = true }
 nbtx = { workspace = true, optional = true }
 uuid = { workspace = true }

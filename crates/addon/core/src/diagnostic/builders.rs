@@ -19,11 +19,6 @@ pub fn invalid() -> Code {
     Code::from(&codes::INVALID_VALUE)
 }
 
-/// `InvalidValue` carrying vanilla's text.
-pub fn invalid_text(text: &'static str) -> Code {
-    codes::INVALID_VALUE_WORDED.with([text])
-}
-
 /// The code of a syntax finding whose line is the reader's message: [`codes::SYNTAX`] with the
 /// message, or [`codes::MALFORMED_INPUT`] ("malformed input") when the message is empty, as
 /// the legacy `MalformedInput` without a text renders them.
@@ -33,6 +28,17 @@ pub fn syntax(message: impl Into<String>) -> Code {
         Code::from(&codes::MALFORMED_INPUT)
     } else {
         codes::SYNTAX.with([message])
+    }
+}
+
+/// The code of a finding of a syntax `fault`: [`codes::EMPTY_DOCUMENT`] where a `blank` text
+/// (empty or white space only) ended, else [`syntax`] with the fault's words.
+#[must_use]
+pub fn fault_code(fault: &bedrock_addon_json::parse::Fault, blank: bool) -> Code {
+    if blank && fault.is_end_of_input() {
+        Code::from(&codes::EMPTY_DOCUMENT)
+    } else {
+        syntax(fault.kind.to_string())
     }
 }
 
@@ -49,7 +55,8 @@ pub fn worded(plain: &'static CodeDef<0>, worded: &'static CodeDef<1>, text: Opt
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diagnostic::{JsonPath, Location, sentence};
+    use crate::diagnostic::{Location, sentence};
+    use bedrock_addon_json::JsonPath;
 
     /// A pin of `file_finding`, built by hand the long way (`Diagnostic::new`): the helper is
     /// written over the builder, and must give exactly this.

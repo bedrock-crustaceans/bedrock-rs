@@ -1,64 +1,27 @@
 //! Writing the files of a folder and `commands.json` back as JSON text: members in the
 //! model's order, unknown members after them, nothing the author did not write.
 
-use facet_value::{VArray, VNumber, VObject};
-
+use bedrock_addon_json::Object;
 use indexmap::IndexMap;
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-use bedrock_addon_core::document::UnknownMembers;
-use bedrock_addon_core::json::kit::Node;
-use bedrock_addon_core::json::{
-    self, EncodeError, MAX_JSON_DEPTH, Unrepresentable, Value, WriteStyle, write_json,
-};
+use bedrock_addon_core::diagnostic::Diagnostics;
+use bedrock_addon_core::read::Node;
+use bedrock_addon_core::schema::{write_value, write_value_with};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, MAX_JSON_DEPTH, Value, WriteStyle, write_text};
+use bedrock_addon_json::{Unknowns, Writing};
 
 use super::read::folder_read;
-use super::{
-    CommandsConfig, NetModuleConfig, PackPermissions, PackScriptConfig, SERVER_NET_MODULE,
-    ServerNet, net,
-};
+use super::{CommandsConfig, PackPermissions, PackScriptConfig, SERVER_NET_MODULE, ServerNet, net};
 
 /// `value` as JSON text in the default style. Core's writer refuses a value nested past
 /// the depth a reader takes (`Unrepresentable::TooDeep`, at the place that is too deep), so
 /// no writer here makes a file its reader refuses whole (F6).
-fn text(value: VObject) -> Result<String, EncodeError> {
+fn text(value: &Value) -> Result<String, EncodeError> {
     let mut out = Vec::new();
-    write_json(&Value::from(value), &mut out, WriteStyle::default())?;
+    write_text(value, &mut out, WriteStyle::default(), Writing::REAL)?;
     // The writer emits only UTF-8.
     Ok(String::from_utf8(out).unwrap_or_default())
-}
-
-/// The model cannot be written at `path`: what was read from the text would not be it.
-fn refused(path: &[&str]) -> EncodeError {
-    let mut at = JsonPath::new();
-    for key in path {
-        at.push(key);
-    }
-    EncodeError::NotRepresentable {
-        at,
-        what: Unrepresentable::Unsupported,
-    }
-}
-
-/// Adds the unknown members after the known ones; one named like a member the reader knows
-/// would be read as that member, so it is refused.
-fn extras(root: &mut VObject, extra: &UnknownMembers, known: &[&str]) -> Result<(), EncodeError> {
-    for (name, value) in extra.iter() {
-        if known.contains(&name) {
-            return Err(refused(&[name]));
-        }
-        root.insert(name, value.clone());
-    }
-    Ok(())
-}
-
-/// The settings of one module as a JSON object.
-fn object(settings: &IndexMap<String, Value>) -> VObject {
-    let mut object = VObject::new();
-    for (key, value) in settings {
-        object.insert(key.as_str(), value.clone());
-    }
-    object
 }
 
 /// How many levels of a `permissions.json` lie above a `module_permissions` entry: the root
@@ -67,14 +30,16 @@ const LEVELS_ABOVE_AN_ENTRY: usize = 2;
 
 /// What the server-net entry `entry` means when it is loaded; `None` when no file loads
 /// with it: it nests deeper than a file may below the two levels above it.
-fn meaning(entry: &VObject) -> Result<Option<ServerNet>, EncodeError> {
-    let text = text(entry.clone())?;
+fn meaning(entry: &Value) -> Result<Option<ServerNet>, EncodeError> {
+    let text = text(entry)?;
     // The depth bound before the parse, as for a file (F6). The entry may be hand-built.
-    if json::check_depth(text.as_bytes(), MAX_JSON_DEPTH - LEVELS_ABOVE_AN_ENTRY).is_err() {
+    if bedrock_addon_json::check_depth(text.as_bytes(), MAX_JSON_DEPTH - LEVELS_ABOVE_AN_ENTRY)
+        .is_err()
+    {
         return Ok(None);
     }
     // The entry as a file holds it: the text written, read back.
-    let Ok(entry) = json::from_str_jsonc(&text) else {
+    let Ok(entry) = bedrock_addon_json::from_str_jsonc(&text) else {
         return Ok(None);
     };
     // What the load has to say was said when the file was read.
@@ -84,14 +49,6 @@ fn meaning(entry: &VObject) -> Result<Option<ServerNet>, EncodeError> {
         &Node::new(&entry, JsonPath::new()),
         &mut read,
     )))
-}
-
-fn strings<'a>(items: impl IntoIterator<Item = &'a String>) -> Value {
-    let mut array = VArray::new();
-    for item in items {
-        array.push(Value::from(item.clone()));
-    }
-    Value::from(array)
 }
 
 impl PackPermissions {
@@ -119,14 +76,14 @@ impl PackPermissions {
             "module_permissions",
             "commands_permission_level",
         ];
-        let mut root = VObject::new();
+        let mut root = Object::new();
         if self.allowed_modules_written || !self.allowed_modules.is_empty() {
-            root.insert(KNOWN[0], strings(&self.allowed_modules));
+            root.insert(KNOWN[0], write_value(&self.allowed_modules)?);
         }
         // The server-net entry as held, when it still means `server_net`.
         let authored = match self.module_permissions.get(SERVER_NET_MODULE) {
             Some(settings) => {
-                let entry = object(settings);
+                let entry = write_value(settings)?;
                 (meaning(&entry)?.as_ref() == Some(&self.server_net)).then_some(entry)
             }
             None => None,
@@ -134,65 +91,40 @@ impl PackPermissions {
         let net = match (authored, &self.server_net) {
             (Some(entry), _) => Some(entry),
             (None, ServerNet::Unrestricted) => None,
-            (None, ServerNet::Configured(config)) => Some(config.to_value()),
-            (None, ServerNet::Denied) => return Err(refused(&[KNOWN[1], SERVER_NET_MODULE])),
+            (None, ServerNet::Configured(config)) => Some(write_value(config)?),
+            (None, ServerNet::Denied) => {
+                return Err(EncodeError::unsupported(
+                    JsonPath::new().child(KNOWN[1]).child(SERVER_NET_MODULE),
+                ));
+            }
         };
-        let mut modules = VObject::new();
+        let mut modules = Object::new();
         for (module, settings) in &self.module_permissions {
             if module != SERVER_NET_MODULE {
-                modules.insert(module.as_str(), Value::from(object(settings)));
+                modules.insert(module.as_str(), write_value(settings)?);
             } else if let Some(entry) = &net {
                 // In the place its author gave it.
-                modules.insert(SERVER_NET_MODULE, Value::from(entry.clone()));
+                modules.insert(SERVER_NET_MODULE, entry.clone());
             }
         }
         if let Some(entry) = net
             && !self.module_permissions.contains_key(SERVER_NET_MODULE)
         {
-            modules.insert(SERVER_NET_MODULE, Value::from(entry));
+            modules.insert(SERVER_NET_MODULE, entry);
         }
         if !modules.is_empty() {
             root.insert(KNOWN[1], Value::from(modules));
         }
         if let Some(level) = self.commands_permission_level {
-            root.insert(KNOWN[2], Value::from(level.name().to_owned()));
+            root.insert(KNOWN[2], write_value(&level)?);
         }
-        extras(&mut root, &self.extra, &KNOWN)?;
-        text(root)
-    }
-}
-
-impl NetModuleConfig {
-    /// The entry as a JSON object: the members that are set, in the model's order.
-    fn to_value(&self) -> VObject {
-        let number = |value: u64| VNumber::from_u64(value).into_value();
-        let mut object = VObject::new();
-        if let Some(uris) = &self.allowed_uris {
-            object.insert("allowed_uris", strings(uris));
-        }
-        if let Some(force) = self.force_tls {
-            object.insert("force_tls", Value::from(force));
-        }
-        if let Some(bytes) = self.max_body_bytes {
-            object.insert("max_body_bytes", number(u64::from(bytes)));
-        }
-        if let Some(requests) = self.max_concurrent_requests {
-            object.insert("max_concurrent_requests", number(u64::from(requests)));
-        }
-        if let Some(headers) = &self.session_headers {
-            let mut map = VObject::new();
-            for (name, header) in headers {
-                map.insert(name.as_str(), Value::from(header.clone()));
+        for (name, value) in self.extra.iter() {
+            if KNOWN.contains(&name) {
+                return Err(EncodeError::unsupported(JsonPath::new().child(name)));
             }
-            object.insert("session_headers", Value::from(map));
+            root.insert(name, value.clone());
         }
-        if let Some(connections) = self.max_websocket_connections {
-            object.insert("max_websocket_connections", number(u64::from(connections)));
-        }
-        if let Some(size) = self.max_websocket_payload_size {
-            object.insert("max_websocket_payload_size", number(u64::from(size)));
-        }
-        object
+        text(&Value::from(root))
     }
 }
 
@@ -204,11 +136,7 @@ impl PackScriptConfig {
     ///
     /// Returns [`EncodeError::NotRepresentable`] for a value nested so deep that the file would not load.
     pub fn variables_json(&self) -> Result<String, EncodeError> {
-        let mut root = VObject::new();
-        for (name, value) in &self.variables {
-            root.insert(name.as_str(), value.clone());
-        }
-        text(root)
+        text(&write_value(&self.variables)?)
     }
 
     /// `secrets.json` as JSON text: every secret **with its value**, in order.
@@ -218,11 +146,12 @@ impl PackScriptConfig {
     /// Returns [`EncodeError`] when the text cannot be written; every secret is a string, so a
     /// refusal is not expected in practice.
     pub fn secrets_json(&self) -> Result<String, EncodeError> {
-        let mut root = VObject::new();
-        for (name, secret) in &self.secrets {
-            root.insert(name.as_str(), Value::from(secret.expose().to_owned()));
-        }
-        text(root)
+        let secrets: IndexMap<&str, &str> = self
+            .secrets
+            .iter()
+            .map(|(name, secret)| (name.as_str(), secret.expose()))
+            .collect();
+        text(&write_value(&secrets)?)
     }
 }
 
@@ -236,19 +165,9 @@ impl CommandsConfig {
     /// Returns [`EncodeError::NotRepresentable`] for an unknown member named like a known one, or
     /// one nested so deep that the file would not load.
     pub fn to_json(&self) -> Result<String, EncodeError> {
-        const KNOWN: [&str; 2] = ["default_permission_level", "permission_levels"];
-        let mut root = VObject::new();
-        if let Some(level) = self.default_permission_level {
-            root.insert(KNOWN[0], Value::from(level.name().to_owned()));
-        }
-        if !self.permission_levels.is_empty() {
-            let mut levels = VObject::new();
-            for (command, level) in &self.permission_levels {
-                levels.insert(command.as_str(), Value::from(level.name().to_owned()));
-            }
-            root.insert(KNOWN[1], Value::from(levels));
-        }
-        extras(&mut root, &self.extra, &KNOWN)?;
-        text(root)
+        text(&write_value_with(
+            self,
+            Writing::REAL.unknown(Unknowns::NoneNamedKnown),
+        )?)
     }
 }

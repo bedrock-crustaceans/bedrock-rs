@@ -14,10 +14,10 @@ rustdoc-args = ["--cfg", "docsrs"]
 
 [dependencies]
 bedrock_addon_core = { path = "../../core" }
-facet = { workspace = true }
-facet-value = { workspace = true }
+bedrock_addon_json = { path = "../../json" }
 indexmap = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
 bedrock_addon_core = { path = "../../core", features = ["test-cost"] }
+bedrock_addon_test_support = { path = "../../test_support" }

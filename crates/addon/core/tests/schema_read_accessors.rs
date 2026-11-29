@@ -1,11 +1,11 @@
 //! The jsoncpp accessors of the spawn files' hand parsers: `Scalars::Accessors`.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath, Severity};
-use bedrock_addon_core::json::kit::{Node, Profile, Read};
-use bedrock_addon_core::json::{Value, from_str_jsonc};
+use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
+use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{FromJson, Schema};
 use bedrock_addon_core::versioning::{NullHandling, Reading, Scalars};
-use facet::Facet;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{Value, from_str_jsonc};
 
 /// Reads `text` as `T` under the accessors told at `severity`, every failure told: the value and
 /// each finding as `severity path code`.
@@ -26,21 +26,21 @@ fn read_accessors<T: FromJson>(text: &str, severity: Severity) -> (Option<T>, Ve
     (value, told)
 }
 
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 struct Coerced {
-    #[facet(default)]
+    #[json(default)]
     count: i32,
-    #[facet(default)]
+    #[json(default)]
     distance: u32,
-    #[facet(default)]
+    #[json(default)]
     age: u64,
-    #[facet(default)]
+    #[json(default)]
     size: f32,
-    #[facet(default)]
+    #[json(default)]
     on: bool,
-    #[facet(default)]
+    #[json(default)]
     name: String,
-    #[facet(default)]
+    #[json(default)]
     frames: Vec<i32>,
 }
 

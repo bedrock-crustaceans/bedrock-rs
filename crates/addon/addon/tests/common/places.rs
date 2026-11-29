@@ -264,15 +264,15 @@ pub fn scalar(value: &Value) -> Option<String> {
     } else if let Some(flag) = value.as_bool() {
         Some(format!("b:{flag}"))
     } else if let Some(number) = value.as_number() {
-        Some(format!("n:{:?}", number.to_f64_lossy() + 0.0))
+        Some(format!("n:{:?}", number.as_f64() + 0.0))
     } else {
-        value.as_string().map(|text| format!("s:{}", text.as_str()))
+        value.as_str().map(|text| format!("s:{text}"))
     }
 }
 
 /// The number `value` is.
 pub fn number(value: &Value) -> Option<f64> {
-    value.as_number().map(facet_value::VNumber::to_f64_lossy)
+    value.as_f64()
 }
 
 /// Whether `held` is the `f32` nearest to the number `token` spells.
@@ -320,7 +320,7 @@ pub fn code(finding: &Diagnostic) -> String {
 
 /// The path of a finding, a segment at a time.
 pub fn path_of(finding: &Diagnostic) -> Vec<String> {
-    use bedrock_addon::diagnostic::JsonPathSegment;
+    use bedrock_addon::json::JsonPathSegment;
     finding
         .location
         .json_path
@@ -429,7 +429,7 @@ pub fn same_kind(one: &Value, other: &Value) -> bool {
     (one.is_null() && other.is_null())
         || (one.as_bool().is_some() && other.as_bool().is_some())
         || (one.as_number().is_some() && other.as_number().is_some())
-        || (one.as_string().is_some() && other.as_string().is_some())
+        || (one.as_str().is_some() && other.as_str().is_some())
         || (one.as_array().is_some() && other.as_array().is_some())
         || (one.as_object().is_some() && other.as_object().is_some())
 }

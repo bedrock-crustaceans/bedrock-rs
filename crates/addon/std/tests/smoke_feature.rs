@@ -18,10 +18,11 @@ use std::path::{Path, PathBuf};
 use bedrock_addon::diagnostic::Severity;
 use bedrock_addon::load::{LoadOptions, StackOptions};
 use bedrock_addon::pack::{Pack, PackOrigin, PackRepository};
-use bedrock_addon_std::{DirSource, Driver, Options, read_app_data};
+use bedrock_addon_std::{DirSource, Driver, read_app_data};
 
+use bedrock_addon_test_support::pack_roots;
 use common::game_files;
-use common::world::base_game_world;
+use common::world::{base_game_driver, base_game_world};
 
 /// What a load found.
 struct Outcome {
@@ -34,26 +35,7 @@ struct Outcome {
 
 /// The feature MCB documents on disk below the pack roots `roots`.
 fn feature_mcb(roots: &[PathBuf]) -> game_files::McbCount {
-    roots
-        .iter()
-        .flat_map(|root| {
-            [
-                root.join("features"),
-                root.join("__brarchive").join("features.brarchive"),
-            ]
-        })
-        .filter(|path| path.exists())
-        .map(|path| game_files::mcb_on_disk(&path))
-        .sum()
-}
-
-/// The pack folders directly below `dir`.
-fn pack_roots(dir: &Path) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect());
-    roots.retain(|path| path.is_dir());
-    roots.sort();
-    roots
+    game_files::mcb_in(roots, &["features"], false)
 }
 
 /// Loads the behaviour stack of `repository` (with `options`) and collects the feature
@@ -136,13 +118,6 @@ fn report(source: &str, outcome: &Outcome, warnings: &[(&str, usize)]) {
         &game_files::count_names(&outcome.warnings),
         warnings,
     );
-}
-
-/// A driver whose packs are base-game packs.
-fn base_game_driver() -> Driver {
-    let mut options = Options::default();
-    options.open.origin = PackOrigin::Package;
-    Driver::new(options).expect("a driver")
 }
 
 /// The behaviour packs and the app data of an install at `root`.

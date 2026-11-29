@@ -8,12 +8,12 @@ use super::{
     write_envelope,
 };
 use crate::diagnostic::Diagnostics;
-use crate::document::UnknownMembers;
-use crate::json::Value;
-use crate::json::{EncodeError, JsonSlice};
 use crate::load::LoadContext;
 use crate::molang::MolangFields;
 use crate::version::FormatVersion;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Value;
+use bedrock_addon_json::{EncodeError, JsonSlice};
 
 /// The chain of a family with one format version and no beta struct: the newest struct is the
 /// only one and nothing upgrades. A family names it as `type History = Single<Self>;` instead of a
@@ -80,7 +80,7 @@ impl<F: Family> Single<F> {
     ///
     /// `EncodeError` when the struct has no JSON form.
     pub fn to_json(&self) -> Result<String, EncodeError> {
-        crate::json::to_json(&self.document()?)
+        bedrock_addon_json::to_text(&self.document()?)
     }
 
     /// The document in the struct's own version, as a `Value`.
@@ -96,16 +96,16 @@ impl<F: Family> Single<F> {
 impl<F: Family> crate::document::WriteWith for Single<F> {
     fn write_with(
         &self,
-        unknown: &crate::document::Unknown,
+        unknown: &bedrock_addon_json::Unknown,
         out: &mut Vec<u8>,
-        style: crate::json::WriteStyle,
+        style: bedrock_addon_json::WriteStyle,
     ) -> Result<Vec<crate::diagnostic::Diagnostic>, EncodeError> {
         let document = write_envelope::<F>(
             self.parsed_version(),
             VersionStruct::write_with_unknown(&self.0, unknown)?,
             &UnknownMembers::default(),
         );
-        crate::json::write_json_with(&document, unknown, out, style)
+        crate::document::write_json_with(&document, unknown, out, style)
     }
 }
 

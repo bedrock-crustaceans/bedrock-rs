@@ -3,12 +3,12 @@
 
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::{Content, Document, Placed};
-use bedrock_addon_core::json::WriteStyle;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::pack_identity::PackSide;
 use bedrock_addon_family_lang::languages::{LanguageNames, Languages};
 use bedrock_addon_family_lang::{LangFile, Language, Line};
+use bedrock_addon_json::WriteStyle;
 
 use super::common::*;
 

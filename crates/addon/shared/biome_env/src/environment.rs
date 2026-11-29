@@ -2,33 +2,31 @@
 //! `minecraft:client_biome` alike): experimental attributes, each a value and how it combines
 //! with the layers below it.
 
-use facet::Facet;
-
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_shared_shapes::HexOr;
 
 /// The environment attributes of a beta biome or client biome: the four experimental keys
 /// below, each optional.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "keep")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "keep")]
 pub struct EnvironmentAttributes {
     /// JSON `minecraft:experimental_bool_attr`.
-    #[facet(rename = "minecraft:experimental_bool_attr")]
+    #[json(rename = "minecraft:experimental_bool_attr")]
     pub experimental_bool_attr: Option<BoolAttribute>,
     /// JSON `minecraft:experimental_color_attr`.
-    #[facet(rename = "minecraft:experimental_color_attr")]
+    #[json(rename = "minecraft:experimental_color_attr")]
     pub experimental_color_attr: Option<ColorAttribute>,
     /// JSON `minecraft:experimental_float_attr_1`.
-    #[facet(rename = "minecraft:experimental_float_attr_1")]
+    #[json(rename = "minecraft:experimental_float_attr_1")]
     pub experimental_float_attr_1: Option<FloatAttribute>,
     /// JSON `minecraft:experimental_float_attr_2`.
-    #[facet(rename = "minecraft:experimental_float_attr_2")]
+    #[json(rename = "minecraft:experimental_float_attr_2")]
     pub experimental_float_attr_2: Option<FloatAttribute>,
 }
 
 /// A boolean attribute; both members are required.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "keep")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "keep")]
 pub struct BoolAttribute {
     /// JSON `value`.
     pub value: bool,
@@ -37,8 +35,8 @@ pub struct BoolAttribute {
 }
 
 /// A colour attribute; both members are required.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "keep")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "keep")]
 pub struct ColorAttribute {
     /// JSON `value`: `"#RRGGBBAA"` or `[r, g, b, a]`.
     pub value: HexOr<[i32; 4]>,
@@ -47,8 +45,8 @@ pub struct ColorAttribute {
 }
 
 /// A number attribute; both members are required.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::unknown = "keep")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(unknown = "keep")]
 pub struct FloatAttribute {
     /// JSON `operation`.
     pub operation: FloatOperation,
@@ -57,8 +55,8 @@ pub struct FloatAttribute {
 }
 
 /// How a boolean attribute combines with the one below it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(missing_docs, reason = "each variant is its JSON spelling")]
@@ -74,8 +72,8 @@ pub enum BoolOperation {
 }
 
 /// How a colour attribute combines with the one below it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(missing_docs, reason = "each variant is its JSON spelling")]
@@ -88,8 +86,8 @@ pub enum ColorOperation {
 }
 
 /// How a number attribute combines with the one below it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(missing_docs, reason = "each variant is its JSON spelling")]
@@ -127,10 +125,11 @@ impl FloatAttribute {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-    use bedrock_addon_core::json::kit::{Node, Read};
+    use bedrock_addon_core::diagnostic::Diagnostics;
+    use bedrock_addon_core::read::{Node, Read};
     use bedrock_addon_core::schema::read_document;
     use bedrock_addon_core::versioning::Reading;
+    use bedrock_addon_json::JsonPath;
 
     #[test]
     fn the_attribute_constructors_read_back() {
@@ -143,12 +142,10 @@ mod tests {
             experimental_float_attr_1: Some(FloatAttribute::new(0.5, FloatOperation::Maximum)),
             ..Default::default()
         };
-        let text = bedrock_addon_core::json::to_json(&attributes).expect("writes");
-        let parsed = bedrock_addon_core::json::parse::parse(
-            &text,
-            bedrock_addon_core::json::parse::Options::default(),
-        )
-        .expect("a text");
+        let text = bedrock_addon_json::to_text(&attributes).expect("writes");
+        let parsed =
+            bedrock_addon_json::parse::parse(&text, bedrock_addon_json::parse::Options::default())
+                .expect("a text");
         let mut told = Diagnostics::default();
         let mut read = Read::new(Reading::DOCUMENT, &mut told);
         let node = Node::parsed(&parsed, JsonPath::new());

@@ -11,7 +11,7 @@
 
 use std::borrow::Cow;
 
-use bedrock_addon_core::diagnostic::JsonPath;
+use bedrock_addon_json::JsonPath;
 use bedrock_addon_core::document::Origin;
 use bedrock_addon_core::id::{
     AnimationRef, GeometryId, MaterialId, ParticleId, SoundEventName, TexturePath,

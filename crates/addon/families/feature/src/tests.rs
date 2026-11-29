@@ -4,12 +4,13 @@ use super::{Fam, FeatureType, KEYS, TypeFn, with_type};
 use super::{
     MultiBlockFeature, OreFeature, ScatterFeature, SingleBlockFeature, SnapToSurfaceFeature,
 };
-use bedrock_addon_core::json::NullRule;
 use bedrock_addon_core::load::DocumentSource;
+use bedrock_addon_core::read::NullRule;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, known};
 use bedrock_addon_core::versioning::{
     Family, InputKind, Selection, StructIndex, VersionChain, check_chain, select,
 };
+use bedrock_addon_test_support::assert_located;
 
 /// The payload key a type dispatches to.
 struct Key;
@@ -215,24 +216,6 @@ fn every_feature_type_is_read_from_a_jsoncpp_input() {
             with_type(key, Input),
             Some((InputKind::JsonCpp, Some(NullRule::Absent))),
             "{key}"
-        );
-    }
-}
-
-/// Every finding of `found` is in the app-data pack's file `path`.
-fn assert_located(found: &bedrock_addon_core::diagnostic::Diagnostics, path: &'static str) {
-    use bedrock_addon_core::pack_identity::{PackPath, PackRef};
-    assert!(!found.is_empty(), "no finding to place");
-    for finding in found {
-        assert_eq!(
-            finding.location.pack,
-            Some(PackRef::app_data()),
-            "{finding:?}"
-        );
-        assert_eq!(
-            finding.location.path,
-            Some(PackPath::from_static(path)),
-            "{finding:?}"
         );
     }
 }

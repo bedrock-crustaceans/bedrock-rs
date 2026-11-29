@@ -1,7 +1,6 @@
 //! Every finding of the merge and of the merged value's read, pinned whole (severity, phase,
 //! pack, file, path segment by segment, span and code, in order) with the value read, for the
-//! cases `legacy.rs` pins only in part. Captured from the hand-walked reader before it moved
-//! onto the reader kit; the kit's read must tell the same.
+//! cases `legacy.rs` pins only in part. The reader kit's read must tell the same.
 
 use bedrock_addon::document::Merged;
 use bedrock_addon::document::RawLayer;

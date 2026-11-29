@@ -8,8 +8,9 @@
 //! Block events are typed and take only the finding; particle events take nothing from here.
 
 use crate::codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath};
-use bedrock_addon_core::json::Value;
+use bedrock_addon_core::diagnostic::Diagnostic;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Value;
 
 /// The members of an event node that hold nested nodes, in the order the explicit-stack
 /// walkers visit them (entity's references). The recursive walkers keep their own order: the

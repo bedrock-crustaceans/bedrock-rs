@@ -1,19 +1,18 @@
 //! The deprecated side-car: legacy components an upgraded document keeps for write-back and for
 //! hosts that still run them (`deprecated`).
 
-use facet::Facet;
 use indexmap::IndexMap;
 
 use super::TRIGGER_CONDITION;
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::molang::{Molang, MolangVisitor};
-use bedrock_addon_core::schema::{self, Schema};
+use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::shared::FilterSubject;
+use bedrock_addon_json::Value;
 
 /// The legacy components of one section (the base or a permutation) that the 1.26.20
 /// conversion moved aside (JSON `deprecated`, the crate's own member). Only documents below 1.26.20 of
 /// allow-listed packs (vanilla's legacy creator features) carry them.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DeprecatedComponents {
     /// JSON `on_fall_on`.
     pub on_fall_on: Option<DeprecatedBaseTrigger>,
@@ -48,12 +47,12 @@ impl DeprecatedComponents {
 
 /// A legacy trigger component (the game's deprecated trigger): an event to run, its
 /// condition and target.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DeprecatedBaseTrigger {
     /// The event of `deprecated_event_handlers` to run (JSON `event`).
     pub event: Option<String>,
     /// When it runs (JSON `condition`).
-    #[facet(schema::molang = TRIGGER_CONDITION)]
+    #[json(molang = TRIGGER_CONDITION)]
     pub condition: Option<Molang>,
     /// Who the event targets (JSON `target`: `self`, `other`, …).
     pub target: Option<FilterSubject>,
@@ -62,33 +61,33 @@ pub struct DeprecatedBaseTrigger {
 }
 
 /// The legacy `minecraft:queued_ticking` component.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DeprecatedQueuedTicking {
     /// JSON `min_ticks`.
-    #[facet(default)]
+    #[json(default)]
     pub min_ticks: u32,
     /// JSON `max_ticks`.
-    #[facet(default)]
+    #[json(default)]
     pub max_ticks: u32,
     /// JSON `looping`.
-    #[facet(default)]
+    #[json(default)]
     pub looping: bool,
     /// JSON `on_tick`.
-    #[facet(default)]
+    #[json(default)]
     pub on_tick: DeprecatedBaseTrigger,
 }
 
 /// The legacy `minecraft:random_ticking` component.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DeprecatedRandomTicking {
     /// JSON `on_tick`.
-    #[facet(default)]
+    #[json(default)]
     pub on_tick: DeprecatedBaseTrigger,
 }
 
 /// The legacy `minecraft:breathability` value.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum Breathing {
@@ -100,38 +99,38 @@ pub enum Breathing {
 
 /// A legacy block event (the game's deprecated definition event), kept for write-back and for
 /// hosts that still run them (JSON `deprecated_event_handlers.<name>`, the crate's own member).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang_with = walk_event)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang_with = walk_event)]
 pub struct DeprecatedDefinitionEvent {
     /// The weight of a `randomize` entry (JSON `probability`).
     pub probability: Option<f32>,
     /// When the event runs (JSON `condition`).
-    #[facet(schema::molang = TRIGGER_CONDITION)]
+    #[json(molang = TRIGGER_CONDITION)]
     pub condition: Option<Molang>,
     /// The event the node fires (JSON `trigger`).
     pub trigger: Option<DefinitionTrigger>,
     /// `sequence` children, run in order (JSON `sequence`).
-    #[facet(default, skip_serializing_if = Vec::is_empty)]
+    #[json(default, omit_empty)]
     pub sequence: Vec<DeprecatedDefinitionEvent>,
     /// `randomize` children, one picked by weight (JSON `randomize`).
-    #[facet(default, skip_serializing_if = Vec::is_empty)]
+    #[json(default, omit_empty)]
     pub randomize: Vec<DeprecatedDefinitionEvent>,
     /// The responses (`set_block_state`, `run_command`, …), one object each, as written (JSON
     /// `responses`).
-    #[facet(default, skip_serializing_if = Vec::is_empty)]
+    #[json(default, omit_empty)]
     pub responses: Vec<IndexMap<String, Value>>,
 }
 
 /// The event a legacy event node fires (the game's definition trigger): its name, target and
 /// condition.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DefinitionTrigger {
     /// The event of `deprecated_event_handlers` (JSON `event`).
     pub event: Option<String>,
     /// Who the event targets (JSON `target`).
     pub target: Option<FilterSubject>,
     /// When it fires (JSON `condition`).
-    #[facet(schema::molang = TRIGGER_CONDITION)]
+    #[json(molang = TRIGGER_CONDITION)]
     pub condition: Option<Molang>,
 }
 

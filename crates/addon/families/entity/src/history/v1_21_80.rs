@@ -1,8 +1,8 @@
 //! Format 1.21.80: the struct and the step to 1.21.89.
 
 use crate::codes;
-use bedrock_addon_core::diagnostic::JsonPath;
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
+use bedrock_addon_json::JsonPath;
 
 use super::Payload;
 use super::ops::finding;

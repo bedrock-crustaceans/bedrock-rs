@@ -2,22 +2,21 @@
 //! the texture set loader, the schema pass, the post-validation and the colour
 //! parse. Every finding carries the text the client logs, where it logs one.
 
-use facet_value::VArray;
-
 use super::codes;
 use super::history::{TextureSetHistory, v1_16_100};
 use super::types::{LayerKind, LayerValue, Rgb, Rgba, TextureName, TextureSet};
 use bedrock_addon_core::diagnostic::cereal::unknown_child_option;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, JsonPath, Severity,
+    Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, Severity,
 };
-use bedrock_addon_core::json::jsoncpp::lenient::read_lenient;
-use bedrock_addon_core::json::kit::{Node, Read as KitRead};
-use bedrock_addon_core::json::{Value, strip_bom};
+use bedrock_addon_core::read::{Node, Read as KitRead};
 use bedrock_addon_core::schema::{FromJson, read_document};
 use bedrock_addon_core::version::{FormatVersion, SemVersion, known};
 use bedrock_addon_core::versioning::Reading;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::jsoncpp::lenient::read_lenient;
+use bedrock_addon_json::{Value, strip_bom};
 use bedrock_addon_shared_shapes::color::parse_hex;
 
 /// The member that holds the version.
@@ -110,7 +109,7 @@ fn select_schema(written: Option<&Value>, file: &str, d: &mut Diagnostics) -> Op
     // The version is absent, or neither a version string nor three numbers.
     let version = written.and_then(|written| match written.as_array() {
         Some(array) => SemVersion::from_json_array(array.as_slice()),
-        None => SemVersion::parse(written.as_string()?.as_str()),
+        None => SemVersion::parse(written.as_str()?),
     });
     let Some(version) = version else {
         let code = codes::SET_BAD_VERSION.with([file.to_owned()]);
@@ -277,7 +276,7 @@ pub(super) fn read_layers(
 
 /// A string that is a texture name: one that does not start with `#`.
 fn texture_name(value: &Value) -> Option<TextureName> {
-    let text = value.as_string()?.as_str();
+    let text = value.as_str()?;
     (!text.starts_with('#')).then(|| TextureName(text.to_owned()))
 }
 
@@ -293,7 +292,7 @@ enum Colour<'a> {
     /// A `#` string the colour child takes: two bytes or more.
     Hex(&'a str),
     /// An array.
-    Array(&'a VArray),
+    Array(&'a Vec<Value>),
     /// An object of four members: the client loads a zero colour; the crate rejects it.
     FourMembers,
     /// A value no child takes.
@@ -305,10 +304,10 @@ fn colour(value: &Value) -> Colour<'_> {
     if let Some(name) = texture_name(value) {
         return Colour::Name(name);
     }
-    if let Some(text) = value.as_string() {
+    if let Some(text) = value.as_str() {
         // The colour child takes a `#` string of two bytes or more.
-        return if text.as_str().len() >= 2 {
-            Colour::Hex(text.as_str())
+        return if text.len() >= 2 {
+            Colour::Hex(text)
         } else {
             Colour::Other
         };
@@ -432,7 +431,7 @@ bedrock_addon_core::impl_no_molang!(TextureName, LayerValue<Rgba>, LayerValue<Rg
 /// The first `COUNT` of the channels of the colour array `array`, in an array of four. An
 /// element that is no number fails the schema; a number that is no integer is 255 with the
 /// client's text; an integer outside 0 to 255 is clamped.
-fn channels(array: &VArray, node: &Node<'_>, read: &mut KitRead<'_>) -> Option<[f32; 4]> {
+fn channels(array: &[Value], node: &Node<'_>, read: &mut KitRead<'_>) -> Option<[f32; 4]> {
     let mut out = [0.0; 4];
     let mut failed = false;
     for (index, (element, slot)) in array.iter().zip(&mut out).enumerate() {
@@ -453,7 +452,7 @@ fn channels(array: &VArray, node: &Node<'_>, read: &mut KitRead<'_>) -> Option<[
             continue;
         }
         // An integer too large for an `i64` is far above the range.
-        let written = number.to_i64().unwrap_or(i64::MAX);
+        let written = number.as_i64().unwrap_or(i64::MAX);
         let clamped = written.clamp(0, 255);
         if clamped != written {
             let code = Code::from(&core_codes::CLAMPED_VALUE);
@@ -551,14 +550,14 @@ mod tests {
     #[test]
     fn a_lone_hash_is_no_colour_and_no_name() {
         // The colour child takes a `#` string of two bytes or more; the name child none.
-        let lone: Value = bedrock_addon_core::json::from_str_jsonc("\"#\"").unwrap();
+        let lone: Value = bedrock_addon_json::from_str_jsonc("\"#\"").unwrap();
         assert!(matches!(colour(&lone), Colour::Other));
-        let two: Value = bedrock_addon_core::json::from_str_jsonc("\"#1\"").unwrap();
+        let two: Value = bedrock_addon_json::from_str_jsonc("\"#1\"").unwrap();
         assert!(matches!(colour(&two), Colour::Hex("#1")));
-        let empty: Value = bedrock_addon_core::json::from_str_jsonc("\"\"").unwrap();
+        let empty: Value = bedrock_addon_json::from_str_jsonc("\"\"").unwrap();
         assert!(matches!(colour(&empty), Colour::Name(name) if name.0.is_empty()));
         let five: Value =
-            bedrock_addon_core::json::from_str_jsonc(r#"{"a":1,"b":2,"c":3,"d":4,"e":5}"#).unwrap();
+            bedrock_addon_json::from_str_jsonc(r#"{"a":1,"b":2,"c":3,"d":4,"e":5}"#).unwrap();
         assert!(matches!(colour(&five), Colour::Other));
     }
 

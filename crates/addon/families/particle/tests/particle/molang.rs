@@ -109,7 +109,7 @@ fn p25_molang_forms() {
 fn component_member(
     effect: &bedrock_addon_core::document::Document<ParticleEffect>,
     member: &str,
-) -> facet_value::Value {
+) -> bedrock_addon_json::Value {
     let written = component(effect, "minecraft:emitter_rate_instant");
     written.as_object().unwrap().get(member).cloned().unwrap()
 }

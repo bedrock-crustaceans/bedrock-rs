@@ -194,8 +194,8 @@ fn l8_an_item_name_needs_a_namespace_in_both_forms_and_as_an_icon() {
     }
 }
 
-/// facet reads `null` as an absent option, `[]` as an empty map and coerces scalars; vanilla's
-/// reader fails the file on each, so every level checks its token.
+/// Vanilla's reader fails the file on a `null` for an option, a `[]` for a map and a scalar of
+/// another type, so every level checks its token.
 #[test]
 fn l9_a_wrong_json_type_fails_the_file() {
     for payload in ["[]", "null", "\"x\"", "5", "true"] {

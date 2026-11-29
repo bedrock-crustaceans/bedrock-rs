@@ -2,10 +2,10 @@
 //! level.
 
 use bedrock_addon_core::document::{Content, Placed};
-use bedrock_addon_core::json::Value;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_family_sounds_json::SoundBindings;
+use bedrock_addon_json::Value;
 
 use bedrock_addon_test_support::json::strict as json;
 
@@ -54,7 +54,7 @@ fn a_single_sounds_json_writes_back_what_its_author_wrote() {
             .expect("the file loads");
         assert_eq!(*document.json(), json(text), "{text}");
         let written: Value =
-            bedrock_addon_core::json::from_str_jsonc(&document.to_json().unwrap()).unwrap();
+            bedrock_addon_json::from_str_jsonc(&document.to_json().unwrap()).unwrap();
         assert_eq!(written, json(text), "{text}");
     }
     // The typed read is still the transformed copy's: the pack's version on a keyed entity,

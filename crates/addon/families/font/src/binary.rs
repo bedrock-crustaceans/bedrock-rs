@@ -7,7 +7,8 @@ use super::GlyphPage;
 use super::codes;
 use bedrock_addon_core::diagnostic::builders::{invalid, syntax};
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, JsonPath};
+use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics};
+use bedrock_addon_json::JsonPath;
 
 /// The size of a metrics file: the header and 256 advances.
 const FONTDATA_SIZE: usize = 4 + 256 * 4;

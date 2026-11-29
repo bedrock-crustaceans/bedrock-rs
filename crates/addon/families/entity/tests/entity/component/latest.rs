@@ -2,10 +2,10 @@
 //! read strictly in a 1.26.60 document and through the legacy rules below it, with the typed
 //! defaults written back. The game's own test inputs are the reference: the
 //! actor component definition server-test fixtures under `component/engine/` (`AC-n`).
-
 use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
 use bedrock_addon_core::document::Content;
-use bedrock_addon_core::json::Value;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 use super::super::common::{cx, doc, json, outcome, stable};
 
@@ -503,7 +503,7 @@ fn healable_takes_a_lone_effect_and_string_items_only_below_the_target() {
         Some(json(r#""regeneration""#))
     );
     assert_eq!(
-        at(&lone, "items/0/effects").and_then(|e| e.as_array().map(facet_value::VArray::len)),
+        at(&lone, "items/0/effects").and_then(|e| e.as_array().map(Vec::len)),
         Some(1)
     );
     let strings = written("1.26.50", "minecraft:healable", &ac(34));
@@ -1401,11 +1401,7 @@ fn a_vector_object_missing_a_coordinate_is_told() {
             "{version} {key}: {found:#?}"
         );
         let vector = at(&member(&components, key), written_at).expect("written");
-        assert_eq!(
-            vector.as_object().map(facet_value::VObject::len),
-            Some(3),
-            "{vector:?}"
-        );
+        assert_eq!(vector.as_object().map(Object::len), Some(3), "{vector:?}");
     }
 }
 
@@ -1497,7 +1493,7 @@ fn below_1_15_0_a_bad_nested_value_of_a_schema_reader_is_taken_out_alone() {
     ));
     let healable = member(&components, "minecraft:healable");
     assert_eq!(
-        at(&healable, "items").and_then(|i| i.as_array().map(facet_value::VArray::len)),
+        at(&healable, "items").and_then(|i| i.as_array().map(Vec::len)),
         Some(2)
     );
     assert_eq!(at(&healable, "items/1/heal_amount"), Some(json("4")));

@@ -1,19 +1,20 @@
 //! The newest struct and the beta struct as `VersionStruct`s, and writing items.
-
+use bedrock_addon_json::Object;
 use std::borrow::Cow;
 
-use bedrock_addon_core::diagnostic::{Diagnostic, Disposition, JsonPath, Kind};
-use bedrock_addon_core::document::{ComponentMap, ComponentRef, Unknown, UnknownMembers};
-use bedrock_addon_core::json::{
-    EncodeError, JsonSlice, Value, WriteStyle, merge_unknown, write_json,
-};
+use bedrock_addon_core::diagnostic::{Diagnostic, Disposition, Kind};
+use bedrock_addon_core::document::merge_unknown;
+use bedrock_addon_core::document::{ComponentMap, ComponentRef};
 use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{
     BETA_VERSION, NullHandling, ParseCx, VersionStruct, Versioned, write_envelope, write_payload,
 };
-use bedrock_addon_shared_shapes::{CreativeCategory, MenuCategory};
-use facet_value::VObject;
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value, WriteStyle, write_text};
+use bedrock_addon_json::{Unknown, UnknownMembers};
+use bedrock_addon_shared_shapes::MenuCategory;
 
 use super::component::ItemComponent;
 use super::history::ItemFamily;
@@ -40,7 +41,7 @@ fn description_value(
     description: &ItemDescription,
     unknown: &Unknown,
 ) -> Result<Value, EncodeError> {
-    let mut object = VObject::new();
+    let mut object = Object::new();
     object.insert("identifier", Value::from(description.identifier.as_str()));
     // A `none` and a `menu_category` the document did not write are not written, so the text
     // reads back as the document did; everything else of the placement is.
@@ -214,15 +215,12 @@ pub(crate) fn item_root_with(
     unknown: &Unknown,
 ) -> Result<(Value, Vec<Diagnostic>), EncodeError> {
     let refused = |members: &[&str]| {
-        let mut at = bedrock_addon_core::diagnostic::JsonPath::new();
+        let mut at = bedrock_addon_json::JsonPath::new();
         at.push("minecraft:item");
         for member in members {
             at.push(member);
         }
-        EncodeError::NotRepresentable {
-            at,
-            what: bedrock_addon_core::json::Unrepresentable::Unsupported,
-        }
+        EncodeError::unsupported(at)
     };
     let empty = LegacyFormatItem::default();
     let format_item = match (&item.legacy.format, &item.legacy.format_item) {
@@ -306,7 +304,7 @@ fn written_at_1_26_0(
     let mut root = envelope(V1_26_0, payload);
     // The root's own members (the payload's are in it, and are put again in place).
     let told = merge_unknown(&mut root, unknown);
-    let text = bedrock_addon_core::json::to_facet_json(&root).ok()?;
+    let text = bedrock_addon_json::compact_text(&root).ok()?;
     let cx = bedrock_addon_core::load::LoadContext::detached();
     let reread = super::read::load_item(text.as_bytes(), &cx);
     if reread.outcome.diagnostics.has_errors() {
@@ -329,7 +327,7 @@ fn written_at_1_26_0(
 pub(crate) fn newest_refusal(
     item: &Item,
     unknown: &Unknown,
-) -> Option<bedrock_addon_core::diagnostic::JsonPath> {
+) -> Option<bedrock_addon_json::JsonPath> {
     if item.legacy.format == ItemFormat::Legacy || !is_component_based_as_written(item) {
         return None;
     }
@@ -352,16 +350,16 @@ pub(crate) fn newest_refusal(
 /// member or component it tells of is the refusal.
 fn refuse_what_the_format_refuses<S: VersionStruct>(payload: &Value) -> Result<(), EncodeError> {
     let version = S::VERSION;
-    let Ok(text) = bedrock_addon_core::json::to_facet_json(payload) else {
+    let Ok(text) = bedrock_addon_json::compact_text(payload) else {
         return Ok(());
     };
     let mut cx = bedrock_addon_core::load::LoadContext::detached();
     cx.is_base_game_pack = true;
     cx.null_rule = None;
-    // A member written `null` is absent for this read, as the old read without a null rule
-    // took it: the component is read, and the members it does not bind are told.
+    // A member written `null` is absent for this read, as a read without a null rule
+    // takes it: the component is read, and the members it does not bind are told.
     cx.reading = cx.reading.with_null(NullHandling::Absent);
-    let mut at = bedrock_addon_core::diagnostic::JsonPath::new();
+    let mut at = bedrock_addon_json::JsonPath::new();
     at.push("minecraft:item");
     let parse = ParseCx {
         load: &cx,
@@ -380,10 +378,7 @@ fn refuse_what_the_format_refuses<S: VersionStruct>(payload: &Value) -> Result<(
             && finding.location.json_path.starts_with(&at)
     });
     match refused {
-        Some(finding) => Err(EncodeError::NotRepresentable {
-            at: finding.location.json_path.clone(),
-            what: bedrock_addon_core::json::Unrepresentable::Unsupported,
-        }),
+        Some(finding) => Err(EncodeError::unsupported(finding.location.json_path.clone())),
         None => Ok(()),
     }
 }
@@ -408,14 +403,6 @@ pub(crate) fn write_beta_with(
     let mut root = envelope(BETA_VERSION, beta.write_with_unknown(unknown)?);
     let told = merge_unknown(&mut root, unknown);
     refuse_what_the_format_refuses::<Beta>(&payload_of(&root))?;
-    write_json(&root, out, style)?;
+    write_text(&root, out, style, Writing::REAL)?;
     Ok(told)
-}
-
-#[allow(dead_code, reason = "the default menu placement of a new item")]
-pub(crate) fn default_menu() -> MenuCategory {
-    MenuCategory {
-        category: Some(CreativeCategory::ItemCommandOnly),
-        ..MenuCategory::default()
-    }
 }

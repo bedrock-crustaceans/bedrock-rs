@@ -2,11 +2,11 @@
 //! document with `read`), and the whole document it writes.
 
 use super::read::{RootLatest, constraints, parse_root};
-use super::{Dimension, V1_26_50};
+use super::{Dimension, DimensionDescription, V1_26_50};
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{ParseCx, VersionStruct, Versioned, write_payload};
+use bedrock_addon_json::{EncodeError, JsonSlice, ToJson, Value, Writer};
 
 impl Versioned for Dimension {
     const VERSION: FormatVersion = V1_26_50;
@@ -42,32 +42,41 @@ impl VersionStruct for Dimension {
         })
     }
 
-    /// The whole document: `format_version` (the document's own when it is 1.26.50 or newer,
-    /// else 1.26.50), the payload and the other root members. Not core's `write_envelope`: the
-    /// family reads the raw text at every version (`EnvelopeCheck::Never`), so the struct writes
-    /// its own root.
+    /// The whole document, as [`Dimension`] writes itself.
     fn write(&self) -> Result<Value, EncodeError> {
-        let mut payload = facet_value::VObject::new();
-        payload.insert("description", write_payload(&self.description)?);
-        let mut components = write_payload(&self.components)?;
-        if let Some(object) = components.as_object_mut()
-            && self
-                .components
-                .dimension_height
-                .as_ref()
-                .is_some_and(|height| !height.is_writable())
-        {
-            object.remove("minecraft:dimension_height");
-        }
-        payload.insert("components", components);
-        let mut root = facet_value::VObject::new();
-        root.insert(
-            "format_version",
-            self.source_format_version.max(V1_26_50).to_string(),
-        );
-        root.insert("minecraft:dimension", payload);
-        // The unknown members of the payload and the root are the document's, written from
-        // its table.
-        Ok(root.into())
+        write_payload(self)
     }
+}
+
+/// The whole document: `format_version` (the document's own when it is 1.26.50 or newer, else
+/// 1.26.50), the payload and the other root members. Not core's `write_envelope`: the family
+/// reads the raw text at every version (`EnvelopeCheck::Never`), so the struct writes its own
+/// root. The unknown members of the payload and the root are the document's, written from its
+/// table.
+impl ToJson for Dimension {
+    fn write_to(&self, w: &mut Writer) -> Result<(), EncodeError> {
+        document(
+            self.source_format_version.max(V1_26_50),
+            &self.description,
+            &self.components,
+            w,
+        )
+    }
+}
+
+/// A document of `version`: its `description` and `components` under `minecraft:dimension`.
+pub(crate) fn document(
+    version: FormatVersion,
+    description: &DimensionDescription,
+    components: &impl ToJson,
+    w: &mut Writer,
+) -> Result<(), EncodeError> {
+    w.begin_object()?;
+    w.member("format_version", &version.to_string())?;
+    w.key("minecraft:dimension")?;
+    w.begin_object()?;
+    w.member("description", description)?;
+    w.member("components", components)?;
+    w.end_object()?;
+    w.end_object()
 }

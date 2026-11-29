@@ -15,8 +15,9 @@ use super::{
     Keyframed, same_zero,
 };
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{CodeDef, Diagnostic, Diagnostics, JsonPath, Phase, Severity};
+use bedrock_addon_core::diagnostic::{CodeDef, Diagnostic, Diagnostics, Phase, Severity};
 use bedrock_addon_core::version::{FormatVersion, SemVersion, known};
+use bedrock_addon_json::JsonPath;
 
 /// The first engine that reads the keyframe forms of the volumetric members.
 pub(crate) const KEYFRAMES_SINCE: FormatVersion = known::V1_26_30;

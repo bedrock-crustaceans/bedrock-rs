@@ -3,11 +3,11 @@
 
 use bedrock_addon_core::document::{Content, Placed};
 use bedrock_addon_core::id::VoxelShapeId;
-use bedrock_addon_core::json::{EncodeError, Indent, WriteStyle};
 use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion};
 use bedrock_addon_family_voxel_shape::{
     Description, EMPTY, Shape, ShapeBox, UNIT_CUBE, VoxelShape,
 };
+use bedrock_addon_json::{EncodeError, Indent, WriteStyle};
 
 use super::common::*;
 

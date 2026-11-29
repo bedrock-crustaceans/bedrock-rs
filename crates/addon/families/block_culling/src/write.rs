@@ -1,55 +1,30 @@
 //! Writing a culling-rules document: the payload, and the refusal of a value the loader would
 //! not read back (the envelope is core's `write_envelope`).
 
-use facet_value::{VArray, VObject};
-
-use super::{CullingRules, Description, GeometryPart, Rule};
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Unrepresentable, Value};
+use super::{CullingRules, Description, Rule};
+use bedrock_addon_core::diagnostic::Diagnostics;
+use bedrock_addon_core::schema::{Json, write_value};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{ParseCx, VersionStruct, Versioned};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 use super::read::read;
 
+/// The members of a culling-rules payload.
+#[derive(Json)]
+struct Payload<'a> {
+    description: &'a Description,
+    rules: &'a [Rule],
+}
+
 /// The payload of a culling-rules document: only the members the value holds are written.
-pub(super) fn payload(description: &Description, rules: &[Rule]) -> Value {
-    let mut object = VObject::new();
-    let mut described = VObject::new();
-    described.insert("identifier", description.identifier.as_str());
-    object.insert("description", described);
-    let mut array = VArray::new();
-    for rule in rules {
-        array.push(Value::from(self::rule(rule)));
-    }
-    object.insert("rules", array);
-    object.into()
-}
-
-/// One rule, in vanilla's member order.
-fn rule(rule: &Rule) -> VObject {
-    let mut object = VObject::new();
-    if let Some(condition) = rule.condition {
-        object.insert("condition", condition.name());
-    }
-    if let Some(flag) = rule.cull_against_full_and_opaque {
-        object.insert("cull_against_full_and_opaque", flag);
-    }
-    object.insert("geometry_part", geometry_part(&rule.geometry_part));
-    object.insert("direction", rule.direction.name());
-    object
-}
-
-/// `geometry_part`.
-fn geometry_part(part: &GeometryPart) -> VObject {
-    let mut object = VObject::new();
-    object.insert("bone", part.bone.as_str());
-    if let Some(cube) = part.cube {
-        object.insert("cube", cube);
-    }
-    if let Some(face) = part.face {
-        object.insert("face", face.name());
-    }
-    object
+///
+/// # Errors
+///
+/// A refusal of the writer, as [`write_value`].
+pub(super) fn payload(description: &Description, rules: &[Rule]) -> Result<Value, EncodeError> {
+    write_value(&Payload { description, rules })
 }
 
 impl Versioned for CullingRules {
@@ -67,7 +42,7 @@ impl VersionStruct for CullingRules {
     }
 
     fn write(&self) -> Result<Value, EncodeError> {
-        Ok(payload(&self.description, &self.rules))
+        payload(&self.description, &self.rules)
     }
 }
 
@@ -81,20 +56,14 @@ impl CullingRules {
         // is a base-game pack's to use, so it is written).
         if super::validate::identifier(self.description.identifier.as_str(), true).is_err() {
             let at = payload_at().child("description").child("identifier");
-            return Err(EncodeError::NotRepresentable {
-                at,
-                what: Unrepresentable::Unsupported,
-            });
+            return Err(EncodeError::unsupported(at));
         }
         if let Some(problem) = super::validate::rules(&self.rules).first() {
             let at = payload_at()
                 .child("rules")
                 .index(problem.index)
                 .child("geometry_part");
-            return Err(EncodeError::NotRepresentable {
-                at,
-                what: Unrepresentable::Unsupported,
-            });
+            return Err(EncodeError::unsupported(at));
         }
         for (index, rule) in self.rules.iter().enumerate() {
             if rule.geometry_part.cube.is_some_and(|cube| cube < 0) {
@@ -104,10 +73,7 @@ impl CullingRules {
                     .index(index)
                     .child("geometry_part")
                     .child("cube");
-                return Err(EncodeError::NotRepresentable {
-                    at,
-                    what: Unrepresentable::Unsupported,
-                });
+                return Err(EncodeError::unsupported(at));
             }
         }
         Ok(())

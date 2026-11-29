@@ -1010,7 +1010,7 @@ impl<'a> LinkCx<'a> {
                         .json
                         .as_object()
                         .and_then(|object| object.get("texture_name"))
-                        .is_some_and(|name| name.as_string().is_some());
+                        .is_some_and(|name| name.as_str().is_some());
                 }
                 // Not merged: asking for the bytes tells a file that is not resident, once
                 // per pass (one that is resident did not load, and its load said so).

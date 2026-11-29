@@ -27,13 +27,11 @@ pub use simplified::{
 };
 
 use crate::simplified::V1_21_60;
-use bedrock_addon_core::document::UnknownMembers;
 use bedrock_addon_core::document::{
     Content, Definition, Document, JsonContent, NoBeta, Placed, Registry, Rejected, default_path,
 };
 use bedrock_addon_core::id::SpawnRulesId;
 use bedrock_addon_core::id::kind;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, WriteStyle, write_json};
 use bedrock_addon_core::load::DocumentSource;
 use bedrock_addon_core::load::{CollectionLoader, Walk, WalkFile};
 use bedrock_addon_core::load::{Experiment, LoadContext};
@@ -44,6 +42,9 @@ use bedrock_addon_core::versioning::{
     Reading, Single, StructIndex, ValidateCx, VersionStruct, Versioned, file_version,
     write_envelope,
 };
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, JsonSlice, WriteStyle, write_text};
 use bedrock_addon_shared_spawn::legacy::{RULES_KEY, V1_8_0};
 use bedrock_addon_shared_spawn::load::{
     FileLoad, Parsed, combine, contribution, load_family, load_file, origin,
@@ -275,14 +276,14 @@ impl Content for SpawnRules {
 
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
         match self {
-            Self::Standard(rules) => write_json(&rules.to_value(), out, style),
+            Self::Standard(rules) => write_text(&rules.to_value(), out, style, Writing::REAL),
             Self::Simplified(rules) => {
                 let document = write_envelope::<SimplifiedFamily>(
                     <SimplifiedSpawnRules as Versioned>::VERSION,
                     VersionStruct::write(rules)?,
                     &UnknownMembers::default(),
                 );
-                write_json(&document, out, style)
+                write_text(&document, out, style, Writing::REAL)
             }
         }
     }

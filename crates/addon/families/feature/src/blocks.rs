@@ -1,9 +1,5 @@
 //! Feature types that place blocks: ores, single and multi-part blocks, blobs, geodes, plants,
 //! patches and columns.
-
-use facet::Facet;
-use facet_value::{VArray, VObject};
-
 use super::Description;
 use super::V1_13_0;
 use super::codes;
@@ -11,51 +7,53 @@ use super::molang::{DESCRIPTOR_TAGS, refers};
 use super::strict_struct;
 use super::values::{BlockList, JsonInt, WeightedBlock, pair, weight_of, weight_value};
 use bedrock_addon_core::id::FeatureId;
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{EncodeError, JsonType, StrictError, Value};
 use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
-use bedrock_addon_core::schema::{self, FromJson, Schema, SchemaCx, SchemaFields, from_value};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::read::{StrictError, TokenType};
+use bedrock_addon_core::schema::{FromJson, Json, Schema, SchemaCx, SchemaFields, from_value};
 use bedrock_addon_core::shared::IntRange;
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::VersionStruct;
+use bedrock_addon_json::Object;
+use bedrock_addon_json::{EncodeError, Value};
 use bedrock_addon_shared_shapes::{BlockDescriptor, BlockSpecifier};
 
 // ---- ore --------------------------------------------------------------------------------------
 
 /// `minecraft:ore_feature`: a vein of blocks that replace what they may replace.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct OreFeature {
     /// JSON `description`.
     pub description: Description,
     /// How many blocks the vein has, at least one (JSON `count`).
-    #[facet(schema::min = 1)]
+    #[json(min = 1)]
     pub count: JsonInt,
     /// The chance, in `[0, 1]`, that a block exposed to air is not placed (JSON
     /// `discard_chance_on_air_exposure`); absent is 0.
-    #[facet(schema::min = 0.0, schema::max = 1.0)]
+    #[json(min = 0.0, max = 1.0)]
     pub discard_chance_on_air_exposure: Option<f32>,
     /// Which block replaces which; at least one rule (JSON `replace_rules`).
-    #[facet(schema::min_len = 1)]
+    #[json(min_len = 1)]
     pub replace_rules: Option<Vec<ReplaceRule>>,
 }
 
 /// One entry of `ore_feature.replace_rules`.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ReplaceRule {
     /// The block placed (JSON `places_block`).
     pub places_block: BlockDescriptor,
     /// The blocks it may replace, at least one; absent replaces any block (JSON
     /// `may_replace`).
-    #[facet(schema::min_len = 1)]
+    #[json(min_len = 1)]
     pub may_replace: Option<Vec<BlockDescriptor>>,
 }
 
 // ---- single block -----------------------------------------------------------------------------
 
 /// `minecraft:single_block_feature`: one block, placed if the attach and replace rules allow it.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct SingleBlockFeature {
     /// JSON `description`.
     pub description: Description,
@@ -79,8 +77,8 @@ pub struct SingleBlockFeature {
 /// `single_block_feature.places_block`.
 ///
 /// JSON: a block specifier, or an array of `{"block": specifier, "weight": number}`.
-#[derive(Clone, Debug, PartialEq, Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum PlacesBlock {
@@ -111,13 +109,13 @@ impl TryFrom<Value> for PlacesBlock {
                 .map(PlacesBlock::Specifier)
                 .map_err(|_| StrictError::WrongType {
                     expected: "a block specifier",
-                    found: JsonType::Null,
+                    found: TokenType::Null,
                 });
         };
         let entry = |element: &Value| -> Result<WeightedSpecifier, StrictError> {
             let wrong = StrictError::WrongType {
                 expected: "{\"block\", \"weight\"}",
-                found: JsonType::Null,
+                found: TokenType::Null,
             };
             let object = element.as_object().ok_or(wrong)?;
             if object
@@ -151,22 +149,22 @@ impl From<&PlacesBlock> for Value {
                 entries
                     .iter()
                     .map(|entry| {
-                        let mut object = VObject::new();
+                        let mut object = Object::new();
                         object.insert("block", Value::from(&entry.block));
                         object.insert("weight", weight_value(entry.weight));
                         Value::from(object)
                     })
-                    .collect::<VArray>(),
+                    .collect::<Vec<Value>>(),
             ),
         }
     }
 }
 
 /// `may_attach_to` / `may_not_attach_to`: per side, the blocks the placed block may (not) touch.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AttachConditions {
     /// How many sides must attach, 1 to 4 (JSON `min_sides_must_attach`); absent is 4.
-    #[facet(schema::min = 1, schema::max = 4)]
+    #[json(min = 1, max = 4)]
     pub min_sides_must_attach: Option<JsonInt>,
     /// Whether the block turns to face what it attaches to (JSON `auto_rotate`); absent is
     /// `true`.
@@ -214,8 +212,8 @@ impl SingleBlockFeature {
 
 /// `minecraft:multi_block_feature` (engine 1.26.40, format 1.26.40): a multi-block, placed from
 /// its starting part.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct MultiBlockFeature {
     /// JSON `description`.
     pub description: Description,
@@ -234,15 +232,15 @@ pub struct MultiBlockFeature {
 // ---- multiface, fossil, geode ------------------------------------------------------------------
 
 /// `minecraft:multiface_feature`: a block that covers faces of neighbouring blocks and spreads.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct MultifaceFeature {
     /// JSON `description`.
     pub description: Description,
     /// The block (JSON `places_block`).
     pub places_block: BlockDescriptor,
     /// How far it searches, 1 to 64 (JSON `search_range`).
-    #[facet(schema::min = 1, schema::max = 64)]
+    #[json(min = 1, max = 64)]
     pub search_range: JsonInt,
     /// JSON `can_place_on_floor`.
     pub can_place_on_floor: bool,
@@ -251,16 +249,16 @@ pub struct MultifaceFeature {
     /// JSON `can_place_on_wall`.
     pub can_place_on_wall: bool,
     /// The chance, in `[0, 1]`, that it spreads (JSON `chance_of_spreading`).
-    #[facet(schema::min = 0.0, schema::max = 1.0)]
+    #[json(min = 0.0, max = 1.0)]
     pub chance_of_spreading: f32,
     /// The blocks it may be placed on, at least one (JSON `can_place_on`).
-    #[facet(schema::min_len = 1)]
+    #[json(min_len = 1)]
     pub can_place_on: Option<Vec<BlockDescriptor>>,
 }
 
 /// `minecraft:fossil_feature`: a fossil structure with ore blocks.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct FossilFeature {
     /// JSON `description`.
     pub description: Description,
@@ -271,8 +269,8 @@ pub struct FossilFeature {
 }
 
 /// `minecraft:geode_feature`: a layered geode.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct GeodeFeature {
     /// JSON `description`.
     pub description: Description,
@@ -287,44 +285,44 @@ pub struct GeodeFeature {
     /// JSON `outer_layer`.
     pub outer_layer: BlockDescriptor,
     /// The blocks placed on the inner layer, at least one (JSON `inner_placements`).
-    #[facet(schema::min_len = 1)]
+    #[json(min_len = 1)]
     pub inner_placements: Option<Vec<BlockDescriptor>>,
     /// 1 to 10 (JSON `min_outer_wall_distance`).
-    #[facet(schema::min = 1, schema::max = 10)]
+    #[json(min = 1, max = 10)]
     pub min_outer_wall_distance: JsonInt,
     /// 1 to 20 (JSON `max_outer_wall_distance`).
-    #[facet(schema::min = 1, schema::max = 20)]
+    #[json(min = 1, max = 20)]
     pub max_outer_wall_distance: JsonInt,
     /// 1 to 10 (JSON `min_distribution_points`).
-    #[facet(schema::min = 1, schema::max = 10)]
+    #[json(min = 1, max = 10)]
     pub min_distribution_points: JsonInt,
     /// 1 to 20 (JSON `max_distribution_points`).
-    #[facet(schema::min = 1, schema::max = 20)]
+    #[json(min = 1, max = 20)]
     pub max_distribution_points: JsonInt,
     /// 0 to 10 (JSON `min_point_offset`).
-    #[facet(schema::min = 0, schema::max = 10)]
+    #[json(min = 0, max = 10)]
     pub min_point_offset: JsonInt,
     /// 0 to 10 (JSON `max_point_offset`).
-    #[facet(schema::min = 0, schema::max = 10)]
+    #[json(min = 0, max = 10)]
     pub max_point_offset: JsonInt,
     /// JSON `max_radius`.
     pub max_radius: JsonInt,
     /// 0 to 10 (JSON `crack_point_offset`).
-    #[facet(schema::min = 0, schema::max = 10)]
+    #[json(min = 0, max = 10)]
     pub crack_point_offset: JsonInt,
     /// In `[0, 1]` (JSON `generate_crack_chance`).
-    #[facet(schema::min = 0.0, schema::max = 1.0)]
+    #[json(min = 0.0, max = 1.0)]
     pub generate_crack_chance: f32,
     /// In `[0, 5]` (JSON `base_crack_size`).
-    #[facet(schema::min = 0.0, schema::max = 5.0)]
+    #[json(min = 0.0, max = 5.0)]
     pub base_crack_size: f32,
     /// JSON `noise_multiplier`.
     pub noise_multiplier: f32,
     /// In `[0, 1]` (JSON `use_potential_placements_chance`).
-    #[facet(schema::min = 0.0, schema::max = 1.0)]
+    #[json(min = 0.0, max = 1.0)]
     pub use_potential_placements_chance: f32,
     /// In `[0, 1]` (JSON `use_alternate_layer0_chance`).
-    #[facet(schema::min = 0.0, schema::max = 1.0)]
+    #[json(min = 0.0, max = 1.0)]
     pub use_alternate_layer0_chance: f32,
     /// JSON `placements_require_layer0_alternate`.
     pub placements_require_layer0_alternate: bool,
@@ -335,24 +333,24 @@ pub struct GeodeFeature {
 // ---- growing plant -----------------------------------------------------------------------------
 
 /// `minecraft:growing_plant_feature`: a plant column of body blocks ending in a head block.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct GrowingPlantFeature {
     /// JSON `description`.
     pub description: Description,
     /// Heights and their weights, at least one (JSON `height_distribution`).
-    #[facet(schema::min_len = 1)]
+    #[json(min_len = 1)]
     pub height_distribution: Vec<HeightWeight>,
     /// Which way it grows (JSON `growth_direction`).
-    #[facet(schema::invalid = codes::GROWTH_DIRECTION)]
+    #[json(invalid = codes::GROWTH_DIRECTION)]
     pub growth_direction: GrowthDirection,
     /// The age state of the head block (JSON `age`).
     pub age: Option<IntRange>,
     /// The body blocks and their weights, at least one (JSON `body_blocks`).
-    #[facet(schema::min_len = 1)]
+    #[json(min_len = 1)]
     pub body_blocks: Vec<WeightedBlock>,
     /// The head blocks and their weights, at least one (JSON `head_blocks`).
-    #[facet(schema::min_len = 1)]
+    #[json(min_len = 1)]
     pub head_blocks: Vec<WeightedBlock>,
     /// Whether it may grow in water (JSON `allow_water`); absent is `false`.
     pub allow_water: Option<bool>,
@@ -361,8 +359,8 @@ pub struct GrowingPlantFeature {
 /// A height range with a weight: `[range, weight]`.
 ///
 /// JSON: a two-element array, an int range and a number.
-#[derive(Clone, Debug, PartialEq, Facet)]
-#[facet(opaque, proxy = Value)]
+#[derive(Clone, Debug, PartialEq, Json)]
+#[json(via = Value)]
 pub struct HeightWeight {
     /// Position 0: the heights.
     pub height: IntRange,
@@ -377,7 +375,7 @@ impl TryFrom<Value> for HeightWeight {
         let (first, second) = pair(&value, "a [range, weight] array")?;
         let height = IntRange::try_from(first.clone()).map_err(|_| StrictError::WrongType {
             expected: "an int range",
-            found: JsonType::Null,
+            found: TokenType::Null,
         })?;
         Ok(HeightWeight {
             height,
@@ -390,16 +388,14 @@ impl TryFrom<&HeightWeight> for Value {
     type Error = bedrock_addon_core::shared::ShapeError;
 
     fn try_from(entry: &HeightWeight) -> Result<Self, Self::Error> {
-        let mut array = VArray::new();
-        array.push(Value::try_from(&entry.height)?);
-        array.push(weight_value(entry.weight));
+        let array = vec![Value::try_from(&entry.height)?, weight_value(entry.weight)];
         Ok(Value::from(array))
     }
 }
 
 /// `growing_plant_feature.growth_direction`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "UPPERCASE")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "UPPERCASE")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum GrowthDirection {
@@ -413,27 +409,27 @@ pub enum GrowthDirection {
 
 /// `minecraft:partially_exposed_blob_feature`: a blob of blocks around the input position, with
 /// one face exposed.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct PartiallyExposedBlobFeature {
     /// JSON `description`.
     pub description: Description,
     /// 1 to 8 (JSON `placement_radius_around_floor`).
-    #[facet(schema::min = 1, schema::max = 8)]
+    #[json(min = 1, max = 8)]
     pub placement_radius_around_floor: JsonInt,
     /// In `[0, 1]` (JSON `placement_probability_per_valid_position`).
-    #[facet(schema::min = 0.0, schema::max = 1.0)]
+    #[json(min = 0.0, max = 1.0)]
     pub placement_probability_per_valid_position: f32,
     /// The exposed face (JSON `exposed_face`); absent is `up`.
-    #[facet(schema::invalid = codes::EXPOSED_FACE)]
+    #[json(invalid = codes::EXPOSED_FACE)]
     pub exposed_face: Option<ExposedFace>,
     /// The block (JSON `places_block`).
     pub places_block: BlockDescriptor,
 }
 
 /// `partially_exposed_blob_feature.exposed_face`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum ExposedFace {
@@ -446,8 +442,8 @@ pub enum ExposedFace {
 
 /// `minecraft:sculk_patch_feature` (base-game packs only): a sculk patch spread by charge
 /// cursors.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct SculkPatchFeature {
     /// JSON `description`.
     pub description: Description,
@@ -456,30 +452,30 @@ pub struct SculkPatchFeature {
     /// The block at the centre (JSON `central_block`).
     pub central_block: Option<BlockDescriptor>,
     /// In `[0, 1]` (JSON `central_block_placement_chance`).
-    #[facet(schema::min = 0.0, schema::max = 1.0)]
+    #[json(min = 0.0, max = 1.0)]
     pub central_block_placement_chance: Option<f32>,
     /// 0 to 32 (JSON `cursor_count`).
-    #[facet(schema::min = 0, schema::max = 32)]
+    #[json(min = 0, max = 32)]
     pub cursor_count: JsonInt,
     /// 1 to 1000 (JSON `charge_amount`).
-    #[facet(schema::min = 1, schema::max = 1000)]
+    #[json(min = 1, max = 1000)]
     pub charge_amount: JsonInt,
     /// 1 to 64 (JSON `spread_attempts`).
-    #[facet(schema::min = 1, schema::max = 64)]
+    #[json(min = 1, max = 64)]
     pub spread_attempts: JsonInt,
     /// 0 to 8 (JSON `growth_rounds`).
-    #[facet(schema::min = 0, schema::max = 8)]
+    #[json(min = 0, max = 8)]
     pub growth_rounds: JsonInt,
     /// 0 to 8 (JSON `spread_rounds`).
-    #[facet(schema::min = 0, schema::max = 8)]
+    #[json(min = 0, max = 8)]
     pub spread_rounds: JsonInt,
     /// JSON `extra_growth_chance`.
     pub extra_growth_chance: Option<IntRange>,
 }
 
 /// `minecraft:vegetation_patch_feature`: a patch of ground block with vegetation on it.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct VegetationPatchFeature {
     /// JSON `description`.
     pub description: Description,
@@ -490,7 +486,7 @@ pub struct VegetationPatchFeature {
     /// The vegetation placed on the patch (JSON `vegetation_feature`).
     pub vegetation_feature: FeatureId,
     /// Floor or ceiling (JSON `surface`); absent is `floor`.
-    #[facet(schema::invalid = codes::VEGETATION_SURFACE)]
+    #[json(invalid = codes::VEGETATION_SURFACE)]
     pub surface: Option<VegetationSurface>,
     /// JSON `depth`.
     pub depth: IntRange,
@@ -503,15 +499,15 @@ pub struct VegetationPatchFeature {
     /// JSON `horizontal_radius`.
     pub horizontal_radius: IntRange,
     /// At least 0 (JSON `extra_edge_column_chance`).
-    #[facet(schema::min = 0.0)]
+    #[json(min = 0.0)]
     pub extra_edge_column_chance: Option<f32>,
     /// JSON `waterlogged`.
     pub waterlogged: Option<bool>,
 }
 
 /// `vegetation_patch_feature.surface`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Facet, Schema)]
-#[facet(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[json(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum VegetationSurface {
@@ -526,8 +522,8 @@ pub enum VegetationSurface {
 
 /// `minecraft:horizontal_tree_decoration_feature` (engine 1.26.40): a block on the side of a
 /// trunk (vanilla's shelf mushrooms).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct HorizontalTreeDecorationFeature {
     /// JSON `description`.
     pub description: Description,
@@ -541,8 +537,8 @@ pub struct HorizontalTreeDecorationFeature {
 
 /// `minecraft:multipart_block_column_feature` (format 1.26.40): a column of tip, frustum, middle
 /// and base blocks.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(schema::molang = DESCRIPTOR_TAGS)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(molang = DESCRIPTOR_TAGS)]
 pub struct MultipartBlockColumnFeature {
     /// JSON `description`.
     pub description: Description,
@@ -568,7 +564,7 @@ pub struct MultipartBlockColumnFeature {
 
 /// A value with a weight: `{"value", "weight"}` (`multipart_block_column_feature.weighted_heights`,
 /// `poplar_canopy.radius`).
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct WeightedHeight {
     /// JSON `value`.
     pub value: Option<JsonInt>,

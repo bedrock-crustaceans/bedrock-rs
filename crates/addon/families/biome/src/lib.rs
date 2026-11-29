@@ -4,10 +4,10 @@
 //! newest document (format 1.26.30); older files are upgraded when they load, and `history` has
 //! the older shapes; `Beta` is the `"format_version": "beta"` document.
 //!
-//! Every document type derives its read (`#[derive(Facet, Schema)]`): the payload by
+//! Every document type derives its read (`#[derive(Schema)]`): the payload by
 //! `versioning::read_payload_with` in the struct's own version, each component by
 //! [`bedrock_addon_shared_biome_env::read_row_of_struct_with`] from the row of its table. The one hand-written
-//! read is the loop over the keys of `components` (`read::components`, a `schema::read_with`):
+//! read is the loop over the keys of `components` (`read::components`, a `read_with`):
 //! which components a struct binds is the version's, and a key it does not bind is told as an
 //! unrecognized component and left out.
 
@@ -28,6 +28,7 @@ pub use bedrock_addon_shared_biome_env::{
 
 use bedrock_addon_core::document::ComponentMap;
 use bedrock_addon_core::id::BiomeId;
+use bedrock_addon_core::molang::MolangFields;
 
 use component::BiomeComponent;
 
@@ -49,20 +50,18 @@ use crate::component::{
     TopSlide,
 };
 use bedrock_addon_core::__private::Sealed;
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, JsonPath, Phase, builders};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Phase, builders};
 use bedrock_addon_core::document::{
     CombineRule, Content, Contribution, Definition, Document, JsonContent, JsonDefinition,
     JsonDocument, JsonPlaced, NoBeta, Origin, Placed, Registry, RegistryBuilder, Rejected,
-    UnknownMembers, default_path_flat_for_vanilla,
+    default_path_flat_for_vanilla,
 };
 use bedrock_addon_core::id::kind;
-use bedrock_addon_core::json::kit::Read;
-use bedrock_addon_core::json::{EncodeError, JsonSlice, Value, WriteStyle, write_json};
-use bedrock_addon_core::json::{PrepareError, Prepared};
 use bedrock_addon_core::load::{
     self, CollectionLoader, DocumentSource, LoadContext, StackCx, Walk,
 };
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
+use bedrock_addon_core::read::Read;
 use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::known;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, SemVersion};
@@ -71,6 +70,11 @@ use bedrock_addon_core::versioning::{
     EnvelopeCheck, Family, Identity, InputKind, Loaded, MissingVersion, OpenBeta, Parsed, Reading,
     StructIndex, ValidateCx, VersionStruct, finish, parse_as_written, write_envelope,
 };
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::UnknownMembers;
+use bedrock_addon_json::Writing;
+use bedrock_addon_json::{EncodeError, JsonSlice, Value, WriteStyle, write_text};
+use bedrock_addon_json::{PrepareError, Prepared};
 use bedrock_addon_shared_shapes::BlockSpecifier;
 
 /// A server biome (`minecraft:biome`), at the newest format version.
@@ -79,17 +83,18 @@ use bedrock_addon_shared_shapes::BlockSpecifier;
 /// "components": {…}}}`. A document of an older version is upgraded to this shape when it
 /// loads; the components a vanilla biome needs are inserted for overrides of vanilla biomes
 /// older than 1.26.0.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, MolangFields)]
 #[doc(alias = "minecraft:biome")]
 pub struct Biome {
     /// The biome's name (JSON `description`).
+    #[json(skip)]
     pub description: Description,
     /// The components (JSON `components`, may be empty).
     pub components: ComponentMap<BiomeComponent>,
 }
 
 /// `minecraft:biome/description`.
-#[derive(Clone, Debug, PartialEq, facet::Facet, Schema)]
+#[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Description {
     /// The biome's identifier, `namespace:name` in lower case (JSON `identifier`, matching
     /// `^[a-z0-9._%+-]+:[a-z0-9._%+-]+$`).
@@ -99,14 +104,16 @@ pub struct Description {
 /// A beta biome (`"format_version": "beta"`): the newest components plus
 /// `environment_attributes`. Loaded only from a base-game pack or with the Beta APIs toggle,
 /// and never upgraded.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, MolangFields)]
 #[doc(alias = "minecraft:biome")]
 pub struct Beta {
     /// The biome's name (JSON `description`).
+    #[json(skip)]
     pub description: Description,
     /// The components (JSON `components`, may be empty).
     pub components: ComponentMap<BiomeComponent>,
     /// Experimental environment attributes (JSON `environment_attributes`).
+    #[json(skip)]
     pub environment_attributes: Option<EnvironmentAttributes>,
 }
 
@@ -172,7 +179,7 @@ impl Family for BiomeFamily {
     /// its only root member; it is read so the document is rejected as below the floor.
     // The game reports "no parser available for version 1.12.0" for such a file.
     fn payload_version(payload: JsonSlice<'_>) -> Option<FormatVersionInput> {
-        let root = bedrock_addon_core::json::from_str_jsonc(payload.text).ok()?;
+        let root = bedrock_addon_json::from_str_jsonc(payload.text).ok()?;
         let members = root.as_object()?;
         if members.len() != 1 || members.contains_key("minecraft:biome") {
             return None;
@@ -287,7 +294,7 @@ impl Content for Beta {
             VersionStruct::write(self)?,
             &UnknownMembers::default(),
         );
-        write_json(&root, out, style)
+        write_text(&root, out, style, Writing::REAL)
     }
 }
 
@@ -470,8 +477,7 @@ fn floor_hint(parsed: &mut Parsed<BiomeFamily>, text: &str) {
 /// experimental format from 1.13.0 (with the surface sentence when the 1.20.60-era surface
 /// components are used).
 fn hint(text: &str, version: FormatVersion) -> Option<Code> {
-    let root = bedrock_addon_core::json::from_str_jsonc(&bedrock_addon_core::json::last_wins(text))
-        .ok()?;
+    let root = bedrock_addon_json::from_str_jsonc(&bedrock_addon_json::last_wins(text)).ok()?;
     let root = root.as_object()?;
     let biome = root.get("minecraft:biome");
     if biome.is_none() && root.len() == 1 {
@@ -847,15 +853,15 @@ mod tests {
         ReplaceBiomes, SwampSurface, TheEndSurface,
     };
     use bedrock_addon_core::id::BlockId;
-    use bedrock_addon_core::json::JsonSlice;
     use bedrock_addon_core::load::LoadContext;
     use bedrock_addon_core::versioning::ConvertMode;
+    use bedrock_addon_json::JsonSlice;
 
     /// Writes `component` and reads it back with its row parser: the same value, no finding.
     #[track_caller]
     fn reads_back(name: &str, component: BiomeComponent) {
-        let json = component.write_component().expect("writes");
-        let text = bedrock_addon_core::json::to_facet_json(&json).expect("text");
+        let json = bedrock_addon_core::schema::write_value(&component).expect("writes");
+        let text = bedrock_addon_json::compact_text(&json).expect("text");
         let row = BiomeComponent::TABLE.get(name).expect("a row");
         let mut found = bedrock_addon_core::diagnostic::Diagnostics::default();
         let read = (row.parse)(

@@ -210,71 +210,7 @@ fn every_collection_of_the_stacks_is_counted() {
 }
 
 #[test]
-fn the_document_types_are_the_writer_suite_s() {
-    let tests = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
-    let read = |path: std::path::PathBuf| {
-        std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
-    };
-    let ours = read(tests.join("full/kinds.rs"));
-    let theirs = read(tests.join("../../addon/tests/writer_round_trip/rows.rs"));
-    let (_, table) = ours
-        .split_once("` lines ----\n")
-        .expect("the marker line of kinds.rs");
-    // A gate line: `#[cfg(feature = "<name>")]`, alone on its line.
-    // `#[cfg(feature = "x")]` or `#[cfg(all(feature = "x", feature = "y"))]`.
-    let is_feature =
-        |name: &str| !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c == '_');
-    let is_gate = |line: &str| {
-        let Some(inner) = line
-            .trim()
-            .strip_prefix("#[cfg(")
-            .and_then(|rest| rest.strip_suffix(")]"))
-        else {
-            return false;
-        };
-        let terms = inner
-            .strip_prefix("all(")
-            .and_then(|rest| rest.strip_suffix(')'))
-            .unwrap_or(inner);
-        terms.split(", ").all(|term| {
-            term.strip_prefix("feature = \"")
-                .and_then(|rest| rest.strip_suffix('"'))
-                .is_some_and(is_feature)
-        })
-    };
-    let gates = theirs.lines().filter(|line| is_gate(line)).count();
-    assert!(
-        gates > 40,
-        "{gates} feature gates in the writer suite's table"
-    );
-    // And a block `#[cfg_attr(not(feature = "full"), allow(…))]` of several lines, which
-    // names a feature this crate does not have.
-    let mut ungated = String::new();
-    let mut in_block = false;
-    let mut lines = theirs.lines().peekable();
-    while let Some(line) = lines.next() {
-        if in_block {
-            in_block = line.trim() != ")]";
-            continue;
-        }
-        if line.trim() == "#[cfg_attr("
-            && lines
-                .peek()
-                .is_some_and(|next| next.trim() == "not(feature = \"full\"),")
-        {
-            in_block = true;
-            continue;
-        }
-        if !is_gate(line) {
-            ungated.push_str(line);
-            ungated.push('\n');
-        }
-    }
-    assert!(
-        table == ungated,
-        "full/kinds.rs differs from writer_round_trip/rows.rs without its feature gates"
-    );
-    // And the table that results names every document type once.
+fn the_writer_suite_s_table_names_every_document_type_once() {
     let names = write::kind_names();
     assert_eq!(
         names.len(),

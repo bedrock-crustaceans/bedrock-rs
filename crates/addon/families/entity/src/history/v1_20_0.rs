@@ -1,11 +1,11 @@
 //! Format 1.20.0: the struct and the step to 1.20.60.
-
 use bedrock_addon_core::versioning::{Legacy, LegacyStep, UpgradeCx};
-use facet_value::{VArray, VObject};
+use bedrock_addon_json::Object;
+use bedrock_addon_json::Value;
 
 use super::Payload;
 use super::ops::{Told, section_b, sections};
-use bedrock_addon_core::diagnostic::JsonPath;
+use bedrock_addon_json::JsonPath;
 
 /// An entity document as written in format 1.20.0 (up to the next struct's version): its
 /// payload as written.
@@ -33,7 +33,7 @@ impl LegacyStep<1, 20, 0> for Payload {
 
 /// B, `entity_sensor`: the single sensor's root members move into `subsensors[0]`
 /// (`sensor_range` as `range`); `relative_range` and `find_players_only` stay at the root.
-fn subsensors(sensor: &mut VObject, at: &JsonPath, told: &mut Told) {
+fn subsensors(sensor: &mut Object, at: &JsonPath, told: &mut Told) {
     const MOVED: [(&str, &str); 6] = [
         ("event", "event"),
         ("sensor_range", "range"),
@@ -42,7 +42,7 @@ fn subsensors(sensor: &mut VObject, at: &JsonPath, told: &mut Told) {
         ("maximum_count", "maximum_count"),
         ("event_filters", "event_filters"),
     ];
-    let mut subsensor = VObject::new();
+    let mut subsensor = Object::new();
     let mut moved = Vec::new();
     for (old, new) in MOVED {
         if let Some(value) = sensor.remove(old) {
@@ -60,15 +60,14 @@ fn subsensors(sensor: &mut VObject, at: &JsonPath, told: &mut Told) {
         for index in (0..list.len()).rev() {
             told.moved(list_at.index(index), list_at.index(index + 1));
         }
-        list.insert(0, subsensor);
+        list.insert(0, Value::from(subsensor));
     } else {
         // A `subsensors` that is no list has no subsensor to keep: the game's step writes
         // the list of the one it makes.
         if sensor.get("subsensors").is_some_and(|had| !had.is_null()) {
             told.wrong_type(list_at.clone());
         }
-        let mut list = VArray::new();
-        list.push(subsensor);
+        let list = vec![Value::from(subsensor)];
         sensor.insert("subsensors", list);
     }
     let first = list_at.index(0);

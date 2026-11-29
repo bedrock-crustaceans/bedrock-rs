@@ -16,7 +16,7 @@ mod tests;
 
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, JsonPath, Phase};
+use bedrock_addon_core::diagnostic::{Diagnostic, Phase};
 use bedrock_addon_core::document::{
     CombineRule, Contribution, JsonDefinition, JsonDocument, JsonPlaced, NoBeta, Notice, Origin,
     Registry, RegistryBuilder, default_path_flat,
@@ -30,6 +30,7 @@ use bedrock_addon_core::versioning::{
     BelowFloor, Envelope, EnvelopeCheck, Family, InputKind, Loaded, MissingVersion, NoComponents,
     Reading, StructIndex, ValidateCx,
 };
+use bedrock_addon_json::JsonPath;
 use history::{DimensionFamily, DimensionHistory};
 use indexmap::IndexMap;
 

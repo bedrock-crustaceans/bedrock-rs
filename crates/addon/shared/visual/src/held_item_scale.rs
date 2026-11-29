@@ -1,9 +1,10 @@
 //! `description.held_item_scale`: a number, or Molang from engine 1.26.30.
 
-use bedrock_addon_core::json::kit::{Node, Read};
-use bedrock_addon_core::json::{JsonType, ScalarShape, StrictError};
-use bedrock_addon_core::molang::{Molang, MolangFields, MolangSlot, MolangSource, MolangVisitor};
+use bedrock_addon_core::molang::{Molang, MolangFields, MolangSource};
+use bedrock_addon_core::read::{Node, Read};
+use bedrock_addon_core::read::{ScalarShape, StrictError, TokenType};
 use bedrock_addon_core::schema::FromJson;
+use bedrock_addon_core::schema::Json;
 
 /// `held_item_scale`: how much larger or smaller items held by the entity are drawn; 1.0 when
 /// absent.
@@ -11,8 +12,8 @@ use bedrock_addon_core::schema::FromJson;
 /// A number is the scale; vanilla stores it only when it is above 0. From engine 1.26.30 any
 /// other value (a string, or a boolean) is a Molang expression compiled with the pack's version,
 /// and a result at or below 0 draws at 1.0. `null`, an array or an object is not a scale.
-#[derive(Clone, Debug, PartialEq, facet::Facet)]
-#[facet(proxy = ScalarShape)]
+#[derive(Clone, Debug, PartialEq, Json, MolangFields)]
+#[json(via = ScalarShape)]
 #[repr(u8)]
 pub enum HeldItemScale {
     /// A JSON number, integer or real. It is written back as a real (`2` as `2.0`), the
@@ -42,7 +43,7 @@ impl TryFrom<ScalarShape> for HeldItemScale {
             ScalarShape::Null => {
                 return Err(StrictError::WrongType {
                     expected: "number or Molang",
-                    found: JsonType::Null,
+                    found: TokenType::Null,
                 });
             }
         };
@@ -82,7 +83,7 @@ impl TryFrom<&HeldItemScale> for ScalarShape {
             // `MolangValueRepr` is non-exhaustive; a future variant has no member form.
             HeldItemScale::Molang(_) => Err(StrictError::WrongType {
                 expected: "number or Molang",
-                found: JsonType::Null,
+                found: TokenType::Null,
             }),
         }
     }
@@ -98,7 +99,7 @@ impl FromJson for HeldItemScale {
         }
         let value = node.value();
         if let Some(number) = value.as_number() {
-            let x = number.to_f64_lossy() as f32;
+            let x = number.as_f64() as f32;
             if x.is_finite() {
                 return Some(Self::Number(x));
             }
@@ -107,8 +108,8 @@ impl FromJson for HeldItemScale {
             read.push(beyond);
             return Some(Self::Number(f32::MAX.copysign(x)));
         }
-        if let Some(text) = value.as_string() {
-            let source = MolangSource::string_without_context(text.as_str());
+        if let Some(text) = value.as_str() {
+            let source = MolangSource::string_without_context(text);
             return Some(Self::Molang(Molang::Expr(source)));
         }
         if let Some(b) = value.as_bool() {
@@ -120,13 +121,3 @@ impl FromJson for HeldItemScale {
 }
 
 bedrock_addon_core::impl_schema_leaf!(HeldItemScale);
-
-/// The Molang form is the member's one value, under the spec the walk's field names.
-impl MolangFields for HeldItemScale {
-    fn visit_molang(&mut self, visitor: &mut MolangVisitor<'_>) {
-        if let Self::Molang(scale) = self {
-            let spec = *visitor.default_spec();
-            scale.visit_slot(&spec, visitor);
-        }
-    }
-}

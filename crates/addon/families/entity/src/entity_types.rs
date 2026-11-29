@@ -6,13 +6,12 @@
 //! [`component::EntityTypes`]: crate::component::EntityTypes
 
 use bedrock_addon_core::schema::Schema;
-use facet::Facet;
 
 /// `entity_types`: the mobs a goal reacts to, one descriptor or a list of them (vanilla
 /// `EntityTypes`, read as a list and also as a single descriptor). Written back in the form
 /// read.
-#[derive(Clone, Debug, PartialEq, Facet, Schema)]
-#[facet(untagged)]
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[json(untagged)]
 #[repr(u8)]
 #[allow(
     clippy::large_enum_variant,

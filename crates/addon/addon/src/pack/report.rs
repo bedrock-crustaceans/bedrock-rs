@@ -120,11 +120,10 @@ fn by_place(a: &Diagnostic, b: &Diagnostic) -> Ordering {
 #[cfg(test)]
 mod tests {
     use bedrock_addon_core::diagnostic::codes as core_codes;
-    use bedrock_addon_core::diagnostic::{
-        Code, Diagnostic, JsonPath, Location, Phase, Severity, Span,
-    };
+    use bedrock_addon_core::diagnostic::{Code, Diagnostic, Location, Phase, Severity};
     use bedrock_addon_core::pack_identity::{PackIdVersion, PackPath, PackRef, PackType};
     use bedrock_addon_core::version::SemVersion;
+    use bedrock_addon_json::{JsonPath, Span};
     use uuid::Uuid;
 
     use super::StackReport;

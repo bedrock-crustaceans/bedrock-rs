@@ -13,13 +13,12 @@ use crate::codes;
 use std::collections::HashMap;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, Diagnostics, JsonPath, Location, Phase, Severity,
-};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Location, Phase, Severity};
 use bedrock_addon_core::load::{
     Accept, CollectionLoader, LoadContext, StackCx, StackPack, Walk, WalkFile,
 };
 use bedrock_addon_core::pack_identity::{PackPath, PackSide, PackType};
+use bedrock_addon_json::JsonPath;
 
 use super::scan::{Member, Module, Parts, build, is_js, member, missing_main};
 use super::{EntryRef, ScanOptions, ScriptBundle, ScriptPath, ScriptRoot};

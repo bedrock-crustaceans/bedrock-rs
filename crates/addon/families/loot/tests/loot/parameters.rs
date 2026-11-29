@@ -2,7 +2,6 @@
 //! with no finding when each has the JSON type vanilla reads.
 
 use bedrock_addon_core::diagnostic::Severity;
-use bedrock_addon_core::document::UnknownMembers;
 use bedrock_addon_core::id::{EntityId, ItemId, LootTablePath};
 use bedrock_addon_core::shared::{IntRange, RangeForm};
 use bedrock_addon_family_loot::{
@@ -10,6 +9,7 @@ use bedrock_addon_family_loot::{
     ItemData, LootCondition, LootFunction, RandomValueBounds, SpecificEnchant, StewEffect, Tiers,
     ToolEnchantment,
 };
+use bedrock_addon_json::UnknownMembers;
 
 use super::common::{at_least, load};
 

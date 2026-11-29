@@ -1,14 +1,15 @@
 //! The 1.26.0 step of `families::biome::history`: its insertions key on the identifier, so each
 //! test runs the step for the identifiers of its table and for one outside it.
 
-use bedrock_addon_core::diagnostic::{Diagnostics, JsonPath};
-use bedrock_addon_core::json::JsonSlice;
+use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::version::FormatVersionInput;
 use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
 use bedrock_addon_family_biome::component::{Tags, VillageKind, VillageType};
 use bedrock_addon_family_biome::history::{v1_21_120, v1_26_0};
+use bedrock_addon_json::JsonPath;
+use bedrock_addon_json::JsonSlice;
 
 /// The 1.26.0 step run on `components` for the biome `identifier`.
 fn step_1_26_0(identifier: &str, components: &str) -> v1_26_0::Biome {

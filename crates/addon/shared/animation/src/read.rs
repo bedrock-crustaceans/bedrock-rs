@@ -3,7 +3,6 @@
 //! (events of one or many, time-keyed members, event strings), and the document a parsed file
 //! becomes.
 
-use facet::Facet;
 use indexmap::IndexMap;
 
 use super::event::command_version;
@@ -12,13 +11,13 @@ use super::walk::TIMES;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics};
 use bedrock_addon_core::document::{Document, Origin, Rejected, VersionInfo};
-use bedrock_addon_core::json::kit::{Expected, Node, Read};
-use bedrock_addon_core::json::parse::{Options, Parsed as Text, parse};
-use bedrock_addon_core::json::{MAX_JSON_DEPTH, Winner, check_depth, strip_bom};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::{PackSide, PackType};
-use bedrock_addon_core::schema::{FromJson, read_each, read_keyed};
+use bedrock_addon_core::read::{Expected, Node, Read};
+use bedrock_addon_core::schema::{FromJson, Json, read_each, read_keyed};
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, SemVersion};
+use bedrock_addon_json::parse::{Options, Parsed as Text, parse};
+use bedrock_addon_json::{MAX_JSON_DEPTH, Winner, check_depth, strip_bom};
 use bedrock_addon_shared_shapes::OneOrMany;
 
 /// A parsed file: the value when it loads, the version as written, every finding.
@@ -58,8 +57,8 @@ pub fn text_of(bytes: &[u8]) -> Result<Text<'_>, Box<Diagnostic>> {
 }
 
 /// A `format_version` as written, as a schema's `SemVersion` node reads it.
-#[derive(Clone, Debug, Facet)]
-#[facet(opaque)]
+#[derive(Clone, Debug, Json)]
+#[json(write_with = bedrock_addon_json::refused)]
 pub struct Written(pub SemVersion);
 
 bedrock_addon_core::impl_schema_leaf!(Written);
@@ -71,7 +70,7 @@ pub fn format_version(
     read: &mut Read<'_>,
     minimum: &SemVersion,
 ) -> Option<Written> {
-    let written = node.value().as_string().map(facet_value::VString::as_str);
+    let written = node.value().as_str();
     let version = written
         .filter(|t| *t != "beta")
         .and_then(SemVersion::parse)

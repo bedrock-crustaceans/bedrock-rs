@@ -1,11 +1,11 @@
-error: `schema::read_by` names the parts that read the member, as in `schema::read_by = "sprite text"`: give at least one
- --> tests/ui/schema/read_by.rs:6:31
+error: `read_by` names the parts that read the member, as in `read_by = "sprite text"`: give at least one
+ --> tests/ui/schema/read_by.rs:5:22
   |
-6 |     #[facet(schema::read_by = "")]
-  |                               ^^
+5 |     #[json(read_by = "")]
+  |                      ^^
 
-error: `sprite` is named twice in `schema::read_by`
- --> tests/ui/schema/read_by.rs:8:31
+error: `sprite` is named twice in `read_by`
+ --> tests/ui/schema/read_by.rs:7:22
   |
-8 |     #[facet(schema::read_by = "sprite text sprite")]
-  |                               ^^^^^^^^^^^^^^^^^^^^
+7 |     #[json(read_by = "sprite text sprite")]
+  |                      ^^^^^^^^^^^^^^^^^^^^

@@ -461,16 +461,15 @@ fn s22_vanilla_upgrade_table() {
     // The vanilla upgrade-table data file, for the comparison (not a load test):
     // ten names placed in water, one in lava, nine without restrictions, fifty on the ground,
     // and the water / lava override.
-    let table: bedrock_addon_core::json::Value = bedrock_addon_core::json::from_str_jsonc(
-        &fixture("spawn", "s22_vanilla_upgrade_table.json"),
-    )
-    .unwrap();
+    let table: bedrock_addon_json::Value =
+        bedrock_addon_json::from_str_jsonc(&fixture("spawn", "s22_vanilla_upgrade_table.json"))
+            .unwrap();
     let table = table.as_object().unwrap();
     let count = |key: &str| {
         table
             .get(key)
             .and_then(|v| v.as_array())
-            .map_or(0, facet_value::VArray::len)
+            .map_or(0, Vec::len)
     };
     assert_eq!(count("minecraft:in_water"), 10);
     assert_eq!(count("minecraft:in_lava"), 1);
