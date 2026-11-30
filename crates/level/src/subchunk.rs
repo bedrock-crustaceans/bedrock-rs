@@ -240,6 +240,11 @@ impl Hash for BlockDef {
     /// resulting values combined with a commutative fold (wrapping add), so the result
     /// depends only on the entry set, never on the order iteration happens to visit it in,
     /// without collecting the map into an intermediate `Vec` to sort first.
+    ///
+    /// Each entry's hash is mixed before the add. `FxHasher` is close to linear in what it
+    /// is fed, so unmixed sums cancel out: `north: 1, west: 0` and `north: 0, west: 1`
+    /// summed to the same value, and real glass pane, wall and stairs palettes hold such
+    /// pairs.
     fn hash<H: Hasher>(&self, state: &mut H) {
         state.write(self.name.as_bytes());
 
@@ -247,10 +252,19 @@ impl Hash for BlockDef {
             let mut entry_hasher = FxHasher::default();
             k.hash(&mut entry_hasher);
             v.hash(&mut entry_hasher);
-            acc.wrapping_add(entry_hasher.finish())
+            acc.wrapping_add(mix(entry_hasher.finish()))
         });
         state.write_u64(combined);
     }
+}
+
+/// The 64-bit finalizer of `MurmurHash3`: every input bit affects every output bit.
+const fn mix(mut h: u64) -> u64 {
+    h ^= h >> 33;
+    h = h.wrapping_mul(0xff51_afd7_ed55_8ccd);
+    h ^= h >> 33;
+    h = h.wrapping_mul(0xc4ce_b9fe_1a85_ec53);
+    h ^ (h >> 33)
 }
 
 impl Hash for PaletteEntry {
@@ -543,13 +557,11 @@ pub struct Layer {
     ///
     /// This is a fast-path cache, not a source of truth: it can hold at most one palette
     /// index per 64-bit hash, so two distinct entries that collide cannot both live in it.
-    /// [`Self::set`] handles that by verifying equality on every hash hit and falling back
-    /// to a linear scan of `palette` on mismatch -- see its doc comment. [`Self::contains`]
-    /// and [`Self::palette_index`] do not: they trust a hash hit outright, so on the same
-    /// (astronomically unlikely, birthday-bound on 64 bits) collision they can report a
-    /// false positive or return a different entry's index. Widening them the same way `set`
-    /// is widened would cost a linear scan on every lookup rather than only on collision;
-    /// left as documented behavior until a real collision is ever observed.
+    /// [`Self::set`], [`Self::palette_index`] and [`Self::contains`] handle that by
+    /// verifying equality on every hash hit and falling back to a linear scan of `palette`
+    /// on mismatch -- see `set`'s doc comment. Real worlds do hold colliding entries: before
+    /// [`BlockDef`]'s hash mixed each state, glass panes connected on different sides
+    /// summed to the same value.
     hashes: HashMap<u64, u16, BuildNoHashHasher<u64>>,
     /// The field order each *modern* `palette` entry re-encodes with, kept in lock step
     /// with `palette` by index -- both are only ever pushed to, together, in `set` and
@@ -671,22 +683,69 @@ impl Layer {
 
     /// Determines the index in the palette of the (modern) block.
     ///
-    /// Trusts a `hashes` hit outright, unlike [`Self::set`]: on the astronomically unlikely
-    /// event of a 64-bit hash collision with a different palette entry, this can return that
-    /// other entry's index instead of `None`. See the `hashes` field's doc comment.
+    /// Checks a `hashes` hit like [`Self::set`] does, and searches the palette when the
+    /// entry it points at is a different block: collisions are rare, not impossible.
     pub fn palette_index(&self, block: &BlockDef) -> Option<u16> {
         let hash = Self::hash_def(block);
-        self.hashes.get(&hash).copied()
+        let candidate = *self.hashes.get(&hash)?;
+        if self.palette[candidate as usize].as_block() == Some(block) {
+            return Some(candidate);
+        }
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "palette indices are stored as u16, so a layer's palette never exceeds u16 range"
+        )]
+        self.palette
+            .iter()
+            .position(|entry| entry.as_block() == Some(block))
+            .map(|found| found as u16)
     }
 
     /// Whether the palette contains the given (modern) block.
-    ///
-    /// Trusts a `hashes` hit outright, unlike [`Self::set`]: on the astronomically unlikely
-    /// event of a 64-bit hash collision with a different palette entry, this can report a
-    /// false positive. See the `hashes` field's doc comment.
     pub fn contains(&self, block: &BlockDef) -> bool {
-        let hash = Self::hash_def(block);
-        self.hashes.contains_key(&hash)
+        self.palette_index(block).is_some()
+    }
+
+    /// Builds a layer from its palette and one palette index per block, indexed by
+    /// [`to_offset`] (`x << 8 | z << 4 | y`). Every modern entry is written as `name,
+    /// states, version`, the order most worlds use; a layer taken apart with
+    /// [`into_parts`](Self::into_parts) and built again keeps its blocks, not necessarily
+    /// its bytes.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::Invalid`] if the palette is empty, holds more than 4096 entries or a
+    /// [`PaletteEntry::Numeric`] entry (which only a non-paletted subchunk stores), or an
+    /// index points past its end.
+    pub fn from_parts(palette: Vec<PaletteEntry>, indices: Box<[u16; 4096]>) -> Result<Self> {
+        if palette.is_empty() || palette.len() > 4096 {
+            return Err(Error::Invalid("layer palette size"));
+        }
+        if palette
+            .iter()
+            .any(|entry| matches!(entry, PaletteEntry::Numeric { .. }))
+        {
+            return Err(Error::Invalid("numeric entry in a paletted layer"));
+        }
+        if indices.iter().any(|&i| usize::from(i) >= palette.len()) {
+            return Err(Error::Invalid("layer index past the end of its palette"));
+        }
+        let mut hashes =
+            HashMap::with_capacity_and_hasher(palette.len(), BuildNoHashHasher::default());
+        for (entry, index) in palette.iter().zip(0u16..) {
+            hashes.entry(Self::hash_entry(entry)).or_insert(index);
+        }
+        Ok(Self {
+            array: BitArray::Greedy(GreedyArray::from(indices)),
+            entry_order: vec![FieldOrder::default(); palette.len()],
+            hashes,
+            palette,
+        })
+    }
+
+    /// Takes this layer apart into its palette and indices.
+    pub fn into_parts(self) -> (Vec<PaletteEntry>, BitArray) {
+        (self.palette, self.array)
     }
 
     /// Returns the palette used for this chunk
@@ -806,8 +865,9 @@ impl Layer {
                 (vec![entry], vec![order])
             } else {
                 let len = reader.read_u32::<LittleEndian>()? as usize;
-                let mut palette = Vec::with_capacity(len);
-                let mut entry_order = Vec::with_capacity(len);
+                // The length comes from the input; reserve no more than a layer can use.
+                let mut palette = Vec::with_capacity(len.min(MAX_PALETTE_RESERVE));
+                let mut entry_order = Vec::with_capacity(len.min(MAX_PALETTE_RESERVE));
 
                 for _ in 0..len {
                     let (entry, order) = read_palette_entry(reader)?;
@@ -917,6 +977,19 @@ where
 mod palette_tests {
     use super::*;
     use crate::Greedy;
+
+    /// A palette length of `u32::MAX` with no entries after it is an error at the end of the
+    /// input. The reader used to reserve room for every claimed entry first, hundreds of GB,
+    /// and the process aborted instead.
+    #[test]
+    fn palette_length_beyond_the_input_is_an_error_not_an_allocation() {
+        let mut bytes = vec![SubChunkVersion::Legacy.raw(), 1 << 1];
+        bytes.extend(std::iter::repeat_n(0u8, 128 * 4));
+        bytes.extend(u32::MAX.to_le_bytes());
+
+        let result = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice()));
+        assert!(result.is_err(), "read as {result:?}");
+    }
 
     /// Builds a one-layer legacy subchunk whose 4096 indices are all zero and
     /// whose palette is the single entry `palette_entry`.
@@ -1353,7 +1426,61 @@ mod palette_tests {
         assert_eq!(palette[0].legacy_val(), Some(0));
         assert_eq!(palette[1].legacy_val(), Some(4));
     }
+
+    /// A glass pane connected to one side, as a palette entry in the game's field order.
+    fn glass_pane(north: i8, west: i8) -> nbtx::Value {
+        let states = nbtx::Compound::from_iter([
+            ("minecraft:connection_east".into(), nbtx::Value::Byte(0)),
+            (
+                "minecraft:connection_north".into(),
+                nbtx::Value::Byte(north),
+            ),
+            ("minecraft:connection_south".into(), nbtx::Value::Byte(0)),
+            ("minecraft:connection_west".into(), nbtx::Value::Byte(west)),
+        ]);
+        nbtx::Value::Compound(nbtx::Compound::from_iter([
+            (
+                "name".into(),
+                nbtx::Value::String("minecraft:glass_pane".into()),
+            ),
+            ("states".into(), nbtx::Value::Compound(states)),
+            ("version".into(), nbtx::Value::Int(18_168_865)),
+        ]))
+    }
+
+    /// Two different blocks in one palette are each found at their own index, and `set`
+    /// writes the block it was given. A real 1.26 world holds exactly this pair in one
+    /// layer: the pane connected north and the pane connected west.
+    #[test]
+    fn different_blocks_in_one_palette_are_found_at_their_own_index() {
+        let bytes = subchunk_with_two_entry_palette([&glass_pane(1, 0), &glass_pane(0, 1)]);
+        let mut chunk =
+            SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
+        let layer = chunk.get_layer_mut(0).unwrap();
+        let north = layer.palette()[0].as_block().unwrap().clone();
+        let west = layer.palette()[1].as_block().unwrap().clone();
+        assert_ne!(north, west);
+
+        assert_eq!(layer.palette_index(&north), Some(0));
+        assert_eq!(layer.palette_index(&west), Some(1));
+
+        layer.set((0, 0, 0), west.clone());
+        assert_eq!(
+            layer.get((0, 0, 0)).and_then(PaletteEntry::as_block),
+            Some(&west)
+        );
+        assert_eq!(
+            layer.palette().len(),
+            2,
+            "set added an entry already in the palette"
+        );
+    }
 }
+
+/// The most palette entries a layer or biome reader reserves room for up front: a 16x16x16
+/// storage cannot use more distinct values. A longer palette still reads, it just grows as it
+/// goes.
+pub(crate) const MAX_PALETTE_RESERVE: usize = 16 * 16 * 16;
 
 /// Converts coordinates to offsets into the block palette indices.
 ///
@@ -1689,6 +1816,52 @@ pub struct SubChunk {
 }
 
 impl SubChunk {
+    /// Builds a subchunk from its layers. `index` is stored only by
+    /// [`Limitless`](SubChunkVersion::Limitless) subchunks.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::Invalid`] for a [`NonPaletted`](SubChunkVersion::NonPaletted)
+    /// version, whose column is not built from layers, for a
+    /// [`Legacy`](SubChunkVersion::Legacy) one without exactly one layer, and for more
+    /// layers than the one-byte layer count holds.
+    pub fn new(version: SubChunkVersion, index: i8, layers: Vec<Layer>) -> Result<Self> {
+        match version {
+            SubChunkVersion::NonPaletted(_) => {
+                return Err(Error::Invalid("non-paletted subchunk built from layers"));
+            }
+            SubChunkVersion::Legacy if layers.len() != 1 => {
+                return Err(Error::Invalid("legacy subchunk layer count"));
+            }
+            _ if layers.len() > usize::from(u8::MAX) => {
+                return Err(Error::Invalid("subchunk layer count"));
+            }
+            _ => {}
+        }
+        let index = if version == SubChunkVersion::Limitless {
+            index
+        } else {
+            0
+        };
+        Ok(Self {
+            version,
+            index,
+            layers,
+        })
+    }
+
+    /// The layers of this subchunk: blocks first, then (usually) the waterlogging layer.
+    #[inline]
+    pub fn layers(&self) -> &[Layer] {
+        &self.layers
+    }
+
+    /// Takes the layers out of this subchunk.
+    #[inline]
+    pub fn into_layers(self) -> Vec<Layer> {
+        self.layers
+    }
+
     /// Version of this subchunk.
     /// See [`SubChunkVersion`] for more information.
     #[inline]
