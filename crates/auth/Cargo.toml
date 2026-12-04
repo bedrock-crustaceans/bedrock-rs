@@ -23,7 +23,7 @@ reqwest = { workspace = true, optional = true }
 rsa = { version = "0.10.0-rc.19", default-features = false, features = ["std", "sha2"] }
 
 [dev-dependencies]
-rand = "0.10.3"
+rand = "0.10.4"
 
 [features]
 ureq = ["dep:ureq"]

@@ -167,7 +167,7 @@ fn unzipped(bytes: &[u8]) -> Vec<(PackPath, Bytes)> {
         if file.is_dir() {
             continue;
         }
-        let Ok(name) = PackPath::new(file.name()) else {
+        let Ok(name) = PackPath::new(&file.name().unwrap()) else {
             continue;
         };
         let mut contents = Vec::new();
@@ -328,13 +328,14 @@ fn strip_manifest(zip: &[u8]) -> Bytes {
     let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
     for i in 0..archive.len() {
         let mut file = archive.by_index(i).unwrap();
-        if file.name() == "manifest.json" {
+        let name = file.name().unwrap().into_owned();
+        if name == "manifest.json" {
             continue;
         }
         let mut bytes = Vec::new();
         file.read_to_end(&mut bytes).unwrap();
         writer
-            .start_file(file.name(), zip::write::SimpleFileOptions::default())
+            .start_file(name, zip::write::SimpleFileOptions::default())
             .unwrap();
         writer.write_all(&bytes).unwrap();
     }
@@ -654,7 +655,7 @@ fn a_whole_file_encrypted_archive_zips_back_to_its_ciphertext() {
 /// AES-256-CFB8 encryption with the key's first 16 bytes as IV (the cipher of 03).
 #[cfg(feature = "encrypted")]
 fn cfb8_encrypt(key: &[u8; 32], plain: &[u8]) -> Vec<u8> {
-    use aes::cipher::{BlockEncrypt, KeyInit};
+    use aes::cipher::{BlockCipherEncrypt, KeyInit};
     let cipher = aes::Aes256::new(key.into());
     let mut register: [u8; 16] = key[..16].try_into().unwrap();
     plain

@@ -34,17 +34,17 @@ fn entries(zip: &[u8]) -> Vec<(String, Vec<u8>, zip::CompressionMethod)> {
     (0..archive.len())
         .map(|index| {
             let mut entry = archive.by_index(index).unwrap();
+            let name = entry.name().unwrap().into_owned();
             // Nothing of the host or of the clock: 1980-01-01 and plain file permissions.
             assert_eq!(
                 entry.last_modified(),
                 Some(zip::DateTime::default()),
-                "{}",
-                entry.name()
+                "{name}"
             );
-            assert_eq!(entry.unix_mode(), Some(0o100_644), "{}", entry.name());
+            assert_eq!(entry.unix_mode(), Some(0o100_644), "{name}");
             let mut bytes = Vec::new();
             entry.read_to_end(&mut bytes).unwrap();
-            (entry.name().to_owned(), bytes, entry.compression())
+            (name, bytes, entry.compression())
         })
         .collect()
 }

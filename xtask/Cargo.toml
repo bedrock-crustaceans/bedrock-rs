@@ -8,12 +8,12 @@ workspace = true
 
 [dependencies]
 # `span-locations`: a definition error is reported with the line and column of its span.
-proc-macro2 = { version = "1.0.106", features = ["span-locations"] }
-quote = "1.0.45"
-syn = { version = "3.0.6", features = ["full"] }
+proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
+quote = "1.0.47"
+syn = { version = "3.0.10", features = ["full"] }
 prettyplease = "0.3.0"
 # `addon-features` reads the family crates' manifests and the composing crate's.
-toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
+toml = { version = "1.2", default-features = false, features = ["std", "parse", "serde"] }
 # `script-meta` parses the game's metadata files with the strict model of the script family.
 bedrock_addon_core = { path = "../crates/addon/core" }
 bedrock_addon_family_script = { path = "../crates/addon/families/script" }

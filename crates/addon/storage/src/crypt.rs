@@ -4,7 +4,7 @@
 
 use aes::Aes256;
 use bytes::Bytes;
-use cfb8::cipher::{AsyncStreamCipher, KeyIvInit, StreamCipher};
+use cfb8::cipher::{KeyIvInit, StreamCipher};
 
 use super::contents::{AssetCipher, ContentsJson};
 use super::magic::{ENCRYPTED_HEADER_LEN, FileType, detect};

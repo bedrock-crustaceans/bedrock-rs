@@ -64,7 +64,7 @@ mod encrypted_archive {
 
     /// AES-256-CFB8 encryption with the key's first 16 bytes as IV (the cipher of 03).
     fn cfb8_encrypt(key: &[u8; 32], plain: &[u8]) -> Vec<u8> {
-        use aes::cipher::{BlockEncrypt, KeyInit};
+        use aes::cipher::{BlockCipherEncrypt, KeyInit};
         let cipher = aes::Aes256::new(key.into());
         let mut register: [u8; 16] = key[..16].try_into().unwrap();
         plain

@@ -124,9 +124,9 @@ impl ZipIndex {
             if file.is_dir() {
                 continue;
             }
-            let name = file.name();
-            let path = PackPath::new(name).map_err(|reason| StorageError::PathRejected {
-                path: name.into(),
+            let name = file.name().map_err(|e| zip_error(&e))?;
+            let path = PackPath::new(&name).map_err(|reason| StorageError::PathRejected {
+                path: name.as_ref().into(),
                 reason,
             })?;
             if path.is_root() {

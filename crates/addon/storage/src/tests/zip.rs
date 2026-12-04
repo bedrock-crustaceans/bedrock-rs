@@ -565,7 +565,10 @@ mod writer {
     #[test]
     fn manifest_comes_first_and_the_rest_keep_their_order() {
         let archive = ZipArchive::new(Cursor::new(encode_sample())).unwrap();
-        let names: Vec<&str> = archive.file_names().collect();
+        let names: Vec<String> = archive
+            .file_names()
+            .map(|name| name.unwrap().into_owned())
+            .collect();
         assert_eq!(
             names,
             ["manifest.json", "blocks/ruby.json", "textures/ruby.png"]
@@ -577,18 +580,9 @@ mod writer {
         let mut archive = ZipArchive::new(Cursor::new(encode_sample())).unwrap();
         for i in 0..archive.len() {
             let file = archive.by_index(i).unwrap();
-            assert_eq!(
-                file.last_modified(),
-                Some(DateTime::DEFAULT),
-                "{}",
-                file.name()
-            );
-            assert_eq!(
-                file.compression(),
-                CompressionMethod::Deflated,
-                "{}",
-                file.name()
-            );
+            let name = file.name().unwrap();
+            assert_eq!(file.last_modified(), Some(DateTime::DEFAULT), "{name}");
+            assert_eq!(file.compression(), CompressionMethod::Deflated, "{name}");
         }
     }
 
