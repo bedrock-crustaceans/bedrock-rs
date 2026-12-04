@@ -5,7 +5,7 @@
 use std::fmt;
 
 use bedrock_addon_json::descriptor::Kind;
-use bedrock_addon_json::{Described, Descriptor};
+use bedrock_addon_json::{Described, Descriptor, EncodeError, Object};
 use indexmap::IndexMap;
 use indexmap::map::Entry as MapEntry;
 
@@ -206,6 +206,29 @@ impl<C: ComponentSet> ComponentMap<C> {
     /// superseded component it knows only by name.
     pub fn remove_named(&mut self, name: &str) -> bool {
         self.entries.shift_remove(name).is_some()
+    }
+
+    /// The map as the `components` object of a document, in its order: a typed component as
+    /// `write` spells it, a custom one by its parameters, a dynamic or unknown one by the JSON
+    /// it was read as. Every family writes its map with its own component writer.
+    ///
+    /// # Errors
+    ///
+    /// The first error of `write`.
+    pub fn to_json_with(
+        &self,
+        write: impl Fn(&C) -> Result<bedrock_addon_json::Value, EncodeError>,
+    ) -> Result<bedrock_addon_json::Value, EncodeError> {
+        let mut object = Object::new();
+        for (name, entry) in &self.entries {
+            let json = match entry {
+                Entry::Typed { value, .. } => write(value)?,
+                Entry::Custom(custom) => custom.parameters.clone(),
+                Entry::Dynamic(json) | Entry::Unknown(json) => json.clone(),
+            };
+            object.insert(&**name, json);
+        }
+        Ok(object.into())
     }
 
     /// Inserts `entry` under `name`, in the place of a replaced entry; returns the replaced

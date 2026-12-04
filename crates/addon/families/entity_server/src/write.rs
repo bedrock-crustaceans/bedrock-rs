@@ -1,6 +1,5 @@
 //! Writing the newest struct: the payload in schema order, every kept unknown member after the
 //! known ones at its level.
-use bedrock_addon_core::document::{ComponentMap, ComponentRef};
 use bedrock_addon_core::versioning::write_payload;
 use bedrock_addon_json::Object;
 use bedrock_addon_json::{EncodeError, Value};
@@ -14,12 +13,12 @@ pub(crate) fn payload(entity: &Entity) -> Result<Value, EncodeError> {
     let mut object = Object::new();
     object.insert("description", description(&entity.description));
     if entity.written.components || !entity.components.is_empty() {
-        object.insert("components", components(&entity.components)?);
+        object.insert("components", entity.components.to_json_with(component)?);
     }
     if entity.written.component_groups || !entity.component_groups.is_empty() {
         let mut groups = Object::new();
         for (name, group) in &entity.component_groups {
-            groups.insert(name.as_str(), components(&group.components)?);
+            groups.insert(name.as_str(), group.components.to_json_with(component)?);
         }
         object.insert("component_groups", groups);
     }
@@ -157,26 +156,6 @@ fn scripts(scripts: &Scripts) -> Value {
         object.insert("animate", animate);
     }
     object.into()
-}
-
-/// A component map, in its order.
-pub(crate) fn components(map: &ComponentMap<EntityComponent>) -> Result<Value, EncodeError> {
-    let mut object = Object::new();
-    for entry in map.iter() {
-        match entry {
-            ComponentRef::Typed { name, value, .. } => {
-                object.insert(name, component(value)?);
-            }
-            ComponentRef::Custom(custom) => {
-                object.insert(custom.name.as_str(), custom.parameters.clone());
-            }
-            ComponentRef::Dynamic { name, json } | ComponentRef::Unknown { name, json } => {
-                object.insert(name, json.clone());
-            }
-            _ => {}
-        }
-    }
-    Ok(object.into())
 }
 
 /// One typed component as JSON: the dispatch `#[derive(Components)]` emits from the rows.

@@ -1,5 +1,4 @@
 //! Writing [`Block`]: the payload, and the document with its envelope.
-use super::component::write_components;
 use super::history::BlockFamily;
 use super::read::{CEREAL, NEWEST, parse_block};
 use super::{Block, Permutation};
@@ -34,7 +33,11 @@ impl VersionStruct for Block {
     fn write(&self) -> Result<Value, EncodeError> {
         let mut object = Object::new();
         object.insert("description", write_payload(&self.description)?);
-        object.insert("components", write_components(&self.components)?);
+        object.insert(
+            "components",
+            self.components
+                .to_json_with(bedrock_addon_core::schema::write_value)?,
+        );
         if !self.permutations.is_empty() {
             let mut permutations = Vec::new();
             for permutation in &self.permutations {
@@ -157,7 +160,11 @@ impl Permutation {
             EncodeError::not_representable(bedrock_addon_json::JsonPath::new(), what)
         })?;
         object.insert("condition", condition);
-        object.insert("components", write_components(&self.components)?);
+        object.insert(
+            "components",
+            self.components
+                .to_json_with(bedrock_addon_core::schema::write_value)?,
+        );
         if !self.deprecated.is_empty() {
             object.insert("deprecated", write_payload(&self.deprecated)?);
         }

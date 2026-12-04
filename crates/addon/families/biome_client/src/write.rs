@@ -14,7 +14,7 @@ use bedrock_addon_json::Object;
 use bedrock_addon_json::UnknownMembers;
 use bedrock_addon_json::Writing;
 use bedrock_addon_json::{EncodeError, JsonSlice, Value, WriteStyle, write_text};
-use bedrock_addon_shared_biome::{beta_object, payload_object, write_components};
+use bedrock_addon_shared_biome::{beta_object, payload_object};
 
 /// The payload object: `description` and `components`; the writer adds the document's unknown
 /// members after them.
@@ -23,7 +23,7 @@ pub(crate) fn object<C: ComponentEra>(
     map: &ComponentMap<C>,
 ) -> Result<Object, EncodeError> {
     // Keys no table knows are written back as they were read.
-    payload_object(description, write_components(map, C::write)?)
+    payload_object(description, map.to_json_with(C::write)?)
 }
 
 /// The whole document: `format_version` and the payload (the writer adds the root's unknown
@@ -76,10 +76,8 @@ impl VersionStruct for Beta {
         // `environment_attributes` follows `components`, before the unknown members.
         beta_object(
             &self.description,
-            write_components(
-                &self.components,
-                <BiomeClientComponent as ComponentEra>::write,
-            )?,
+            self.components
+                .to_json_with(<BiomeClientComponent as ComponentEra>::write)?,
             self.environment_attributes.as_ref(),
         )
     }
