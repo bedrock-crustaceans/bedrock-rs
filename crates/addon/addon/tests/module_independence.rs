@@ -1,8 +1,8 @@
 //! A family lifted into its own crate (`crates/addon/families/<name>/`, the package
 //! `bedrock_addon_family_<name>`, which `families/mod.rs` re-exports) depends on no
 //! `bedrock_addon` crate but the foundation crates (core, the derive and the pack manifest
-//! `bedrock_addon_manifest`) and the shared crates (and support's `biome_json`, for the three
-//! biome families until it goes, and script for `server_config`, the one family on a family):
+//! `bedrock_addon_manifest`) and the shared crates (and script for `server_config`, the one
+//! family on a family):
 //! its manifest names no other, and its sources do not either (`bedrock_addon_storage` is not
 //! among them). The manifest and storage crates themselves depend on core and the crates
 //! their formats are read with, no family and no shared crate. The compiler enforces the rest (a family crate cannot name `bedrock_addon`'s `pack`
@@ -105,15 +105,6 @@ fn manifest_dependency_tables(manifest: &str) -> Vec<(usize, String, String)> {
     names
 }
 
-/// The support crate, which holds `biome_json` and nothing else.
-const SUPPORT: &str = "bedrock_addon_support";
-
-/// The families that still depend on [`SUPPORT`], for its `biome_json` alone: the digit-key
-/// path builder of the biome documents, whose deletion is behaviour-bearing and not yet
-/// landed. They may name `bedrock_addon_support::biome_json` and nothing else of it;
-/// `support_allowance_is_biome_json_s` goes red when `biome_json` goes and this list stays.
-const BIOME_JSON_ALLOWANCE: [&str; 3] = ["biome_client", "biome_client_legacy", "biome_server"];
-
 /// The one family that may depend on another family: `server_config` on script. The server's
 /// configuration is held against script modules: its dependency filter
 /// (`ScriptConfig::filter`) takes the plugin discovery made, its unmatched-folder rule takes
@@ -137,13 +128,11 @@ const MANIFEST: &str = "bedrock_addon_manifest";
 
 /// Whether the lifted family `family` may depend on the `bedrock_addon*` crate `name`: itself,
 /// core, the JSON layer, the derive (six families derive their component tables with it), the manifest crate,
-/// the shared crates, support for the families of [`BIOME_JSON_ALLOWANCE`], and script for
-/// `server_config` ([`SCRIPT_ALLOWANCE`]).
+/// the shared crates, and script for `server_config` ([`SCRIPT_ALLOWANCE`]).
 fn family_may_name(family: &str, name: &str) -> bool {
     name == format!("bedrock_addon_family_{family}")
         || name == MANIFEST
         || shared_may_name(name)
-        || (name == SUPPORT && BIOME_JSON_ALLOWANCE.contains(&family))
         || (family, name) == SCRIPT_ALLOWANCE
 }
 
@@ -182,9 +171,8 @@ fn items_named(path: &str) -> Vec<&str> {
 }
 
 /// What a lifted family crate depends on or names that it may not: any `bedrock_addon*` crate
-/// but itself, core, the derive, the manifest crate and the shared crates (and `biome_json` of
-/// support for the families of [`BIOME_JSON_ALLOWANCE`], and the [`SCRIPT_ITEMS`] of script for
-/// `server_config`, its tests also the [`SCRIPT_TEST_ITEMS`]), in its manifest (`manifest`) or its sources
+/// but itself, core, the derive, the manifest crate and the shared crates (and the
+/// [`SCRIPT_ITEMS`] of script for `server_config`, its tests also the [`SCRIPT_TEST_ITEMS`]), in its manifest (`manifest`) or its sources
 /// (`sources`, each with its path below the crate's `src/`).
 fn lifted_violations(family: &str, manifest: &str, sources: &[(String, String)]) -> Vec<String> {
     let mut violations = Vec::new();
@@ -216,12 +204,7 @@ fn lifted_violations(family: &str, manifest: &str, sources: &[(String, String)])
             let Some(path) = after.strip_prefix("::") else {
                 continue;
             };
-            let biome_json = path.trim_start().starts_with("biome_json")
-                && !path.trim_start()["biome_json".len()..]
-                    .chars()
-                    .next()
-                    .is_some_and(is_ident);
-            let allowed = family_may_name(family, &name) && (name != SUPPORT || biome_json);
+            let allowed = family_may_name(family, &name);
             let line = code[..index].matches('\n').count() + 1;
             if !allowed {
                 violations.push(format!("{family}/src/{relative}:{line} names {name}::"));
@@ -390,8 +373,7 @@ fn lifted_families_depend_on_no_other_family_and_not_on_bedrock_addon() {
         violations.is_empty(),
         "a lifted family depends on bedrock_addon_core, bedrock_addon_json, bedrock_addon_derive, \
          bedrock_addon_manifest, bedrock_addon_test_support (a dev-dependency, for the tests) \
-         and the bedrock_addon_shared_* crates only (and biome_json of \
-         bedrock_addon_support for the biome_json allowance, and SCRIPT_ITEMS of \
+         and the bedrock_addon_shared_* crates only (and SCRIPT_ITEMS of \
          bedrock_addon_family_script for server_config):\n{}",
         violations.join("\n")
     );
@@ -408,14 +390,14 @@ fn the_lifted_scan_reads_manifests_and_paths() {
         bedrock_addon_core = { path = \"../../core\" }\nbedrock_addon = { path = \"x\" }\n\
         [target.'cfg(unix)'.dependencies]\nbedrock_addon_family_lang.workspace = true\n\
         [dependencies.bedrock_addon_family_block_server]\npath = \"../block_server\"\n[features]\n\
-        bedrock_addon = []\n[dev-dependencies]\nbedrock_addon_support = { path = \"y\" }\n\
+        bedrock_addon = []\n[dev-dependencies]\nbedrock_addon_std = { path = \"y\" }\n\
         bedrock_addon_shared_shapes = { path = \"z\" }\nbedrock_addon_derive = { path = \"w\" }\n";
     let sources = [(
         "lib.rs".to_owned(),
         "use bedrock_addon_core::id::Id; use bedrock_addon::pack::X;\n\
          // bedrock_addon::pack in a comment\nuse bedrock_addon_family_fog::A;\n\
          fn f() { bedrock_addon_family_item::Item::new(); }\n\
-         fn g() { bedrock_addon_support::x(); bedrock_addon_shared_scatter::y(); bedrock_addon_derive::z(); }"
+         fn g() { bedrock_addon_std::x(); bedrock_addon_shared_scatter::y(); bedrock_addon_derive::z(); }"
             .to_owned(),
     )];
     assert_eq!(
@@ -424,24 +406,11 @@ fn the_lifted_scan_reads_manifests_and_paths() {
             "fog/Cargo.toml:6 depends on bedrock_addon",
             "fog/Cargo.toml:8 depends on bedrock_addon_family_lang",
             "fog/Cargo.toml:9 depends on bedrock_addon_family_block_server",
-            "fog/Cargo.toml:14 depends on bedrock_addon_support",
+            "fog/Cargo.toml:14 depends on bedrock_addon_std",
             "fog/src/lib.rs:1 names bedrock_addon::",
             "fog/src/lib.rs:4 names bedrock_addon_family_item::",
-            "fog/src/lib.rs:5 names bedrock_addon_support::",
+            "fog/src/lib.rs:5 names bedrock_addon_std::",
         ]
-    );
-    // A family of the biome_json allowance may depend on support and name its biome_json, and
-    // nothing else of it.
-    let manifest = "[package]\nname = \"bedrock_addon_family_biome_server\"\n\n[dependencies]\n\
-        bedrock_addon_support = { path = \"../../support\" }\n";
-    let sources = [(
-        "lib.rs".to_owned(),
-        "use bedrock_addon_support::biome_json::child;\nuse bedrock_addon_support::jsoncpp::read;\n"
-            .to_owned(),
-    )];
-    assert_eq!(
-        lifted_violations("biome_server", manifest, &sources),
-        ["biome_server/src/lib.rs:2 names bedrock_addon_support::"]
     );
     // `server_config` may depend on script and name the items of `SCRIPT_ITEMS`, its tests
     // also those of `SCRIPT_TEST_ITEMS`: nothing else of script, and no other family.
@@ -549,159 +518,6 @@ fn script_allowance_is_server_config_s() {
     }
 }
 
-/// The families whose shared bodies moved out of `bedrock_addon_support` into core or a
-/// `shared/*` crate: they depend on core and the shared crates, and on support no more. Every
-/// family but those of [`BIOME_JSON_ALLOWANCE`] that ever depended on support, and `lang`, which
-/// never did and is kept here so it cannot start to.
-const ON_SHARED_CRATES: [&str; 31] = [
-    "aim_assist",
-    "animation",
-    "animation_controller",
-    "camera",
-    "credits",
-    "dimension",
-    "entity_server",
-    "feature",
-    "feature_rules",
-    "flipbooks",
-    "fog",
-    "font",
-    "geometry",
-    "item",
-    "json_ui",
-    "lang",
-    "legacy_path_mapping",
-    "loading_messages",
-    "music",
-    "render_controller",
-    "sound_bindings",
-    "sound_definitions_client",
-    "spawn_groups",
-    "spawn_rules",
-    "splashes",
-    "texture_atlas",
-    "texture_file",
-    "texture_list",
-    "texture_set",
-    "texture_ui_info",
-    "trade",
-];
-
-/// Where a family of [`ON_SHARED_CRATES`] depends on or names `bedrock_addon_support`, in its
-/// manifest (`manifest`) or its sources (`sources`, each with its path below the crate's `src/`).
-fn support_violations(family: &str, manifest: &str, sources: &[(String, String)]) -> Vec<String> {
-    const SUPPORT: &str = "bedrock_addon_support";
-    let mut violations = Vec::new();
-    for (line, name) in manifest_dependencies(manifest) {
-        if name == SUPPORT {
-            violations.push(format!("{family}/Cargo.toml:{line} depends on {name}"));
-        }
-    }
-    for (relative, source) in sources {
-        let code = code_of(source).replace("r#", "");
-        for (index, _) in code.match_indices(SUPPORT) {
-            let before = code[..index].chars().next_back().is_some_and(is_ident);
-            let rest = &code[index + SUPPORT.len()..];
-            let after = rest.chars().next().is_some_and(is_ident);
-            if !before && !after && rest.trim_start().starts_with("::") {
-                let line = code[..index].matches('\n').count() + 1;
-                violations.push(format!("{family}/src/{relative}:{line} names {SUPPORT}::"));
-            }
-        }
-    }
-    violations
-}
-
-/// The families of [`ON_SHARED_CRATES`] read their shared bodies from the shared crates.
-#[test]
-fn families_on_shared_crates_do_not_depend_on_support() {
-    let mut violations = Vec::new();
-    for family in ON_SHARED_CRATES {
-        let dir = lifted_dir().join(family);
-        if !dir.is_dir() {
-            // A crate packaged alone has no sibling to scan.
-            continue;
-        }
-        let manifest = fs::read_to_string(dir.join("Cargo.toml")).unwrap();
-        let mut files = Vec::new();
-        rust_files(&dir.join("src"), &mut files);
-        let sources: Vec<(String, String)> = files
-            .iter()
-            .map(|file| {
-                let relative = file.strip_prefix(dir.join("src")).unwrap();
-                (
-                    relative.display().to_string(),
-                    fs::read_to_string(file).unwrap(),
-                )
-            })
-            .collect();
-        violations.extend(support_violations(family, &manifest, &sources));
-    }
-    assert!(
-        violations.is_empty(),
-        "these families depend on bedrock_addon_core and the shared crates, not on \
-         bedrock_addon_support:\n{}",
-        violations.join("\n")
-    );
-}
-
-#[test]
-fn the_support_scan_reads_manifests_and_paths() {
-    let manifest = "[package]\nname = \"bedrock_addon_family_spawn_rules\"\n\n[dependencies]\n\
-        bedrock_addon_core = { path = \"../../core\" }\nbedrock_addon_support = { path = \"x\" }\n\
-        bedrock_addon_shared_spawn = { path = \"y\" }\n";
-    let sources = [(
-        "lib.rs".to_owned(),
-        "use bedrock_addon_shared_spawn::Condition;\n\
-         // bedrock_addon_support::spawn in a comment\nuse bedrock_addon_support::spawn::X;\n\
-         fn f() { bedrock_addon_support_more::x(); }"
-            .to_owned(),
-    )];
-    assert_eq!(
-        support_violations("spawn_rules", manifest, &sources),
-        [
-            "spawn_rules/Cargo.toml:6 depends on bedrock_addon_support",
-            "spawn_rules/src/lib.rs:3 names bedrock_addon_support::",
-        ]
-    );
-}
-
-/// The support crate holds `biome_json` for the families of [`BIOME_JSON_ALLOWANCE`], and each
-/// of them still uses it: the day `biome_json` goes, or a family stops naming it, the
-/// allowance goes with it.
-#[test]
-fn support_allowance_is_biome_json_s() {
-    if !lifted_dir().is_dir() {
-        // A crate packaged alone has no sibling to scan.
-        return;
-    }
-    // The support crate going whole is the likely way `biome_json` goes: that is red too.
-    let support = Path::new(env!("CARGO_MANIFEST_DIR")).join("../support/src");
-    assert!(
-        support.join("biome_json.rs").is_file(),
-        "support's biome_json is gone: drop BIOME_JSON_ALLOWANCE and support with it"
-    );
-    for family in BIOME_JSON_ALLOWANCE {
-        let dir = lifted_dir().join(family);
-        let manifest = fs::read_to_string(dir.join("Cargo.toml")).unwrap();
-        assert!(
-            manifest_dependencies(&manifest)
-                .iter()
-                .any(|(_, name)| name == SUPPORT),
-            "{family} no longer depends on {SUPPORT}: drop it from BIOME_JSON_ALLOWANCE"
-        );
-        let mut files = Vec::new();
-        rust_files(&dir.join("src"), &mut files);
-        assert!(
-            files
-                .iter()
-                .any(|file| code_of(&fs::read_to_string(file).unwrap())
-                    .contains("bedrock_addon_support::biome_json")),
-            "{family} no longer names {SUPPORT}::biome_json: drop it from BIOME_JSON_ALLOWANCE"
-        );
-    }
-}
-
 /// The directory of the shared crates: `crates/addon/shared/`.
 fn shared_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../shared")
@@ -763,7 +579,7 @@ fn test_support_violations(
 /// below it (`bedrock_addon_json`, the value type), the derive (its tests derive), another
 /// shared crate and the tests' helper crate (a dev-dependency that no
 /// library item names, [`test_support_violations`]), never a family, `bedrock_addon`, the
-/// support crate or the std driver.
+/// std driver.
 fn shared_may_name(name: &str) -> bool {
     below_the_families(name)
         || name == "bedrock_addon_derive"
@@ -849,23 +665,23 @@ fn shared_crates_depend_on_core_and_no_family() {
 fn the_shared_scan_reads_manifests_and_paths() {
     let manifest = "[package]\nname = \"bedrock_addon_shared_shapes\"\n\n[dependencies]\n\
         bedrock_addon_core = { path = \"../../core\" }\nbedrock_addon_family_block_server = { path = \"x\" }\n\
-        bedrock_addon_shared_visual = { path = \"../visual\" }\nbedrock_addon_support.workspace = true\n\
+        bedrock_addon_shared_visual = { path = \"../visual\" }\nbedrock_addon_std.workspace = true\n\
         [dev-dependencies]\nbedrock_addon_derive = { path = \"../../derive\" }\nbedrock_addon = { path = \"y\" }\n";
     let sources = [(
         "lib.rs".to_owned(),
         "use bedrock_addon_core::id::Id; use bedrock_addon_shared_visual::A;\n\
          // bedrock_addon_family_item::Item in a comment\nuse bedrock_addon_family_fog::A;\n\
-         fn f() { bedrock_addon_support::x(); }"
+         fn f() { bedrock_addon_std::x(); }"
             .to_owned(),
     )];
     assert_eq!(
         shared_violations("shapes", manifest, &sources),
         [
             "shapes/Cargo.toml:6 depends on bedrock_addon_family_block_server",
-            "shapes/Cargo.toml:8 depends on bedrock_addon_support",
+            "shapes/Cargo.toml:8 depends on bedrock_addon_std",
             "shapes/Cargo.toml:11 depends on bedrock_addon",
             "shapes/src/lib.rs:3 names bedrock_addon_family_fog::",
-            "shapes/src/lib.rs:4 names bedrock_addon_support::",
+            "shapes/src/lib.rs:4 names bedrock_addon_std::",
         ]
     );
 }
@@ -1266,7 +1082,7 @@ fn no_family_remains_a_module_of_src() {
         lifted.iter().any(|name| name == "block_server"),
         "{lifted:?}"
     );
-    for not_a_family in ["load", "pack", "storage", "families", "support"] {
+    for not_a_family in ["load", "pack", "storage", "families"] {
         assert!(
             !lifted.iter().any(|name| name == not_a_family),
             "{not_a_family} in {lifted:?}"

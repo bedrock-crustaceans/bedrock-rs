@@ -9,7 +9,7 @@ use bedrock_addon_core::document::ComponentMap;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{BETA_VERSION, ParseCx, VersionStruct, Versioned};
 use bedrock_addon_json::{EncodeError, JsonSlice, Value};
-use bedrock_addon_shared_biome_env::{beta_object, payload_object};
+use bedrock_addon_shared_biome::{beta_object, payload_object};
 
 use super::component::BiomeComponent;
 

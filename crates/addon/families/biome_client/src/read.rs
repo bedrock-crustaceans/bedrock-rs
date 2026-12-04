@@ -23,7 +23,7 @@ use bedrock_addon_core::versioning::{
 };
 use bedrock_addon_json::JsonPath;
 use bedrock_addon_json::{EncodeError, JsonSlice, Value, to_text};
-use bedrock_addon_shared_biome_env::{Whole, read_component, read_row_with, read_struct};
+use bedrock_addon_shared_biome::{Whole, read_component, read_row_with, read_struct};
 
 /// The first version read from the `minecraft:client_biome` payload alone (below it the whole
 /// document, envelope included, is read as one struct).

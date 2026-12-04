@@ -14,7 +14,7 @@ use bedrock_addon_json::Object;
 use bedrock_addon_json::UnknownMembers;
 use bedrock_addon_json::Writing;
 use bedrock_addon_json::{EncodeError, JsonSlice, Value, WriteStyle, write_text};
-use bedrock_addon_shared_biome_env::{beta_object, payload_object, write_components};
+use bedrock_addon_shared_biome::{beta_object, payload_object, write_components};
 
 /// The payload object: `description` and `components`; the writer adds the document's unknown
 /// members after them.

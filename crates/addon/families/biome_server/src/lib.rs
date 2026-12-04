@@ -6,7 +6,7 @@
 //!
 //! Every document type derives its read (`#[derive(Schema)]`): the payload by
 //! `versioning::read_payload_with` in the struct's own version, each component by
-//! [`bedrock_addon_shared_biome_env::read_row_of_struct_with`] from the row of its table. The one hand-written
+//! [`bedrock_addon_shared_biome::read_row_of_struct_with`] from the row of its table. The one hand-written
 //! read is the loop over the keys of `components` (`read::components`, a `read_with`):
 //! which components a struct binds is the version's, and a key it does not bind is told as an
 //! unrecognized component and left out.
@@ -21,7 +21,7 @@ mod read;
 mod validate;
 mod write;
 
-pub use bedrock_addon_shared_biome_env::{
+pub use bedrock_addon_shared_biome::{
     BoolAttribute, BoolOperation, ColorAttribute, ColorOperation, EnvironmentAttributes,
     FloatAttribute, FloatOperation,
 };

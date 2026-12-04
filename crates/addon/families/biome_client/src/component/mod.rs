@@ -28,7 +28,7 @@ use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::schema::FromJson;
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_json::JsonSlice;
-use bedrock_addon_shared_biome_env::read_row_with;
+use bedrock_addon_shared_biome::read_row_with;
 
 // Every component is released with the first format version whose document declares it:
 // 1.21.40 declares seven, 1.21.70 adds five (the atmosphere, colour-grading, lighting and
@@ -134,4 +134,4 @@ fn water_appearance(
     water.map(Into::into)
 }
 
-pub(crate) use bedrock_addon_support::biome_json::child;
+pub(crate) use bedrock_addon_shared_biome::path::child;

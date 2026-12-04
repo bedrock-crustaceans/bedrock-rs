@@ -1,6 +1,6 @@
 [package]
-name = "bedrock_addon_shared_biome_env"
-description = "What the biome_server and biome_client families of bedrock_addon share: the beta document's environment attributes, one component's re-rooted read and the {description, components} payload writers, re-exported as bedrock_addon::shared::biome_env; sans-IO"
+name = "bedrock_addon_shared_biome"
+description = "What the biome families of bedrock_addon share: the beta document's environment attributes, one component's re-rooted read, the {description, components} payload writers and the digit-key path of their findings, re-exported as bedrock_addon::shared::biome; sans-IO"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

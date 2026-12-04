@@ -16,7 +16,7 @@ use bedrock_addon_core::versioning::{
     ConvertMode, KeyGate, ParseCx, read_component_map_by, read_payload_with,
 };
 use bedrock_addon_json::JsonSlice;
-use bedrock_addon_shared_biome_env::{Whole, read_struct};
+use bedrock_addon_shared_biome::{Whole, read_struct};
 
 /// The first version read from the `minecraft:biome` payload alone (below it the whole
 /// document, envelope included, is read as one struct).
