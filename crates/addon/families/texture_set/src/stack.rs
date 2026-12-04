@@ -13,9 +13,7 @@ use bedrock_addon_core::load::StackPack;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::SemVersion;
 use bedrock_addon_json::JsonPath;
-use bedrock_addon_shared_shapes::texture::files::{
-    PackFiles, StackFiles, TEXTURE_SET, VERBATIM_OR_IMAGE,
-};
+use bedrock_addon_shared_texture::files::{PackFiles, StackFiles, TEXTURE_SET, VERBATIM_OR_IMAGE};
 
 /// One pack's copy of a texture set: the document, or why the client shows the missing
 /// texture instead.

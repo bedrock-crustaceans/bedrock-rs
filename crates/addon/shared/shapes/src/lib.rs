@@ -16,9 +16,6 @@
 //! - [`menu`]: [`MenuCategory`] and [`CreativeCategory`], an item's or block's creative-menu
 //!   placement.
 //! - [`one_or_many`]: [`OneOrMany`], one value or an array of them, as written.
-//! - [`png`]: the PNG header ([`png::header`], [`png_size`]).
-//! - [`texture`]: the files of a stack as the texture rules see them ([`texture::files`]) and
-//!   the headers of the image formats the game reads ([`texture::image`]).
 //! - [`vec`](mod@vec): [`Vec3`] and [`Vec2`], a vector as an array or an object, as written.
 
 pub mod codes;
@@ -29,8 +26,6 @@ pub mod flag;
 pub mod keyframes;
 pub mod menu;
 pub mod one_or_many;
-pub mod png;
-pub mod texture;
 pub mod vec;
 
 pub use color::{Channels, HexOr};
@@ -41,5 +36,4 @@ pub use flag::{NotTrue, TrueOnly};
 pub use keyframes::{Keyframe, Keyframes};
 pub use menu::{CreativeCategory, MenuCategory};
 pub use one_or_many::OneOrMany;
-pub use png::{PNG_SIGNATURE, PngHeader, png_size};
 pub use vec::{Coordinate, Vec2, Vec3, VecForm, VectorError};

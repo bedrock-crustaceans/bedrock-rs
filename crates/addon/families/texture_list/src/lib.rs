@@ -30,9 +30,7 @@ use bedrock_addon_core::load::{Accept, CollectionLoader, LoadContext, StackCx, W
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 use bedrock_addon_core::schema::{Schema, read_value};
 use bedrock_addon_json::jsoncpp::lenient::read_lenient;
-use bedrock_addon_shared_shapes::texture::files::{
-    IndexedFile, StackFiles, is_texture_file, listed_files,
-};
+use bedrock_addon_shared_texture::files::{IndexedFile, StackFiles, is_texture_file, listed_files};
 pub use list::{TextureClaim, TextureList, TextureListMode, TextureListRoot, scan_claims};
 
 /// The texture lists of a resource stack (`rp.texture_lists()`).

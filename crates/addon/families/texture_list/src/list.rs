@@ -21,8 +21,8 @@ use bedrock_addon_json::Writing;
 use bedrock_addon_json::parse::{Options, parse_partial};
 use bedrock_addon_json::{EncodeError, Winner, WriteStyle, strip_bom, write_text};
 use bedrock_addon_json::{JsonPath, JsonPathSegment};
-use bedrock_addon_shared_shapes::texture::files::{PackFiles, TEXTURE_SET, VERBATIM_OR_IMAGE};
-use bedrock_addon_shared_shapes::texture::image::ImageFormat;
+use bedrock_addon_shared_texture::files::{PackFiles, TEXTURE_SET, VERBATIM_OR_IMAGE};
+use bedrock_addon_shared_texture::image::ImageFormat;
 
 /// The file's path in a resource pack.
 pub(crate) const PATH: &str = "textures/textures_list.json";

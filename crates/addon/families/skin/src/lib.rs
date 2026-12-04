@@ -221,7 +221,7 @@ impl SkinPack {
 
 fn creator_rule(bytes: &[u8], sizes: &[(u32, u32)]) -> Diagnostics {
     let mut diagnostics = Diagnostics::default();
-    if bedrock_addon_shared_shapes::png_size(bytes).is_some_and(|size| !sizes.contains(&size)) {
+    if bedrock_addon_shared_texture::png_size(bytes).is_some_and(|size| !sizes.contains(&size)) {
         diagnostics.push(Diagnostic::of(&core_codes::SKIN_PACK_CREATOR_RULE));
     }
     diagnostics

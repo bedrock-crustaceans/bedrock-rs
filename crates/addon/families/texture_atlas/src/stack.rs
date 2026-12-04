@@ -16,7 +16,7 @@ use bedrock_addon_json::JsonPath;
 use bedrock_addon_json::UnknownMembers;
 use bedrock_addon_json::Value;
 use bedrock_addon_json::jsoncpp::lenient::read_lenient;
-use bedrock_addon_shared_shapes::texture::files::{ATLAS_IMAGE, StackFiles};
+use bedrock_addon_shared_texture::files::{ATLAS_IMAGE, StackFiles};
 
 impl bedrock_addon_core::__private::Sealed for TextureAtlas {}
 
