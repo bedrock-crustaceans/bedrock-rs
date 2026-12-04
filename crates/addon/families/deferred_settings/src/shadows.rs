@@ -22,7 +22,7 @@ pub struct ShadowSettings {
     pub shadow_style: Option<ShadowStyle>,
     /// The size of the texel that blocky shadows align to (JSON `texel_size`, 1–1024; see
     /// [`ShadowSettings::texel_size`]).
-    #[json(
+    #[schema(
         read_with = read::whole_in(TEXEL_SIZE),
         write_with = write::whole_in(TEXEL_SIZE)
     )]
@@ -33,7 +33,7 @@ pub struct ShadowSettings {
 
 /// How the deferred renderer draws shadows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(string_only, rename_all = "snake_case")]
+#[schema(string_only, rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum ShadowStyle {

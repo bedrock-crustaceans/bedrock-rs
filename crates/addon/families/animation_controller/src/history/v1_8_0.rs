@@ -42,22 +42,22 @@ pub struct AnimationControllerFile {
 
 /// One 1.8 controller.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(molang_with = by_file_walk)]
+#[schema(molang_with = by_file_walk)]
 pub struct AnimationController {
     /// `initial_state`.
     pub initial_state: Option<String>,
     /// `states`, by name as written.
-    #[json(keys = IDENTIFIERS)]
+    #[schema(keys = IDENTIFIERS)]
     pub states: IndexMap<String, State>,
 }
 
 /// One 1.8 state.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = by_file_walk, write_with = write_state)]
+#[schema(molang_with = by_file_walk, write_with = write_state)]
 pub struct State {
     /// `parameters`: one Molang input per curve index, with the key as written (the step
     /// removes only a key spelled exactly `parameters`).
-    #[json(read_with = parameters)]
+    #[schema(read_with = parameters)]
     pub parameters: Option<Parameters>,
     /// `animations`: each element `{"<animation>": [curve, …]}` (exactly one member).
     pub animations: Option<Vec<CurveSet>>,
@@ -82,7 +82,7 @@ pub struct Parameters {
 
 /// One element of a 1.8 state's `animations`: an animation and one remap curve per parameter.
 #[derive(Clone, Debug, Default, PartialEq, Json)]
-#[json(write_with = write_curve_set)]
+#[schema(write_with = write_curve_set)]
 pub struct CurveSet {
     /// The animation's short name, as written.
     pub animation: String,
@@ -92,7 +92,7 @@ pub struct CurveSet {
 
 /// A 1.8 transition: the condition is a typed Molang node.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(write_with = write_transition)]
+#[schema(write_with = write_transition)]
 pub struct Transition {
     /// The target state.
     pub target: String,
@@ -118,9 +118,9 @@ pub struct ParticleEffect {
 /// A 1.8 controller file as its schema reads it.
 #[derive(Schema)]
 struct Document {
-    #[json(read_with = version_1_8)]
+    #[schema(read_with = version_1_8)]
     format_version: Written,
-    #[json(keys = CONTROLLERS)]
+    #[schema(keys = CONTROLLERS)]
     animation_controllers: IndexMap<String, AnimationController>,
 }
 

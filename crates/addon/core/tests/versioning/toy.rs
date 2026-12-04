@@ -46,9 +46,9 @@ pub struct Toy;
 /// `description`.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Description {
-    #[json(default)]
+    #[schema(default)]
     pub identifier: String,
-    #[json(skip)]
+    #[schema(skip)]
     pub extra: Extra,
 }
 
@@ -57,51 +57,51 @@ pub struct Description {
 /// `toy:speed`.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Speed {
-    #[json(default)]
+    #[schema(default)]
     pub value: f32,
-    #[json(skip)]
+    #[schema(skip)]
     pub extra: Extra,
 }
 
 /// `toy:glow`, which supersedes `toy:old_glow`.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Glow {
-    #[json(default)]
+    #[schema(default)]
     pub level: u8,
 }
 
 /// `toy:old_glow`.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct OldGlow {
-    #[json(default)]
+    #[schema(default)]
     pub level: u8,
 }
 
 /// `toy:gated`: released 1.2.0, unlocked earlier by Upcoming Creator Features.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Gated {
-    #[json(default)]
+    #[schema(default)]
     pub on: bool,
 }
 
 /// `toy:preview`: never released, needs the Upcoming Creator Features toggle.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Preview {
-    #[json(default)]
+    #[schema(default)]
     pub on: bool,
 }
 
 /// `toy:retired`: deprecated since 1.1.0.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Retired {
-    #[json(default)]
+    #[schema(default)]
     pub on: bool,
 }
 
 /// `toy:secret`: base-game packs only.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Secret {
-    #[json(default)]
+    #[schema(default)]
     pub on: bool,
 }
 
@@ -109,14 +109,14 @@ pub struct Secret {
 /// entry bypasses.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Marker {
-    #[json(default)]
+    #[schema(default)]
     pub on: bool,
 }
 
 /// `toy:fresh`: released 1.2.0 with nothing that unlocks it earlier (an empty `requires`).
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Fresh {
-    #[json(default)]
+    #[schema(default)]
     pub on: bool,
 }
 
@@ -126,7 +126,7 @@ const DRAFT: LoadRequirement = LoadRequirement::Experiment(Experiment::TestExper
 /// `toy:light`: a component with a Molang field (`#[component(molang)]`), whose version is
 /// the document's.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = light_molang)]
+#[schema(molang_with = light_molang)]
 pub struct Light {
     pub condition: Option<Molang>,
 }
@@ -172,7 +172,7 @@ fn parse_kept(
 /// `toy:legacy`: released 1.2.0, earlier only for the legacy creator feature packs.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Legacy {
-    #[json(default)]
+    #[schema(default)]
     pub on: bool,
 }
 
@@ -327,9 +327,9 @@ pub mod v1_0_0 {
         description: Description,
         old_speed: Option<f32>,
         legacy_flag: Option<bool>,
-        #[json(default)]
+        #[schema(default)]
         components: IndexMap<String, Value>,
-        #[json(skip)]
+        #[schema(skip)]
         extra: Extra,
     }
 
@@ -339,7 +339,7 @@ pub mod v1_0_0 {
         description: &'a Description,
         old_speed: Option<f32>,
         legacy_flag: Option<bool>,
-        #[json(skip)]
+        #[schema(skip)]
         extra: Extra,
     }
 
@@ -475,9 +475,9 @@ pub mod v1_1_0 {
         speed: Option<f32>,
         color: Option<String>,
         note: Option<String>,
-        #[json(default)]
+        #[schema(default)]
         components: IndexMap<String, Value>,
-        #[json(skip)]
+        #[schema(skip)]
         extra: Extra,
     }
 
@@ -488,7 +488,7 @@ pub mod v1_1_0 {
         speed: Option<f32>,
         color: &'a str,
         note: Option<&'a str>,
-        #[json(skip)]
+        #[schema(skip)]
         extra: Extra,
     }
 
@@ -563,7 +563,7 @@ pub fn shout_color(color: &str) -> String {
 /// `movement`.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Movement {
-    #[json(default)]
+    #[schema(default)]
     pub speed: f32,
 }
 
@@ -576,9 +576,9 @@ pub struct Sidecar {
 /// `limits`.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Limits {
-    #[json(default)]
+    #[schema(default)]
     pub min: i32,
-    #[json(default)]
+    #[schema(default)]
     pub max: i32,
 }
 
@@ -607,13 +607,13 @@ struct Shell120 {
     color: Option<String>,
     legacy: Option<bool>,
     marker: Option<bool>,
-    #[json(rename = "__deprecated")]
+    #[schema(rename = "__deprecated")]
     deprecated: Option<Sidecar>,
     limits: Option<Limits>,
     condition: Option<Molang>,
-    #[json(default)]
+    #[schema(default)]
     components: IndexMap<String, Value>,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 
@@ -625,10 +625,10 @@ struct Written120<'a> {
     color: &'a str,
     legacy: Option<bool>,
     marker: Option<bool>,
-    #[json(rename = "__deprecated")]
+    #[schema(rename = "__deprecated")]
     deprecated: Option<&'a Sidecar>,
     limits: Option<&'a Limits>,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 
@@ -689,10 +689,10 @@ impl MolangFields for Toy120 {
 /// The beta struct.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ToyBeta {
-    #[json(default)]
+    #[schema(default)]
     pub description: Description,
     pub beta_only: Option<bool>,
-    #[json(skip)]
+    #[schema(skip)]
     pub extra: Extra,
 }
 

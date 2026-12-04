@@ -1,5 +1,5 @@
 error: `fallback` is what an absent `Option` stands for: a plain field states its default with `default = ..`
- --> tests/ui/schema/fallback_on_plain.rs:5:12
+ --> tests/ui/schema/fallback_on_plain.rs:5:14
   |
-5 |     #[json(fallback = 55)]
-  |            ^^^^^^^^
+5 |     #[schema(fallback = 55)]
+  |              ^^^^^^^^

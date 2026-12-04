@@ -109,8 +109,8 @@ fn root(bytes: &[u8]) -> Result<Value, Box<Diagnostic>> {
 /// (`"true"`, `"false"` or `""`) and appends that. A code that is not of the form `xx_YY` is
 /// kept with an info (L8); vanilla checks no form.
 #[derive(Schema)]
-#[json(transparent)]
-struct Codes(#[json(read_with = unique_codes)] Vec<Language>);
+#[schema(transparent)]
+struct Codes(#[schema(read_with = unique_codes)] Vec<Language>);
 
 // `_findAvailableLanguages`: appended unless an equal string is in the list already.
 fn unique_codes(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<Language>> {
@@ -157,8 +157,8 @@ pub(super) fn read_languages(bytes: &[u8]) -> Result<(Languages, Diagnostics), B
 /// The `[code, name]` pairs of `texts/language_names.json`, in order: the elements vanilla
 /// iterates of the root, as for `languages.json`; an element that is no pair is skipped.
 #[derive(Schema)]
-#[json(transparent)]
-struct Pairs(#[json(iterated, drop)] Vec<Pair>);
+#[schema(transparent)]
+struct Pairs(#[schema(iterated, drop)] Vec<Pair>);
 
 /// One `[code, name]` pair. An element that is no array is skipped, and an array of another
 /// size than two gives its first two elements (a missing one reads as empty); both with a
@@ -167,11 +167,11 @@ struct Pairs(#[json(iterated, drop)] Vec<Pair>);
 // Not an array → skipped; size ≠ 2 → `[0]` and `[1]` still used (`vanilla = "handleAssert
 // only"`).
 #[derive(Debug, PartialEq, Schema)]
-#[json(
+#[schema(
     wrong_type = codes::NAME_ENTRY_SHAPE_INVALID_TYPE,
     arity = codes::NAME_ENTRY_SHAPE_INVALID_VALUE
 )]
-struct Pair(#[json(default)] String, #[json(default)] String);
+struct Pair(#[schema(default)] String, #[schema(default)] String);
 
 /// Reads `texts/language_names.json`: the `[code, name]` pairs in order. An element of a pair is
 /// read as vanilla reads any value as a string (`Json::Value::asString("")`: a bool as its text,

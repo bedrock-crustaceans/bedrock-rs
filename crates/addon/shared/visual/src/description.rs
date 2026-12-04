@@ -24,19 +24,19 @@ pub struct NoOwn {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Description<I: Named, O> {
     /// `identifier`: the name the document defines. Compared in lower case.
-    #[json(read_with = identifier)]
+    #[schema(read_with = identifier)]
     pub identifier: I,
     /// `min_engine_version`: a version string or `[major, minor, patch]`. It decides which
     /// definition of an identifier wins across packs, never which members are read; a text
     /// that is no version counts as 0.0.0.
-    #[json(read_with = min_engine_version)]
+    #[schema(read_with = min_engine_version)]
     pub min_engine_version: Option<Value>,
     /// The members client entities and attachables share, at the description's own level
     /// (`materials` to `hide_armor`, in that order).
-    #[json(flatten)]
+    #[schema(flatten)]
     pub slots: VisualSlots,
     /// The family's own members.
-    #[json(flatten)]
+    #[schema(flatten)]
     pub own: O,
 }
 
@@ -73,10 +73,10 @@ pub struct EntityClientRoot<D> {
     /// `format_version`: the pipeline's, read before.
     pub format_version: Option<Value>,
     /// `minecraft:client_entity`: a file without it has no entity definition.
-    #[json(rename = "minecraft:client_entity", missing = codes::NO_ENTITY_DEFINITION)]
+    #[schema(rename = "minecraft:client_entity", missing = codes::NO_ENTITY_DEFINITION)]
     pub entity_client: Payload<D>,
     /// `minecraft:attachable`: the twin, loaded by no one here.
-    #[json(rename = "minecraft:attachable")]
+    #[schema(rename = "minecraft:attachable")]
     pub attachable: Option<Value>,
 }
 
@@ -93,10 +93,10 @@ pub struct AttachableRoot<D> {
     /// `format_version`: the pipeline's, read before.
     pub format_version: Option<Value>,
     /// `minecraft:attachable`: a file without it has no entity definition.
-    #[json(rename = "minecraft:attachable", missing = codes::NO_ENTITY_DEFINITION)]
+    #[schema(rename = "minecraft:attachable", missing = codes::NO_ENTITY_DEFINITION)]
     pub attachable: Payload<D>,
     /// `minecraft:client_entity`: the twin, loaded by no one here.
-    #[json(rename = "minecraft:client_entity")]
+    #[schema(rename = "minecraft:client_entity")]
     pub entity_client: Option<Value>,
 }
 

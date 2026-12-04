@@ -57,18 +57,18 @@ pub struct MaterialList {
 
 /// One entry of a list file.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(unknown_with = super::read::entry_unknown)]
+#[schema(unknown_with = super::read::entry_unknown)]
 pub struct ListEntry {
     /// `path`: the `.material` file (`materials/entity.material`).
     pub path: String,
     /// `defines`: defines every parentless material of the file starts with.
-    #[json(or_kept = "told")]
+    #[schema(or_kept = "told")]
     pub defines: Option<Vec<String>>,
     /// `+defines`: added after `defines` (vanilla's `fancy.json` adds `FANCY` this way).
-    #[json(rename = "+defines", or_kept = "told")]
+    #[schema(rename = "+defines", or_kept = "told")]
     pub add_defines: Option<Vec<String>>,
     /// `-defines`: removed after the other two are added.
-    #[json(rename = "-defines", or_kept = "told")]
+    #[schema(rename = "-defines", or_kept = "told")]
     pub sub_defines: Option<Vec<String>>,
     /// Every other member, as written. The client rejects `tag` with an error.
     pub extra: UnknownMembers,

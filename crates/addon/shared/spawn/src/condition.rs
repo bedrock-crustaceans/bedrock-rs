@@ -29,107 +29,107 @@ pub use bedrock_addon_shared_shapes::OneOrMany;
 /// warned, kept as written in `extra` and read as vanilla reads it;
 /// [`Condition::to_spawn_rules`] gives the values vanilla computes from the condition.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = super::legacy::visit_condition)]
+#[schema(molang_with = super::legacy::visit_condition)]
 pub struct Condition {
     /// The condition's spawn weight (JSON `minecraft:weight`).
-    #[json(rename = "minecraft:weight", reads_null, or_kept = "told")]
-    #[json(invalid = codes::WEIGHT_OBJECT)]
-    #[json(read_with = object_form::<Weight>)]
+    #[schema(rename = "minecraft:weight", reads_null, or_kept = "told")]
+    #[schema(invalid = codes::WEIGHT_OBJECT)]
+    #[schema(read_with = object_form::<Weight>)]
     pub weight: Option<Weight>,
     /// How many of the entity's pool may exist (JSON `minecraft:density_limit`).
-    #[json(rename = "minecraft:density_limit", reads_null, or_kept = "told")]
-    #[json(invalid = codes::DENSITY_OBJECT)]
-    #[json(read_with = object_form::<DensityLimit>)]
+    #[schema(rename = "minecraft:density_limit", reads_null, or_kept = "told")]
+    #[schema(invalid = codes::DENSITY_OBJECT)]
+    #[schema(read_with = object_form::<DensityLimit>)]
     pub density_limit: Option<DensityLimit>,
     /// The blocks the entity may spawn on (JSON `minecraft:spawns_on_block_filter`).
-    #[json(rename = "minecraft:spawns_on_block_filter", reads_null)]
-    #[json(or_kept = "told", read_with = blocks)]
+    #[schema(rename = "minecraft:spawns_on_block_filter", reads_null)]
+    #[schema(or_kept = "told", read_with = blocks)]
     pub spawns_on_block_filter: Option<OneOrMany<BlockDescriptor>>,
     /// The blocks the entity may not spawn on (JSON
     /// `minecraft:spawns_on_block_prevented_filter`).
-    #[json(rename = "minecraft:spawns_on_block_prevented_filter", reads_null)]
-    #[json(or_kept = "told", read_with = blocks)]
+    #[schema(rename = "minecraft:spawns_on_block_prevented_filter", reads_null)]
+    #[schema(or_kept = "told", read_with = blocks)]
     pub spawns_on_block_prevented_filter: Option<OneOrMany<BlockDescriptor>>,
     /// Blocks that must be found above the spawn position (JSON
     /// `minecraft:spawns_above_block_filter`).
-    #[json(rename = "minecraft:spawns_above_block_filter", reads_null)]
-    #[json(or_kept = "told")]
+    #[schema(rename = "minecraft:spawns_above_block_filter", reads_null)]
+    #[schema(or_kept = "told")]
     pub spawns_above_block_filter: Option<AboveBlockFilter>,
     /// How many spawn at once, and the events they get (JSON `minecraft:herd`, one object or an
     /// array).
-    #[json(rename = "minecraft:herd", reads_null, or_kept = "told")]
+    #[schema(rename = "minecraft:herd", reads_null, or_kept = "told")]
     pub herd: Option<OneOrMany<Herd>>,
     /// Other entities spawned in the entity's place (JSON `minecraft:permute_type`, one object
     /// or an array).
-    #[json(rename = "minecraft:permute_type", reads_null, or_kept = "told")]
+    #[schema(rename = "minecraft:permute_type", reads_null, or_kept = "told")]
     pub permute_type: Option<OneOrMany<Permutation>>,
     /// The light level range (JSON `minecraft:brightness_filter`).
-    #[json(rename = "minecraft:brightness_filter", reads_null)]
-    #[json(or_kept = "told", invalid = codes::BRIGHTNESS_OBJECT)]
-    #[json(read_with = object_form::<BrightnessFilter>)]
+    #[schema(rename = "minecraft:brightness_filter", reads_null)]
+    #[schema(or_kept = "told", invalid = codes::BRIGHTNESS_OBJECT)]
+    #[schema(read_with = object_form::<BrightnessFilter>)]
     pub brightness_filter: Option<BrightnessFilter>,
     /// The height range (JSON `minecraft:height_filter`).
-    #[json(rename = "minecraft:height_filter", reads_null, or_kept = "told")]
-    #[json(invalid = codes::HEIGHT_OBJECT, read_with = height)]
+    #[schema(rename = "minecraft:height_filter", reads_null, or_kept = "told")]
+    #[schema(invalid = codes::HEIGHT_OBJECT, read_with = height)]
     pub height_filter: Option<RangeFilter>,
     /// Spawns on the surface; vanilla tests only that the member exists, whatever its value
     /// (JSON `minecraft:spawns_on_surface`, the value as written).
-    #[json(rename = "minecraft:spawns_on_surface", reads_null)]
+    #[schema(rename = "minecraft:spawns_on_surface", reads_null)]
     pub spawns_on_surface: Option<Value>,
     /// Spawns underground; present = set (JSON `minecraft:spawns_underground`).
-    #[json(rename = "minecraft:spawns_underground", reads_null)]
+    #[schema(rename = "minecraft:spawns_underground", reads_null)]
     pub spawns_underground: Option<Value>,
     /// Spawns in water; present = set (JSON `minecraft:spawns_underwater`).
-    #[json(rename = "minecraft:spawns_underwater", reads_null)]
+    #[schema(rename = "minecraft:spawns_underwater", reads_null)]
     pub spawns_underwater: Option<Value>,
     /// Spawns in lava; present = set (JSON `minecraft:spawns_lava`).
-    #[json(rename = "minecraft:spawns_lava", reads_null)]
+    #[schema(rename = "minecraft:spawns_lava", reads_null)]
     pub spawns_lava: Option<Value>,
     /// Never spawns in a bubble column; present = set (JSON
     /// `minecraft:disallow_spawns_in_bubble`).
-    #[json(rename = "minecraft:disallow_spawns_in_bubble", reads_null)]
+    #[schema(rename = "minecraft:disallow_spawns_in_bubble", reads_null)]
     pub disallow_spawns_in_bubble: Option<Value>,
     /// The biomes the condition applies in; absent = every biome (JSON `minecraft:biome_filter`).
-    #[json(rename = "minecraft:biome_filter", reads_null, or_kept = "told")]
-    #[json(read_with = biome_filter)]
+    #[schema(rename = "minecraft:biome_filter", reads_null, or_kept = "told")]
+    #[schema(read_with = biome_filter)]
     pub biome_filter: Option<Filter>,
     /// The world difficulty range (JSON `minecraft:difficulty_filter`).
-    #[json(rename = "minecraft:difficulty_filter", reads_null)]
-    #[json(or_kept = "told")]
+    #[schema(rename = "minecraft:difficulty_filter", reads_null)]
+    #[schema(or_kept = "told")]
     pub difficulty_filter: Option<DifficultyFilter>,
     /// The distance range from the nearest player (JSON `minecraft:distance_filter`).
-    #[json(rename = "minecraft:distance_filter", reads_null)]
-    #[json(or_kept = "told", invalid = codes::DISTANCE_OBJECT)]
-    #[json(read_with = distance)]
+    #[schema(rename = "minecraft:distance_filter", reads_null)]
+    #[schema(or_kept = "told", invalid = codes::DISTANCE_OBJECT)]
+    #[schema(read_with = distance)]
     pub distance_filter: Option<RangeFilter>,
     /// Only with the experimental gameplay toggle; present = set (JSON
     /// `minecraft:is_experimental`).
-    #[json(rename = "minecraft:is_experimental", reads_null)]
+    #[schema(rename = "minecraft:is_experimental", reads_null)]
     pub is_experimental: Option<Value>,
     /// The world age range in ticks (JSON `minecraft:world_age_filter`).
-    #[json(rename = "minecraft:world_age_filter", reads_null)]
-    #[json(or_kept = "told", invalid = codes::WORLD_AGE_OBJECT)]
-    #[json(read_with = object_form::<WorldAgeFilter>)]
+    #[schema(rename = "minecraft:world_age_filter", reads_null)]
+    #[schema(or_kept = "told", invalid = codes::WORLD_AGE_OBJECT)]
+    #[schema(read_with = object_form::<WorldAgeFilter>)]
     pub world_age_filter: Option<WorldAgeFilter>,
     /// A delay before the spawn (JSON `minecraft:delay_filter`).
-    #[json(rename = "minecraft:delay_filter", reads_null, or_kept = "told")]
-    #[json(invalid = codes::DELAY_OBJECT)]
-    #[json(read_with = object_form::<DelayFilter>)]
+    #[schema(rename = "minecraft:delay_filter", reads_null, or_kept = "told")]
+    #[schema(invalid = codes::DELAY_OBJECT)]
+    #[schema(read_with = object_form::<DelayFilter>)]
     pub delay_filter: Option<DelayFilter>,
     /// A mob event that must be on (JSON `minecraft:mob_event_filter`).
-    #[json(rename = "minecraft:mob_event_filter", reads_null)]
-    #[json(or_kept = "told", invalid = codes::MOB_EVENT_OBJECT)]
-    #[json(read_with = object_form::<MobEventFilter>)]
+    #[schema(rename = "minecraft:mob_event_filter", reads_null)]
+    #[schema(or_kept = "told", invalid = codes::MOB_EVENT_OBJECT)]
+    #[schema(read_with = object_form::<MobEventFilter>)]
     pub mob_event_filter: Option<MobEventFilter>,
     /// Spawned entities never despawn; present = set (JSON `minecraft:is_persistent`).
-    #[json(rename = "minecraft:is_persistent", reads_null)]
+    #[schema(rename = "minecraft:is_persistent", reads_null)]
     pub is_persistent: Option<Value>,
     /// Only near a village a player is in (JSON `minecraft:player_in_village_filter`).
-    #[json(rename = "minecraft:player_in_village_filter", reads_null)]
-    #[json(or_kept = "told")]
+    #[schema(rename = "minecraft:player_in_village_filter", reads_null)]
+    #[schema(or_kept = "told")]
     pub player_in_village_filter: Option<VillageFilter>,
     /// Kept as written; vanilla does not read it (JSON `minecraft:spawn_event`).
-    #[json(rename = "minecraft:spawn_event", reads_null)]
+    #[schema(rename = "minecraft:spawn_event", reads_null)]
     pub spawn_event: Option<Value>,
     /// Unknown members.
     pub extra: UnknownMembers,
@@ -141,7 +141,7 @@ pub struct Weight {
     /// The condition's weight; absent = 100, a negative value counts as 0 (JSON `default`).
     pub default: Option<i32>,
     /// The rarity; absent = 0, `null` = 5 (JSON `rarity`).
-    #[json(reads_null, read_with = rarity)]
+    #[schema(reads_null, read_with = rarity)]
     pub rarity: Option<i32>,
     /// Unknown members.
     pub extra: UnknownMembers,
@@ -162,7 +162,7 @@ pub struct DensityLimit {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AboveBlockFilter {
     /// The blocks (JSON `blocks`).
-    #[json(reads_null, or_kept = "told", read_with = blocks)]
+    #[schema(reads_null, or_kept = "told", read_with = blocks)]
     pub blocks: Option<OneOrMany<BlockDescriptor>>,
     /// How far above; absent = 1 (JSON `distance`).
     pub distance: Option<i32>,
@@ -195,12 +195,12 @@ pub struct Herd {
 pub struct Permutation {
     /// The weight in the weighted pick; absent = 1, below 1 leaves the entity out of it (JSON
     /// `weight`).
-    #[json(read_with = permutation_weight)]
+    #[schema(read_with = permutation_weight)]
     pub weight: Option<i32>,
     /// How many are spawned regardless of the pick; absent = 0 (JSON `guaranteed_count`).
     pub guaranteed_count: Option<i32>,
     /// The entity (JSON `entity_type`).
-    #[json(read_with = entity)]
+    #[schema(read_with = entity)]
     pub entity_type: Option<EntityId>,
     /// Unknown members.
     pub extra: UnknownMembers,
@@ -236,10 +236,10 @@ pub struct RangeFilter {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DifficultyFilter {
     /// The lowest difficulty; absent or unknown = `peaceful` (JSON `min`).
-    #[json(read_with = difficulty)]
+    #[schema(read_with = difficulty)]
     pub min: Option<String>,
     /// The highest difficulty; absent or unknown = `hard` (JSON `max`).
-    #[json(read_with = difficulty)]
+    #[schema(read_with = difficulty)]
     pub max: Option<String>,
     /// Unknown members.
     pub extra: UnknownMembers,
@@ -248,7 +248,7 @@ pub struct DifficultyFilter {
 /// `minecraft:world_age_filter`: a range of world ages in ticks, compared unsigned (a negative
 /// number is stored as its two's complement).
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(after_read = world_age_swapped)]
+#[schema(after_read = world_age_swapped)]
 pub struct WorldAgeFilter {
     /// The lowest age; absent = 0 (JSON `min`).
     pub min: Option<u64>,
@@ -266,10 +266,10 @@ pub struct DelayFilter {
     /// The longest delay; absent = 0 (JSON `max`).
     pub max: Option<i32>,
     /// The entity the delay is for (JSON `identifier`).
-    #[json(guard = delay_swapped, read_with = entity)]
+    #[schema(guard = delay_swapped, read_with = entity)]
     pub identifier: Option<EntityId>,
     /// The chance in percent; absent = 100 (JSON `spawn_chance`).
-    #[json(guard = delay_identified)]
+    #[schema(guard = delay_identified)]
     pub spawn_chance: Option<i32>,
     /// Unknown members.
     pub extra: UnknownMembers,
@@ -286,7 +286,7 @@ pub struct MobEventFilter {
 
 /// `minecraft:player_in_village_filter`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(after_members = village_distance)]
+#[schema(after_members = village_distance)]
 pub struct VillageFilter {
     /// The distance from the village; absent = 0 with a warning (JSON `distance`).
     pub distance: Option<u32>,

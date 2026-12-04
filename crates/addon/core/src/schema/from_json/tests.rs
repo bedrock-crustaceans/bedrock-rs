@@ -46,11 +46,11 @@ fn as_read<T: FromJson>(text: &str) -> (Option<T>, Vec<String>) {
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Lamp {
     level: u8,
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     lit: Option<bool>,
-    #[json(default = 7)]
+    #[schema(default = 7)]
     radius: u32,
-    #[json(rename = "colour")]
+    #[schema(rename = "colour")]
     color: Option<String>,
 }
 
@@ -122,18 +122,18 @@ fn unknown_members_are_told_after_the_read_in_the_first_failure_order_and_where_
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Marked {
-    #[json(fallback = 0)]
+    #[schema(fallback = 0)]
     v: Option<u8>,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Holder {
-    #[json(fallback = 0)]
+    #[schema(fallback = 0)]
     v: Option<u8>,
     marked: Option<Marked>,
-    #[json(unknown = "keep")]
+    #[schema(unknown = "keep")]
     kept: Option<Plain>,
     plain: Option<Plain>,
     boxed: Option<Box<Marked>>,
@@ -141,7 +141,7 @@ struct Holder {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Plain {
-    #[json(fallback = 0)]
+    #[schema(fallback = 0)]
     v: Option<u8>,
 }
 
@@ -336,7 +336,7 @@ fn maps_arrays_and_tuples_read_their_json_forms() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 enum Mode {
     Fast,
@@ -370,7 +370,7 @@ fn a_string_enum_reads_its_names() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 enum Amount {
     Count(u8),
@@ -407,7 +407,7 @@ fn an_untagged_enum_reads_the_arm_the_read_chooses() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(tag = "type", rename_all = "snake_case")]
+#[schema(tag = "type", rename_all = "snake_case")]
 #[repr(u8)]
 enum Shape {
     Circle { radius: u8 },
@@ -442,9 +442,9 @@ fn an_internally_tagged_enum_reads_the_variant_its_tag_names() {
 #[derive(Clone, Copy, Debug, PartialEq, Schema)]
 #[repr(u8)]
 enum Anchor {
-    #[json(rename = "absolute")]
+    #[schema(rename = "absolute")]
     Absolute(i16),
-    #[json(rename = "bottom")]
+    #[schema(rename = "bottom")]
     Bottom,
 }
 
@@ -468,7 +468,7 @@ fn an_externally_tagged_enum_reads_its_one_member() {
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Outer {
     name: String,
-    #[json(flatten)]
+    #[schema(flatten)]
     inner: Plain,
 }
 
@@ -533,19 +533,19 @@ static STAGE_WEIGHT: crate::diagnostic::CodeDef<0> = crate::diagnostic::CodeDef:
 );
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(tag = "kind", tag_with = stage_kind, after_read = stage_rule)]
+#[schema(tag = "kind", tag_with = stage_kind, after_read = stage_rule)]
 #[repr(u8)]
 enum StageKind {
-    #[json(rename = "plain")]
+    #[schema(rename = "plain")]
     Plain,
-    #[json(rename = "weighted")]
+    #[schema(rename = "weighted")]
     Weighted { weight: Option<u8> },
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Stage {
     before: Option<u8>,
-    #[json(flatten)]
+    #[schema(flatten)]
     kind: StageKind,
     after: Option<u8>,
     extra: bedrock_addon_json::UnknownMembers,
@@ -632,16 +632,16 @@ fn a_tagged_enum_s_rule_runs_over_the_variant_it_read() {
 #[derive(Clone, Debug, PartialEq, Schema)]
 #[repr(u8)]
 enum Cargo {
-    #[json(rename = "x:box")]
+    #[schema(rename = "x:box")]
     Box(Lamp),
-    #[json(rename = "x:ball")]
+    #[schema(rename = "x:ball")]
     Ball { radius: Option<u8> },
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Shipment {
     before: Option<u8>,
-    #[json(flatten)]
+    #[schema(flatten)]
     cargo: Cargo,
     after: Option<u8>,
 }
@@ -717,18 +717,18 @@ fn heaviest(node: &Node<'_>, read: &mut Read<'_>) -> Option<&'static str> {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(tag_with = heaviest)]
+#[schema(tag_with = heaviest)]
 #[repr(u8)]
 enum Weighed {
-    #[json(rename = "x:box")]
+    #[schema(rename = "x:box")]
     Box(Lamp),
-    #[json(rename = "x:ball")]
+    #[schema(rename = "x:ball")]
     Ball { radius: Option<u8> },
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Weighing {
-    #[json(flatten)]
+    #[schema(flatten)]
     cargo: Weighed,
     after: Option<u8>,
 }
@@ -762,18 +762,18 @@ fn ball_rule(cargo: &mut Rolled, node: &Node<'_>, read: &mut Read<'_>) {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(after_read = ball_rule)]
+#[schema(after_read = ball_rule)]
 #[repr(u8)]
 enum Rolled {
-    #[json(rename = "x:box")]
+    #[schema(rename = "x:box")]
     Box(Lamp),
-    #[json(rename = "x:ball")]
+    #[schema(rename = "x:ball")]
     Ball { radius: Option<u8> },
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Rolling {
-    #[json(flatten)]
+    #[schema(flatten)]
     cargo: Rolled,
     after: Option<u8>,
 }
@@ -820,9 +820,9 @@ fn size(node: &Node<'_>, read: &mut Read<'_>) -> Option<u8> {
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Moody {
     before: Option<u8>,
-    #[json(reads_absent, read_with = mood)]
+    #[schema(reads_absent, read_with = mood)]
     mood: Option<String>,
-    #[json(default = 4, reads_absent, read_with = size)]
+    #[schema(default = 4, reads_absent, read_with = size)]
     size: u8,
     after: Option<u8>,
 }
@@ -887,9 +887,9 @@ fn level_word(node: &Node<'_>, read: &mut Read<'_>) -> Option<u8> {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Worded {
-    #[json(read_with = level_word)]
+    #[schema(read_with = level_word)]
     level: u8,
-    #[json(read_with = level_word)]
+    #[schema(read_with = level_word)]
     other: Option<u8>,
 }
 
@@ -909,7 +909,7 @@ fn read_with_reads_a_member_by_the_family_s_function() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(transparent)]
+#[schema(transparent)]
 struct Meters(f32);
 
 #[test]
@@ -979,9 +979,9 @@ fn a_fork_is_committed_or_dropped_whole() {
 
 /// The members of a component storage: a name that is none is an unrecognized component.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "component")]
+#[schema(unknown = "component")]
 struct Components {
-    #[json(rename = "minecraft:fly")]
+    #[schema(rename = "minecraft:fly")]
     fly: Option<bool>,
 }
 
@@ -1027,7 +1027,7 @@ fn an_unknown_member_of_a_component_struct_is_an_unrecognized_component_and_not_
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Projection {
-    #[json(required)]
+    #[schema(required)]
     field_of_view: Option<f32>,
     near: Option<f32>,
 }
@@ -1111,7 +1111,7 @@ fn a_payload_as_deep_as_the_parser_takes_reads_on_a_small_thread() {
 }
 
 #[derive(Debug, PartialEq, Schema)]
-#[json(unknown = "keep")]
+#[schema(unknown = "keep")]
 struct Keeper {
     a: u8,
 }
@@ -1210,9 +1210,9 @@ fn shade(node: &Node<'_>, read: &mut Read<'_>) -> Option<Shade> {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Shaded {
-    #[json(read_with = level_word)]
+    #[schema(read_with = level_word)]
     level: Option<u8>,
-    #[json(read_with = shade)]
+    #[schema(read_with = shade)]
     shade: Option<Shade>,
 }
 
@@ -1253,7 +1253,7 @@ fn an_option_field_read_by_its_function_reads_null_by_the_null_rule() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Pairs {
-    #[json(unknown = "keep")]
+    #[schema(unknown = "keep")]
     pair: Option<[Plain; 1]>,
 }
 
@@ -1343,7 +1343,7 @@ fn an_object_given_to_a_string_enum_spans_its_first_member() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(rename_all = "snake_case", string_only)]
+#[schema(rename_all = "snake_case", string_only)]
 #[repr(u8)]
 enum Bound {
     Strict,
@@ -1352,13 +1352,13 @@ enum Bound {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Coded {
-    #[json(wrong_type = crate::diagnostic::codes::DROPPED_FIELD)]
+    #[schema(wrong_type = crate::diagnostic::codes::DROPPED_FIELD)]
     count: Option<u8>,
-    #[json(missing = crate::diagnostic::codes::IGNORED_MEMBER)]
+    #[schema(missing = crate::diagnostic::codes::IGNORED_MEMBER)]
     name: String,
-    #[json(invalid = crate::diagnostic::codes::INVALID_VALUE)]
+    #[schema(invalid = crate::diagnostic::codes::INVALID_VALUE)]
     bound: Option<Bound>,
-    #[json(finite)]
+    #[schema(finite)]
     far: Option<f32>,
     list: Option<Vec<u8>>,
 }
@@ -1424,13 +1424,13 @@ static INVALID_OF: crate::diagnostic::CodeDef<1> = crate::diagnostic::CodeDef::n
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Subjected {
-    #[json(wrong_type = WRONG_OF)]
+    #[schema(wrong_type = WRONG_OF)]
     count: Option<u8>,
-    #[json(missing = MISSING_OF)]
+    #[schema(missing = MISSING_OF)]
     name: String,
-    #[json(invalid = INVALID_OF)]
+    #[schema(invalid = INVALID_OF)]
     bound: Option<Bound>,
-    #[json(wrong_type = crate::diagnostic::codes::DROPPED_FIELD)]
+    #[schema(wrong_type = crate::diagnostic::codes::DROPPED_FIELD)]
     plain: Option<u8>,
 }
 
@@ -1489,9 +1489,9 @@ fn lenient() -> Reading {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Listed {
-    #[json(iterated)]
+    #[schema(iterated)]
     names: Option<Vec<String>>,
-    #[json(alias = "colour")]
+    #[schema(alias = "colour")]
     color: Option<String>,
 }
 
@@ -1527,7 +1527,7 @@ struct Part {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Parts {
-    #[json(drop)]
+    #[schema(drop)]
     dropped: Option<Vec<Part>>,
     plain: Option<Vec<Part>>,
 }
@@ -1655,7 +1655,7 @@ fn a_stopping_list_is_given_up_at_its_first_failed_element() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Ended {
-    #[json(ends)]
+    #[schema(ends)]
     first: String,
     second: Option<u8>,
     extra: bedrock_addon_json::UnknownMembers,
@@ -1701,25 +1701,25 @@ fn never(_: &Node<'_>, _: &mut Read<'_>) -> bool {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(guard = never)]
+#[schema(guard = never)]
 struct GuardedRest {
-    #[json(flatten)]
+    #[schema(flatten)]
     needs: Required,
-    #[json(members = ["m"], read_with = told_members, default = 0)]
+    #[schema(members = ["m"], read_with = told_members, default = 0)]
     m: u8,
-    #[json(absent_with = told_absent)]
+    #[schema(absent_with = told_absent)]
     a: Option<u8>,
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct EndedRest {
-    #[json(ends)]
+    #[schema(ends)]
     first: String,
-    #[json(flatten)]
+    #[schema(flatten)]
     needs: Required,
-    #[json(members = ["m"], read_with = told_members, default = 0)]
+    #[schema(members = ["m"], read_with = told_members, default = 0)]
     m: u8,
-    #[json(absent_with = told_absent)]
+    #[schema(absent_with = told_absent)]
     a: Option<u8>,
 }
 
@@ -1739,7 +1739,7 @@ fn nothing_of_a_struct_is_read_after_its_read_ended() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct KeptOrEnded {
-    #[json(or_kept = "told", ends)]
+    #[schema(or_kept = "told", ends)]
     list: Option<Vec<u8>>,
     after: Option<u8>,
     extra: bedrock_addon_json::UnknownMembers,
@@ -1782,7 +1782,7 @@ fn a_member_that_ends_the_read_fails_its_struct_there() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(after_members = name_rule)]
+#[schema(after_members = name_rule)]
 struct Ruled {
     name: Option<String>,
     extra: bedrock_addon_json::UnknownMembers,
@@ -1816,7 +1816,7 @@ fn a_rule_after_the_members_comes_before_the_unknown_members() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(guard = latch_named, after_members = guarded_rule)]
+#[schema(guard = latch_named, after_members = guarded_rule)]
 struct GuardedRuled {
     name: Option<String>,
     extra: bedrock_addon_json::UnknownMembers,
@@ -1856,7 +1856,7 @@ fn a_struct_guard_comes_before_its_rule_after_the_members() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 struct Quiet {
     name: Option<String>,
     extra: bedrock_addon_json::UnknownMembers,
@@ -1881,18 +1881,18 @@ fn a_silent_struct_keeps_its_unknown_members_and_tells_nothing() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Nulled {
-    #[json(reads_null)]
+    #[schema(reads_null)]
     text: Option<String>,
-    #[json(reads_null)]
+    #[schema(reads_null)]
     any: Option<Value>,
     plain: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct NulledKept {
-    #[json(reads_null, or_kept = "silent")]
+    #[schema(reads_null, or_kept = "silent")]
     size: Option<u8>,
-    #[json(or_kept = "silent")]
+    #[schema(or_kept = "silent")]
     shade: Option<u8>,
     extra: bedrock_addon_json::UnknownMembers,
 }
@@ -1913,11 +1913,11 @@ fn a_reads_null_field_that_keeps_what_it_cannot_read_keeps_a_null() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 struct Skinned {
-    #[json(or_kept = "silent")]
+    #[schema(or_kept = "silent")]
     depth: Option<u8>,
-    #[json(or_kept = "silent")]
+    #[schema(or_kept = "silent")]
     size: Option<u8>,
     extra: bedrock_addon_json::UnknownMembers,
 }
@@ -1962,9 +1962,9 @@ fn a_reads_null_field_reads_a_null_as_a_value() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Kept {
-    #[json(or_kept = "told")]
+    #[schema(or_kept = "told")]
     size: Option<u8>,
-    #[json(or_kept = "silent")]
+    #[schema(or_kept = "silent")]
     shade: Option<u8>,
     extra: bedrock_addon_json::UnknownMembers,
 }
@@ -1993,7 +1993,7 @@ fn a_field_that_keeps_what_it_cannot_read_fails_nothing() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct KeptRequired {
-    #[json(or_kept = "told", required)]
+    #[schema(or_kept = "told", required)]
     size: Option<u8>,
     extra: bedrock_addon_json::UnknownMembers,
 }
@@ -2031,11 +2031,11 @@ fn a_member_kept_as_written_takes_its_place_among_the_unknown_members() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(after_members = kept_rule)]
+#[schema(after_members = kept_rule)]
 struct KeptRuled {
-    #[json(or_kept = "told")]
+    #[schema(or_kept = "told")]
     size: Option<u8>,
-    #[json(or_kept = "silent")]
+    #[schema(or_kept = "silent")]
     shade: Option<u8>,
     extra: bedrock_addon_json::UnknownMembers,
 }
@@ -2062,10 +2062,10 @@ fn a_struct_with_a_rule_after_its_members_keeps_in_file_order() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 struct NullsKept {
     size: Option<u8>,
-    #[json(default = 3)]
+    #[schema(default = 3)]
     depth: u8,
     extra: bedrock_addon_json::UnknownMembers,
 }
@@ -2087,7 +2087,7 @@ fn a_null_member_is_absent_and_kept_as_written() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 struct Named {
     name: String,
     extra: bedrock_addon_json::UnknownMembers,
@@ -2122,7 +2122,7 @@ fn plus_only(key: &str, _: &Node<'_>, _: &mut Read<'_>) -> crate::schema::Unknow
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown_with = plus_only)]
+#[schema(unknown_with = plus_only)]
 struct Picked {
     name: Option<String>,
     extra: bedrock_addon_json::UnknownMembers,
@@ -2154,7 +2154,7 @@ fn removed_tag(key: &str, node: &Node<'_>, read: &mut Read<'_>) -> crate::schema
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown_with = removed_tag)]
+#[schema(unknown_with = removed_tag)]
 struct Tagged {
     path: String,
     extra: bedrock_addon_json::UnknownMembers,
@@ -2199,7 +2199,7 @@ fn sized(node: &Node<'_>, owner: &Node<'_>, read: &mut Read<'_>) -> Option<u8> {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Beside {
-    #[json(read_beside = sized)]
+    #[schema(read_beside = sized)]
     size: Option<u8>,
     double: Option<bool>,
 }
@@ -2214,7 +2214,7 @@ fn a_member_read_beside_its_object_sees_its_siblings() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Versioned {
-    #[json(since_format = "1.21.0")]
+    #[schema(since_format = "1.21.0")]
     late: Option<u8>,
 }
 
@@ -2390,7 +2390,7 @@ fn read_root<T: FromJson>(
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Taper {
-    #[json(default = 1)]
+    #[schema(default = 1)]
     length: u8,
     lit: Option<bool>,
 }
@@ -2398,10 +2398,10 @@ struct Taper {
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Torch {
     wick: Option<Taper>,
-    #[json(default)]
+    #[schema(default)]
     wicks: Vec<Taper>,
     sizes: Option<IndexMap<String, u8>>,
-    #[json(default = 2)]
+    #[schema(default = 2)]
     count: u8,
 }
 
@@ -2491,7 +2491,7 @@ struct Needs {
 }
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Holds {
-    #[json(default)]
+    #[schema(default)]
     needs: Vec<Needs>,
 }
 
@@ -2540,7 +2540,7 @@ fn a_read_that_asks_tells_the_members_a_range_does_not_read() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "keep")]
+#[schema(unknown = "keep")]
 struct Chance {
     percent: crate::shared::IntRange,
 }
@@ -2724,7 +2724,7 @@ fn silent_failure(_: &Node<'_>, _: &mut Read<'_>) -> Option<u8> {
 
 #[derive(Debug, PartialEq, Schema)]
 struct SilentFailure {
-    #[json(read_with = silent_failure)]
+    #[schema(read_with = silent_failure)]
     level: Option<u8>,
 }
 
@@ -2819,15 +2819,15 @@ fn an_unknown_member_kept_beyond_a_double_is_clamped_where_the_read_says() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Resets {
-    #[json(default)]
+    #[schema(default)]
     inner: Counted,
-    #[json(unknown = "keep")]
+    #[schema(unknown = "keep")]
     entries: Option<IndexMap<String, Counted>>,
 }
 
 /// A value that fails when its one member does, kept in a map or reset to its default.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(unknown = "keep")]
+#[schema(unknown = "keep")]
 struct Counted {
     n: u8,
 }
@@ -2891,7 +2891,7 @@ fn a_map_entry_left_out_keeps_no_unknown_member_of_the_failed_value() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct KeptThenCounted {
-    #[json(or_kept = "told")]
+    #[schema(or_kept = "told")]
     size: Option<u8>,
     count: u8,
 }
@@ -2958,8 +2958,8 @@ fn a_map_read_sorted_in_place_tells_by_key_and_holds_in_file_order() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(transparent)]
-struct Weights(#[json(iterated, drop)] Vec<u8>);
+#[schema(transparent)]
+struct Weights(#[schema(iterated, drop)] Vec<u8>);
 
 /// A transparent newtype reads its list by its field's keys: iterated as jsoncpp iterates its
 /// value, a failed element left out alone.
@@ -2984,11 +2984,11 @@ fn a_transparent_list_reads_as_its_field_s_keys_say() {
 struct Point(u8, Option<String>);
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(
+#[schema(
     wrong_type = crate::diagnostic::codes::INVALID_VALUE,
     arity = crate::diagnostic::codes::DROPPED_FIELD
 )]
-struct Entry(#[json(default)] String, #[json(default = 9)] u8);
+struct Entry(#[schema(default)] String, #[schema(default = 9)] u8);
 
 /// A tuple struct reads an array, each field the element at its place: another length is a
 /// wrong type, and a failed element fails the struct.
@@ -3037,7 +3037,7 @@ fn a_tuple_struct_tells_its_shape_under_its_own_codes() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(after_read = ordered_span)]
+#[schema(after_read = ordered_span)]
 struct Span2(u8, u8);
 
 /// Tells a span whose bounds are the wrong way round, at the array.
@@ -3062,9 +3062,9 @@ fn a_tuple_struct_runs_its_after_read_at_its_array() {
 /// A member the writer writes and no file holds (geometry's `__legacy` side-car).
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct WrittenOnly {
-    #[json(fallback = 0)]
+    #[schema(fallback = 0)]
     v: Option<u8>,
-    #[json(rename = "__side", skip_read)]
+    #[schema(rename = "__side", skip_read)]
     side: Option<u8>,
 }
 
@@ -3102,7 +3102,7 @@ fn size_absent(object: &Node<'_>, read: &mut Read<'_>) -> Option<u8> {
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Crate {
     kind: Option<String>,
-    #[json(absent_with = size_absent)]
+    #[schema(absent_with = size_absent)]
     size: Option<u8>,
     label: Option<String>,
 }
@@ -3157,7 +3157,7 @@ fn an_absent_member_is_what_its_absent_with_fn_says() {
 struct Ticket {
     id: u8,
     note: Option<String>,
-    #[json(default)]
+    #[schema(default)]
     seats: u8,
 }
 
@@ -3210,9 +3210,9 @@ impl FromJson for Loudness {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Table {
-    #[json(default = 1.0, scope)]
+    #[schema(default = 1.0, scope)]
     volume: f64,
-    #[json(default)]
+    #[schema(default)]
     sounds: IndexMap<String, Loudness>,
     inner: Option<Box<Table>>,
 }
@@ -3246,9 +3246,9 @@ fn a_scope_field_is_what_the_reads_after_it_see() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Jukebox {
-    #[json(default)]
+    #[schema(default)]
     volume: f64,
-    #[json(default)]
+    #[schema(default)]
     tracks: IndexMap<String, String>,
     shelf: Option<Box<Jukebox>>,
 }
@@ -3278,9 +3278,9 @@ fn a_jsoncpp_fork_read_iterates_maps_in_key_order_and_reads_a_scalar_as_no_membe
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(after_read = noted)]
+#[schema(after_read = noted)]
 struct Middle {
-    #[json(default)]
+    #[schema(default)]
     middle: String,
 }
 
@@ -3292,11 +3292,11 @@ fn noted(_: &mut Middle, node: &Node<'_>, read: &mut Read<'_>) {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Sandwich {
-    #[json(default)]
+    #[schema(default)]
     first: String,
-    #[json(flatten)]
+    #[schema(flatten)]
     inner: Middle,
-    #[json(default)]
+    #[schema(default)]
     last: String,
 }
 
@@ -3378,9 +3378,9 @@ fn a_list_of_units_tells_the_first_failure_of_each_left_out_element_kept_and_rea
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Errand {
-    #[json(if_kind)]
+    #[schema(if_kind)]
     steps: Option<Vec<u8>>,
-    #[json(if_kind, read_with = errand_note)]
+    #[schema(if_kind, read_with = errand_note)]
     note: Option<String>,
 }
 
@@ -3417,10 +3417,10 @@ fn a_member_read_if_of_its_kind_is_absent_when_of_another() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(guard = latch_named)]
+#[schema(guard = latch_named)]
 struct Latch {
     name: String,
-    #[json(guard = latch_one_way)]
+    #[schema(guard = latch_one_way)]
     open: Option<u8>,
     shut: Option<u8>,
 }

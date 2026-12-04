@@ -17,44 +17,44 @@ use super::molang::{push_trigger, push_triggers, visit_conditions, visit_items};
 // `behavior.avoid_block`: typed from 1.21.120.
 #[doc(alias = "minecraft:behavior.avoid_block")]
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = Self::legacy_molang)]
+#[schema(molang_with = Self::legacy_molang)]
 pub struct AvoidBlock {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `avoid_block_sound`: the sound event to play when the mob is avoiding a block. Default `undefined`.
-    #[json(fallback = "undefined")]
+    #[schema(fallback = "undefined")]
     pub avoid_block_sound: Option<SoundEvent>,
     /// `on_escape`: escape triggers.
     pub on_escape: Option<Vec<EventTrigger>>,
     /// `search_height`: maximum distance to look for a block in y. Default 0.
-    #[json(fallback = 0)]
+    #[schema(fallback = 0)]
     pub search_height: Option<i32>,
     /// `search_range`: maximum distance to look for a block in xz. Default 0.
-    #[json(fallback = 0)]
+    #[schema(fallback = 0)]
     pub search_range: Option<i32>,
     /// `sound_interval`: the range of time in seconds to randomly wait before playing the sound again. Default 3 to 8.
-    #[json(fallback = (3.0, 8.0))]
+    #[schema(fallback = (3.0, 8.0))]
     pub sound_interval: Option<FloatRange>,
     /// `sprint_speed_modifier`: modifier for sprint speed. 1.0 means keep the regular speed, while higher numbers make the sprint speed faster. Default 1.
-    #[json(fallback = 1.0)]
+    #[schema(fallback = 1.0)]
     pub sprint_speed_modifier: Option<f32>,
     /// `target_blocks`: list of block types this mob avoids.
     pub target_blocks: Option<Vec<ItemDescriptor>>,
     /// `target_selection_method`: block search method. Default `nearest`.
     pub target_selection_method: Option<TargetSelectionMethod>,
     /// `tick_interval`: should start tick interval. Default 1.
-    #[json(fallback = 1)]
+    #[schema(fallback = 1)]
     pub tick_interval: Option<i32>,
     /// `walk_speed_modifier`: modifier for walking speed. 1.0 means keep the regular speed, while higher numbers make the walking speed faster. Default 1.
-    #[json(fallback = 1.0)]
+    #[schema(fallback = 1.0)]
     pub walk_speed_modifier: Option<f32>,
     /// The legacy `condition`s of the goal's triggers, read for the Molang check;
     /// written back from each trigger's `extra`.
     #[doc(hidden)]
-    #[json(skip)]
+    #[schema(skip)]
     pub legacy_conditions: LegacyConditions,
 }
 
@@ -93,60 +93,60 @@ impl AvoidBlock {
 // `behavior.avoid_mob_type`: typed from 1.21.120.
 #[doc(alias = "minecraft:behavior.avoid_mob_type")]
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = Self::legacy_molang)]
+#[schema(molang_with = Self::legacy_molang)]
 pub struct AvoidMobType {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `avoid_mob_sound`: the sound event to play when the mob is avoiding another mob. Default `undefined`.
-    #[json(fallback = "undefined")]
+    #[schema(fallback = "undefined")]
     pub avoid_mob_sound: Option<SoundEvent>,
     /// `avoid_target_xz`: the next target position the entity chooses to avoid another entity will be chosen within this XZ Distance. Default 16.
-    #[json(fallback = 16)]
+    #[schema(fallback = 16)]
     pub avoid_target_xz: Option<i32>,
     /// `avoid_target_y`: the next target position the entity chooses to avoid another entity will be chosen within this Y Distance. Default 7.
-    #[json(fallback = 7)]
+    #[schema(fallback = 7)]
     pub avoid_target_y: Option<i32>,
     /// `entity_types`: the list of conditions another entity must meet to be a valid target to avoid.
     pub entity_types: Option<EntityTypes>,
     /// `ignore_visibility`: whether or not to ignore direct line of sight while this entity is running away from other specified entities. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub ignore_visibility: Option<bool>,
     /// `max_dist`: maximum distance to look for an avoid target for the entity. Default 3.
-    #[json(fallback = 3.0)]
+    #[schema(fallback = 3.0)]
     pub max_dist: Option<f32>,
     /// `max_flee`: how many blocks away from its avoid target the entity must be for it to stop fleeing from the avoid target. Default 1e+01.
-    #[json(fallback = 1.0e1)]
+    #[schema(fallback = 1.0e1)]
     pub max_flee: Option<f32>,
     /// `on_escape_event`: event that is triggered when escaping from a mob.
     pub on_escape_event: Option<EventTrigger>,
     /// `probability_per_strength`: percent chance this entity will stop avoiding another entity based on that entity's strength, where 1.0 = 100%. Default 1; at most 1.
-    #[json(fallback = 1.0, max = 1.0)]
+    #[schema(fallback = 1.0, max = 1.0)]
     pub probability_per_strength: Option<f32>,
     /// `remove_target`: determine if we should remove target when fleeing or not. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub remove_target: Option<bool>,
     /// `river_speed_multiplier`: multiplier for speed when following river. 1.0 means keep the regular speed, while higher numbers make the speed faster. Default 0.75.
-    #[json(fallback = 0.75)]
+    #[schema(fallback = 0.75)]
     pub river_speed_multiplier: Option<f32>,
     /// `sound_interval`: the range of time in seconds to randomly wait before playing the sound again. Default 3 to 8.
-    #[json(fallback = (3.0, 8.0))]
+    #[schema(fallback = (3.0, 8.0))]
     pub sound_interval: Option<FloatRange>,
     /// `sprint_distance`: how many blocks within range of its avoid target the entity must be for it to begin sprinting away from the avoid target. Default 7.
-    #[json(fallback = 7.0)]
+    #[schema(fallback = 7.0)]
     pub sprint_distance: Option<f32>,
     /// `sprint_speed_multiplier`: multiplier for sprint speed. 1.0 means keep the regular speed, while higher numbers make the sprint speed faster. Default 1.
-    #[json(fallback = 1.0)]
+    #[schema(fallback = 1.0)]
     pub sprint_speed_multiplier: Option<f32>,
     /// `walk_speed_multiplier`: multiplier for walking speed. 1.0 means keep the regular speed, while higher numbers make the walking speed faster. Default 1.
-    #[json(fallback = 1.0)]
+    #[schema(fallback = 1.0)]
     pub walk_speed_multiplier: Option<f32>,
     /// The legacy `condition`s of the goal's triggers, read for the Molang check;
     /// written back from each trigger's `extra`.
     #[doc(hidden)]
-    #[json(skip)]
+    #[schema(skip)]
     pub legacy_conditions: LegacyConditions,
 }
 
@@ -182,36 +182,36 @@ impl AvoidMobType {
 // `behavior.defend_trusted_target`: typed from 1.26.30.
 #[doc(alias = "minecraft:behavior.defend_trusted_target")]
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = Self::legacy_molang)]
+#[schema(molang_with = Self::legacy_molang)]
 pub struct DefendTrustedTarget {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `aggro_sound`: sound to occasionally play while defending. Default `undefined`.
-    #[json(fallback = "undefined")]
+    #[schema(fallback = "undefined")]
     pub aggro_sound: Option<SoundEvent>,
     /// `attack_interval`: time in seconds between attacks. Default 0 to 0.
-    #[json(fallback = (0.0, 0.0))]
+    #[schema(fallback = (0.0, 0.0))]
     pub attack_interval: Option<FloatRange>,
     /// `entity_types`: list of entity types that this mob considers valid targets.
     pub entity_types: Option<EntityTypes>,
     /// `must_see`: if true, only entities in this mob's viewing range can be selected as targets. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub must_see: Option<bool>,
     /// `must_see_forget_duration`: determines the amount of time in seconds that this mob will look for a target before forgetting about it and looking for a new one when the target isn't visible any more. Default 3; at least 0.
-    #[json(fallback = 3.0, min = 0.0)]
+    #[schema(fallback = 3.0, min = 0.0)]
     pub must_see_forget_duration: Option<f32>,
     /// `on_defend_start`: trigger to be executed when defending begins.
     pub on_defend_start: Option<EventTrigger>,
     /// `within_radius`: distance in blocks that the target can be within to launch an attack. Default 0; at least 0.
-    #[json(fallback = 0.0, min = 0.0)]
+    #[schema(fallback = 0.0, min = 0.0)]
     pub within_radius: Option<f32>,
     /// The legacy `condition`s of the goal's triggers, read for the Molang check;
     /// written back from each trigger's `extra`.
     #[doc(hidden)]
-    #[json(skip)]
+    #[schema(skip)]
     pub legacy_conditions: LegacyConditions,
 }
 
@@ -249,32 +249,32 @@ impl DefendTrustedTarget {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DefendVillageTarget {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `attack_chance`: the percentage chance that the entity has to attack aggressors of its village, where 1.0 = 100%. Default 0.05; 0 to 1.
-    #[json(fallback = 0.05, min = 0.0, max = 1.0)]
+    #[schema(fallback = 0.05, min = 0.0, max = 1.0)]
     pub attack_chance: Option<f32>,
     /// `attack_owner`: if true, this entity can attack its owner. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub attack_owner: Option<bool>,
     /// `entity_types`: filters which types of targets are valid for this entity.
     pub entity_types: Option<EntityTypes>,
     /// `must_reach`: if true, this entity requires a path to the target. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub must_reach: Option<bool>,
     /// `must_see`: determines if target-validity requires this entity to be in range only, or both in range and in sight. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub must_see: Option<bool>,
     /// `must_see_forget_duration`: time (in seconds) the target must not be seen by this entity to become invalid. Used only if `must_see` is true. Default 3; at least 0.
-    #[json(fallback = 3.0, min = 0.0)]
+    #[schema(fallback = 3.0, min = 0.0)]
     pub must_see_forget_duration: Option<f32>,
     /// `persist_time`: time (in seconds) this entity can continue attacking the target after the target is no longer valid. Default 0; at least 0.
-    #[json(fallback = 0.0, min = 0.0)]
+    #[schema(fallback = 0.0, min = 0.0)]
     pub persist_time: Option<f32>,
     /// `within_radius`: maximum distance this entity can be from the target when following it, otherwise the target becomes invalid. This value is only used if the entity doesn't declare `minecraft:follow_range`. Default 0; at least 0.
-    #[json(fallback = 0.0, min = 0.0)]
+    #[schema(fallback = 0.0, min = 0.0)]
     pub within_radius: Option<f32>,
 }
 
@@ -297,14 +297,14 @@ impl Goal for DefendVillageTarget {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct HurtByTarget {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `entity_types`: list of entity types that this mob can target when hurt by them.
     pub entity_types: Option<EntityTypes>,
     /// `hurt_owner`: if true, the mob will hurt its owner and other mobs with the same owner as itself. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub hurt_owner: Option<bool>,
 }
 
@@ -325,53 +325,53 @@ impl Goal for HurtByTarget {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct NearestAttackableTarget {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `attack_interval`: time range (in seconds) between searching for an attack target, range is in (0, `attack_interval`\]. Only used if `attack_interval` is greater than 0, otherwise `scan_interval` is used. Default 0 to 0.
-    #[json(fallback = (0.0, 0.0))]
+    #[schema(fallback = (0.0, 0.0))]
     pub attack_interval: Option<FloatRange>,
     /// `attack_owner`: if true, this entity can attack its owner. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub attack_owner: Option<bool>,
     /// `entity_types`: filters which types of targets are valid for this entity.
     pub entity_types: Option<EntityTypes>,
     /// `must_reach`: if true, this entity requires a path to the target. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub must_reach: Option<bool>,
     /// `must_see`: determines if target-validity requires this entity to be in range only, or both in range and in sight. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub must_see: Option<bool>,
     /// `must_see_forget_duration`: time (in seconds) the target must not be seen by this entity to become invalid. Used only if `must_see` is true. Default 3; at least 0.
-    #[json(fallback = 3.0, min = 0.0)]
+    #[schema(fallback = 3.0, min = 0.0)]
     pub must_see_forget_duration: Option<f32>,
     /// `persist_time`: time (in seconds) this entity can continue attacking the target after the target is no longer valid. Default 0; at least 0.
-    #[json(fallback = 0.0, min = 0.0)]
+    #[schema(fallback = 0.0, min = 0.0)]
     pub persist_time: Option<f32>,
     /// `reselect_targets`: allows the attacking entity to update the nearest target, otherwise a target is only reselected after each `scan_interval` or `attack_interval`. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub reselect_targets: Option<bool>,
     /// `scan_interval`: if `attack_interval` is 0 or isn't declared, then between attacks: scanning for a new target occurs every amount of ticks equal to `scan_interval`, minimum value is 1. Values under 10 can affect performance. Default 10; at least 1.
-    #[json(fallback = 10, min = 1)]
+    #[schema(fallback = 10, min = 1)]
     pub scan_interval: Option<i32>,
     /// `set_persistent`: allows the actor to be set to persist upon targeting a player. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub set_persistent: Option<bool>,
     /// `target_acquisition_probability`: probability (0.0 to 1.0) that this entity will accept a found target. Checked each time a valid target is found during scanning. Default 1.
-    #[json(fallback = 1.0)]
+    #[schema(fallback = 1.0)]
     pub target_acquisition_probability: Option<f32>,
     /// `target_invisible_multiplier`: multiplied with the target's armor coverage percentage to modify `max_dist` when detecting an invisible target. Default 0.7.
-    #[json(fallback = 0.7)]
+    #[schema(fallback = 0.7)]
     pub target_invisible_multiplier: Option<f32>,
     /// `target_search_height`: maximum vertical target-search distance, if it's greater than the target type's `max_dist`. A negative value defaults to `entity_types` greatest `max_dist`. Default -1; at least -1.
-    #[json(fallback = -1.0, min = -1.0)]
+    #[schema(fallback = -1.0, min = -1.0)]
     pub target_search_height: Option<f32>,
     /// `target_sneak_visibility_multiplier`: multiplied with the target type's `max_dist` when trying to detect a sneaking target. Default 0.8.
-    #[json(fallback = 0.8)]
+    #[schema(fallback = 0.8)]
     pub target_sneak_visibility_multiplier: Option<f32>,
     /// `within_radius`: maximum distance this entity can be from the target when following it, otherwise the target becomes invalid. This value is only used if the entity doesn't declare `minecraft:follow_range`. Default 0; at least 0.
-    #[json(fallback = 0.0, min = 0.0)]
+    #[schema(fallback = 0.0, min = 0.0)]
     pub within_radius: Option<f32>,
 }
 
@@ -393,44 +393,44 @@ impl Goal for NearestAttackableTarget {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct NearestPrioritizedAttackableTarget {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `attack_interval`: time in seconds before selecting a target. Default 0 to 0.
-    #[json(fallback = (0.0, 0.0))]
+    #[schema(fallback = (0.0, 0.0))]
     pub attack_interval: Option<FloatRange>,
     /// `entity_types`: list of entity types that this mob considers valid targets.
     pub entity_types: Option<EntityTypes>,
     /// `hurt_owner`: if true, this mob will also attack mobs that hurt its owner. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub hurt_owner: Option<bool>,
     /// `must_reach`: if true, only entities that this mob can path to can be selected as targets. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub must_reach: Option<bool>,
     /// `must_see`: if true, only entities in this mob's viewing range can be selected as targets. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub must_see: Option<bool>,
     /// `must_see_forget_duration`: determines the amount of time in seconds that this mob will look for a target before forgetting about it and looking for a new one when the target isn't visible any more. Default 3; at least 0.
-    #[json(fallback = 3.0, min = 0.0)]
+    #[schema(fallback = 3.0, min = 0.0)]
     pub must_see_forget_duration: Option<f32>,
     /// `persist_time`: time in seconds for a valid target to stay targeted when it becomes an invalid target. Default 0; at least 0.
-    #[json(fallback = 0.0, min = 0.0)]
+    #[schema(fallback = 0.0, min = 0.0)]
     pub persist_time: Option<f32>,
     /// `reselect_targets`: if true, the target will change to the current closest entity whenever a different entity is closer. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub reselect_targets: Option<bool>,
     /// `scan_interval`: how many ticks to wait between scanning for a target. Default 10.
-    #[json(fallback = 10)]
+    #[schema(fallback = 10)]
     pub scan_interval: Option<i32>,
     /// `set_persistent`: allows the actor to be set to persist upon targeting a player. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub set_persistent: Option<bool>,
     /// `target_search_height`: height in blocks to search for a target mob. -`1.0f` means the height does not matter. Default -1.
-    #[json(fallback = -1.0)]
+    #[schema(fallback = -1.0)]
     pub target_search_height: Option<f32>,
     /// `within_radius`: distance in blocks that the target can be within to launch an attack. Default 0; at least 0.
-    #[json(fallback = 0.0, min = 0.0)]
+    #[schema(fallback = 0.0, min = 0.0)]
     pub within_radius: Option<f32>,
 }
 
@@ -454,7 +454,7 @@ impl Goal for NearestPrioritizedAttackableTarget {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct OwnerHurtByTarget {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
@@ -481,7 +481,7 @@ impl Goal for OwnerHurtByTarget {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct OwnerHurtTarget {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
@@ -506,14 +506,14 @@ impl Goal for OwnerHurtTarget {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TargetWhenPushed {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `entity_types`: list of entity types that can trigger this mob to begin targeting.
     pub entity_types: Option<EntityTypes>,
     /// `percent_chance`: the probability that the mob will target another mob when pushed. A value of 100 is 100%. Default 0.
-    #[json(fallback = 0.0)]
+    #[schema(fallback = 0.0)]
     pub percent_chance: Option<f32>,
 }
 
@@ -534,7 +534,7 @@ impl Goal for TargetWhenPushed {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct WitherTargetHighestDamage {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,

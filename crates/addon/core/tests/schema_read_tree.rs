@@ -37,7 +37,7 @@ const TIMES: Keys = Keys::new(KeyPattern::Custom {
 #[derive(Debug, PartialEq, Schema)]
 struct Root {
     format_version: String,
-    #[json(keys = ANIMATIONS)]
+    #[schema(keys = ANIMATIONS)]
     animations: IndexMap<String, Anim>,
 }
 
@@ -46,7 +46,7 @@ struct Anim {
     r#loop: Option<bool>,
     length: Option<f32>,
     blend: Option<Molang>,
-    #[json(keys = BONES)]
+    #[schema(keys = BONES)]
     bones: Option<IndexMap<String, Bone>>,
     items: Option<Vec<Item>>,
     tag: Option<String>,
@@ -56,7 +56,7 @@ struct Anim {
 struct Bone {
     name: String,
     scale: Option<f32>,
-    #[json(keys = TIMES)]
+    #[schema(keys = TIMES)]
     frames: Option<IndexMap<String, f32>>,
 }
 

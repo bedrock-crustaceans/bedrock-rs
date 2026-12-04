@@ -10,7 +10,7 @@ use bedrock_addon_core::schema::Schema;
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct BundleInteraction {
     /// The slots shown, 1–64 (JSON `num_viewable_slots`; default 12).
-    #[json(default = 12, min = 1, max = 64)]
+    #[schema(default = 12, min = 1, max = 64)]
     pub num_viewable_slots: i32,
 }
 
@@ -18,16 +18,16 @@ pub struct BundleInteraction {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct StorageItem {
     /// The number of slots, at most 64 (JSON `max_slots`; default 64).
-    #[json(default = 64)]
+    #[schema(default = 64)]
     pub max_slots: i32,
     /// Other storage items may go in (JSON `allow_nested_storage_items`; default true).
-    #[json(default = true)]
+    #[schema(default = true)]
     pub allow_nested_storage_items: bool,
     /// Items that may not go in (JSON `banned_items`).
-    #[json(default, omit_empty, molang_with = visit_item_descriptors)]
+    #[schema(default, omit_empty, molang_with = visit_item_descriptors)]
     pub banned_items: Vec<ItemDescriptor>,
     /// Only these items may go in; empty means any (JSON `allowed_items`).
-    #[json(default, omit_empty, molang_with = visit_item_descriptors)]
+    #[schema(default, omit_empty, molang_with = visit_item_descriptors)]
     pub allowed_items: Vec<ItemDescriptor>,
 }
 
@@ -35,7 +35,7 @@ pub struct StorageItem {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct StorageWeightLimit {
     /// The limit, at most 64 (JSON `max_weight_limit`; default 64).
-    #[json(default = 64, max = 64)]
+    #[schema(default = 64, max = 64)]
     pub max_weight_limit: i32,
 }
 
@@ -45,6 +45,6 @@ pub struct StorageWeightLimit {
 pub struct StorageWeightModifier {
     /// The weight, at least 0; 0 means it cannot be stored (JSON `weight_in_storage_item`;
     /// default 4).
-    #[json(default = 4, min = 0)]
+    #[schema(default = 4, min = 0)]
     pub weight_in_storage_item: i32,
 }

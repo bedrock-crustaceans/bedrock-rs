@@ -17,7 +17,7 @@ use bedrock_addon_shared_shapes::BlockDescriptor;
 
 /// `minecraft:tree_feature`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang = DESCRIPTOR_TAGS)]
+#[schema(molang = DESCRIPTOR_TAGS)]
 pub struct TreeFeature {
     /// JSON `description`.
     pub description: Description,
@@ -46,7 +46,7 @@ pub struct TreeFeature {
     /// JSON `mega_trunk`.
     pub mega_trunk: Option<MegaTrunk>,
     /// JSON `poplar_trunk` (engine 1.26.40).
-    #[json(since_engine = "1.26.40")]
+    #[schema(since_engine = "1.26.40")]
     pub poplar_trunk: Option<PoplarTrunk>,
     /// JSON `canopy`.
     pub canopy: Option<SimpleCanopy>,
@@ -71,7 +71,7 @@ pub struct TreeFeature {
     /// JSON `random_spread_canopy`.
     pub random_spread_canopy: Option<RandomSpreadCanopy>,
     /// JSON `poplar_canopy` (engine 1.26.40).
-    #[json(since_engine = "1.26.40")]
+    #[schema(since_engine = "1.26.40")]
     pub poplar_canopy: Option<PoplarCanopy>,
     /// JSON `mangrove_roots`.
     pub mangrove_roots: Option<MangroveRoots>,
@@ -83,10 +83,10 @@ pub struct BaseCluster {
     /// The blocks a cluster may replace (JSON `may_replace`).
     pub may_replace: Vec<BlockDescriptor>,
     /// How many clusters, at least 1 (JSON `num_clusters`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub num_clusters: JsonInt,
     /// Their radius, at least 0 (JSON `cluster_radius`).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub cluster_radius: JsonInt,
 }
 
@@ -98,7 +98,7 @@ pub struct Decoration {
     pub decoration_chance: Chance,
     /// The blocks placed in sequence (JSON `decoration_blocks_sequence`, engine 1.26.10); when
     /// both are written it takes priority over `decoration_block`.
-    #[json(since_engine = "1.26.10")]
+    #[schema(since_engine = "1.26.10")]
     pub decoration_blocks_sequence: Option<Vec<DecorationBlock>>,
     /// The block placed (JSON `decoration_block`).
     pub decoration_block: Option<BlockDescriptor>,
@@ -119,7 +119,7 @@ pub struct DecorationBlock {
 
 /// `step_direction`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum StepDirection {
@@ -137,10 +137,10 @@ pub enum StepDirection {
 
 /// `trunk`: a straight trunk.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(rule = simple_trunk)]
+#[schema(rule = simple_trunk)]
 pub struct SimpleTrunk {
     /// At least 1 (JSON `trunk_height`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub trunk_height: IntRange,
     /// JSON `height_modifier`.
     pub height_modifier: Option<IntRange>,
@@ -156,7 +156,7 @@ pub struct SimpleTrunk {
 ///
 /// JSON: a boolean, or `{"max_depth": int}` (at least 1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum Submerged {
@@ -204,13 +204,13 @@ impl From<&Submerged> for Value {
 
 /// `fallen_trunk`: a log lying beside a stump.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(rule = fallen_trunk)]
+#[schema(rule = fallen_trunk)]
 pub struct FallenTrunk {
     /// At least 1 (JSON `log_length`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub log_length: IntRange,
     /// At least 1 (JSON `stump_height`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub stump_height: Option<IntRange>,
     /// JSON `height_modifier`.
     pub height_modifier: Option<IntRange>,
@@ -228,17 +228,17 @@ pub struct FancyTrunk {
     /// JSON `trunk_height` (its members required when present).
     pub trunk_height: Option<FancyTrunkHeight>,
     /// At least 1 (JSON `trunk_width`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub trunk_width: JsonInt,
     /// JSON `branches` (its members required when present).
     pub branches: Option<FancyBranches>,
     /// JSON `trunk_block`.
     pub trunk_block: BlockDescriptor,
     /// At least 0 (JSON `width_scale`).
-    #[json(min = 0.0)]
+    #[schema(min = 0.0)]
     pub width_scale: f32,
     /// In `[0, 1]` (JSON `foliage_altitude_factor`).
-    #[json(min = 0.0, max = 1.0)]
+    #[schema(min = 0.0, max = 1.0)]
     pub foliage_altitude_factor: f32,
 }
 
@@ -246,10 +246,10 @@ pub struct FancyTrunk {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FancyTrunkHeight {
     /// At least 1 (JSON `base`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub base: JsonInt,
     /// At least 1 (JSON `variance`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub variance: JsonInt,
     /// JSON `scale`.
     pub scale: f32,
@@ -263,7 +263,7 @@ pub struct FancyBranches {
     /// JSON `density`.
     pub density: f32,
     /// In `[0, 1]` (JSON `min_altitude_factor`).
-    #[json(min = 0.0, max = 1.0)]
+    #[schema(min = 0.0, max = 1.0)]
     pub min_altitude_factor: f32,
 }
 
@@ -286,10 +286,10 @@ pub struct MegaTrunk {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MegaTrunkHeight {
     /// At least 1 (JSON `base`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub base: JsonInt,
     /// Each at least 1 (JSON `intervals`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub intervals: Option<Vec<JsonInt>>,
 }
 
@@ -297,12 +297,12 @@ pub struct MegaTrunkHeight {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MegaBranches {
     /// At least 1 (JSON `branch_length`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub branch_length: JsonInt,
     /// JSON `branch_slope`.
     pub branch_slope: f32,
     /// At least 0 (JSON `branch_interval`).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub branch_interval: IntRange,
     /// JSON `branch_altitude_factor`.
     pub branch_altitude_factor: AltitudeFactor,
@@ -314,10 +314,10 @@ pub struct MegaBranches {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AltitudeFactor {
     /// In `[0, 1]` (JSON `min`).
-    #[json(min = 0.0, max = 1.0)]
+    #[schema(min = 0.0, max = 1.0)]
     pub min: f32,
     /// In `[0, 1]` (JSON `max`).
-    #[json(min = 0.0, max = 1.0)]
+    #[schema(min = 0.0, max = 1.0)]
     pub max: f32,
 }
 
@@ -342,13 +342,13 @@ pub struct AcaciaTrunk {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AcaciaTrunkHeight {
     /// At least 1 (JSON `base`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub base: JsonInt,
     /// Each at least 1 (JSON `intervals`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub intervals: Option<Vec<JsonInt>>,
     /// At least 1 (JSON `min_height_for_canopy`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub min_height_for_canopy: Option<JsonInt>,
 }
 
@@ -358,13 +358,13 @@ pub struct TrunkLean {
     /// JSON `allow_diagonal_growth`.
     pub allow_diagonal_growth: bool,
     /// At least 0 (JSON `lean_height`).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub lean_height: IntRange,
     /// At least 0 (JSON `lean_steps`).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub lean_steps: IntRange,
     /// At least 0 (JSON `lean_length`).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub lean_length: Option<IntRange>,
 }
 
@@ -372,10 +372,10 @@ pub struct TrunkLean {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AcaciaBranches {
     /// At least 1 (JSON `branch_length`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub branch_length: IntRange,
     /// At least 1 (JSON `branch_position`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub branch_position: IntRange,
     /// JSON `branch_chance`.
     pub branch_chance: Chance,
@@ -398,10 +398,10 @@ pub struct CherryTrunk {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct CherryTrunkHeight {
     /// At least 2 (JSON `base`).
-    #[json(min = 2)]
+    #[schema(min = 2)]
     pub base: JsonInt,
     /// Each at least 1 (JSON `intervals`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub intervals: Option<Vec<JsonInt>>,
 }
 
@@ -411,10 +411,10 @@ pub struct CherryBranches {
     /// JSON `tree_type_weights`.
     pub tree_type_weights: Option<TreeTypeWeights>,
     /// At least 2 (JSON `branch_horizontal_length`).
-    #[json(min = 2)]
+    #[schema(min = 2)]
     pub branch_horizontal_length: IntRange,
     /// At most 0, with at least two values (JSON `branch_start_offset_from_top`).
-    #[json(max = 0, check_with = start_offset)]
+    #[schema(max = 0, check_with = start_offset)]
     pub branch_start_offset_from_top: IntRange,
     /// JSON `branch_end_offset_from_top`.
     pub branch_end_offset_from_top: IntRange,
@@ -426,13 +426,13 @@ pub struct CherryBranches {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TreeTypeWeights {
     /// JSON `one_branch`.
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub one_branch: JsonInt,
     /// JSON `two_branches`.
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub two_branches: JsonInt,
     /// JSON `two_branches_and_trunk`.
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub two_branches_and_trunk: JsonInt,
 }
 
@@ -455,13 +455,13 @@ pub struct MangroveTrunk {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MangroveTrunkHeight {
     /// JSON `base`.
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub base: JsonInt,
     /// JSON `height_rand_a`.
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub height_rand_a: JsonInt,
     /// JSON `height_rand_b`.
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub height_rand_b: JsonInt,
 }
 
@@ -469,10 +469,10 @@ pub struct MangroveTrunkHeight {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MangroveBranches {
     /// At least 0 (JSON `branch_length`).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub branch_length: IntRange,
     /// At least 0 (JSON `branch_steps`).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub branch_steps: IntRange,
     /// JSON `branch_chance`.
     pub branch_chance: Chance,
@@ -482,7 +482,7 @@ pub struct MangroveBranches {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PoplarTrunk {
     /// At least 1 (JSON `trunk_height`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub trunk_height: IntRange,
     /// JSON `remaining_trunk_height_above_branches`.
     pub remaining_trunk_height_above_branches: Option<IntRange>,
@@ -530,7 +530,7 @@ pub struct SimpleCanopy {
     /// JSON `canopy_offset`.
     pub canopy_offset: CanopyOffset,
     /// At least 0 (JSON `min_width`).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub min_width: Option<JsonInt>,
     /// JSON `canopy_slope`.
     pub canopy_slope: Option<CanopySlope>,
@@ -544,7 +544,7 @@ pub struct SimpleCanopy {
 
 /// `canopy.canopy_offset`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(rule = canopy_offset)]
+#[schema(rule = canopy_offset)]
 pub struct CanopyOffset {
     /// JSON `min`, at most `max`.
     pub min: JsonInt,
@@ -556,10 +556,10 @@ pub struct CanopyOffset {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct CanopySlope {
     /// JSON `rise`.
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub rise: Option<JsonInt>,
     /// JSON `run`.
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub run: Option<JsonInt>,
 }
 
@@ -567,7 +567,7 @@ pub struct CanopySlope {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AcaciaCanopy {
     /// At least 1 (JSON `canopy_size`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub canopy_size: JsonInt,
     /// JSON `leaf_block`.
     pub leaf_block: BlockDescriptor,
@@ -581,13 +581,13 @@ pub struct CherryCanopy {
     /// JSON `leaf_block`.
     pub leaf_block: BlockDescriptor,
     /// At least 4 (JSON `height`).
-    #[json(min = 4)]
+    #[schema(min = 4)]
     pub height: IntRange,
     /// At least 3 (JSON `radius`).
-    #[json(min = 3)]
+    #[schema(min = 3)]
     pub radius: IntRange,
     /// At least 1 (JSON `trunk_width`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub trunk_width: Option<JsonInt>,
     /// JSON `wide_bottom_layer_hole_chance`.
     pub wide_bottom_layer_hole_chance: Chance,
@@ -603,10 +603,10 @@ pub struct CherryCanopy {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FancyCanopy {
     /// At least 1 (JSON `height`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub height: JsonInt,
     /// At least 0 (JSON `radius`).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub radius: JsonInt,
     /// JSON `leaf_block`.
     pub leaf_block: BlockDescriptor,
@@ -616,13 +616,13 @@ pub struct FancyCanopy {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MangroveCanopy {
     /// At least 1 (JSON `canopy_height`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub canopy_height: IntRange,
     /// At least 1 (JSON `canopy_radius`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub canopy_radius: IntRange,
     /// At least 1 (JSON `leaf_placement_attempts`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub leaf_placement_attempts: JsonInt,
     /// JSON `leaf_blocks`.
     pub leaf_blocks: Vec<WeightedBlock>,
@@ -638,13 +638,13 @@ pub struct MangroveCanopy {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MegaCanopy {
     /// At least 1 (JSON `canopy_height`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub canopy_height: IntRange,
     /// At least 0 (JSON `base_radius`).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub base_radius: JsonInt,
     /// At least 1 (JSON `core_width`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub core_width: Option<JsonInt>,
     /// JSON `simplify_canopy`.
     pub simplify_canopy: Option<bool>,
@@ -656,16 +656,16 @@ pub struct MegaCanopy {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MegaPineCanopy {
     /// At least 1 (JSON `canopy_height`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub canopy_height: IntRange,
     /// At least 0 (JSON `base_radius`).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub base_radius: JsonInt,
     /// At least 0 (JSON `radius_step_modifier`).
-    #[json(min = 0.0)]
+    #[schema(min = 0.0)]
     pub radius_step_modifier: f32,
     /// At least 1 (JSON `core_width`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub core_width: Option<JsonInt>,
     /// JSON `leaf_block`.
     pub leaf_block: BlockDescriptor,
@@ -675,10 +675,10 @@ pub struct MegaPineCanopy {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PineCanopy {
     /// At least 1 (JSON `canopy_height`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub canopy_height: IntRange,
     /// At least 1 (JSON `base_radius`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub base_radius: JsonInt,
     /// JSON `leaf_block`.
     pub leaf_block: BlockDescriptor,
@@ -688,16 +688,16 @@ pub struct PineCanopy {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RoofedCanopy {
     /// At least 3 (JSON `canopy_height`).
-    #[json(min = 3)]
+    #[schema(min = 3)]
     pub canopy_height: JsonInt,
     /// At least 1 (JSON `core_width`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub core_width: JsonInt,
     /// At least 0 (JSON `outer_radius`).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub outer_radius: JsonInt,
     /// At least 0 (JSON `inner_radius`).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub inner_radius: JsonInt,
     /// JSON `leaf_block`.
     pub leaf_block: BlockDescriptor,
@@ -707,13 +707,13 @@ pub struct RoofedCanopy {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SpruceCanopy {
     /// At least 1 (JSON `lower_offset`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub lower_offset: IntRange,
     /// At least 0 (JSON `upper_offset`).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub upper_offset: IntRange,
     /// At least 1 (JSON `max_radius`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub max_radius: IntRange,
     /// JSON `leaf_block`.
     pub leaf_block: BlockDescriptor,
@@ -723,13 +723,13 @@ pub struct SpruceCanopy {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RandomSpreadCanopy {
     /// At least 1 (JSON `canopy_height`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub canopy_height: IntRange,
     /// At least 1 (JSON `canopy_radius`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub canopy_radius: IntRange,
     /// At least 1 (JSON `leaf_placement_attempts`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub leaf_placement_attempts: JsonInt,
     /// JSON `leaf_blocks`.
     pub leaf_blocks: Vec<WeightedBlock>,
@@ -743,16 +743,16 @@ pub struct PoplarCanopy {
     /// JSON `branch_block`.
     pub branch_block: BlockDescriptor,
     /// Radii and their weights, at least one (JSON `radius`).
-    #[json(min_len = 1)]
+    #[schema(min_len = 1)]
     pub radius: Vec<WeightedHeight>,
     /// At least 4 (JSON `height`).
-    #[json(min = 4)]
+    #[schema(min = 4)]
     pub height: IntRange,
     /// In `[0, 1]` (JSON `side_hole_chance`).
-    #[json(min = 0.0, max = 1.0)]
+    #[schema(min = 0.0, max = 1.0)]
     pub side_hole_chance: Option<f32>,
     /// At least 1 (JSON `trunk_width`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub trunk_width: Option<JsonInt>,
 }
 
@@ -762,10 +762,10 @@ pub struct PoplarCanopy {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MangroveRoots {
     /// At least 1 (JSON `max_root_width`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub max_root_width: JsonInt,
     /// At least 1 (JSON `max_root_length`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub max_root_length: JsonInt,
     /// JSON `root_block`.
     pub root_block: BlockDescriptor,
@@ -776,7 +776,7 @@ pub struct MangroveRoots {
     /// JSON `mud_block`.
     pub mud_block: BlockDescriptor,
     /// At least 1 (JSON `y_offset`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub y_offset: IntRange,
     /// JSON `roots_may_grow_through`.
     pub roots_may_grow_through: Vec<BlockDescriptor>,

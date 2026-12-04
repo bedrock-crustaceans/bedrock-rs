@@ -122,14 +122,14 @@ impl ComponentEra for BiomeClientComponent {
 #[derive(Schema)]
 pub(crate) struct Payload {
     pub(crate) description: Description,
-    #[json(read_with = components, write_with = bedrock_addon_json::refused)]
+    #[schema(read_with = components, write_with = bedrock_addon_json::refused)]
     pub(crate) components: Components,
 }
 
 /// The beta payload: [`Payload`] and the environment attributes.
 #[derive(Schema)]
 pub(crate) struct BetaPayload {
-    #[json(flatten)]
+    #[schema(flatten)]
     pub(crate) payload: Payload,
     pub(crate) environment_attributes: Option<EnvironmentAttributes>,
 }
@@ -139,7 +139,7 @@ pub(crate) struct BetaPayload {
 #[derive(Schema)]
 pub(crate) struct Root {
     pub(crate) format_version: String,
-    #[json(rename = "minecraft:client_biome", read_with = read_struct::<Payload>)]
+    #[schema(rename = "minecraft:client_biome", read_with = read_struct::<Payload>)]
     pub(crate) biome_client: Payload,
 }
 

@@ -37,7 +37,7 @@ pub struct AnimationFile {
 ///
 /// Every member is optional; the accessors give vanilla's defaults.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = crate::molang::animation)]
+#[schema(molang_with = crate::molang::animation)]
 pub struct Animation {
     /// `loop`: stop, loop or hold on the last frame when finished (JSON `true`, `false` or
     /// `"hold_on_last_frame"`); absent stops.
@@ -54,16 +54,16 @@ pub struct Animation {
     /// `override_previous_animation`: reset the bones to the default pose first; absent false.
     pub override_previous_animation: Option<bool>,
     /// `bones`: each animated bone by its name as written (vanilla lower-cases it).
-    #[json(keys = IDENTIFIERS)]
+    #[schema(keys = IDENTIFIERS)]
     pub bones: Option<IndexMap<String, Bone>>,
     /// `particle_effects`: particle events by their time key (`"0.5"`).
-    #[json(read_with = timed)]
+    #[schema(read_with = timed)]
     pub particle_effects: Option<IndexMap<String, OneOrMany<ParticleEffect>>>,
     /// `sound_effects`: sound events by their time key.
-    #[json(read_with = timed)]
+    #[schema(read_with = timed)]
     pub sound_effects: Option<IndexMap<String, OneOrMany<SoundEffect>>>,
     /// `timeline`: event strings by their time key (commands, entity events, Molang).
-    #[json(read_with = timed, write_with = write_timeline)]
+    #[schema(read_with = timed, write_with = write_timeline)]
     pub timeline: Option<IndexMap<String, OneOrMany<EventString>>>,
     /// `animation_length`: the length in seconds; absent, the last keyframe or timeline time.
     pub animation_length: Option<f32>,
@@ -75,7 +75,7 @@ pub use bedrock_addon_shared_shapes::OneOrMany;
 
 /// What an animation does when it reaches its end.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Json)]
-#[json(write_with = write_loop)]
+#[schema(write_with = write_loop)]
 #[non_exhaustive]
 #[repr(u8)]
 pub enum LoopMode {
@@ -94,13 +94,13 @@ pub struct Bone {
     /// `relative_to`: what the bone's rotation is relative to.
     pub relative_to: Option<RelativeTo>,
     /// `position`: the position channel.
-    #[json(read_with = channel)]
+    #[schema(read_with = channel)]
     pub position: Option<Channel>,
     /// `rotation`: the rotation channel, in degrees.
-    #[json(read_with = rotation_channel)]
+    #[schema(read_with = rotation_channel)]
     pub rotation: Option<Channel>,
     /// `scale`: the scale channel.
-    #[json(read_with = channel)]
+    #[schema(read_with = channel)]
     pub scale: Option<Channel>,
 }
 
@@ -109,13 +109,13 @@ pub struct Bone {
 pub struct RelativeTo {
     /// `rotation`: `"entity"` (any case) makes the rotation relative to the entity; absent, to the
     /// parent bone. Kept as written.
-    #[json(read_with = entity)]
+    #[schema(read_with = entity)]
     pub rotation: Option<String>,
 }
 
 /// A bone channel (`position`, `rotation`, `scale`) in one of vanilla's four shapes.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[non_exhaustive]
 #[repr(u8)]
 pub enum Channel {
@@ -133,7 +133,7 @@ pub enum Channel {
 
 /// One element of a [`Channel::AxisSequence`].
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum AxisElement {
     /// A value at its array index (0 = x, 1 = y, 2 = z).
@@ -144,7 +144,7 @@ pub enum AxisElement {
 
 /// One keyframe of a [`Channel::Keyframes`] channel.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[non_exhaustive]
 #[repr(u8)]
 pub enum Keyframe {
@@ -156,21 +156,21 @@ pub enum Keyframe {
 
 /// The object form of a [`Keyframe`].
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = crate::molang::by_channel)]
+#[schema(molang_with = crate::molang::by_channel)]
 pub struct KeyframeParts {
     /// `lerp_mode`: how the curve leaves this keyframe; absent linear.
     pub lerp_mode: Option<LerpMode>,
     /// `pre`: the value approaching the keyframe.
-    #[json(read_with = expression3)]
+    #[schema(read_with = expression3)]
     pub pre: Option<[Molang; 3]>,
     /// `post`: the value leaving the keyframe.
-    #[json(read_with = expression3)]
+    #[schema(read_with = expression3)]
     pub post: Option<[Molang; 3]>,
 }
 
 /// A keyframe's interpolation (JSON matched ignoring case).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Json)]
-#[json(rename_all = "lowercase")]
+#[schema(rename_all = "lowercase")]
 #[non_exhaustive]
 #[repr(u8)]
 pub enum LerpMode {

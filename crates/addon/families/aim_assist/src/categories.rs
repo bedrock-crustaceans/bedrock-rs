@@ -42,21 +42,21 @@ pub struct AimAssistCategory {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Priorities {
     /// The priority of each entity, by identifier (JSON `entities`).
-    #[json(min = 0, max = 100, low_code = negative_priority())]
+    #[schema(min = 0, max = 100, low_code = negative_priority())]
     pub entities: Option<IndexMap<String, i32>>,
     /// The priority of each block, by identifier (JSON `blocks`).
-    #[json(min = 0, max = 100, low_code = negative_priority())]
+    #[schema(min = 0, max = 100, low_code = negative_priority())]
     pub blocks: Option<IndexMap<String, i32>>,
     /// The priority of each block tag (JSON `block_tags`).
-    #[json(min = 0, max = 100, low_code = negative_priority())]
+    #[schema(min = 0, max = 100, low_code = negative_priority())]
     pub block_tags: Option<IndexMap<String, i32>>,
     /// The priority of each entity type family (JSON `entity_type_families`).
-    #[json(min = 0, max = 100, low_code = negative_priority())]
+    #[schema(min = 0, max = 100, low_code = negative_priority())]
     pub entity_type_families: Option<IndexMap<String, i32>>,
     /// The priority of an entity without an entry (JSON `entity_default`; see
     /// [`Priorities::entity_default`], 1 when the document leaves it out, what the game uses at
     /// run time).
-    #[json(
+    #[schema(
         fallback = 1,
         min = 0,
         max = 100,
@@ -65,7 +65,7 @@ pub struct Priorities {
     pub entity_default: Option<i32>,
     /// The priority of a block without an entry (JSON `block_default`; see
     /// [`Priorities::block_default`], 1 when the document leaves it out).
-    #[json(
+    #[schema(
         fallback = 1,
         min = 0,
         max = 100,

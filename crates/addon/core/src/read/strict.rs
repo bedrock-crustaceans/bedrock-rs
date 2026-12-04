@@ -3,7 +3,7 @@
 //! A plain member (`u8`, `f32`, `bool`, `String`) is read by its slice's
 //! [`Reading`](crate::versioning::Reading), which is how every family states strictness.
 //! [`StrictBool`] stays for `shared::MenuCategory::is_hidden_in_commands`, which reads
-//! `true` or `false` whatever the reading's scalars say; it is a `#[json(via)]` over
+//! `true` or `false` whatever the reading's scalars say; it is a `#[schema(via)]` over
 //! [`ScalarShape`] so that the writer writes it as the `bool` it holds.
 
 use super::scalar::{ScalarShape, StrictError};
@@ -43,7 +43,7 @@ impl ScalarShape {
 ///
 /// The value is the public field: `StrictBool(true)` builds one and `.0` reads it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Json)]
-#[json(via = ScalarShape)]
+#[schema(via = ScalarShape)]
 pub struct StrictBool(pub bool);
 
 impl From<bool> for StrictBool {

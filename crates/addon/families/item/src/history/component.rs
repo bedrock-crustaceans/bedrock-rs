@@ -181,7 +181,7 @@ pub struct Weapon {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct UseDuration {
     /// The use duration in seconds (JSON `value`).
-    #[json(default, min = 0.0)]
+    #[schema(default, min = 0.0)]
     pub value: f32,
 }
 
@@ -203,7 +203,7 @@ pub struct LegacyFoodComponent {
     /// JSON `can_always_eat`.
     pub can_always_eat: Option<bool>,
     /// JSON `using_converts_to`.
-    #[json(molang_with = visit_optional_item_descriptor)]
+    #[schema(molang_with = visit_optional_item_descriptor)]
     pub using_converts_to: Option<ItemDescriptor>,
     /// JSON `on_consume`.
     pub on_consume: Option<EventTrigger>,
@@ -232,7 +232,7 @@ pub struct LegacyRepairable {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LegacyDigger {
     /// JSON `destroy_speeds`.
-    #[json(default, omit_empty)]
+    #[schema(default, omit_empty)]
     pub destroy_speeds: Vec<LegacyDestroySpeed>,
     /// JSON `use_efficiency`.
     pub use_efficiency: Option<bool>,
@@ -244,7 +244,7 @@ pub struct LegacyDigger {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LegacyDestroySpeed {
     /// JSON `block` (required).
-    #[json(molang_with = visit_block_descriptor)]
+    #[schema(molang_with = visit_block_descriptor)]
     pub block: BlockDescriptor,
     /// JSON `speed` (required).
     pub speed: i32,
@@ -256,7 +256,7 @@ pub struct LegacyDestroySpeed {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LegacyIcon {
     /// JSON `texture`.
-    #[json(default)]
+    #[schema(default)]
     pub texture: String,
 }
 
@@ -271,22 +271,22 @@ impl ValueComponent for LegacyIcon {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LegacyStorageItem {
     /// JSON `max_slots`.
-    #[json(default = 64, max = 64)]
+    #[schema(default = 64, max = 64)]
     pub max_slots: i32,
     /// JSON `allow_nested_storage_items`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub allow_nested_storage_items: bool,
     /// JSON `banned_items`.
-    #[json(default, omit_empty, molang_with = visit_item_descriptors)]
+    #[schema(default, omit_empty, molang_with = visit_item_descriptors)]
     pub banned_items: Vec<ItemDescriptor>,
     /// JSON `allowed_items`.
-    #[json(default, omit_empty, molang_with = visit_item_descriptors)]
+    #[schema(default, omit_empty, molang_with = visit_item_descriptors)]
     pub allowed_items: Vec<ItemDescriptor>,
     /// JSON `max_weight_limit` (default 64).
-    #[json(default = 64, max = 64)]
+    #[schema(default = 64, max = 64)]
     pub max_weight_limit: i32,
     /// JSON `weight_in_storage_item` (default 4).
-    #[json(default = 4, min = 0)]
+    #[schema(default = 4, min = 0)]
     pub weight_in_storage_item: i32,
 }
 

@@ -44,12 +44,12 @@ use bedrock_addon_json::{EncodeError, WriteStyle};
 /// `format_version`, the `type` of vanilla's own trade tables) is ignored and kept in
 /// [`extra`](Self::extra). There is no version: every file loads with the same rules.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(quiet = "format_version")]
+#[schema(quiet = "format_version")]
 #[doc(alias = "loot_tables")]
 pub struct LootTable {
     /// JSON `pools`: the pools, each rolled on its own. An object in their place has its member
     /// values read as the pools, as vanilla iterates it.
-    #[json(read_with = read::pools)]
+    #[schema(read_with = read::pools)]
     pub pools: Option<Vec<Pool>>,
     /// Root members vanilla does not read, kept for write-back.
     pub extra: UnknownMembers,
@@ -60,7 +60,7 @@ pub struct LootTable {
 /// JSON: `{"rolls", "bonus_rolls"?, "conditions"?, "tiers"?, "entries"}`. A pool whose
 /// conditions fail does not roll.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(after_read = read::pool_rules)]
+#[schema(after_read = read::pool_rules)]
 pub struct Pool {
     /// JSON `rolls`: how many entries are picked; a number or `{min, max}`. Absent, the pool
     /// rolls 0 times ([`rolls`](Self::rolls)).
@@ -68,13 +68,13 @@ pub struct Pool {
     /// JSON `bonus_rolls`: extra rolls per point of luck; a number or `{min, max}`.
     pub bonus_rolls: Option<RandomValueBounds>,
     /// JSON `conditions`: all must hold for the pool to roll.
-    #[json(read_with = read::conditions)]
+    #[schema(read_with = read::conditions)]
     pub conditions: Option<Vec<LootCondition>>,
     /// JSON `tiers`: picks by tier instead of by weight.
     pub tiers: Option<Tiers>,
     /// JSON `entries`: what the pool picks from. Vanilla requires an array; without one the
     /// pool is kept with no entries.
-    #[json(read_with = read::entries, reads_null)]
+    #[schema(read_with = read::entries, reads_null)]
     pub entries: Option<Vec<Entry>>,
     /// Members vanilla does not read, kept for write-back.
     pub extra: UnknownMembers,
@@ -86,10 +86,10 @@ pub struct Pool {
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct Tiers {
     /// JSON `initial_range` (default 0, [`initial_range`](Self::initial_range)).
-    #[json(read_with = read::int)]
+    #[schema(read_with = read::int)]
     pub initial_range: Option<i32>,
     /// JSON `bonus_rolls` (default 0, [`bonus_rolls`](Self::bonus_rolls)).
-    #[json(read_with = read::int)]
+    #[schema(read_with = read::int)]
     pub bonus_rolls: Option<i32>,
     /// JSON `bonus_chance` (default 0.0, [`bonus_chance`](Self::bonus_chance)).
     pub bonus_chance: Option<f32>,
@@ -103,23 +103,23 @@ pub struct Tiers {
 /// "pools"?, …}`. An entry with another `type` is dropped. `weight` and `quality` are not
 /// range-checked: vanilla accepts 0 and negative values.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(write_with = crate::write::entry)]
+#[schema(write_with = crate::write::entry)]
 pub struct Entry {
     /// JSON `weight` (default 1, [`weight`](Self::weight)).
-    #[json(read_with = read::int)]
+    #[schema(read_with = read::int)]
     pub weight: Option<i32>,
     /// JSON `quality` (default 0, [`quality`](Self::quality)).
-    #[json(read_with = read::int)]
+    #[schema(read_with = read::int)]
     pub quality: Option<i32>,
     /// JSON `conditions`: all must hold for the entry to be picked.
-    #[json(read_with = read::conditions)]
+    #[schema(read_with = read::conditions)]
     pub conditions: Option<Vec<LootCondition>>,
     /// JSON `type` and the members it adds.
-    #[json(flatten)]
+    #[schema(flatten)]
     pub kind: EntryKind,
     /// JSON `pools`: an inline table nested in the entry (a sub-table), read with the rules of
     /// a table's root.
-    #[json(read_with = read::pools)]
+    #[schema(read_with = read::pools)]
     pub pools: Option<Vec<Pool>>,
     /// Members vanilla does not read (vanilla's own `aux_val`, `auxVal`, `count`), kept for
     /// write-back.
@@ -128,29 +128,29 @@ pub struct Entry {
 
 /// What an entry gives: the JSON `type` and its members.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(tag = "type", tag_with = read::entry_type)]
+#[schema(tag = "type", tag_with = read::entry_type)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum EntryKind {
     /// `"type": "item"`: an item stack.
-    #[json(rename = "item")]
+    #[schema(rename = "item")]
     Item {
         /// JSON `name`: the item. A name that names no item keeps the entry (it still counts
         /// for the weights) and gives nothing.
         name: Option<ItemId>,
         /// JSON `functions`: applied to the stack in order.
-        #[json(read_with = read::functions)]
+        #[schema(read_with = read::functions)]
         functions: Option<Vec<LootFunction>>,
     },
     /// `"type": "loot_table"`: the result of another table.
-    #[json(rename = "loot_table")]
+    #[schema(rename = "loot_table")]
     LootTable {
         /// JSON `name`: the referenced table's path, as written. Everything up to and
         /// including the last `:` is not part of the path ([`Entry::table`]).
         name: Option<LootTablePath>,
     },
     /// `"type": "empty"`: nothing.
-    #[json(rename = "empty")]
+    #[schema(rename = "empty")]
     Empty,
 }
 
@@ -159,13 +159,13 @@ pub enum EntryKind {
 /// JSON: a number (both bounds) or `{"min": float = 0.0, "max": float = 0.0}`. The bounds are
 /// floats and are not ordered: `{"min": 3, "max": 1}` is kept as written.
 #[derive(Clone, Copy, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum RandomValueBounds {
     /// A number: `min = max`.
     Exact(f32),
     /// `{"min", "max"}`; a bound left out is 0.0. Other members are told and not kept.
-    #[json(unknown = "report")]
+    #[schema(unknown = "report")]
     Range {
         /// JSON `min` ([`RandomValueBounds::min`]).
         min: Option<f32>,

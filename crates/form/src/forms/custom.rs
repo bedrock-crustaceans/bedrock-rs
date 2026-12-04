@@ -12,7 +12,7 @@ pub struct CustomForm {
     /// Refers to the title.
     pub title: String,
     /// All elements in the [`CustomForm`](CustomForm). Sequence is maintained.
-    #[json(rename = "content")]
+    #[schema(rename = "content")]
     pub elements: Vec<Element>,
 }
 

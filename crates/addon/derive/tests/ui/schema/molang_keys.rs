@@ -7,9 +7,9 @@ fn walk(_: &mut Option<Molang>, _: &mut MolangVisitor<'_>) {}
 
 #[derive(Schema)]
 struct Specs {
-    #[json(molang = SPEC, molang_with = walk)]
+    #[schema(molang = SPEC, molang_with = walk)]
     both: Option<Molang>,
-    #[json(molang = SPEC)]
+    #[schema(molang = SPEC)]
     not_molang: Option<String>,
 }
 

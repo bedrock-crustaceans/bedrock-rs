@@ -42,7 +42,7 @@ pub struct LocalLight {
 
 /// The kind of a block's local light.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(string_only, rename_all = "snake_case")]
+#[schema(string_only, rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum LightType {

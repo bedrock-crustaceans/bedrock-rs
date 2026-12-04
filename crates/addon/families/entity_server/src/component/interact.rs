@@ -18,7 +18,7 @@ use super::upgrade::one_or_many;
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Interact {
     /// `interactions`: the interactions, in order.
-    #[json(default)]
+    #[schema(default)]
     pub interactions: Vec<Interaction>,
 }
 
@@ -32,66 +32,66 @@ pub struct Interaction {
     /// `add_items`: items from a loot table added to the entity's inventory.
     pub add_items: Option<LootTable>,
     /// `admire`: the entity admires the item; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub admire: bool,
     /// `barter`: the entity barters for the item; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub barter: bool,
     /// `cooldown`: seconds before the entity can be interacted with again; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub cooldown: f32,
     /// `cooldown_after_being_attacked`: seconds after being attacked during which the
     /// interaction is unavailable; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub cooldown_after_being_attacked: f32,
     /// `drop_item_slot`: the slot whose item is dropped (a slot name or number as a string).
     pub drop_item_slot: Option<String>,
     /// `drop_item_y_offset`: the height above the entity the item drops from; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub drop_item_y_offset: f32,
     /// `equip_item_slot`: the slot the used item is equipped to (a slot name or number as a
     /// string).
     pub equip_item_slot: Option<String>,
     /// `give_item`: the item is given to the entity; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub give_item: bool,
     /// `health_amount`: the health the entity gains; default 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub health_amount: i32,
     /// `hurt_item`: the durability the used item loses; default 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub hurt_item: i32,
     /// `interact_text`: the text of the touch-screen button; default empty.
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub interact_text: String,
     /// `on_interact`: the event fired, and the condition (`filters`) for the interaction.
     pub on_interact: Option<EventTrigger>,
     /// `particle_on_start`: the particles shown when the interaction starts.
     pub particle_on_start: Option<InteractParticle>,
     /// `play_sounds`: the sounds played.
-    #[json(default)]
+    #[schema(default)]
     pub play_sounds: Vec<String>,
     /// `repair_entity_item`: an item of the entity that is repaired.
     pub repair_entity_item: Option<RepairEntityItem>,
     /// `spawn_entities`: the entities spawned.
-    #[json(default)]
+    #[schema(default)]
     pub spawn_entities: Vec<String>,
     /// `spawn_items`: items from a loot table spawned.
     pub spawn_items: Option<SpawnItems>,
     /// `swing`: the player's arm swings; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub swing: bool,
     /// `take_item`: the entity takes the item; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub take_item: bool,
     /// `transform_to_item`: the item the used item becomes (`name:aux`); default none (empty).
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub transform_to_item: String,
     /// `use_item`: the used item is consumed; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub use_item: bool,
     /// `vibration`: the vibration emitted; default `entity_interact`.
-    #[json(default = InteractVibration::EntityInteract)]
+    #[schema(default = InteractVibration::EntityInteract)]
     pub vibration: InteractVibration,
 }
 
@@ -107,10 +107,10 @@ pub struct LootTable {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SpawnItems {
     /// `table`: the loot table path; default none (empty).
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub table: String,
     /// `y_offset`: the height above the entity the items spawn at; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub y_offset: f32,
 }
 
@@ -118,7 +118,7 @@ pub struct SpawnItems {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RepairEntityItem {
     /// `amount`: the durability restored; default 1.
-    #[json(default = 1_i32)]
+    #[schema(default = 1_i32)]
     pub amount: i32,
     /// `slot`: the slot of the item repaired.
     pub slot: Option<String>,
@@ -128,17 +128,17 @@ pub struct RepairEntityItem {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct InteractParticle {
     /// `copper_event`: the copper effect shown; default `none`.
-    #[json(default = CopperEvent::None)]
+    #[schema(default = CopperEvent::None)]
     pub copper_event: CopperEvent,
     /// `particle_offset_towards_interactor`: the particles move towards the player; default
     /// `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub particle_offset_towards_interactor: bool,
     /// `particle_type`: vanilla's legacy particle name (`smoke`, `heart`, …); default `none`.
-    #[json(default = "none".to_owned())]
+    #[schema(default = "none".to_owned())]
     pub particle_type: String,
     /// `particle_y_offset`: the height above the entity; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub particle_y_offset: f32,
 }
 
@@ -149,16 +149,16 @@ pub struct InteractParticle {
 pub enum CopperEvent {
     /// None (JSON `none`).
     #[default]
-    #[json(rename = "none")]
+    #[schema(rename = "none")]
     None,
     /// Waxing (JSON `wax_on`).
-    #[json(rename = "wax_on")]
+    #[schema(rename = "wax_on")]
     WaxOn,
     /// Removing wax (JSON `wax_off`).
-    #[json(rename = "wax_off")]
+    #[schema(rename = "wax_off")]
     WaxOff,
     /// Scraping oxidation (JSON `scrape`).
-    #[json(rename = "scrape")]
+    #[schema(rename = "scrape")]
     Scrape,
 }
 
@@ -168,20 +168,20 @@ pub enum CopperEvent {
 #[non_exhaustive]
 pub enum InteractVibration {
     /// None (JSON `none`).
-    #[json(rename = "none")]
+    #[schema(rename = "none")]
     None,
     /// The entity acted (JSON `entity_act`).
-    #[json(rename = "entity_act")]
+    #[schema(rename = "entity_act")]
     EntityAct,
     /// The entity died (JSON `entity_die`).
-    #[json(rename = "entity_die")]
+    #[schema(rename = "entity_die")]
     EntityDie,
     /// The entity was interacted with (JSON `entity_interact`).
     #[default]
-    #[json(rename = "entity_interact")]
+    #[schema(rename = "entity_interact")]
     EntityInteract,
     /// The entity was sheared (JSON `shear`).
-    #[json(rename = "shear")]
+    #[schema(rename = "shear")]
     Shear,
 }
 

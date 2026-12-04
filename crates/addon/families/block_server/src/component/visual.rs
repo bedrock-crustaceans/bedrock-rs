@@ -14,7 +14,7 @@ use bedrock_addon_core::schema::Schema;
 /// "culling_shape"?, "culling_layer"?, "uv_lock"?, "n_way_visual_rotation"?}`. A geometry with
 /// `geometry` also needs `material_instances` (from 1.21.80).
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 #[allow(
     clippy::large_enum_variant,
@@ -44,7 +44,7 @@ pub struct GeometryParams {
     pub identifier: String,
     /// Per-bone visibility: a bool or a Molang expression over `query.block_state` (JSON
     /// `bone_visibility`); at most 64 bones.
-    #[json(molang = BONE_VISIBILITY)]
+    #[schema(molang = BONE_VISIBILITY)]
     pub bone_visibility: Option<IndexMap<String, Molang>>,
     /// The culling rules identifier (JSON `culling`).
     pub culling: Option<String>,
@@ -68,7 +68,7 @@ impl GeometryParams {
 
 /// `geometry.uv_lock`: all bones or a list of bone names.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum UvLock {
     /// Every bone.
@@ -93,12 +93,14 @@ pub struct NWayVisualRotation {
 /// JSON: an object of at most 64 instances keyed `*`, a face (`up`, `north`, …) or a name of
 /// the geometry; a string value names another instance of the map.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(transparent)]
-pub struct MaterialInstances(#[json(unknown = "keep")] pub IndexMap<String, MaterialInstanceEntry>);
+#[schema(transparent)]
+pub struct MaterialInstances(
+    #[schema(unknown = "keep")] pub IndexMap<String, MaterialInstanceEntry>,
+);
 
 /// One entry of [`MaterialInstances`].
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum MaterialInstanceEntry {
     /// The name of another instance of the same map.
@@ -117,7 +119,7 @@ pub struct MaterialInstance {
     /// JSON `tint_method`; `none` when absent.
     pub tint_method: Option<TintMethod>,
     /// JSON `ambient_occlusion` (`0..=10`; 1 when absent).
-    #[json(min = 0.0, max = 10.0)]
+    #[schema(min = 0.0, max = 10.0)]
     pub ambient_occlusion: Option<f32>,
     /// JSON `face_dimming`; `true` when absent.
     pub face_dimming: Option<bool>,
@@ -200,7 +202,7 @@ pub struct DestructionParticles {
 ///
 /// JSON: a colour, or `{"color", "tint_method"?}`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum MapColor {
     /// A hex string.

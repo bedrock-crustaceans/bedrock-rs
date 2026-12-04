@@ -1,17 +1,17 @@
 error: `since_format` is an add-on key, which `#[derive(Json)]` does not read: derive `Schema` for it
- --> tests/ui/json/addon_keys.rs:6:8
+ --> tests/ui/json/addon_keys.rs:6:10
   |
-6 | #[json(since_format = "1.20.0")]
-  |        ^^^^^^^^^^^^
+6 | #[schema(since_format = "1.20.0")]
+  |          ^^^^^^^^^^^^
 
 error: `molang` is an add-on key, which `#[derive(Json)]` does not read: derive `Schema` for it
- --> tests/ui/json/addon_keys.rs:8:21
+ --> tests/ui/json/addon_keys.rs:8:23
   |
-8 |     #[json(min = 0, molang)]
-  |                     ^^^^^^
+8 |     #[schema(min = 0, molang)]
+  |                       ^^^^^^
 
 error: `getter` is an add-on key, which `#[derive(Json)]` does not read: derive `Schema` for it
-  --> tests/ui/json/addon_keys.rs:10:26
+  --> tests/ui/json/addon_keys.rs:10:28
    |
-10 |     #[json(fallback = 1, getter = "speed")]
-   |                          ^^^^^^
+10 |     #[schema(fallback = 1, getter = "speed")]
+   |                            ^^^^^^

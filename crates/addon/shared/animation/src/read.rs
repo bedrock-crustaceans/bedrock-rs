@@ -58,7 +58,7 @@ pub fn text_of(bytes: &[u8]) -> Result<Text<'_>, Box<Diagnostic>> {
 
 /// A `format_version` as written, as a schema's `SemVersion` node reads it.
 #[derive(Clone, Debug, Json)]
-#[json(write_with = bedrock_addon_json::refused)]
+#[schema(write_with = bedrock_addon_json::refused)]
 pub struct Written(pub SemVersion);
 
 bedrock_addon_core::impl_schema_leaf!(Written);

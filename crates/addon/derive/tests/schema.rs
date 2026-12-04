@@ -25,11 +25,11 @@ pub struct Color {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Boss {
-    #[json(default = 55)]
+    #[schema(default = 55)]
     pub hud_range: i32,
-    #[json(default = true)]
+    #[schema(default = true)]
     pub should_darken_sky: bool,
-    #[json(default = 2.0, min = 0.0)]
+    #[schema(default = 2.0, min = 0.0)]
     pub radius: f32,
     pub on_x: Option<EventTrigger>,
     pub cond: Option<Molang>,
@@ -37,7 +37,7 @@ pub struct Boss {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 pub enum EquipmentSlot {
     Head,
@@ -49,17 +49,17 @@ pub enum EquipmentSlot {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct BreakDoor {
-    #[json(fallback = 0)]
+    #[schema(fallback = 0)]
     pub priority: Option<i32>,
     pub control_flags: Option<Vec<String>>,
-    #[json(fallback = 1.0, min = 0.0)]
+    #[schema(fallback = 1.0, min = 0.0)]
     pub speed: Option<f32>,
     pub slot: Option<EquipmentSlot>,
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(transparent)]
-pub struct Friction(#[json(default = 0.4, min = 0.0, max = 0.9)] pub f32);
+#[schema(transparent)]
+pub struct Friction(#[schema(default = 0.4, min = 0.0, max = 0.9)] pub f32);
 
 /// The fields of `T` a document can carry, in declaration order: its `skip` fields left out.
 fn rows<T: Described>() -> Vec<&'static Field> {
@@ -198,9 +198,9 @@ fn an_event_trigger_field_is_a_trigger_member() {
 
 /// A struct that is an event trigger itself (an entity's `on_hurt` component).
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(trigger)]
+#[schema(trigger)]
 struct OnHurt {
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     event: String,
     on_x: Option<EventTrigger>,
 }
@@ -216,9 +216,9 @@ fn a_struct_marked_trigger_is_its_own_trigger_member_before_its_fields() {
 /// A text and a range with fallbacks: their getters lend the text and resolve the ends.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Sounded {
-    #[json(fallback = "attack.strong")]
+    #[schema(fallback = "attack.strong")]
     pub sound: Option<String>,
-    #[json(fallback = (2.0, 6.0))]
+    #[schema(fallback = (2.0, 6.0))]
     pub cooldown: Option<bedrock_addon_core::shared::FloatRange>,
 }
 
@@ -320,15 +320,15 @@ fn a_transparent_newtype_checks_at_its_owners_path() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(rename_all = "camelCase", unknown = "report")]
+#[schema(rename_all = "camelCase", unknown = "report")]
 pub struct Renamed {
-    #[json(default = 1)]
+    #[schema(default = 1)]
     pub hud_range: i32,
-    #[json(rename = "Other", since_format = "1.21.60", unknown = "keep")]
+    #[schema(rename = "Other", since_format = "1.21.60", unknown = "keep")]
     pub other_value: Option<i32>,
-    #[json(skip)]
+    #[schema(skip)]
     pub side: u8,
-    #[json(since_engine = "1.20.0")]
+    #[schema(since_engine = "1.20.0")]
     pub r#type: Option<String>,
 }
 
@@ -350,13 +350,13 @@ fn the_json_names_follow_rename_all_and_the_stored_keys_are_rows() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Span {
-    #[json(default = 0.0)]
+    #[schema(default = 0.0)]
     pub low: f32,
-    #[json(default = 1.0, min = low)]
+    #[schema(default = 1.0, min = low)]
     pub high: f32,
-    #[json(fallback = 2, above = floor)]
+    #[schema(fallback = 2, above = floor)]
     pub top: Option<i32>,
-    #[json(fallback = 1)]
+    #[schema(fallback = 1)]
     pub floor: Option<i32>,
 }
 
@@ -391,10 +391,10 @@ fn a_cross_field_bound_compares_with_the_other_member_and_falls_back_to_it() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Inner {
-    #[json(default = 0, max = 9)]
+    #[schema(default = 0, max = 9)]
     pub x: i32,
     pub on_y: Option<EventTrigger>,
-    #[json(foreign_event)]
+    #[schema(foreign_event)]
     pub on_spawn: Option<EventTrigger>,
 }
 
@@ -403,7 +403,7 @@ pub struct Outer {
     pub list: Vec<Inner>,
     pub by_name: IndexMap<String, Inner>,
     pub events: Option<Vec<EventTrigger>>,
-    #[json(flatten)]
+    #[schema(flatten)]
     pub shared: Inner,
 }
 
@@ -435,9 +435,9 @@ fn check_and_triggers_walk_into_lists_maps_and_flattened_fields() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Gated {
-    #[cfg_attr(all(), json(min = 0))]
+    #[cfg_attr(all(), schema(min = 0))]
     pub on: Option<i32>,
-    #[cfg_attr(any(), json(min = 0))]
+    #[cfg_attr(any(), schema(min = 0))]
     pub off: Option<i32>,
 }
 
@@ -457,9 +457,9 @@ fn walk_tags(tags: &mut [Molang], visitor: &mut bedrock_addon_core::molang::Mola
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Specs {
-    #[json(molang = TAGS)]
+    #[schema(molang = TAGS)]
     pub tagged: Option<Molang>,
-    #[json(molang_with = walk_tags)]
+    #[schema(molang_with = walk_tags)]
     pub tags: Vec<Molang>,
     pub boss: Option<Boss>,
 }
@@ -499,7 +499,7 @@ fn walk_walked(walked: &mut Walked, visitor: &mut bedrock_addon_core::molang::Mo
 
 /// A struct whose Molang walk is its own (`molang_with` on the struct).
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = walk_walked)]
+#[schema(molang_with = walk_walked)]
 pub struct Walked {
     pub tagged: Option<Molang>,
     pub held: Option<Molang>,
@@ -541,7 +541,7 @@ fn a_field_with_two_bounds_is_one_range_and_one_finding_with_no_text_by_default(
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Exclusive {
-    #[json(default = 0.5, above = 0.0, below = 1.0)]
+    #[schema(default = 0.5, above = 0.0, below = 1.0)]
     pub chance: f64,
 }
 
@@ -580,9 +580,9 @@ fn nan_fails_every_bound() {
 /// order of the fields.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Window {
-    #[json(default = 0, min = 0, max = limit)]
+    #[schema(default = 0, min = 0, max = limit)]
     pub value: i32,
-    #[json(fallback = 10, min = 0)]
+    #[schema(fallback = 10, min = 0)]
     pub limit: Option<i32>,
 }
 
@@ -637,7 +637,7 @@ fn a_cross_field_bound_runs_after_the_other_members_own_check() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Needs {
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub count: i32,
 }
 
@@ -830,11 +830,11 @@ fn item_descriptor_tags_and_named_conditions_are_molang_fields_under_the_default
 /// Dimension's height: a range and a multiple of 16.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Height {
-    #[json(default = 256, min = 16, max = 1024, multiple_of = 16)]
+    #[schema(default = 256, min = 16, max = 1024, multiple_of = 16)]
     pub height_range: i32,
-    #[json(multiple_of = 16)]
+    #[schema(multiple_of = 16)]
     pub min_y: Option<i32>,
-    #[json(multiple_of = 0.5)]
+    #[schema(multiple_of = 0.5)]
     pub scale: Option<f32>,
 }
 
@@ -861,7 +861,7 @@ fn check_worded<T: Schema>(value: &mut T, failure: MemberFailure) -> (Diagnostic
 /// A step `f64` holds only near: `0.1`.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Tenths {
-    #[json(multiple_of = 0.1)]
+    #[schema(multiple_of = 0.1)]
     pub x: f64,
 }
 
@@ -941,19 +941,19 @@ fn a_value_off_the_step_resets_as_a_broken_bound_does_under_default_and_tell() {
 /// Block's `minecraft:destructible_by_explosion` in the shape of an untagged enum: a bool, a
 /// bare number, an object, and a unit read as its name.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 #[allow(clippy::large_enum_variant, reason = "a toy, built a few times")]
 pub enum Explosion {
     Enabled(bool),
-    Resistance(#[json(min = 0.0)] f32),
+    Resistance(#[schema(min = 0.0)] f32),
     Params {
-        #[json(default = 0.0, min = 0.0)]
+        #[schema(default = 0.0, min = 0.0)]
         explosion_resistance: f32,
-        #[json(rename = "on_boom")]
+        #[schema(rename = "on_boom")]
         on_explode: Option<EventTrigger>,
         cond: Option<Molang>,
-        #[json(fallback = 1, min = 1)]
+        #[schema(fallback = 1, min = 1)]
         count: Option<i32>,
         inner: Option<Inner>,
     },
@@ -1025,7 +1025,7 @@ fn an_untagged_enum_lists_every_variants_triggers_and_walks_the_active_ones_mola
 
 /// Two untagged arms that share a trigger member list it once.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 #[allow(clippy::large_enum_variant, reason = "a toy, built a few times")]
 pub enum Either {
@@ -1041,7 +1041,7 @@ fn a_trigger_two_arms_share_is_one_member() {
 
 /// Block's horizontal direction: the game's order is not the declaration's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Schema)]
-#[json(rename_all = "snake_case", order = "game")]
+#[schema(rename_all = "snake_case", order = "game")]
 #[repr(u8)]
 pub enum Direction {
     North,
@@ -1080,9 +1080,9 @@ fn a_string_enum_in_the_games_order_keeps_its_own_all() {
 /// walk's default, for every field below that has none of its own.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct NestedSpecs {
-    #[json(molang = TAGS)]
+    #[schema(molang = TAGS)]
     pub item: Option<bedrock_addon_shared_shapes::ItemDescriptor>,
-    #[json(molang = TAGS)]
+    #[schema(molang = TAGS)]
     pub tagged_boss: Option<Boss>,
     pub boss: Option<Boss>,
 }
@@ -1118,12 +1118,12 @@ fn molang_on_a_nested_walk_sets_that_walks_default_spec() {
 /// `molang` on a struct: the default spec of the walk below it, for the fields of its
 /// own and of the structs it holds, unless one of them states another.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang = TAGS)]
+#[schema(molang = TAGS)]
 pub struct RootSpec {
     pub item: Option<bedrock_addon_shared_shapes::ItemDescriptor>,
     pub boss: Option<Boss>,
     pub plain: Option<Molang>,
-    #[json(molang = MolangFieldSpec::KEPT)]
+    #[schema(molang = MolangFieldSpec::KEPT)]
     pub kept: Option<Molang>,
 }
 
@@ -1160,9 +1160,9 @@ fn molang_on_a_struct_is_the_default_spec_of_the_walk_below_it() {
 /// A bound on a fixed array or a list is the bound of each element.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Offsets {
-    #[json(min = -64.0, max = 64.0)]
+    #[schema(min = -64.0, max = 64.0)]
     pub view: Option<[f32; 2]>,
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub counts: Vec<i32>,
 }
 
@@ -1205,9 +1205,9 @@ fn a_bound_on_an_array_or_a_list_is_the_bound_of_each_element_and_tells_the_firs
 /// A limit written as a double is compared, and worded, as the double it is.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Yaw {
-    #[json(min = -180.0, max = 179.9_f64)]
+    #[schema(min = -180.0, max = 179.9_f64)]
     pub least: Option<f32>,
-    #[json(min = -180.0, max = 179.9)]
+    #[schema(min = -180.0, max = 179.9)]
     pub plain: Option<f32>,
 }
 
@@ -1256,9 +1256,9 @@ mod hygiene {
 
     #[derive(Debug, PartialEq, Schema)]
     struct Shadowed {
-        #[json(read_with = read)]
+        #[schema(read_with = read)]
         level: u8,
-        #[json(default = tag())]
+        #[schema(default = tag())]
         key: u8,
         member: Option<u8>,
     }
@@ -1296,7 +1296,7 @@ mod null_of_a_kept_value {
 
     #[derive(Debug, PartialEq, Schema)]
     struct Notes {
-        #[json(read_with = whole)]
+        #[schema(read_with = whole)]
         refused: Option<Value>,
         held: Option<Value>,
     }
@@ -1381,15 +1381,15 @@ bedrock_addon_core::impl_no_molang!(Counted);
 /// What the game's older schema tree bounds: a wrapped integer, a range, a list.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TreeBounds {
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub count: Counted,
-    #[json(min = 0, max = 4)]
+    #[schema(min = 0, max = 4)]
     pub span: Option<IntRange>,
-    #[json(min_len = 1, max_len = 2)]
+    #[schema(min_len = 1, max_len = 2)]
     pub items: Option<Vec<i32>>,
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub steps: Option<Vec<Counted>>,
-    #[json(min = 0.0, max = 1.0)]
+    #[schema(min = 0.0, max = 1.0)]
     pub chance: Option<f32>,
 }
 
@@ -1569,9 +1569,9 @@ fn the_rows_state_the_length_bounds() {
 /// Members that say which parts of the game read them, and with what getter.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ReadByParts {
-    #[json(read_by = "sprite text", getter = "array_or_string")]
+    #[schema(read_by = "sprite text", getter = "array_or_string")]
     pub color: Option<i32>,
-    #[json(getter = "bool")]
+    #[schema(getter = "bool")]
     pub visible: Option<bool>,
     pub layer: Option<i32>,
 }
@@ -1599,13 +1599,13 @@ fn the_rows_name_the_parts_that_read_a_member_and_its_getter() {
 /// A member the engine may not have yet, and a hook across the fields and one in place of the
 /// walk.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(rule = ends_in_order)]
+#[schema(rule = ends_in_order)]
 pub struct EngineGated {
-    #[json(since_engine = "1.26.20")]
+    #[schema(since_engine = "1.26.20")]
     pub fresh: Option<bool>,
-    #[json(min = 1, since_engine = "1.26.30")]
+    #[schema(min = 1, since_engine = "1.26.30")]
     pub newer: Option<Counted>,
-    #[json(check_with = loose)]
+    #[schema(check_with = loose)]
     pub inner: Option<TreeBounds>,
     pub low: i32,
     pub high: i32,
@@ -1716,9 +1716,9 @@ fn a_member_newer_than_the_engine_is_not_valid_here() {
 /// A member the engine no longer has, from 1.26.45 on.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct EngineRetired {
-    #[json(until_engine = "1.26.45")]
+    #[schema(until_engine = "1.26.45")]
     pub old: Option<bool>,
-    #[json(since_engine = "1.26.20", until_engine = "1.26.60")]
+    #[schema(since_engine = "1.26.20", until_engine = "1.26.60")]
     pub between: Option<bool>,
 }
 
@@ -1770,14 +1770,14 @@ fn a_member_the_engine_no_longer_has_is_not_valid_here() {
 
 /// The engines of a variant, linked from its descriptor for the code that names it.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(tag = "kind")]
+#[schema(tag = "kind")]
 #[repr(u8)]
 pub enum Retiring {
-    #[json(rename = "old", until_engine = "1.26.45")]
+    #[schema(rename = "old", until_engine = "1.26.45")]
     Old { size: Option<i32> },
-    #[json(rename = "new", since_engine = "1.26.45")]
+    #[schema(rename = "new", since_engine = "1.26.45")]
     New { size: Option<i32> },
-    #[json(rename = "always")]
+    #[schema(rename = "always")]
     Always,
 }
 
@@ -1942,7 +1942,7 @@ fn leaves_with_findings_of_their_own_are_told_only_where_the_family_opts_in() {
 /// `{"weight", "data"}`, the weight bound to 1 or more.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Weighted<T> {
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub weight: u32,
     pub data: T,
 }
@@ -1963,19 +1963,19 @@ pub struct Maybe<T> {
 
 /// A transparent newtype around its parameter.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(transparent)]
+#[schema(transparent)]
 pub struct Wrapped<T>(pub T);
 
 /// A name and whatever else the parameter reads from the same object.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Beside<T> {
     pub name: String,
-    #[json(flatten)]
+    #[schema(flatten)]
     pub rest: T,
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum OneOf<A, B> {
     Left(A),
@@ -1983,21 +1983,21 @@ pub enum OneOf<A, B> {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(tag = "kind")]
+#[schema(tag = "kind")]
 #[repr(u8)]
 pub enum Tagged<T> {
-    #[json(rename = "one")]
+    #[schema(rename = "one")]
     One { value: T },
-    #[json(rename = "none")]
+    #[schema(rename = "none")]
     None,
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 #[repr(u8)]
 pub enum External<T> {
-    #[json(rename = "wrap")]
+    #[schema(rename = "wrap")]
     Wrap(T),
-    #[json(rename = "plain")]
+    #[schema(rename = "plain")]
     Plain,
 }
 
@@ -2160,40 +2160,40 @@ mod generics {
 
 /// An internally tagged enum that tells a tag naming no variant as an enum value.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(tag = "type", invalid = codes::INVALID_ENUM_VALUE)]
+#[schema(tag = "type", invalid = codes::INVALID_ENUM_VALUE)]
 #[repr(u8)]
 pub enum Coded {
-    #[json(rename = "dot")]
+    #[schema(rename = "dot")]
     Dot,
-    #[json(rename = "box")]
+    #[schema(rename = "box")]
     Box { size: u8 },
 }
 
 /// The same enum without the key: the reader's wrong type.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(tag = "type")]
+#[schema(tag = "type")]
 #[repr(u8)]
 pub enum Uncoded {
-    #[json(rename = "dot")]
+    #[schema(rename = "dot")]
     Dot,
-    #[json(rename = "box")]
+    #[schema(rename = "box")]
     Box { size: u8 },
 }
 
 /// An externally tagged enum that tells every value naming no variant as an enum value.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(invalid = codes::INVALID_ENUM_VALUE)]
+#[schema(invalid = codes::INVALID_ENUM_VALUE)]
 #[repr(u8)]
 pub enum Vertical {
-    #[json(rename = "absolute")]
+    #[schema(rename = "absolute")]
     Absolute(i32),
-    #[json(rename = "above_bedrock")]
+    #[schema(rename = "above_bedrock")]
     AboveBedrock(i32),
 }
 
 /// An untagged enum that tells a whole number no arm takes as an invalid value.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged, invalid = codes::INVALID_VALUE)]
+#[schema(untagged, invalid = codes::INVALID_VALUE)]
 #[repr(u8)]
 pub enum Amount {
     Exact(u32),
@@ -2331,13 +2331,13 @@ pub struct Entry {
 
 /// A transparent newtype of a map whose field says `keep`: the word is for the map it holds.
 #[derive(Debug, PartialEq, Schema)]
-#[json(transparent)]
-pub struct KeptRegistry(#[json(unknown = "keep")] IndexMap<String, Entry>);
+#[schema(transparent)]
+pub struct KeptRegistry(#[schema(unknown = "keep")] IndexMap<String, Entry>);
 
 /// Two maps of the same structs: one says `keep`, the other nothing.
 #[derive(Debug, PartialEq, Schema)]
 pub struct Registry {
-    #[json(unknown = "keep")]
+    #[schema(unknown = "keep")]
     kept: Option<IndexMap<String, Entry>>,
     told: Option<IndexMap<String, Entry>>,
 }
@@ -2420,12 +2420,12 @@ fn negative() -> bedrock_addon_core::diagnostic::Code {
 /// or more.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Priorities {
-    #[json(min = 0, max = 100, low_code = negative())]
+    #[schema(min = 0, max = 100, low_code = negative())]
     pub each: Option<IndexMap<String, i32>>,
-    #[json(min = 0, max = 100, low_code = negative(), fallback = 1)]
+    #[schema(min = 0, max = 100, low_code = negative(), fallback = 1)]
     pub default: Option<i32>,
     /// Below 1, told as a kept error.
-    #[json(below = 1.0, high_code = negative(), kept)]
+    #[schema(below = 1.0, high_code = negative(), kept)]
     pub ratio: Option<f32>,
 }
 
@@ -2534,7 +2534,7 @@ mod bound_rules {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Quota {
-    #[json(negative = codes::INVALID_VALUE)]
+    #[schema(negative = codes::INVALID_VALUE)]
     min: Option<u32>,
     max: Option<u32>,
 }

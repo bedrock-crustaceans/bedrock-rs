@@ -4,7 +4,7 @@
 //!
 //! Every type derives `Schema`: core's reader reads its document member by member, and the
 //! derived check is the family's validate stage (the bounds, lengths and engine gates the types
-//! state as `#[json(..)]` keys, worded as the game's older schema tree words them). What is
+//! state as `#[schema(..)]` keys, worded as the game's older schema tree words them). What is
 //! not one attribute on one field stays a small function named by `rule` or
 //! `check_with` beside its type: the rules that read two members, or the engine or the
 //! format. The leaf types with a syntax of their own (`JsonInt`, the block and chance lists, the

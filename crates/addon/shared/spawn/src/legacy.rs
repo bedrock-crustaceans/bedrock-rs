@@ -94,18 +94,18 @@ struct Description {
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct RulesPayload {
     description: Description,
-    #[json(reads_null, or_kept = "told", read_with = rules_conditions)]
+    #[schema(reads_null, or_kept = "told", read_with = rules_conditions)]
     conditions: Option<Vec<Condition>>,
     extra: UnknownMembers,
 }
 
 /// The payload of spawn groups: its unknown members and its description's are kept silently.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 struct GroupsPayload {
-    #[json(unknown = "silent")]
+    #[schema(unknown = "silent")]
     description: Description,
-    #[json(reads_null, or_kept = "told", read_with = groups_conditions)]
+    #[schema(reads_null, or_kept = "told", read_with = groups_conditions)]
     conditions: Option<Vec<Condition>>,
     extra: UnknownMembers,
 }

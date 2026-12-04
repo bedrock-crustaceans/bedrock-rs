@@ -2,9 +2,9 @@ use bedrock_addon_core::schema::Schema;
 
 #[derive(Schema)]
 struct Goal {
-    #[json(default = 1)]
+    #[schema(default = 1)]
     priority: Option<i32>,
-    #[json(default)]
+    #[schema(default)]
     speed: Option<f32>,
 }
 

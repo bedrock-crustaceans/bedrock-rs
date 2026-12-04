@@ -1,19 +1,19 @@
 use bedrock_addon_core::schema::Schema;
 
 #[derive(Schema)]
-#[json(min = 0, string_only)]
+#[schema(min = 0, string_only)]
 struct Misplaced {
-    #[json(string_only)]
+    #[schema(string_only)]
     a: Option<i32>,
-    #[json(skip, fallback = 1)]
+    #[schema(skip, fallback = 1)]
     b: Option<i32>,
 }
 
 #[derive(Schema)]
-#[json(finite)]
+#[schema(finite)]
 #[repr(u8)]
 enum Slot {
-    #[json(string_only)]
+    #[schema(string_only)]
     Head,
 }
 
@@ -22,7 +22,7 @@ fn always(_: &bedrock_addon_core::read::Node<'_>, _: &mut bedrock_addon_core::re
 }
 
 #[derive(Schema)]
-#[json(guard = always)]
+#[schema(guard = always)]
 #[repr(u8)]
 enum Side {
     Left,

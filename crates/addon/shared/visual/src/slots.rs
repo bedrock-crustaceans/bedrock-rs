@@ -13,22 +13,22 @@ use crate::{AnimationKind, ControllerUse, HeldItemScale, Scripts, SpawnEgg, Visu
 
 /// The members a client entity's and an attachable's `description` share (format version
 /// 1.26.0 and up), between `min_engine_version` and the family's own members. A family
-/// carries them as `#[json(flatten)] pub slots: VisualSlots`, so they are read and written
+/// carries them as `#[schema(flatten)] pub slots: VisualSlots`, so they are read and written
 /// at the description's own level, in this order.
 ///
 /// Every member is kept as written. Vanilla lower-cases every slot name and the values of
 /// `materials`, `geometry`, `animations` and `particle_effects` when it loads them.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang = CONDITION)]
+#[schema(molang = CONDITION)]
 pub struct VisualSlots {
     /// `materials`: slot name → material.
-    #[json(default, read_with = slot_map, omit_empty)]
+    #[schema(default, read_with = slot_map, omit_empty)]
     pub materials: IndexMap<String, MaterialId>,
     /// `textures`: slot name → texture path.
-    #[json(default, read_with = slot_map, omit_empty)]
+    #[schema(default, read_with = slot_map, omit_empty)]
     pub textures: IndexMap<String, TexturePath>,
     /// `geometry`: slot name → geometry.
-    #[json(default, read_with = slot_map, omit_empty)]
+    #[schema(default, read_with = slot_map, omit_empty)]
     pub geometry: IndexMap<String, GeometryId>,
     /// `queryable_geometry`: the geometry slot Molang's geometry queries read.
     pub queryable_geometry: Option<String>,
@@ -38,22 +38,22 @@ pub struct VisualSlots {
     /// `scripts`: the Molang the client runs for the model and the animations it plays.
     pub scripts: Option<Scripts>,
     /// `particle_effects`: short name → particle effect.
-    #[json(read_with = name_map)]
+    #[schema(read_with = name_map)]
     pub particle_effects: Option<IndexMap<String, ParticleId>>,
     /// `particle_emitters`: accepted and read by nothing.
-    #[json(read_with = name_map)]
+    #[schema(read_with = name_map)]
     pub particle_emitters: Option<IndexMap<String, String>>,
     /// `animations`: short name → animation (`animation.…`) or animation controller
     /// (`controller.animation.…`). A value with neither prefix is ignored. `None` is a
     /// description without the member; an empty object the author wrote is kept.
-    #[json(read_with = name_map)]
+    #[schema(read_with = name_map)]
     pub animations: Option<IndexMap<String, AnimationRef>>,
     /// `render_controllers`: the render controllers that draw the model, in order.
-    #[json(read_with = conditions)]
+    #[schema(read_with = conditions)]
     pub render_controllers: Option<Vec<ControllerUse>>,
     /// `sound_effects`: short name → sound event. `None` is a description without the
     /// member; an empty object the author wrote is kept.
-    #[json(read_with = name_map)]
+    #[schema(read_with = name_map)]
     pub sound_effects: Option<IndexMap<String, SoundEventName>>,
     /// `enable_attachables`: draw held and worn attachables; `false` when absent.
     pub enable_attachables: Option<bool>,
@@ -61,7 +61,7 @@ pub struct VisualSlots {
     pub held_item_ignores_lighting: Option<bool>,
     /// `held_item_scale`: the scale of held items; 1.0 when absent. A number at or below 0 is
     /// not used.
-    #[json(molang = HELD_ITEM_SCALE)]
+    #[schema(molang = HELD_ITEM_SCALE)]
     pub held_item_scale: Option<HeldItemScale>,
     /// `hide_armor`: do not draw worn armour; `false` when absent.
     pub hide_armor: Option<bool>,

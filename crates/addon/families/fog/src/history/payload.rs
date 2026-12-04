@@ -83,17 +83,17 @@ impl ToJson for Written<'_> {
 
 /// `description`.
 #[derive(Clone, Debug, PartialEq, Eq, Schema)]
-#[json(molang_with = no_molang)]
+#[schema(molang_with = no_molang)]
 pub struct Description {
     /// `identifier`: lower-cased, it must be `namespace:name` over `a`–`z`, digits, `.` and
     /// `_`; kept as written.
-    #[json(read_with = identifier)]
+    #[schema(read_with = identifier)]
     pub identifier: String,
 }
 
 /// `distance`: one setting per medium.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = no_molang)]
+#[schema(molang_with = no_molang)]
 pub struct Distance {
     /// `air`.
     pub air: Option<FogSetting>,
@@ -111,17 +111,17 @@ pub struct Distance {
 
 /// One distance setting: the four members are required.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = no_molang)]
+#[schema(molang_with = no_molang)]
 pub struct FogSetting {
     /// `fog_color`.
     pub fog_color: FogColorJu,
     /// `fog_start`: any number.
     pub fog_start: f32,
     /// `fog_end`: at least 0.
-    #[json(read_with = positive)]
+    #[schema(read_with = positive)]
     pub fog_end: f32,
     /// `render_distance_type`: `"fixed"` or `"render"`, in any case.
-    #[json(read_with = distance_type)]
+    #[schema(read_with = distance_type)]
     pub render_distance_type: DistanceType,
     /// `transition_fog`: allowed on every entry, used for water.
     pub transition_fog: Option<TransitionFog>,
@@ -129,52 +129,52 @@ pub struct FogSetting {
 
 /// `transition_fog`: every member is required.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = no_molang)]
+#[schema(molang_with = no_molang)]
 pub struct TransitionFog {
     /// `init_fog`.
     pub init_fog: InitFog,
     /// `min_percent`: 0 to 1.
-    #[json(read_with = unit)]
+    #[schema(read_with = unit)]
     pub min_percent: f32,
     /// `mid_seconds`: at least 0.
-    #[json(read_with = positive)]
+    #[schema(read_with = positive)]
     pub mid_seconds: f32,
     /// `mid_percent`: 0 to 1.
-    #[json(read_with = unit)]
+    #[schema(read_with = unit)]
     pub mid_percent: f32,
     /// `max_seconds`: at least 0.
-    #[json(read_with = positive)]
+    #[schema(read_with = positive)]
     pub max_seconds: f32,
 }
 
 /// `transition_fog.init_fog`: a distance setting without a transition of its own.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = no_molang)]
+#[schema(molang_with = no_molang)]
 pub struct InitFog {
     /// `fog_color`.
     pub fog_color: FogColorJu,
     /// `fog_start`.
     pub fog_start: f32,
     /// `fog_end`: at least 0.
-    #[json(read_with = positive)]
+    #[schema(read_with = positive)]
     pub fog_end: f32,
     /// `render_distance_type`.
-    #[json(read_with = distance_type)]
+    #[schema(read_with = distance_type)]
     pub render_distance_type: DistanceType,
 }
 
 /// One density setting. No rule ties `uniform` to the heights at these versions.
 #[derive(Clone, Copy, Debug, PartialEq, Schema)]
-#[json(molang_with = no_molang)]
+#[schema(molang_with = no_molang)]
 pub struct DensitySetting {
     /// `max_density`: required, 0 to 1.
-    #[json(read_with = unit)]
+    #[schema(read_with = unit)]
     pub max_density: f32,
     /// `max_density_height`: −64 to 320.
-    #[json(read_with = height)]
+    #[schema(read_with = height)]
     pub max_density_height: Option<f32>,
     /// `zero_density_height`: −64 to 320.
-    #[json(read_with = height)]
+    #[schema(read_with = height)]
     pub zero_density_height: Option<f32>,
     /// `uniform`.
     pub uniform: Option<bool>,
@@ -182,7 +182,7 @@ pub struct DensitySetting {
 
 /// `volumetric.media_coefficients`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = no_molang)]
+#[schema(molang_with = no_molang)]
 pub struct MediaCoefficients {
     /// `air`.
     pub air: Option<Coefficients>,
@@ -194,7 +194,7 @@ pub struct MediaCoefficients {
 
 /// The coefficients of one medium: both are required.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = no_molang)]
+#[schema(molang_with = no_molang)]
 pub struct Coefficients {
     /// `scattering`.
     pub scattering: CoeffColorJu,
@@ -205,7 +205,7 @@ pub struct Coefficients {
 /// A `fog_color` of the old schema: `"#rrggbb"` (hex digits of either case) or an array of at
 /// least three integers.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum FogColorJu {
     /// `"#rrggbb"`, as written.
@@ -217,7 +217,7 @@ pub enum FogColorJu {
 
 /// A coefficient colour of the old schema: `"#rrggbb"` or an array of at least three numbers.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum CoeffColorJu {
     /// `"#rrggbb"`, as written.
@@ -228,12 +228,12 @@ pub enum CoeffColorJu {
 
 /// `volumetric.density`, with `weather`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = no_molang)]
+#[schema(molang_with = no_molang)]
 pub struct Density {
     /// `air`.
     pub air: Option<DensitySetting>,
     /// `weather`: new at 1.21.0.
-    #[json(since_format = "1.21.0")]
+    #[schema(since_format = "1.21.0")]
     pub weather: Option<DensitySetting>,
     /// `water`.
     pub water: Option<DensitySetting>,
@@ -245,20 +245,20 @@ pub struct Density {
 
 /// `volumetric`, with `henyey_greenstein_g`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = no_molang)]
+#[schema(molang_with = no_molang)]
 pub struct Volumetric {
     /// `density`.
     pub density: Option<Density>,
     /// `media_coefficients`.
     pub media_coefficients: Option<MediaCoefficients>,
     /// `henyey_greenstein_g`: new at 1.21.90.
-    #[json(since_format = "1.21.90")]
+    #[schema(since_format = "1.21.90")]
     pub henyey_greenstein_g: Option<HenyeyGreensteinG>,
 }
 
 /// `volumetric.henyey_greenstein_g`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = no_molang)]
+#[schema(molang_with = no_molang)]
 pub struct HenyeyGreensteinG {
     /// `air`.
     pub air: Option<HgSetting>,
@@ -268,9 +268,9 @@ pub struct HenyeyGreensteinG {
 
 /// The scattering direction of one medium.
 #[derive(Clone, Copy, Debug, PartialEq, Schema)]
-#[json(molang_with = no_molang)]
+#[schema(molang_with = no_molang)]
 pub struct HgSetting {
     /// `henyey_greenstein_g`: required, −1 to 1.
-    #[json(read_with = scattering_g)]
+    #[schema(read_with = scattering_g)]
     pub henyey_greenstein_g: f32,
 }

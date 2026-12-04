@@ -25,7 +25,7 @@ pub struct Lamp;
 /// The payload of every older era: `level`, and `glow` from 1.1.0.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LampPayload {
-    #[json(default)]
+    #[schema(default)]
     pub level: u8,
     pub glow: Option<u8>,
 }
@@ -57,7 +57,7 @@ impl LegacyPayload for LampPayload {
 /// The newest struct, 1.3.0.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LampDoc {
-    #[json(default)]
+    #[schema(default)]
     pub brightness: u8,
 }
 

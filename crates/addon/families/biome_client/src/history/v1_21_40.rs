@@ -73,7 +73,7 @@ pub struct AmbientSounds {
     /// JSON `addition`: a sound played now and then.
     pub addition: Option<SoundEventName>,
     /// JSON `loop`: the sound that plays all the time.
-    #[json(rename = "loop")]
+    #[schema(rename = "loop")]
     pub loop_sound: Option<SoundEventName>,
     /// JSON `mood`: the sound played in dark, enclosed places.
     pub mood: Option<SoundEventName>,

@@ -68,7 +68,7 @@ pub enum ShorthandShape {
     },
     /// An untagged enum: one of its arms reads the scalar itself.
     Untagged,
-    /// A `#[json(transparent)]` newtype: it reads as its one field, the scalar itself.
+    /// A `#[schema(transparent)]` newtype: it reads as its one field, the scalar itself.
     Transparent,
 }
 

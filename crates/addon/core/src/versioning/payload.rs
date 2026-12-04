@@ -30,7 +30,7 @@ use bedrock_addon_json::{JsonPath, Span};
 /// #[derive(Debug, PartialEq, Schema)]
 /// struct Lamp {
 ///     level: u8,
-///     #[json(fallback = false)]
+///     #[schema(fallback = false)]
 ///     lit: Option<bool>,
 /// }
 ///

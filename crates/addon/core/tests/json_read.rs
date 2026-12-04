@@ -637,7 +637,7 @@ fn a_comment_that_never_ends_inside_the_root_is_reported_the_same_near_and_far()
 // --- the restore of an untagged enum --------------------------------------------------------
 
 #[derive(Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 enum Untagged {
     Pair { a: u8, b: u8 },

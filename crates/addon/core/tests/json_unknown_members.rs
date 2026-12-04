@@ -68,9 +68,9 @@ fn unknown_members_read_and_write_as_their_map() {
 
 #[derive(Debug, PartialEq, bedrock_addon_core::schema::Schema)]
 struct Keeps {
-    #[json(default)]
+    #[schema(default)]
     known: u32,
-    #[json(skip)]
+    #[schema(skip)]
     extra: UnknownMembers,
 }
 

@@ -16,10 +16,10 @@ use bedrock_addon_core::versioning::{Upgrade, UpgradeCx, Versioned};
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct CameraPreset {
     /// JSON `identifier`.
-    #[json(read_with = preset_name)]
+    #[schema(read_with = preset_name)]
     pub identifier: CameraPresetId,
     /// JSON `inherit_from`.
-    #[json(read_with = preset_name)]
+    #[schema(read_with = preset_name)]
     pub inherit_from: Option<CameraPresetId>,
     /// JSON `pos_x`.
     pub pos_x: Option<f32>,
@@ -28,12 +28,12 @@ pub struct CameraPreset {
     /// JSON `pos_z`.
     pub pos_z: Option<f32>,
     /// JSON `rot_x`.
-    #[json(min = -90.0, max = 90.0)]
+    #[schema(min = -90.0, max = 90.0)]
     pub rot_x: Option<f32>,
     /// JSON `rot_y`.
     pub rot_y: Option<f32>,
     /// JSON `rotation_speed`.
-    #[json(min = 0.0, max = 360.0)]
+    #[schema(min = 0.0, max = 360.0)]
     pub rotation_speed: Option<f32>,
     /// JSON `snap_to_target`.
     pub snap_to_target: Option<bool>,
@@ -46,19 +46,19 @@ pub struct CameraPreset {
     /// JSON `tracking_radius`.
     pub tracking_radius: Option<f32>,
     /// JSON `view_offset`.
-    #[json(min = -64.0, max = 64.0)]
+    #[schema(min = -64.0, max = 64.0)]
     pub view_offset: Option<[f32; 2]>,
     /// JSON `entity_offset`.
-    #[json(min = -64.0, max = 64.0)]
+    #[schema(min = -64.0, max = 64.0)]
     pub entity_offset: Option<[f32; 3]>,
     /// JSON `radius`.
-    #[json(min = 0.1, max = 64.0)]
+    #[schema(min = 0.1, max = 64.0)]
     pub radius: Option<f32>,
     /// JSON `yaw_limits_min`.
-    #[json(min = -180.0, max = 179.9_f64)]
+    #[schema(min = -180.0, max = 179.9_f64)]
     pub yaw_limits_min: Option<f32>,
     /// JSON `yaw_limits_max`.
-    #[json(min = -179.9_f64, max = 180.0)]
+    #[schema(min = -179.9_f64, max = 180.0)]
     pub yaw_limits_max: Option<f32>,
     /// JSON `listener`.
     pub listener: Option<AudioListener>,
@@ -70,7 +70,7 @@ pub struct CameraPreset {
     pub control_scheme: Option<ControlScheme>,
     /// The `format_version` the document was read at, 1.19.50 or later; the struct is
     /// written back at it (not a JSON member of the payload).
-    #[json(skip)]
+    #[schema(skip)]
     pub source_format_version: FormatVersion,
 }
 

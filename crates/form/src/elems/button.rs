@@ -20,7 +20,7 @@ pub struct Button {
 /// Can either be an url or a path to a resource location.
 #[derive(Debug, Clone, PartialEq, Json)]
 #[repr(u8)]
-#[json(tag = "type", content = "data", rename_all = "snake_case")]
+#[schema(tag = "type", content = "data", rename_all = "snake_case")]
 pub enum ButtonImage {
     /// Refers to an image stored at the given resource location in the local game/texture packs.
     Path(String),

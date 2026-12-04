@@ -156,12 +156,12 @@ mod tests {
 
     #[derive(Debug, PartialEq, Schema)]
     struct Probe {
-        #[json(min = 0.0)]
+        #[schema(min = 0.0)]
         least: Option<f32>,
-        #[json(min = 0.0, max = 1.0)]
+        #[schema(min = 0.0, max = 1.0)]
         unit: Option<f32>,
         list: Option<Vec<u8>>,
-        #[json(required)]
+        #[schema(required)]
         name: Option<String>,
     }
 

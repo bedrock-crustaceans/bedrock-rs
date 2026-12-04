@@ -78,7 +78,7 @@ struct SettingsOut {
 
 /// A value as written: a number, a boolean, a string or an array of strings.
 #[derive(Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 enum ValueOut {
     Float(f32),

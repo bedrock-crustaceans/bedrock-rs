@@ -57,14 +57,14 @@ pub(crate) fn timeline(
 ///
 /// JSON: `"inwards"`, `"outwards"`, or an array of three Molang values.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum EmitterDirection {
     /// Towards the centre of the shape.
-    #[json(rename = "inwards")]
+    #[schema(rename = "inwards")]
     Inwards,
     /// Away from the centre of the shape.
-    #[json(rename = "outwards")]
+    #[schema(rename = "outwards")]
     Outwards,
     /// A direction of its own, `[x, y, z]`.
     Custom([Molang; 3]),
@@ -110,17 +110,17 @@ bedrock_addon_core::impl_schema_leaf!(
 ///
 /// JSON: `"x"`, `"y"`, `"z"`, or an array of three Molang values.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum PlaneNormal {
     /// The x axis.
-    #[json(rename = "x")]
+    #[schema(rename = "x")]
     X,
     /// The y axis.
-    #[json(rename = "y")]
+    #[schema(rename = "y")]
     Y,
     /// The z axis.
-    #[json(rename = "z")]
+    #[schema(rename = "z")]
     Z,
     /// A normal of its own, `[x, y, z]`.
     Custom([Molang; 3]),
@@ -160,7 +160,7 @@ impl MolangFields for PlaneNormal {
 /// JSON: an array of four Molang values (red, green, blue, alpha, each 0 to 1), an array of
 /// three (alpha is 1), or a string `"#AARRGGBB"` / `"#RRGGBB"`.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum ColorExpr {
     /// `[red, green, blue, alpha]`.
@@ -240,7 +240,7 @@ impl MolangFields for ColorExpr {
 /// JSON: an array of colours (evenly spaced from 0 to 1), or an object whose keys are the
 /// positions as decimal strings (`"0.0"`, `"0.5"`).
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum Gradient {
     /// Evenly spaced colours.
@@ -343,10 +343,10 @@ impl MolangFields for Gradient {
 ///
 /// JSON: `{"gradient": …, "interpolant": …}`, both required.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", molang = KEPT)]
+#[schema(unknown = "report", molang = KEPT)]
 pub struct ColorGradient {
     /// The colours (JSON `gradient`).
-    #[json(
+    #[schema(
         default = Gradient::List(Vec::new()),
         read_with = Gradient::from_json,
         era(LEGACY, missing = codes::GRADIENT),
@@ -354,14 +354,14 @@ pub struct ColorGradient {
     )]
     pub gradient: Gradient,
     /// Where in the gradient the particle is, 0 to 1 for a list (JSON `interpolant`).
-    #[json(
+    #[schema(
         default = Molang::Const(0.0),
         era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L0),
         era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub interpolant: Molang,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -370,7 +370,7 @@ pub struct ColorGradient {
 ///
 /// JSON: a colour ([`ColorExpr`]), or `{"gradient", "interpolant"}`.
 #[derive(Clone, Debug, PartialEq, Json, MolangFields)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum TintColor {
     /// One colour.

@@ -7,7 +7,7 @@ use syn::{Error, Expr, Ident, Result, Type};
 
 use super::Version;
 
-/// One entry of an attribute's list: its key in the spelling of `#[json(..)]` (`min`,
+/// One entry of an attribute's list: its key in the spelling of `#[schema(..)]` (`min`,
 /// `skip_read`, `via`), what kind of key that is, and the tokens after its `=` (or inside its
 /// parentheses), if any.
 pub(crate) struct Entry {
@@ -255,7 +255,7 @@ pub(crate) struct FieldAttrs {
     /// Where the first stored key (`since_format`, `since_engine`, `until_engine`, `unknown`)
     /// is written.
     pub stored: Option<Span>,
-    /// Every entry of its `#[json(..)]` lists, for the placement rules.
+    /// Every entry of its `#[schema(..)]` lists, for the placement rules.
     pub entries: Vec<Entry>,
     /// What the entries' values gave when they were read: each malformed key's error.
     pub errors: Vec<Error>,
@@ -379,7 +379,7 @@ pub(crate) struct ContainerAttrs {
     /// Each add-on key written on the container, with its span: for the refusals of a key
     /// the container's kind of read has no place for.
     pub spans: Vec<(String, Span)>,
-    /// Every entry of its `#[json(..)]` lists, for the placement rules.
+    /// Every entry of its `#[schema(..)]` lists, for the placement rules.
     pub entries: Vec<Entry>,
     /// What the entries' values gave when they were read.
     pub errors: Vec<Error>,
@@ -398,7 +398,7 @@ pub(crate) struct VariantAttrs {
     /// the code that names the variant.
     pub since_engine: Option<Version>,
     pub until_engine: Option<Version>,
-    /// Every entry of its `#[json(..)]` lists, for the placement rules.
+    /// Every entry of its `#[schema(..)]` lists, for the placement rules.
     pub entries: Vec<Entry>,
     /// What the entries' values gave when they were read.
     pub errors: Vec<Error>,

@@ -109,47 +109,47 @@ impl ParticleEffect {
 
 /// `particle_effect/description`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report")]
+#[schema(unknown = "report")]
 pub struct Description {
     /// The effect's identifier, as other files name it (JSON `identifier`, required).
-    #[json(
+    #[schema(
         default = ParticleId::parse(String::new()),
         read_with = read::identifier,
         era(derived::STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub identifier: ParticleId,
     /// How the particles are drawn (JSON `basic_render_parameters`, required).
-    #[json(
+    #[schema(
         default,
         era(derived::STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub basic_render_parameters: BasicRenderParameters,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: bedrock_addon_json::UnknownMembers,
 }
 
 /// `description/basic_render_parameters`: the material and the texture of every particle
 /// of the effect.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", after_read = read::render_parameters)]
+#[schema(unknown = "report", after_read = read::render_parameters)]
 pub struct BasicRenderParameters {
     /// The material, a name of the pack stack's material files (JSON `material`,
     /// required).
-    #[json(
+    #[schema(
         default,
         era(derived::STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub material: String,
     /// The texture, a path in the pack without its extension, at most 256 characters
     /// (JSON `texture`, required).
-    #[json(
+    #[schema(
         default,
         era(derived::STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub texture: String,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: bedrock_addon_json::UnknownMembers,
 }
 

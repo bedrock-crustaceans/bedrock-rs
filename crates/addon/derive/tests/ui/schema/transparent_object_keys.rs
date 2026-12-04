@@ -7,7 +7,7 @@ fn guard(_: &Node<'_>, _: &mut Read<'_>) -> bool {
 }
 
 #[derive(Schema)]
-#[json(transparent, after_read = rule, after_members = rule, guard = guard, quiet = "a")]
+#[schema(transparent, after_read = rule, after_members = rule, guard = guard, quiet = "a")]
 struct Wrapped(i32);
 
 fn main() {}

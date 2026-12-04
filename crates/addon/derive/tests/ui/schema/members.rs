@@ -7,15 +7,15 @@ struct Inner {
 
 #[derive(Schema)]
 struct Fed {
-    #[json(flatten, members = ["a", "b"])]
+    #[schema(flatten, members = ["a", "b"])]
     inner: Inner,
-    #[json(members = ["c", "d"])]
+    #[schema(members = ["c", "d"])]
     no_default: u8,
-    #[json(members = "e", default)]
+    #[schema(members = "e", default)]
     not_a_list: u8,
-    #[json(members = ["f", "f"], default)]
+    #[schema(members = ["f", "f"], default)]
     twice: u8,
-    #[json(members = ["g"], reads_null)]
+    #[schema(members = ["g"], reads_null)]
     one_member: Option<u8>,
 }
 

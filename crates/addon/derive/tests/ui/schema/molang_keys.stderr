@@ -1,11 +1,11 @@
 error: `molang` and `molang_with` both say how the field is walked: keep one
-  --> tests/ui/schema/molang_keys.rs:10:27
+  --> tests/ui/schema/molang_keys.rs:10:29
    |
-10 |     #[json(molang = SPEC, molang_with = walk)]
-   |                           ^^^^^^^^^^^
+10 |     #[schema(molang = SPEC, molang_with = walk)]
+   |                             ^^^^^^^^^^^
 
 error: `molang` names the spec of a Molang field, or the default spec of a nested walk, and this field holds a plain value: a hand walk is `molang_with`
-  --> tests/ui/schema/molang_keys.rs:12:12
+  --> tests/ui/schema/molang_keys.rs:12:14
    |
-12 |     #[json(molang = SPEC)]
-   |            ^^^^^^
+12 |     #[schema(molang = SPEC)]
+   |              ^^^^^^

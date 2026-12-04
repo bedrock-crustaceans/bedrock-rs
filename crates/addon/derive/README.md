@@ -1,6 +1,6 @@
 # bedrock_addon_derive
 
-The proc-macros of the `bedrock_addon` crate family. `#[derive(Components)]` on a family's component enum emits a `Component` impl per variant type, `From<T>` for the enum, and the sorted static component table the version-chain machinery looks components up in. `#[derive(Schema)]` on a typed document struct or string enum emits the impls its `#[json(..)]` attributes state; it is reached as `bedrock_addon_core::schema::Schema`. `#[derive(Json)]` reads the same `#[json(..)]` attributes, holds the JSON-level ones (the keys of the shape and `fallback`, the bounds, `multiple_of`, `min_len`, `max_len`) to the rules `Schema` holds them to, refuses every other add-on key naming `Schema`, and emits the type's writer (`ToJson`) and wire shape (`Described`), which `Schema` and `Components` emit too (a type with a lifetime parameter, a view that borrows what it writes, gets the writer alone). The emitted code names `::bedrock_addon_json::…` for the writer, the descriptors and `Value`, and `::bedrock_addon_core::…` for everything add-on (a crate that derives only `Json` needs `bedrock_addon_json` alone, with its `derive` feature for the macro). `#[derive(MolangFields)]` emits the Molang walk alone, as `Schema` emits it, for a type with its own reader that holds Molang in its fields; it reads the keys `Json` reads (`skip`, `flatten`, `transparent`, `untagged`, `tag`, `via`, ..) and no add-on key. Users never depend on this crate directly: `bedrock_addon` derives its own types with it and does not re-export it.
+The proc-macros of the `bedrock_addon` crate family. `#[derive(Components)]` on a family's component enum emits a `Component` impl per variant type, `From<T>` for the enum, and the sorted static component table the version-chain machinery looks components up in. `#[derive(Schema)]` on a typed document struct or string enum emits the impls its `#[schema(..)]` attributes state; it is reached as `bedrock_addon_core::schema::Schema`. `#[derive(Json)]` reads the same `#[schema(..)]` attributes, holds the JSON-level ones (the keys of the shape and `fallback`, the bounds, `multiple_of`, `min_len`, `max_len`) to the rules `Schema` holds them to, refuses every other add-on key naming `Schema`, and emits the type's writer (`ToJson`) and wire shape (`Described`), which `Schema` and `Components` emit too (a type with a lifetime parameter, a view that borrows what it writes, gets the writer alone). The emitted code names `::bedrock_addon_json::…` for the writer, the descriptors and `Value`, and `::bedrock_addon_core::…` for everything add-on (a crate that derives only `Json` needs `bedrock_addon_json` alone, with its `derive` feature for the macro). `#[derive(MolangFields)]` emits the Molang walk alone, as `Schema` emits it, for a type with its own reader that holds Molang in its fields; it reads the keys `Json` reads (`skip`, `flatten`, `transparent`, `untagged`, `tag`, `via`, ..) and no add-on key. Users never depend on this crate directly: `bedrock_addon` derives its own types with it and does not re-export it.
 
 ## Installation
 
@@ -73,11 +73,11 @@ With `family` and not `from_only`, the enum also gets `SCHEMA_ROWS` (one `schema
 
 Versions are `"major.minor.patch"` literals of decimal digits, checked at expansion time. A missing required key, an unknown or repeated key, a malformed version, a variant that is not `Name(Type)`, a component name used twice and a target that is not an enum are errors at the offending tokens. A non-enum target stops the derive at once; for an enum, the errors found in the enum's attributes and in its variants are collected and reported in one go.
 
-## Keys of `#[json(..)]`
+## Keys of `#[schema(..)]`
 
-A family declares its document as structs and enums with `#[derive(Schema)]` (or `#[derive(Json)]` for plain JSON data) and `#[json(..)]` keys; the derive writes each type's `FromJson`, which reads it member by member, tells every finding to the `Read` (graded by its `Reading`, ordered by its `Profile`) and recovers per member. The entry points are `versioning::read_payload` / `read_payload_with` (a versioned payload), `versioning::read_component` / `read_component_with` (a component), `schema::read_document` (a root under a `Read` the family builds) and `schema::read_value` (a value alone). Hand code takes three shapes only: a leaf's `FromJson` impl, a field's `read_with` (or `read_beside`) function, and a rule (`rule`, `check_with`, `after_read`, `after_members`, `guard`); a key the derive cannot honour where it is written is a compile error. `crates/addon/core/src/schema/from_json/tests.rs` has the reader's unit tests, one per behaviour; `src/parse/attr.rs` here parses every key.
+A family declares its document as structs and enums with `#[derive(Schema)]` (or `#[derive(Json)]` for plain JSON data) and `#[schema(..)]` keys; the derive writes each type's `FromJson`, which reads it member by member, tells every finding to the `Read` (graded by its `Reading`, ordered by its `Profile`) and recovers per member. The entry points are `versioning::read_payload` / `read_payload_with` (a versioned payload), `versioning::read_component` / `read_component_with` (a component), `schema::read_document` (a root under a `Read` the family builds) and `schema::read_value` (a value alone). Hand code takes three shapes only: a leaf's `FromJson` impl, a field's `read_with` (or `read_beside`) function, and a rule (`rule`, `check_with`, `after_read`, `after_members`, `guard`); a key the derive cannot honour where it is written is a compile error. `crates/addon/core/src/schema/from_json/tests.rs` has the reader's unit tests, one per behaviour; `src/parse/attr.rs` here parses every key.
 
-The keys of the JSON shape are `default`, `rename`, `rename_all` (`camelCase`, `snake_case`, `lowercase` or `UPPERCASE`), `alias`, `transparent`, `flatten`, `skip`, `skip_read`, `skip_write`, `skip_write_if` (a function path), `omit_empty` (a field left out when empty: a `Vec`, a map, a set, or any type with `is_empty(&self) -> bool`), `via` (the type the value reads and writes through), `write_with` (a function path), `untagged`, `tag`, `content` and `deny_unknown_fields`. The add-on's keys, each a bare name inside `#[json(..)]`:
+The keys of the JSON shape are `default`, `rename`, `rename_all` (`camelCase`, `snake_case`, `lowercase` or `UPPERCASE`), `alias`, `transparent`, `flatten`, `skip`, `skip_read`, `skip_write`, `skip_write_if` (a function path), `omit_empty` (a field left out when empty: a `Vec`, a map, a set, or any type with `is_empty(&self) -> bool`), `via` (the type the value reads and writes through), `write_with` (a function path), `untagged`, `tag`, `content` and `deny_unknown_fields`. The add-on's keys, each a bare name inside `#[schema(..)]`:
 
 | Key | Value | Meaning |
 | --- | --- | --- |
@@ -125,11 +125,11 @@ The keys of the JSON shape are `default`, `rename`, `rename_all` (`camelCase`, `
 | `order` | `"game"` | on a string enum |
 | `read_by`, `getter` | a string: names split at spaces (at least one, none twice), a name | the parts of the game that read the member and its getter, in the field's row; the read does not look at them |
 
-A key is checked by name at compile time, typos included, and its value is read from the tokens by `#[derive(Schema)]`, which also checks each string value (a version, or one of the words). Every key is spelled bare: `#[json(min = 0.0)]`, never with a path.
+A key is checked by name at compile time, typos included, and its value is read from the tokens by `#[derive(Schema)]`, which also checks each string value (a version, or one of the words). Every key is spelled bare: `#[schema(min = 0.0)]`, never with a path.
 
 ## `#[derive(Schema)]`
 
-It reads the keys of `#[json(..)]`: the JSON shape's (`default`, `rename`, `rename_all`, `transparent`, `flatten`, `skip`, `skip_read`, `skip_write`, `skip_write_if`, `omit_empty`, `via`, `write_with`, `untagged`, `tag`, ..) and the add-on's (the table under "Keys of `#[json(..)]`"), and emits impls only, never the item:
+It reads the keys of `#[schema(..)]`: the JSON shape's (`default`, `rename`, `rename_all`, `transparent`, `flatten`, `skip`, `skip_read`, `skip_write`, `skip_write_if`, `omit_empty`, `via`, `write_with`, `untagged`, `tag`, ..) and the add-on's (the table under "Keys of `#[schema(..)]`"), and emits impls only, never the item:
 
 - on a struct: `impl Schema` with `check` (the bounds `min`, `max`, `above`, `below`, one range and one finding per field, graded by the slice's `on_member_failure` through `SchemaCx`, cross-field ones after the rest; then the walk into every field) and `trigger_members` (every `EventTrigger` field without `foreign_event`, at any depth); `impl MolangFields` (a Molang field under the walk's default spec, or its `molang`; `molang_with` for a hand walk; every other field nested); `impl Default` when no field is required, with a `#[cfg(test)]` test beside it that the default is the value `{}` reads (but for a transparent newtype) and reads back unchanged from what the writer makes of it (the test's module reaches the struct through `super::`, so a struct declared inside a function body does not compile in a test build: declare it at module level); and an accessor per `Option` field with a `fallback`; its descriptor's fields and variants link `schema::Facts` as `ext` where a key states one (the engines, `since_format`, `unknown`, `foreign_event`, `read_by`, `getter` and the bounds that name another field);
 - on a unit-only enum: `ALL`, `NAMES`, `EXPECTED` (the names listed), `name`, `from_name`, `parse_name`, `Display`, and empty `Schema` and `MolangFields` impls.
@@ -141,14 +141,14 @@ use bedrock_addon_core::schema::Schema;
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct BreakDoor {
-    #[json(fallback = 0)]
+    #[schema(fallback = 0)]
     pub priority: Option<i32>,
-    #[json(fallback = 1.0, min = 0.0)]
+    #[schema(fallback = 1.0, min = 0.0)]
     pub speed: Option<f32>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 pub enum EquipmentSlot {
     Head,
@@ -178,7 +178,7 @@ use bedrock_addon_derive::{Components, Json};
 
 /// A component's payload writes and describes itself: the enum's writer and descriptor name it.
 #[derive(Json)]
-#[json(transparent)]
+#[schema(transparent)]
 pub struct Friction(pub f32);
 
 #[derive(Components)]

@@ -184,7 +184,7 @@ const MEMBERS: &[&str] = &[
 
 /// A string or a number.
 #[derive(Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 enum Either {
     Text(String),
@@ -206,10 +206,10 @@ struct Typed {
     strict_float: Option<f32>,
     strict_int: Option<i64>,
     strict_text: Option<String>,
-    #[json(default)]
+    #[schema(default)]
     list: Vec<f64>,
     raw: Option<Value>,
-    #[json(default)]
+    #[schema(default)]
     map: IndexMap<String, f64>,
     any: Option<Value>,
     nested: Option<Box<Typed>>,

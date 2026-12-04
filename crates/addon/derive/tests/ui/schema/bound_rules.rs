@@ -7,11 +7,11 @@ fn low() -> Code {
 
 #[derive(Schema)]
 struct NoBound {
-    #[json(low_code = low())]
+    #[schema(low_code = low())]
     a: Option<u8>,
-    #[json(max = 5, low_code = low())]
+    #[schema(max = 5, low_code = low())]
     b: Option<u8>,
-    #[json(kept)]
+    #[schema(kept)]
     c: Option<u8>,
 }
 

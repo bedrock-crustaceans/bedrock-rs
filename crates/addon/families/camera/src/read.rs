@@ -180,7 +180,7 @@ fn rotation_limits(
 struct PresetFile {
     #[allow(dead_code, reason = "the envelope's version, read by the pipeline")]
     format_version: String,
-    #[json(rename = "minecraft:camera_preset")]
+    #[schema(rename = "minecraft:camera_preset")]
     payload: CameraPreset,
 }
 
@@ -189,7 +189,7 @@ struct PresetFile {
 struct LegacyPresetFile {
     #[allow(dead_code, reason = "the envelope's version, read by the pipeline")]
     format_version: String,
-    #[json(rename = "minecraft:camera_preset")]
+    #[schema(rename = "minecraft:camera_preset")]
     payload: v1_19_50::CameraPreset,
 }
 
@@ -198,7 +198,7 @@ struct LegacyPresetFile {
 struct ListFile {
     #[allow(dead_code, reason = "the envelope's version, read by the pipeline")]
     format_version: String,
-    #[json(rename = "minecraft:camera_list")]
+    #[schema(rename = "minecraft:camera_list")]
     payload: CameraList,
 }
 

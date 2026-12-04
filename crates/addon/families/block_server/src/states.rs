@@ -12,7 +12,7 @@ use bedrock_addon_shared_shapes::{BlockDescriptor, StateValue};
 /// (an integer range of at most 16 values). Any other shape is kept as written
 /// ([`StateValues::Invalid`]) and reported when the block loads.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum StateValues {
@@ -180,16 +180,16 @@ impl From<&StateValues> for Value {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Traits {
     /// JSON `minecraft:placement_direction`.
-    #[json(rename = "minecraft:placement_direction")]
+    #[schema(rename = "minecraft:placement_direction")]
     pub placement_direction: Option<PlacementDirection>,
     /// JSON `minecraft:placement_position`.
-    #[json(rename = "minecraft:placement_position")]
+    #[schema(rename = "minecraft:placement_position")]
     pub placement_position: Option<PlacementPosition>,
     /// JSON `minecraft:connection`.
-    #[json(rename = "minecraft:connection")]
+    #[schema(rename = "minecraft:connection")]
     pub connection: Option<Connection>,
     /// JSON `minecraft:multi_block`.
-    #[json(rename = "minecraft:multi_block")]
+    #[schema(rename = "minecraft:multi_block")]
     pub multi_block: Option<MultiBlock>,
 }
 
@@ -206,7 +206,7 @@ pub struct PlacementDirection {
     /// `minecraft:cardinal_direction`, `minecraft:facing_direction`,
     /// `minecraft:corner_and_cardinal_direction`, `minecraft:sixteen_way_rotation` (JSON
     /// `enabled_states`; at least one).
-    #[json(default)]
+    #[schema(default)]
     pub enabled_states: Vec<String>,
     /// Degrees added to the placement rotation, a multiple of 90 in `0..=360` (JSON
     /// `y_rotation_offset`).
@@ -226,7 +226,7 @@ impl PlacementDirection {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PlacementPosition {
     /// `minecraft:block_face`, `minecraft:vertical_half` (JSON `enabled_states`; at least one).
-    #[json(default)]
+    #[schema(default)]
     pub enabled_states: Vec<String>,
 }
 
@@ -235,7 +235,7 @@ pub struct PlacementPosition {
 pub struct Connection {
     /// `minecraft:cardinal_connections`, `minecraft:vertical_connections` (JSON
     /// `enabled_states`; at least one).
-    #[json(default)]
+    #[schema(default)]
     pub enabled_states: Vec<String>,
 }
 
@@ -243,7 +243,7 @@ pub struct Connection {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MultiBlock {
     /// `minecraft:multi_block_part` (JSON `enabled_states`; required).
-    #[json(default)]
+    #[schema(default)]
     pub enabled_states: Vec<String>,
     /// Where the other parts go: `down`, `up`, or a horizontal direction with Upcoming Creator
     /// Features (JSON `direction`, required).

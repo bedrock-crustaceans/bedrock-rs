@@ -186,9 +186,9 @@ fn a_molang_list_describes_itself_as_the_special_leaf() {
 #[derive(Debug, Json)]
 struct Open {
     a: u32,
-    #[json(default)]
+    #[schema(default)]
     b: Option<String>,
-    #[json(skip)]
+    #[schema(skip)]
     #[allow(
         dead_code,
         reason = "the mark of a struct that keeps its unknown members"

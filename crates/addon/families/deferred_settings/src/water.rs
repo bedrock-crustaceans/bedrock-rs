@@ -54,7 +54,7 @@ pub struct WaterSettings {
     pub waves: Option<Waves>,
     /// How much the biome's water colour tints the water, 0–1 (JSON
     /// `biome_water_color_contribution`, from format 1.26.0).
-    #[json(
+    #[schema(
         read_with = read::float_in(CONTRIBUTION),
         write_with = write::float_in(CONTRIBUTION)
     )]
@@ -67,20 +67,20 @@ pub struct WaterSettings {
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct ParticleConcentrations {
     /// Chlorophyll, which tints the water green, 0–10 (JSON `chlorophyll`).
-    #[json(
+    #[schema(
         read_with = read::float_in(CHLOROPHYLL),
         write_with = write::float_in(CHLOROPHYLL)
     )]
     pub chlorophyll: Option<f32>,
     /// Suspended sediment, which makes the water murky, 0–300 (JSON `suspended_sediment`).
-    #[json(
+    #[schema(
         read_with = read::float_in(SUSPENDED_SEDIMENT),
         write_with = write::float_in(SUSPENDED_SEDIMENT)
     )]
     pub suspended_sediment: Option<f32>,
     /// Coloured dissolved organic matter, which tints the water yellow-brown, 0–15 (JSON
     /// `cdom`).
-    #[json(
+    #[schema(
         read_with = read::float_in(CDOM),
         write_with = write::float_in(CDOM)
     )]
@@ -103,62 +103,62 @@ pub struct Waves {
     /// Whether the surface has waves (JSON `enabled`).
     pub enabled: Option<bool>,
     /// The frequency of the first wave, 0.01–3 (JSON `frequency`).
-    #[json(
+    #[schema(
         read_with = read::float_in(FREQUENCY),
         write_with = write::float_in(FREQUENCY)
     )]
     pub frequency: Option<f32>,
     /// How many waves are summed, 1–30 (JSON `octaves`).
-    #[json(
+    #[schema(
         read_with = read::whole_in(OCTAVES),
         write_with = write::whole_in(OCTAVES)
     )]
     pub octaves: Option<u8>,
     /// The height of the waves, 0–3 (JSON `depth`).
-    #[json(
+    #[schema(
         read_with = read::float_in(DEPTH),
         write_with = write::float_in(DEPTH)
     )]
     pub depth: Option<f32>,
     /// How fast the waves move, 0.01–10 (JSON `speed`).
-    #[json(
+    #[schema(
         read_with = read::float_in(SPEED),
         write_with = write::float_in(SPEED)
     )]
     pub speed: Option<f32>,
     /// How strongly each wave drags the next, −1–1 (JSON `pull`).
-    #[json(
+    #[schema(
         read_with = read::float_in(PULL),
         write_with = write::float_in(PULL)
     )]
     pub pull: Option<f32>,
     /// How much each wave is blended with the next, 0–1 (JSON `mix`).
-    #[json(
+    #[schema(
         read_with = read::float_in(MIX),
         write_with = write::float_in(MIX)
     )]
     pub mix: Option<f32>,
     /// The frequency factor from one wave to the next, 0–2 (JSON `frequency_scaling`).
-    #[json(
+    #[schema(
         read_with = read::float_in(SCALING),
         write_with = write::float_in(SCALING)
     )]
     pub frequency_scaling: Option<f32>,
     /// The speed factor from one wave to the next, 0–2 (JSON `speed_scaling`).
-    #[json(
+    #[schema(
         read_with = read::float_in(SCALING),
         write_with = write::float_in(SCALING)
     )]
     pub speed_scaling: Option<f32>,
     /// The turn of direction from one wave to the next in degrees, 0–360 (JSON
     /// `direction_increment`, from format 1.21.80).
-    #[json(
+    #[schema(
         read_with = read::float_in(DIRECTION_INCREMENT),
         write_with = write::float_in(DIRECTION_INCREMENT)
     )]
     pub direction_increment: Option<f32>,
     /// How sharp the wave crests are, 1–10 (JSON `shape`).
-    #[json(
+    #[schema(
         read_with = read::float_in(SHAPE),
         write_with = write::float_in(SHAPE)
     )]
@@ -189,7 +189,7 @@ pub struct Caustics {
     /// Whether caustics are drawn (JSON `enabled`).
     pub enabled: Option<bool>,
     /// The seconds each frame of the caustics texture is shown, 0.01–5 (JSON `frame_length`).
-    #[json(
+    #[schema(
         read_with = read::float_in(FRAME_LENGTH),
         write_with = write::float_in(FRAME_LENGTH)
     )]
@@ -198,13 +198,13 @@ pub struct Caustics {
     /// vertically (JSON `texture`).
     pub texture: Option<String>,
     /// The size of the pattern, 0.1–5 (JSON `scale`).
-    #[json(
+    #[schema(
         read_with = read::float_in(SCALE),
         write_with = write::float_in(SCALE)
     )]
     pub scale: Option<f32>,
     /// The contrast of the pattern, 1–6 (JSON `power`).
-    #[json(
+    #[schema(
         read_with = read::float_in(POWER),
         write_with = write::float_in(POWER)
     )]

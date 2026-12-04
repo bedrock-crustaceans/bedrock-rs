@@ -32,17 +32,17 @@ pub(crate) const PROFILE: Profile = Profile::TREE
 
 /// The whole document as the schema reads it: `format_version` and the payload.
 #[derive(Schema)]
-#[json(molang_with = no_molang)]
+#[schema(molang_with = no_molang)]
 struct Document {
-    #[json(read_with = sem_version)]
+    #[schema(read_with = sem_version)]
     format_version: String,
-    #[json(rename = "minecraft:fog_settings")]
+    #[schema(rename = "minecraft:fog_settings")]
     settings: Settings,
 }
 
 /// `minecraft:fog_settings`.
 #[derive(Schema)]
-#[json(molang_with = no_molang)]
+#[schema(molang_with = no_molang)]
 struct Settings {
     description: Description,
     distance: Option<Distance>,

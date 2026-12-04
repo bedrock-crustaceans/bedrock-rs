@@ -91,7 +91,7 @@ pub enum BeyondWidth {
 /// solver matches an integer token only against integer types; `String` comes first so `"1"` is
 /// never read as a number.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum ScalarShape {
     /// `null`.

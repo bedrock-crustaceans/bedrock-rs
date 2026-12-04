@@ -12,7 +12,7 @@ use bedrock_addon_core::schema::{FromJson, Json, SchemaCx, SchemaFields};
 /// ([`NotTrue`]). The derived read takes a bool, and tells a `false` as the game's schema node
 /// tells a bool outside its allowed-value set `{true}`: `"Value 'false' not allowed"`, an error.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Json, MolangFields)]
-#[json(via = bool)]
+#[schema(via = bool)]
 pub struct TrueOnly;
 
 /// A `false` where only `true` may be written.

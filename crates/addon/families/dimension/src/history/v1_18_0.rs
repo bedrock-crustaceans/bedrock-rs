@@ -36,10 +36,10 @@ pub struct Dimension {
 pub struct Components {
     /// The lowest and highest y (JSON `minecraft:dimension_bounds`); vanilla reads an absent
     /// member as `{0, 0}`.
-    #[json(rename = "minecraft:dimension_bounds")]
+    #[schema(rename = "minecraft:dimension_bounds")]
     pub dimension_bounds: Option<DimensionBounds>,
     /// The generator (JSON `minecraft:generation`).
-    #[json(rename = "minecraft:generation")]
+    #[schema(rename = "minecraft:generation")]
     pub generation: Generation,
 }
 

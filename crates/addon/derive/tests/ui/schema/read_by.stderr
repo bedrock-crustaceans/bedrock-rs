@@ -1,11 +1,11 @@
 error: `read_by` names the parts that read the member, as in `read_by = "sprite text"`: give at least one
- --> tests/ui/schema/read_by.rs:5:22
+ --> tests/ui/schema/read_by.rs:5:24
   |
-5 |     #[json(read_by = "")]
-  |                      ^^
+5 |     #[schema(read_by = "")]
+  |                        ^^
 
 error: `sprite` is named twice in `read_by`
- --> tests/ui/schema/read_by.rs:7:22
+ --> tests/ui/schema/read_by.rs:7:24
   |
-7 |     #[json(read_by = "sprite text sprite")]
-  |                      ^^^^^^^^^^^^^^^^^^^^
+7 |     #[schema(read_by = "sprite text sprite")]
+  |                        ^^^^^^^^^^^^^^^^^^^^

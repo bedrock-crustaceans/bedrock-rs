@@ -25,7 +25,7 @@ pub struct RawModuleFile {
     /// `peer_dependencies`: in every file, possibly empty.
     pub peer_dependencies: Vec<PeerDependency>,
     /// `parentModule`: the bindings module a stub stands for; stubs only.
-    #[json(rename = "parentModule")]
+    #[schema(rename = "parentModule")]
     pub parent_module: Option<ParentModule>,
     /// `wrapper_module`: the JavaScript wrapper that re-exports a stub's parent
     /// (`@minecraft/server-bindings-v2-wrapper`); stubs only.
@@ -55,7 +55,7 @@ pub struct RawModuleFile {
 #[repr(u8)]
 pub enum ModuleType {
     /// `script`.
-    #[json(rename = "script")]
+    #[schema(rename = "script")]
     Script,
 }
 
@@ -98,7 +98,7 @@ pub struct PeerDependency {
     pub types_only: Option<bool>,
     /// `wrapperName`: only on `@minecraft/server-ui` 2.x stub peers
     /// (`@minecraft/server-wrapper`).
-    #[json(rename = "wrapperName")]
+    #[schema(rename = "wrapperName")]
     pub wrapper_name: Option<String>,
 }
 
@@ -115,10 +115,10 @@ pub struct Class {
     /// `name`.
     pub name: String,
     /// `type`: the class's own descriptor (`is_bind_type: true`).
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     pub ty: RawTypeDesc,
     /// `base_types`: the classes it extends; absent on a few script-generated classes.
-    #[json(default)]
+    #[schema(default)]
     pub base_types: Vec<RawTypeDesc>,
     /// `constants`: possibly empty.
     pub constants: Vec<ClassConstant>,
@@ -183,7 +183,7 @@ pub struct Argument {
     /// `name`.
     pub name: String,
     /// `type`.
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     pub ty: RawTypeDesc,
     /// `details`: bounds and default; `None` both for `null` and for an absent key
     /// ([`details_key_present`](Self::details_key_present) tells them apart).
@@ -191,7 +191,7 @@ pub struct Argument {
     /// Whether the file has a `details` key: `null` is written for an argument without details,
     /// and script-generated arguments have no key at all. Not a JSON member; filled by
     /// [`ModuleMetadata::parse`](crate::meta::ModuleMetadata::parse).
-    #[json(skip)]
+    #[schema(skip)]
     pub details_key_present: bool,
 }
 
@@ -215,7 +215,7 @@ pub struct Property {
     /// `name`.
     pub name: String,
     /// `type`.
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     pub ty: RawTypeDesc,
     /// `get_privilege`: who may read it; on every class and error property, never on an
     /// interface property.
@@ -244,7 +244,7 @@ pub struct ClassConstant {
     /// `name`.
     pub name: String,
     /// `type`.
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     pub ty: RawTypeDesc,
     /// `value`: a string or an integer.
     pub value: ConstValue,
@@ -266,7 +266,7 @@ pub struct ModuleConstant {
     /// `name`.
     pub name: String,
     /// `type`.
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     pub ty: RawTypeDesc,
     /// `is_read_only`: always `true`.
     pub is_read_only: bool,
@@ -280,7 +280,7 @@ pub struct ModuleConstant {
 /// members are all of one kind; integers occur where the type is an integer primitive or a
 /// numeric enum (`PaletteColor`, `HudElement`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum ConstValue {
     /// A JSON string.
@@ -310,7 +310,7 @@ pub struct Interface {
     /// `name`.
     pub name: String,
     /// `type`: the interface's own descriptor.
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     pub ty: RawTypeDesc,
     /// `base_types`: the interfaces it extends.
     pub base_types: Vec<RawTypeDesc>,
@@ -334,7 +334,7 @@ pub struct ErrorClass {
     /// `name`.
     pub name: String,
     /// `type`: the error's own descriptor.
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     pub ty: RawTypeDesc,
     /// `properties`: possibly empty.
     pub properties: Vec<Property>,
@@ -348,7 +348,7 @@ pub struct Object {
     /// `name`.
     pub name: String,
     /// `type`.
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     pub ty: RawTypeDesc,
     /// `is_read_only`.
     pub is_read_only: bool,
@@ -363,7 +363,7 @@ pub struct TypeAlias {
     /// `name`.
     pub name: String,
     /// `type`.
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     pub ty: RawTypeDesc,
     /// `alias_type`: the type-map form.
     pub alias_type: Option<AliasType>,
@@ -380,7 +380,7 @@ pub struct TypeAlias {
 #[repr(u8)]
 pub enum AliasType {
     /// `type_map`.
-    #[json(rename = "type_map")]
+    #[schema(rename = "type_map")]
     TypeMap,
 }
 

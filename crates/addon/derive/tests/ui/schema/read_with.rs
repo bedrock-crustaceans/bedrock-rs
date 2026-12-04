@@ -13,11 +13,11 @@ struct Inner {
 
 #[derive(Schema)]
 struct Reads {
-    #[json(flatten, read_with = level)]
+    #[schema(flatten, read_with = level)]
     inner: Inner,
-    #[json(read_with = level)]
+    #[schema(read_with = level)]
     extra: UnknownMembers,
-    #[json(read_with = level, read_with = level)]
+    #[schema(read_with = level, read_with = level)]
     twice: u8,
 }
 

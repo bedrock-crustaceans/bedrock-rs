@@ -113,7 +113,7 @@ impl Fonts {
 /// field cannot say (a `version` that is no integer, a scale written `1`), the field is `None`
 /// and the member is kept in `extra` as written.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(
+#[schema(
     quiet = "version",
     after_members = metadata::font_names,
     after_read = metadata::alias_names
@@ -121,10 +121,10 @@ impl Fonts {
 #[doc(alias = "font_metadata.json")]
 pub struct FontMetadata {
     /// JSON `fonts`, in order. A later entry replaces an earlier one of its name.
-    #[json(read_with = metadata::fonts, reads_null)]
+    #[schema(read_with = metadata::fonts, reads_null)]
     pub fonts: Option<Vec<FontEntry>>,
     /// JSON `font_aliases`, in order, read after every font.
-    #[json(read_with = metadata::aliases, reads_null)]
+    #[schema(read_with = metadata::aliases, reads_null)]
     pub font_aliases: Option<Vec<FontAlias>>,
     /// The other members (`version` is not one: a loaded file's is 1).
     pub extra: UnknownMembers,
@@ -136,7 +136,7 @@ pub struct FontMetadata {
     /// the written file, not only those beside the edited member. `Debug` shows the root;
     /// `PartialEq` leaves it out: a loaded value that kept one equals a hand-built value with
     /// the same fields.
-    #[json(skip)]
+    #[schema(skip)]
     pub written: Written,
 }
 
@@ -156,18 +156,18 @@ pub enum FontFormat {
 
 /// One entry of `fonts` in a `font_metadata.json`.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(after_members = metadata::entry_rules)]
+#[schema(after_members = metadata::entry_rules)]
 pub struct FontEntry {
     /// JSON `font_format`: `bitmap`, `ttf`, `ttfmsdf` or `msdf`, compared byte for byte; an
     /// entry with any other text loads nothing.
-    #[json(
+    #[schema(
         missing = codes::NO_FORMAT,
         wrong_type = codes::NO_FORMAT,
         ends
     )]
     pub font_format: String,
     /// JSON `font_name`: the name aliases and UI files refer to.
-    #[json(
+    #[schema(
         missing = codes::NO_NAME,
         wrong_type = codes::NO_NAME,
         ends
@@ -175,20 +175,20 @@ pub struct FontEntry {
     pub font_name: String,
     /// JSON `lowPerformanceCompatible` when a boolean (see
     /// [`is_low_performance_compatible`](Self::is_low_performance_compatible)).
-    #[json(rename = "lowPerformanceCompatible", or_kept = "silent", reads_null)]
+    #[schema(rename = "lowPerformanceCompatible", or_kept = "silent", reads_null)]
     pub low_performance_compatible: Option<bool>,
     /// JSON `generate_pages_on_start` when an array: the pages drawn at start.
-    #[json(read_with = schema::read_later)]
+    #[schema(read_with = schema::read_later)]
     pub generate_pages_on_start: Option<Vec<PageSpec>>,
     /// JSON `ascii_font_file` (bitmap): the sheet of the first 256 characters, no extension.
-    #[json(
+    #[schema(
         read_with = metadata::path,
         or_kept = "silent",
         reads_null
     )]
     pub ascii_font_file: Option<String>,
     /// JSON `unicode_file_prefix` (bitmap): the prefix of the glyph pages.
-    #[json(
+    #[schema(
         read_with = metadata::path,
         or_kept = "silent",
         reads_null
@@ -196,18 +196,18 @@ pub struct FontEntry {
     pub unicode_file_prefix: Option<String>,
     /// JSON `font_file`. For `ttf` and `ttfmsdf` the file without its extension; for `msdf`
     /// the prefix of the pages (`font/smooth/smooth_`).
-    #[json(
+    #[schema(
         read_with = metadata::path,
         or_kept = "silent",
         reads_null
     )]
     pub font_file: Option<String>,
     /// JSON `version` (`ttf`, `ttfmsdf`) when an integer; the game uses 1 otherwise.
-    #[json(or_kept = "silent", reads_null)]
+    #[schema(or_kept = "silent", reads_null)]
     pub version: Option<i32>,
     /// JSON `target_font_render_size` (`ttf`) when an integer; the game uses 64 otherwise
     /// ([`render_size`](Self::render_size) gives the size it ends up with).
-    #[json(or_kept = "silent", reads_null)]
+    #[schema(or_kept = "silent", reads_null)]
     pub target_font_render_size: Option<i32>,
     /// The other members, and the members above as written when the field cannot say them.
     pub extra: UnknownMembers,
@@ -234,14 +234,14 @@ pub enum PageSpec {
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct FontAlias {
     /// JSON `alias`: the name.
-    #[json(
+    #[schema(
         missing = codes::NO_ALIAS,
         wrong_type = codes::NO_ALIAS,
         ends
     )]
     pub alias: String,
     /// JSON `fonts`: at least one.
-    #[json(
+    #[schema(
         read_with = metadata::alias_fonts,
         missing = codes::ALIAS_FONTS,
         ends
@@ -249,7 +249,7 @@ pub struct FontAlias {
     pub fonts: Vec<FontAliasRef>,
     /// JSON `font_scale_factor_override` when written as a decimal number; the game ignores an
     /// integer.
-    #[json(
+    #[schema(
         read_with = metadata::real,
         or_kept = "told",
         reads_null
@@ -261,11 +261,11 @@ pub struct FontAlias {
 
 /// One font of an alias.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(after_read = metadata::reference_rules)]
+#[schema(after_read = metadata::reference_rules)]
 pub struct FontAliasRef {
     /// JSON `font_reference`: a built-in font, a `fonts` entry or an earlier alias, by its
     /// exact name.
-    #[json(
+    #[schema(
         missing = codes::NO_REFERENCE,
         wrong_type = codes::NO_REFERENCE,
         ends
@@ -273,7 +273,7 @@ pub struct FontAliasRef {
     pub font_reference: String,
     /// JSON `font_ranges`: the code points the font is used for. A range whose bounds are no
     /// integers drops the alias.
-    #[json(
+    #[schema(
         read_with = metadata::ranges,
         or_kept = "told",
         reads_null,
@@ -282,14 +282,14 @@ pub struct FontAliasRef {
     pub font_ranges: Option<Vec<FontRange>>,
     /// JSON `font_language_code`: the language the font is used for. A value that is neither
     /// a string nor `null` reads as the empty code.
-    #[json(
+    #[schema(
         read_with = metadata::language_code,
         or_kept = "told",
         reads_null
     )]
     pub font_language_code: Option<String>,
     /// JSON `font_scale` when written as a decimal number; the game ignores an integer.
-    #[json(
+    #[schema(
         read_with = metadata::real,
         or_kept = "told",
         reads_null

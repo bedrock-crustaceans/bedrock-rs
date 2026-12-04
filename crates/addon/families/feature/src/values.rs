@@ -19,7 +19,7 @@ use bedrock_addon_shared_shapes::BlockDescriptor;
 ///
 /// JSON: a number. A string, a boolean, `null` or a real with a fraction is the wrong type.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Json)]
-#[json(via = ScalarShape)]
+#[schema(via = ScalarShape)]
 pub struct JsonInt(pub i32, pub IntToken);
 
 /// How a [`JsonInt`] was written.
@@ -174,7 +174,7 @@ fn float_value(x: f32) -> Value {
 ///
 /// JSON: a descriptor, or an array of descriptors.
 #[derive(Clone, Debug, PartialEq, Json, MolangFields)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 pub enum BlockList {
     /// One descriptor.
@@ -238,7 +238,7 @@ impl SchemaFields for BlockList {
 /// JSON: `{"numerator": int, "denominator": int}` (`numerator ≥ 0`, `denominator ≥ 1`), or a
 /// number, which vanilla's own tree features write (`"decoration_chance": 0.25`).
 #[derive(Clone, Copy, Debug, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 pub enum Chance {
     /// `{"numerator", "denominator"}`.
@@ -328,7 +328,7 @@ impl SchemaFields for Chance {
 ///
 /// JSON: a [`Chance`], or an array of them.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 pub enum ChanceList {
     /// One chance.
@@ -399,7 +399,7 @@ impl SchemaFields for ChanceList {
 ///
 /// JSON: a two-element array, a block descriptor and a number.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 pub struct WeightedBlock {
     /// Position 0: the block.
     pub block: BlockDescriptor,
@@ -479,7 +479,7 @@ pub(super) fn weight_value(x: f32) -> Value {
 ///
 /// JSON: a number, `[min, max]` or `{"range_min", "range_max"}`.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 pub enum CarverRange {
     /// A range vanilla reads.

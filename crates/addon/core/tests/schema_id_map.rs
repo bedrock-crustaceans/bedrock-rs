@@ -10,7 +10,7 @@ use indexmap::IndexMap;
 
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
 struct Light {
-    #[json(min = 1)]
+    #[schema(min = 1)]
     level: i32,
 }
 

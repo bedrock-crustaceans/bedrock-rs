@@ -14,7 +14,7 @@ pub struct BlockPlacer {
     pub block: BlockSpecifier,
     /// The blocks it may be placed on; empty means any (JSON `use_on`; at most 256 distinct
     /// entries from 1.26.0).
-    #[json(default, omit_empty, molang_with = visit_block_descriptors)]
+    #[schema(default, omit_empty, molang_with = visit_block_descriptors)]
     pub use_on: Vec<BlockDescriptor>,
     /// The item is the block's item: it replaces the block's own item (JSON
     /// `replace_block_item`, from 1.21.40; default false).
@@ -40,13 +40,13 @@ impl BlockPlacer {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Digger {
     /// The speed per block (JSON `destroy_speeds`).
-    #[json(default, omit_empty)]
+    #[schema(default, omit_empty)]
     pub destroy_speeds: Vec<DestroySpeed>,
     /// The `efficiency` enchantment applies (JSON `use_efficiency`).
     pub use_efficiency: Option<bool>,
     /// The deprecated `on_dig` trigger, as the 1.20.50 upgrade keeps it under its new name
     /// (JSON `__deprecated_on_dig`).
-    #[json(rename = "__deprecated_on_dig")]
+    #[schema(rename = "__deprecated_on_dig")]
     pub deprecated_on_dig: Option<EventTrigger>,
 }
 
@@ -54,12 +54,12 @@ pub struct Digger {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DestroySpeed {
     /// The blocks (JSON `block`, required).
-    #[json(molang_with = visit_block_descriptor)]
+    #[schema(molang_with = visit_block_descriptor)]
     pub block: BlockDescriptor,
     /// The speed (JSON `speed`, required).
     pub speed: i32,
     /// The deprecated per-block `on_dig` trigger (JSON `__deprecated_on_dig`).
-    #[json(rename = "__deprecated_on_dig")]
+    #[schema(rename = "__deprecated_on_dig")]
     pub deprecated_on_dig: Option<EventTrigger>,
 }
 
@@ -83,9 +83,9 @@ pub struct EntityPlacer {
     /// The entity spawned, with an optional `<event>` (JSON `entity`).
     pub entity: Option<EntityId>,
     /// The blocks it may be used on; empty means any (JSON `use_on`).
-    #[json(default, omit_empty, molang_with = visit_block_descriptors)]
+    #[schema(default, omit_empty, molang_with = visit_block_descriptors)]
     pub use_on: Vec<BlockDescriptor>,
     /// The blocks a dispenser may place it on (JSON `dispense_on`).
-    #[json(default, omit_empty, molang_with = visit_block_descriptors)]
+    #[schema(default, omit_empty, molang_with = visit_block_descriptors)]
     pub dispense_on: Vec<BlockDescriptor>,
 }

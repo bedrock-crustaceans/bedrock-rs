@@ -1,11 +1,11 @@
 error[E0308]: mismatched types
- --> tests/ui/schema/bound_literal_type.rs:5:33
+ --> tests/ui/schema/bound_literal_type.rs:5:35
   |
 3 | #[derive(Schema)]
   |          ------ arguments to this enum variant are incorrect
 4 | struct Radius {
-5 |     #[json(default = 2.0, min = 0)]
-  |                                 ^ expected `f32`, found integer
+5 |     #[schema(default = 2.0, min = 0)]
+  |                                   ^ expected `f32`, found integer
   |
 help: the type constructed contains `{integer}` due to the type of the argument passed
  --> tests/ui/schema/bound_literal_type.rs:3:10
@@ -13,8 +13,8 @@ help: the type constructed contains `{integer}` due to the type of the argument 
 3 | #[derive(Schema)]
   |          ^^^^^^
 4 | struct Radius {
-5 |     #[json(default = 2.0, min = 0)]
-  |                                 - this argument influences the type of `Some`
+5 |     #[schema(default = 2.0, min = 0)]
+  |                                   - this argument influences the type of `Some`
 note: tuple variant defined here
  --> $RUST/core/src/option.rs
   |
@@ -23,5 +23,5 @@ note: tuple variant defined here
   = note: this error originates in the derive macro `Schema` (in Nightly builds, run with -Z macro-backtrace for more info)
 help: use a float literal
   |
-5 |     #[json(default = 2.0, min = 0.0)]
-  |                                  ++
+5 |     #[schema(default = 2.0, min = 0.0)]
+  |                                    ++

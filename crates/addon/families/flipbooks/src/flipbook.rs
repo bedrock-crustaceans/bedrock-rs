@@ -81,7 +81,7 @@ impl FromIterator<Flipbook> for Flipbooks {
 /// The members are declared in the order the game reads them, which is the order findings come
 /// in; the entry is written in the order vanilla's own file has them.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(write_with = write_entry)]
+#[schema(write_with = write_entry)]
 pub struct Flipbook {
     /// `flipbook_texture`: the strip image, pack-relative and without extension. Its frames
     /// are squares stacked top to bottom.
@@ -98,11 +98,11 @@ pub struct Flipbook {
     /// `replicate`: the size of the atlas area drawn into, in tiles per axis; 1 when absent.
     pub replicate: Option<i32>,
     /// `blend_frames`: interpolate between frames; true when absent.
-    #[json(read_with = blend_frames)]
+    #[schema(read_with = blend_frames)]
     pub blend_frames: Option<bool>,
     /// `frames`: the frame indices in playback order. Absent (or empty, or no array), the
     /// frames play in the image's order.
-    #[json(read_with = frames)]
+    #[schema(read_with = frames)]
     pub frames: Option<Vec<i32>>,
     /// Members vanilla does not read.
     pub extra: UnknownMembers,

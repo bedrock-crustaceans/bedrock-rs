@@ -42,7 +42,7 @@ pub struct PbrFallbackSettings {
 /// four-value form may be written `"#SSMMEERR"` (subsurface first), the three-value form
 /// `"#MMEERR"`. An object with both members is read by the four-value one.
 #[derive(Clone, Debug, Default, PartialEq, Json)]
-#[json(write_with = write_kind)]
+#[schema(write_with = write_kind)]
 pub struct PbrFallback {
     /// The values as written; `None` when the object names neither member (see
     /// [`PbrFallback::mers`]).

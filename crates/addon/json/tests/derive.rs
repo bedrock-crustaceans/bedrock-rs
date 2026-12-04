@@ -16,15 +16,15 @@ fn compact<T: ToJson>(value: &T) -> String {
 }
 
 #[derive(Json)]
-#[json(rename_all = "camelCase")]
+#[schema(rename_all = "camelCase")]
 struct Point {
     x_axis: i32,
-    #[json(rename = "label")]
+    #[schema(rename = "label")]
     name: Option<String>,
 }
 
 #[derive(Json)]
-#[json(tag = "kind", rename_all = "snake_case")]
+#[schema(tag = "kind", rename_all = "snake_case")]
 #[repr(u8)]
 enum Shape {
     Unit,

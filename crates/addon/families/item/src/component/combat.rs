@@ -18,7 +18,7 @@ pub struct Cooldown {
     /// The cooldown in seconds (JSON `duration`, required).
     pub duration: f32,
     /// Whether using or attacking starts it (JSON `type`; default `use`; engine 1.21.130).
-    #[json(default, rename = "type")]
+    #[schema(default, rename = "type")]
     pub kind: CooldownType,
 }
 
@@ -40,10 +40,10 @@ impl Cooldown {
 pub enum CooldownType {
     /// Using the item (JSON `use`).
     #[default]
-    #[json(rename = "use")]
+    #[schema(rename = "use")]
     Use,
     /// Attacking with the item (JSON `attack`).
-    #[json(rename = "attack")]
+    #[schema(rename = "attack")]
     Attack,
 }
 
@@ -88,11 +88,11 @@ pub struct KineticCondition {
     /// How long the effect lasts, in ticks (JSON `max_duration`); 0 is an error.
     pub max_duration: Option<i32>,
     /// The attacker's minimum speed, at least 0 (JSON `min_speed`).
-    #[json(min = 0.0)]
+    #[schema(min = 0.0)]
     pub min_speed: Option<f32>,
     /// The minimum speed relative to the target, at least 0 (JSON `min_relative_speed`);
     /// exclusive with `min_speed`.
-    #[json(min = 0.0)]
+    #[schema(min = 0.0)]
     pub min_relative_speed: Option<f32>,
 }
 
@@ -121,7 +121,7 @@ pub struct Projectile {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Shooter {
     /// The ammunition, in order of preference (JSON `ammunition`).
-    #[json(default, omit_empty)]
+    #[schema(default, omit_empty)]
     pub ammunition: Vec<ShooterAmmunition>,
     /// The longest draw in seconds (JSON `max_draw_duration`).
     pub max_draw_duration: Option<f32>,
@@ -135,7 +135,7 @@ pub struct Shooter {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ShooterAmmunition {
     /// The ammunition item (JSON `item`, required).
-    #[json(molang_with = visit_item_descriptor)]
+    #[schema(molang_with = visit_item_descriptor)]
     pub item: ItemDescriptor,
     /// Taken from the off hand (JSON `use_offhand`).
     pub use_offhand: Option<bool>,

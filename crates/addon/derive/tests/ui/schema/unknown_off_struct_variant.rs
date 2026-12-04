@@ -1,14 +1,14 @@
 use bedrock_addon_core::schema::Schema;
 
 #[derive(Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 enum Arms {
-    #[json(unknown = "keep")]
+    #[schema(unknown = "keep")]
     Count(i32),
-    #[json(unknown = "report")]
+    #[schema(unknown = "report")]
     Off,
-    #[json(unknown = "keep")]
+    #[schema(unknown = "keep")]
     Params { a: i32 },
 }
 

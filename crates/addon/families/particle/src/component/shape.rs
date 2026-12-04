@@ -24,18 +24,18 @@ fn zeros() -> [Molang; 3] {
 
 /// `minecraft:emitter_shape_point`: every particle appears at one point.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", molang = KEPT)]
+#[schema(unknown = "report", molang = KEPT)]
 pub struct EmitterShapePoint {
     /// The point, relative to the emitter (JSON `offset`; default `[0, 0, 0]`).
-    #[json(era(LEGACY, molang = L0))]
+    #[schema(era(LEGACY, molang = L0))]
     pub offset: Option<[Molang; 3]>,
     /// The direction particles leave in (JSON `direction`). A document below format
     /// 1.20.80 that does not write it gets three `math.random(-1, 1)`; a newer one has
     /// no default.
-    #[json(era(LEGACY, molang = L0))]
+    #[schema(era(LEGACY, molang = L0))]
     pub direction: Option<[Molang; 3]>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -45,19 +45,19 @@ defaults!(EmitterShapePoint {
 
 /// `minecraft:emitter_shape_box`: particles appear in a box.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(
+#[schema(
     unknown = "report",
     molang = KEPT,
     after_read = box_shape
 )]
 pub struct EmitterShapeBox {
     /// The centre, relative to the emitter (JSON `offset`; default `[0, 0, 0]`).
-    #[json(era(LEGACY, molang = L0))]
+    #[schema(era(LEGACY, molang = L0))]
     pub offset: Option<[Molang; 3]>,
     /// Half the box's size on each axis (JSON `half_dimensions`, required).
     /// A document below format 1.20.80 without it logs "offset field required!" and the
     /// legacy parser reads neither `surface_only` nor `direction`.
-    #[json(
+    #[schema(
         default = ZEROS,
         era(LEGACY, molang = L0),
         era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
@@ -66,10 +66,10 @@ pub struct EmitterShapeBox {
     /// Particles appear on the surface only (JSON `surface_only`; default `false`).
     pub surface_only: Option<bool>,
     /// The direction particles leave in (JSON `direction`).
-    #[json(read_with = EmitterDirection::from_json)]
+    #[schema(read_with = EmitterDirection::from_json)]
     pub direction: Option<EmitterDirection>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -105,21 +105,21 @@ fn box_shape(shape: &mut EmitterShapeBox, node: &Node<'_>, read: &mut Read<'_>) 
 
 /// `minecraft:emitter_shape_sphere`: particles appear in a sphere.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", molang = KEPT)]
+#[schema(unknown = "report", molang = KEPT)]
 pub struct EmitterShapeSphere {
     /// The centre, relative to the emitter (JSON `offset`; default `[0, 0, 0]`).
-    #[json(era(LEGACY, molang = L0))]
+    #[schema(era(LEGACY, molang = L0))]
     pub offset: Option<[Molang; 3]>,
     /// The radius (JSON `radius`; default 1).
-    #[json(era(LEGACY, molang = L1))]
+    #[schema(era(LEGACY, molang = L1))]
     pub radius: Option<Molang>,
     /// Particles appear on the surface only (JSON `surface_only`; default `false`).
     pub surface_only: Option<bool>,
     /// The direction particles leave in (JSON `direction`).
-    #[json(read_with = EmitterDirection::from_json)]
+    #[schema(read_with = EmitterDirection::from_json)]
     pub direction: Option<EmitterDirection>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -131,24 +131,24 @@ defaults!(EmitterShapeSphere {
 
 /// `minecraft:emitter_shape_disc`: particles appear in a disc.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", molang = KEPT)]
+#[schema(unknown = "report", molang = KEPT)]
 pub struct EmitterShapeDisc {
     /// The centre, relative to the emitter (JSON `offset`; default `[0, 0, 0]`).
-    #[json(era(LEGACY, molang = L0))]
+    #[schema(era(LEGACY, molang = L0))]
     pub offset: Option<[Molang; 3]>,
     /// The radius (JSON `radius`; default 1).
-    #[json(era(LEGACY, molang = L1))]
+    #[schema(era(LEGACY, molang = L1))]
     pub radius: Option<Molang>,
     /// Particles appear on the edge only (JSON `surface_only`; default `false`).
     pub surface_only: Option<bool>,
     /// The direction particles leave in (JSON `direction`).
-    #[json(read_with = EmitterDirection::from_json)]
+    #[schema(read_with = EmitterDirection::from_json)]
     pub direction: Option<EmitterDirection>,
     /// The normal of the disc's plane (JSON `plane_normal`; default `[0, 1, 0]`).
-    #[json(read_with = PlaneNormal::from_json)]
+    #[schema(read_with = PlaneNormal::from_json)]
     pub plane_normal: Option<PlaneNormal>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -161,17 +161,17 @@ defaults!(EmitterShapeDisc {
 
 /// `minecraft:emitter_shape_custom`: the document gives the position and the direction.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", molang = KEPT)]
+#[schema(unknown = "report", molang = KEPT)]
 pub struct EmitterShapeCustom {
     /// Where particles appear, relative to the emitter (JSON `offset`; default
     /// `[0, 0, 0]`).
-    #[json(era(LEGACY, molang = L0))]
+    #[schema(era(LEGACY, molang = L0))]
     pub offset: Option<[Molang; 3]>,
     /// The direction particles leave in (JSON `direction`; default `[0, 0, 0]`).
-    #[json(era(LEGACY, molang = L0))]
+    #[schema(era(LEGACY, molang = L0))]
     pub direction: Option<[Molang; 3]>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -183,15 +183,15 @@ defaults!(EmitterShapeCustom {
 /// `minecraft:emitter_shape_entity_aabb`: particles appear in the bounding box of the
 /// entity the emitter is attached to.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report")]
+#[schema(unknown = "report")]
 pub struct EmitterShapeEntityAabb {
     /// Particles appear on the surface only (JSON `surface_only`; default `false`).
     pub surface_only: Option<bool>,
     /// The direction particles leave in (JSON `direction`).
-    #[json(read_with = EmitterDirection::from_json)]
+    #[schema(read_with = EmitterDirection::from_json)]
     pub direction: Option<EmitterDirection>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 

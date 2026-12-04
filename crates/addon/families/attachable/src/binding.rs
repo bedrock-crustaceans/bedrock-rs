@@ -25,7 +25,7 @@ const ITEM_KEY: &str = "[a-zA-Z0-9_.:-]+";
 pub struct ItemMember {
     /// `item`: the item the attachable is drawn for, always or under a condition. Absent, the
     /// attachable is drawn for the item whose identifier is its own.
-    #[json(molang = NAMED_SCRIPT)]
+    #[schema(molang = NAMED_SCRIPT)]
     pub item: Option<ItemBinding>,
 }
 
@@ -38,7 +38,7 @@ pub struct ItemMember {
 /// ([`ItemBinding::bound`]). The item is compared with an item's full identifier byte for
 /// byte: it is not lower-cased and gets no `minecraft:` prefix.
 #[derive(Clone, Debug, PartialEq, Json, MolangFields)]
-#[json(via = ItemBindingProxy)]
+#[schema(via = ItemBindingProxy)]
 #[repr(u8)]
 pub enum ItemBinding {
     /// The string form: drawn for the item, always.
@@ -273,7 +273,7 @@ bedrock_addon_core::impl_schema_leaf!(ItemBinding);
 
 /// What the writer turns an item binding into: its text, or its object.
 #[derive(Debug, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub(crate) enum ItemBindingProxy {
     /// A string: the item.

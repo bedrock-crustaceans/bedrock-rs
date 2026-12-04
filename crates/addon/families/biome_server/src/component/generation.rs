@@ -75,7 +75,7 @@ pub struct OverworldGenerationRules {
 
 /// A transformation target: one biome name, or a list of names, each with an optional weight.
 #[derive(Clone, Debug, PartialEq, Eq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 pub enum WeightedBiomes {
     /// `"<biome>"`: one biome of weight 1.
@@ -106,7 +106,7 @@ pub enum NameOrWeight {
 /// An entry of `generate_for_climates`: `[<category or weight>, <category or weight>]`, as
 /// written; the game requires the category first and the weight second.
 #[derive(Clone, Debug, PartialEq, Eq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 pub struct WeightedClimate(pub [CategoryOrWeight; 2]);
 
 /// One element of a [`WeightedClimate`].
@@ -121,7 +121,7 @@ pub enum CategoryOrWeight {
 /// A temperature category of the legacy overworld generator; the game numbers the five
 /// categories 0 to 4 in the order listed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(missing_docs, reason = "each variant is its JSON spelling")]
@@ -302,7 +302,7 @@ pub struct OverworldHeight {
 
 /// A terrain-height preset; the game numbers the fifteen presets 0 to 14 in the order listed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(missing_docs, reason = "each variant is its JSON spelling")]

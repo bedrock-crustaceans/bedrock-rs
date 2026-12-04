@@ -1,5 +1,5 @@
-error: `fallbak` is not a key of `#[json(..)]`
- --> tests/ui/schema/misspelt_key.rs:5:12
+error: `fallbak` is not a key of `#[schema(..)]`
+ --> tests/ui/schema/misspelt_key.rs:5:14
   |
-5 |     #[json(fallbak = 1)]
-  |            ^^^^^^^
+5 |     #[schema(fallbak = 1)]
+  |              ^^^^^^^

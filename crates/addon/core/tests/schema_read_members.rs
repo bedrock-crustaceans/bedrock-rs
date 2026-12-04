@@ -86,9 +86,9 @@ fn which(
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Repeat {
     first: Option<String>,
-    #[json(members = ["times", "times_id"], default = Count::entry("times"))]
+    #[schema(members = ["times", "times_id"], default = Count::entry("times"))]
     count: Count,
-    #[json(members = ["one", "other"], read_with = which)]
+    #[schema(members = ["one", "other"], read_with = which)]
     pick: Option<String>,
     last: Option<String>,
 }

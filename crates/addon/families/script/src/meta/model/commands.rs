@@ -72,7 +72,7 @@ pub struct Param {
     /// `is_optional`.
     pub is_optional: bool,
     /// `type`.
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     pub ty: ParamType,
 }
 

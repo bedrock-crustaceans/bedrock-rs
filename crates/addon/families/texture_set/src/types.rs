@@ -11,7 +11,7 @@ use bedrock_addon_core::schema::{Json, Schema};
 /// written first, then with `.tga`, `.png`, `.jpg`, `.jpeg`, `.hdr`, `.ktx`. The value is not
 /// normalised, so `sub/stone` names a file one folder down.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Json)]
-#[json(transparent)]
+#[schema(transparent)]
 pub struct TextureName(pub String);
 
 impl TextureName {
@@ -154,21 +154,21 @@ impl LayerKind {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TextureSet {
     /// JSON `color`: the base colour, as an image or uniform (alpha is opacity).
-    #[json(reads_null, write_with = write::rgba)]
+    #[schema(reads_null, write_with = write::rgba)]
     pub color: Option<LayerValue<Rgba>>,
     /// JSON `normal`: the normal map image.
-    #[json(reads_null)]
+    #[schema(reads_null)]
     pub normal: Option<TextureName>,
     /// JSON `heightmap`: the height map image.
-    #[json(reads_null)]
+    #[schema(reads_null)]
     pub heightmap: Option<TextureName>,
     /// JSON `metalness_emissive_roughness`: the three material channels, as an image or
     /// uniform.
-    #[json(reads_null, write_with = write::rgb)]
+    #[schema(reads_null, write_with = write::rgb)]
     pub metalness_emissive_roughness: Option<LayerValue<Rgb>>,
     /// JSON `metalness_emissive_roughness_subsurface`: the four material channels, as an
     /// image or uniform. Format 1.21.30 only.
-    #[json(reads_null, since_format = "1.21.30", write_with = write::rgba)]
+    #[schema(reads_null, since_format = "1.21.30", write_with = write::rgba)]
     pub metalness_emissive_roughness_subsurface: Option<LayerValue<Rgba>>,
 }
 

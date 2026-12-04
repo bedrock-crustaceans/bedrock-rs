@@ -25,7 +25,7 @@ pub struct ContentsJson {
     /// the crate reports it.
     pub version: Option<u32>,
     /// `content`: one entry per file.
-    #[json(default)]
+    #[schema(default)]
     pub content: Vec<ContentsEntry>,
 }
 

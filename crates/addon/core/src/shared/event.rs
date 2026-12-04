@@ -21,7 +21,7 @@ use bedrock_addon_json::Value;
 /// trigger) and any other member are kept in `extra`; the typed trigger has no condition, and the using family reads it from
 /// there for its diagnostics.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[doc(alias = "trigger")]
 pub struct EventTrigger {
     /// The event to fire (JSON `event`), looked up in the definition of the subject `target`

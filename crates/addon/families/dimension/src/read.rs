@@ -16,9 +16,9 @@ use bedrock_addon_json::{JsonSlice, Value};
 /// binds none and would report it.
 #[derive(Schema)]
 pub(crate) struct RootV1 {
-    #[json(rename = "minecraft:dimension")]
+    #[schema(rename = "minecraft:dimension")]
     pub(crate) dimension: InnerV1,
-    #[json(rename = "format_version")]
+    #[schema(rename = "format_version")]
     version: Option<Value>,
 }
 
@@ -32,9 +32,9 @@ pub(crate) struct InnerV1 {
 /// The whole document from 1.26.50 (vanilla `v1_26_50::DimensionDocument`).
 #[derive(Schema)]
 pub(crate) struct RootLatest {
-    #[json(rename = "minecraft:dimension")]
+    #[schema(rename = "minecraft:dimension")]
     pub(crate) dimension: InnerLatest,
-    #[json(rename = "format_version")]
+    #[schema(rename = "format_version")]
     version: Option<Value>,
 }
 

@@ -13,7 +13,7 @@ use bedrock_addon_core::schema::{FromJson, Json, SchemaCx, SchemaFields};
 /// an empty array is accepted and the findings of a bad element are the family's. The Molang
 /// walk takes the one form at the member itself, the array form element by element at its index.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Json, MolangFields)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum OneOrMany<T> {
     /// A single value, not in an array.

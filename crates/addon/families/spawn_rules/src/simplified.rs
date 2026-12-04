@@ -47,7 +47,7 @@ pub struct SimplifiedDescription {
 pub struct Placement {
     /// The placement type: `minecraft:on_ground`, `minecraft:in_water`, `minecraft:in_lava`,
     /// `minecraft:no_restrictions` (the default) (JSON `type`).
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     pub r#type: Option<String>,
     /// The heightmap: `minecraft:world_surface`, `minecraft:ocean_floor`,
     /// `minecraft:motion_blocking`, `minecraft:motion_blocking_no_leaves` (the default) (JSON
@@ -79,10 +79,10 @@ pub struct BiomeConditions {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SimplifiedHerd {
     /// The smallest herd, at least 0; absent = 1 (JSON `min`).
-    #[json(fallback = 1)]
+    #[schema(fallback = 1)]
     pub min: Option<i32>,
     /// The largest herd, at least 0; absent = 1 (JSON `max`).
-    #[json(fallback = 1)]
+    #[schema(fallback = 1)]
     pub max: Option<i32>,
     /// An entity event sent to the first members (JSON `initial_event`).
     pub initial_event: Option<String>,

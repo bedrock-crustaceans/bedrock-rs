@@ -12,24 +12,24 @@ pub mod simple;
 /// An enum of all possible Forms, including [`Custom`](CustomForm), [`Modal`](ModalForm) and [`Simple`](SimpleForm).
 #[derive(Debug, Clone, PartialEq, Json)]
 #[repr(C)]
-#[json(tag = "type")]
+#[schema(tag = "type")]
 pub enum Form {
     /// [`CustomForm`] represents a form that can be sent to a player,
     /// containing fields that the player may fill out.
     /// All possible fields are in the [`Element`] enum.
-    #[json(rename = "custom_form")]
+    #[schema(rename = "custom_form")]
     Custom(CustomForm),
     /// [`ModalForm`] represents a modal form.
     /// These forms consist of a body containing text and two [`Buttons`](Button) at the bottom,
     /// usually labeled "Yes" (`gui.yes` for automatic translation) and "No" (`gui.no` for automatic translation)
     /// While the button text can be customized,
     /// unlike a [`SimpleForm`](crate::forms::SimpleForm), they cannot include images next to them.
-    #[json(rename = "modal")]
+    #[schema(rename = "modal")]
     Modal(ModalForm),
     /// [`SimpleForm`] represents a form consisting of a title,
     /// body, and a set of buttons beneath the body.
     /// These [`Buttons`](Button) can optionally include images alongside them.
-    #[json(rename = "form")]
+    #[schema(rename = "form")]
     Simple(SimpleForm),
 }
 

@@ -149,7 +149,7 @@ fn parse_walk_file(file: &WalkFile, _: &LoadContext) -> ListFileParsed {
 #[derive(Debug, PartialEq, Schema)]
 struct SetLayers {
     /// JSON `minecraft:texture_set`: each layer by its name.
-    #[json(rename = "minecraft:texture_set")]
+    #[schema(rename = "minecraft:texture_set")]
     layers: Option<IndexMap<String, Element>>,
 }
 

@@ -19,16 +19,16 @@ const ZERO: Molang = Molang::Const(0.0);
 
 /// `minecraft:emitter_initialization`: Molang run for the emitter.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", molang = KEPT)]
+#[schema(unknown = "report", molang = KEPT)]
 pub struct EmitterInitialization {
     /// Run once when the emitter starts (JSON `creation_expression`; default 0).
-    #[json(era(LEGACY, molang = L1))]
+    #[schema(era(LEGACY, molang = L1))]
     pub creation_expression: Option<Molang>,
     /// Run every emitter update (JSON `per_update_expression`; default 0).
-    #[json(era(LEGACY, molang = L0))]
+    #[schema(era(LEGACY, molang = L0))]
     pub per_update_expression: Option<Molang>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -43,7 +43,7 @@ defaults!(EmitterInitialization {
 /// when both are `false`; a document that asks for more is loaded as what the game makes
 /// of it, with a warning.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", after_read = local_space)]
+#[schema(unknown = "report", after_read = local_space)]
 pub struct EmitterLocalSpace {
     /// Particles move with the emitter (JSON `position`; default `false`).
     pub position: Option<bool>,
@@ -53,7 +53,7 @@ pub struct EmitterLocalSpace {
     /// `false`).
     pub velocity: Option<bool>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -85,13 +85,13 @@ fn local_space(space: &mut EmitterLocalSpace, node: &Node<'_>, read: &mut Read<'
 
 /// `minecraft:emitter_lifetime_once`: the emitter runs once.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", molang = KEPT)]
+#[schema(unknown = "report", molang = KEPT)]
 pub struct EmitterLifetimeOnce {
     /// How long the emitter emits, in seconds (JSON `active_time`; default 0).
-    #[json(era(LEGACY, molang = L0))]
+    #[schema(era(LEGACY, molang = L0))]
     pub active_time: Option<Molang>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -101,16 +101,16 @@ defaults!(EmitterLifetimeOnce {
 
 /// `minecraft:emitter_lifetime_looping`: the emitter emits, sleeps, and starts again.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", molang = KEPT)]
+#[schema(unknown = "report", molang = KEPT)]
 pub struct EmitterLifetimeLooping {
     /// How long the emitter emits each loop, in seconds (JSON `active_time`; default 0).
-    #[json(era(LEGACY, molang = L0))]
+    #[schema(era(LEGACY, molang = L0))]
     pub active_time: Option<Molang>,
     /// How long it pauses each loop, in seconds (JSON `sleep_time`; default 0).
-    #[json(era(LEGACY, molang = L0))]
+    #[schema(era(LEGACY, molang = L0))]
     pub sleep_time: Option<Molang>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -121,16 +121,16 @@ defaults!(EmitterLifetimeLooping {
 
 /// `minecraft:emitter_lifetime_expression`: Molang decides when the emitter emits.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", molang = KEPT)]
+#[schema(unknown = "report", molang = KEPT)]
 pub struct EmitterLifetimeExpression {
     /// The emitter emits while this is not 0 (JSON `activation_expression`; default 1).
-    #[json(era(LEGACY, molang = L1))]
+    #[schema(era(LEGACY, molang = L1))]
     pub activation_expression: Option<Molang>,
     /// The emitter expires when this is not 0 (JSON `expiration_expression`; default 0).
-    #[json(era(LEGACY, molang = L0))]
+    #[schema(era(LEGACY, molang = L0))]
     pub expiration_expression: Option<Molang>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -142,20 +142,20 @@ defaults!(EmitterLifetimeExpression {
 /// One entry of `looping_travel_distance_events`: events fired every `distance` blocks
 /// the emitter travels.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report")]
+#[schema(unknown = "report")]
 pub struct DistanceEvent {
     /// The distance between two firings, 0 or more (JSON `distance`, required).
-    #[json(default = 0.0, era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD))]
+    #[schema(default = 0.0, era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD))]
     pub distance: f32,
     /// The events fired (JSON `effects`, required).
-    #[json(
+    #[schema(
         default = VectorEvents::Many(Vec::new()),
         read_with = vector_events,
         era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub effects: VectorEvents,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -173,27 +173,27 @@ fn looping(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<DistanceEvent>> {
 
 /// `minecraft:emitter_lifetime_events`: events the emitter fires over its life.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", after_read = lifetime_events)]
+#[schema(unknown = "report", after_read = lifetime_events)]
 pub struct EmitterLifetimeEvents {
     /// Fired when the emitter is created (JSON `creation_event`).
-    #[json(read_with = vector_events)]
+    #[schema(read_with = vector_events)]
     pub creation_event: Option<VectorEvents>,
     /// Fired when the emitter expires (JSON `expiration_event`).
-    #[json(read_with = vector_events)]
+    #[schema(read_with = vector_events)]
     pub expiration_event: Option<VectorEvents>,
     /// Events by the emitter's age in seconds, the keys decimal strings (JSON
     /// `timeline`).
-    #[json(read_with = timeline)]
+    #[schema(read_with = timeline)]
     pub timeline: Option<IndexMap<String, VectorEvents>>,
     /// Events by the distance the emitter has travelled, the keys decimal strings (JSON
     /// `travel_distance_events`).
-    #[json(read_with = travel_distance)]
+    #[schema(read_with = travel_distance)]
     pub travel_distance_events: Option<IndexMap<String, VectorEvents>>,
     /// Events fired again every so many blocks (JSON `looping_travel_distance_events`).
-    #[json(read_with = looping)]
+    #[schema(read_with = looping)]
     pub looping_travel_distance_events: Option<Vec<DistanceEvent>>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -237,55 +237,55 @@ fn lifetime_events(events: &mut EmitterLifetimeEvents, node: &Node<'_>, read: &m
 
 /// `minecraft:emitter_rate_instant`: all particles at once.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", molang = KEPT)]
+#[schema(unknown = "report", molang = KEPT)]
 pub struct EmitterRateInstant {
     /// How many particles are emitted (JSON `num_particles`, required).
-    #[json(
+    #[schema(
         default = ZERO,
         era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L0),
         era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub num_particles: Molang,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
 /// `minecraft:emitter_rate_steady`: particles at a steady rate.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", molang = KEPT)]
+#[schema(unknown = "report", molang = KEPT)]
 pub struct EmitterRateSteady {
     /// Particles emitted per second (JSON `spawn_rate`, required).
-    #[json(
+    #[schema(
         default = ZERO,
         era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L0),
         era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub spawn_rate: Molang,
     /// The most particles alive at once (JSON `max_particles`, required).
-    #[json(
+    #[schema(
         default = ZERO,
         era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L0),
         era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub max_particles: Molang,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
 /// `minecraft:emitter_rate_manual`: particles are emitted only when the game asks.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", molang = KEPT)]
+#[schema(unknown = "report", molang = KEPT)]
 pub struct EmitterRateManual {
     /// The most particles alive at once (JSON `max_particles`, required).
-    #[json(
+    #[schema(
         default = ZERO,
         era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L0),
         era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub max_particles: Molang,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }

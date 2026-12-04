@@ -95,7 +95,7 @@ pub struct AtomicDescription {
     /// `render_controllers`: the render controllers that draw the entity, in order. Names
     /// only: every entry is [`ControllerUse::Always`], and the `{ name: condition }` form is an
     /// error.
-    #[json(molang_with = no_conditions)]
+    #[schema(molang_with = no_conditions)]
     pub render_controllers: Option<Vec<ControllerUse>>,
 }
 
@@ -122,16 +122,16 @@ pub struct AtomicScripts {
 /// `components` of an atomic client entity. The engine knows three components; any other key
 /// is an error (the behaviour-pack entity's `minecraft:collision_box` among them).
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "component")]
+#[schema(unknown = "component")]
 pub struct Components {
     /// `minecraft:aabb_dimensions`.
-    #[json(rename = "minecraft:aabb_dimensions")]
+    #[schema(rename = "minecraft:aabb_dimensions")]
     pub aabb_dimensions: Option<AabbDimensions>,
     /// `minecraft:companion_block_avoidance`.
-    #[json(rename = "minecraft:companion_block_avoidance")]
+    #[schema(rename = "minecraft:companion_block_avoidance")]
     pub companion_block_avoidance: Option<CompanionBlockAvoidance>,
     /// `minecraft:companion_block_clipping`.
-    #[json(rename = "minecraft:companion_block_clipping")]
+    #[schema(rename = "minecraft:companion_block_clipping")]
     pub companion_block_clipping: Option<CompanionBlockClipping>,
 }
 
@@ -144,10 +144,10 @@ pub struct Components {
 #[derive(Clone, Copy, Debug, PartialEq, Schema)]
 pub struct AabbDimensions {
     /// `width`: at least 0.
-    #[json(finite)]
+    #[schema(finite)]
     pub width: f32,
     /// `height`: at least 0.
-    #[json(finite)]
+    #[schema(finite)]
     pub height: f32,
 }
 
@@ -181,10 +181,10 @@ pub struct CompanionBlockAvoidance {
     /// `backup_anchor_offsets`: the fallback offsets, each `[x, y, z]`; required.
     pub backup_anchor_offsets: Vec<[f32; 3]>,
     /// `require_hidden_before_fallback`: default false.
-    #[json(fallback = Self::DEFAULT_REQUIRE_HIDDEN_BEFORE_FALLBACK)]
+    #[schema(fallback = Self::DEFAULT_REQUIRE_HIDDEN_BEFORE_FALLBACK)]
     pub require_hidden_before_fallback: Option<bool>,
     /// `anchor_switch_cooldown`: an unsigned 16-bit count, default 200.
-    #[json(fallback = Self::DEFAULT_ANCHOR_SWITCH_COOLDOWN)]
+    #[schema(fallback = Self::DEFAULT_ANCHOR_SWITCH_COOLDOWN)]
     pub anchor_switch_cooldown: Option<u16>,
 }
 
@@ -216,26 +216,26 @@ impl CompanionBlockAvoidance {
 #[derive(Clone, Copy, Debug, PartialEq, Schema)]
 pub struct CompanionBlockClipping {
     /// `reveal_boundary`.
-    #[json(fallback = VisibilityBoundary::default())]
+    #[schema(fallback = VisibilityBoundary::default())]
     pub reveal_boundary: Option<VisibilityBoundary>,
     /// `hide_boundary`.
-    #[json(fallback = VisibilityBoundary::default())]
+    #[schema(fallback = VisibilityBoundary::default())]
     pub hide_boundary: Option<VisibilityBoundary>,
     /// `min_hidden_seconds`: default 2.
-    #[json(fallback = Self::DEFAULT_MIN_HIDDEN_SECONDS)]
-    #[json(finite)]
+    #[schema(fallback = Self::DEFAULT_MIN_HIDDEN_SECONDS)]
+    #[schema(finite)]
     pub min_hidden_seconds: Option<f32>,
     /// `min_visible_seconds`: default 0.
-    #[json(fallback = Self::DEFAULT_MIN_VISIBLE_SECONDS)]
-    #[json(finite)]
+    #[schema(fallback = Self::DEFAULT_MIN_VISIBLE_SECONDS)]
+    #[schema(finite)]
     pub min_visible_seconds: Option<f32>,
     /// `hide_delay_seconds`: default 0.
-    #[json(fallback = Self::DEFAULT_HIDE_DELAY_SECONDS)]
-    #[json(finite)]
+    #[schema(fallback = Self::DEFAULT_HIDE_DELAY_SECONDS)]
+    #[schema(finite)]
     pub hide_delay_seconds: Option<f32>,
     /// `hide_transition_seconds`: default 0.25.
-    #[json(fallback = Self::DEFAULT_HIDE_TRANSITION_SECONDS)]
-    #[json(finite)]
+    #[schema(fallback = Self::DEFAULT_HIDE_TRANSITION_SECONDS)]
+    #[schema(finite)]
     pub hide_transition_seconds: Option<f32>,
 }
 
@@ -258,16 +258,16 @@ impl CompanionBlockClipping {
 #[derive(Clone, Copy, Debug, PartialEq, Schema)]
 pub struct VisibilityBoundary {
     /// `margin`: default 0.5.
-    #[json(fallback = Self::DEFAULT_MARGIN)]
-    #[json(finite)]
+    #[schema(fallback = Self::DEFAULT_MARGIN)]
+    #[schema(finite)]
     pub margin: Option<f32>,
     /// `lookahead_per_speed`: default 0.1.
-    #[json(fallback = Self::DEFAULT_LOOKAHEAD_PER_SPEED)]
-    #[json(finite)]
+    #[schema(fallback = Self::DEFAULT_LOOKAHEAD_PER_SPEED)]
+    #[schema(finite)]
     pub lookahead_per_speed: Option<f32>,
     /// `lookahead_max`: default 1.
-    #[json(fallback = Self::DEFAULT_LOOKAHEAD_MAX)]
-    #[json(finite)]
+    #[schema(fallback = Self::DEFAULT_LOOKAHEAD_MAX)]
+    #[schema(finite)]
     pub lookahead_max: Option<f32>,
 }
 

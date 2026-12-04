@@ -2,7 +2,7 @@ use bedrock_addon_core::schema::Schema;
 
 #[derive(Schema)]
 struct Wrong {
-    #[json(foreign_event)]
+    #[schema(foreign_event)]
     event: Option<String>,
 }
 

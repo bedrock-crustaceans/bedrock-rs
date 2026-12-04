@@ -31,7 +31,7 @@ pub struct ScatterFeature {
     /// absent is `false`.
     pub project_input_to_floor: Option<bool>,
     /// The scatter parameters (JSON `distribution`).
-    #[json(read_with = distribution, check_with = scatter_rules)]
+    #[schema(read_with = distribution, check_with = scatter_rules)]
     pub distribution: ScatterParams,
 }
 

@@ -21,10 +21,10 @@ macro_rules! carver {
             pub fill_with: Option<BlockSpecifier>,
             /// A Molang expression over the `world_gen` queries scaling the tunnel width (JSON
             /// `width_modifier`).
-            #[json(molang = WORLD_GEN)]
+            #[schema(molang = WORLD_GEN)]
             pub width_modifier: Option<Molang>,
             /// One in how many chunks is skipped, at least 1 (JSON `skip_carve_chance`).
-            #[json(min = 1)]
+            #[schema(min = 1)]
             pub skip_carve_chance: Option<JsonInt>,
             /// JSON `height_limit`.
             pub height_limit: Option<JsonInt>,

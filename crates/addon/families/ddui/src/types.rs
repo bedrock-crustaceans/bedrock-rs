@@ -33,7 +33,7 @@ pub struct RootDescription {
     /// The root's name (JSON `identifier`): a non-empty namespace, `:` and a non-empty name.
     /// A document of a pack the game ships must have `minecraft` somewhere in it; a document
     /// of any other pack must not.
-    #[json(read_with = read::identifier)]
+    #[schema(read_with = read::identifier)]
     pub identifier: UiRootId,
 }
 
@@ -42,7 +42,7 @@ pub struct RootDescription {
 pub struct RootAttribs {
     /// Where the screen is attached (JSON `root_point`), never empty. Every vanilla root
     /// writes `minecraft:screen`; the client checks no other value when it loads the file.
-    #[json(read_with = read::non_empty)]
+    #[schema(read_with = read::non_empty)]
     pub root_point: String,
 }
 
@@ -50,7 +50,7 @@ pub struct RootAttribs {
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct Layout {
     /// The top-level controls (JSON `markup`), at least one.
-    #[json(read_with = read::markup)]
+    #[schema(read_with = read::markup)]
     pub markup: Vec<Control>,
 }
 
@@ -77,7 +77,7 @@ pub struct UiComposition {
 #[derive(Clone, Debug, PartialEq, Eq, Schema)]
 pub struct CompositionDescription {
     /// The composition's name (JSON `identifier`), under the rules of a root's.
-    #[json(read_with = read::identifier)]
+    #[schema(read_with = read::identifier)]
     pub identifier: UiCompositionId,
 }
 
@@ -87,7 +87,7 @@ pub struct CompositionAttribs {
     /// The extension point the composition is spliced in at (JSON `extension_point`), never
     /// empty when written: the `attribs.name` of an `ExtensionPoint` control of a loaded
     /// root. Only a pack the game ships may write it.
-    #[json(read_with = read::non_empty)]
+    #[schema(read_with = read::non_empty)]
     pub extension_point: Option<String>,
 }
 

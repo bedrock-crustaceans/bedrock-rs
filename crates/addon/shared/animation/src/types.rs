@@ -15,7 +15,7 @@ pub struct ParticleEffect {
     /// `pre_effect_script`: Molang run when the emitter is created; absent, none.
     pub pre_effect_script: Option<Molang>,
     /// `bind_to_actor`: absent the effect follows the actor; only `false` may be written.
-    #[json(read_with = crate::read::only_false)]
+    #[schema(read_with = crate::read::only_false)]
     pub bind_to_actor: Option<bool>,
 }
 

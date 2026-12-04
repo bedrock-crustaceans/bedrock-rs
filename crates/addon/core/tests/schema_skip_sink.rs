@@ -11,9 +11,9 @@ use bedrock_addon_json::{Value, from_str_jsonc};
 
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
 struct Held {
-    #[json(default)]
+    #[schema(default)]
     name: String,
-    #[json(skip)]
+    #[schema(skip)]
     apart: UnknownMembers,
     extra: UnknownMembers,
 }

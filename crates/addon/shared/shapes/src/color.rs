@@ -52,7 +52,7 @@ pub fn hex_bytes<const N: usize>(text: &str) -> Option<[u8; N]> {
 /// is ([`Channels`]): `[i32; 3]` for `[r, g, b]` with integer channels the game clamps on use,
 /// `[f32; 3]` for unit channels, and so on.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 pub enum HexOr<C: Channels> {
     /// The text, as written (`"#RRGGBB"`).

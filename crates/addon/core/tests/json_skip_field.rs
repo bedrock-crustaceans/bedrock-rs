@@ -1,4 +1,4 @@
-//! The skip-field convention: a `#[json(skip)]` field is never read, so a member named like it
+//! The skip-field convention: a `#[schema(skip)]` field is never read, so a member named like it
 //! is an unknown member like any other: told (the family's `UnrecognizedField`), kept in the
 //! document's table for a struct marked with `extra: Extra` and written back.
 
@@ -17,13 +17,13 @@ use indexmap::IndexMap;
 /// A struct whose skipped fields follow the convention.
 #[derive(Debug, PartialEq, Schema)]
 struct Marked {
-    #[json(default)]
+    #[schema(default)]
     level: u8,
-    #[json(skip)]
+    #[schema(skip)]
     converted: bool,
-    #[json(skip)]
+    #[schema(skip)]
     side: IndexMap<String, Value>,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 

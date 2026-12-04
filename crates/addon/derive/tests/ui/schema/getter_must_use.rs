@@ -5,7 +5,7 @@ use bedrock_addon_core::schema::Schema;
 
 #[derive(Schema)]
 struct Herd {
-    #[json(fallback = 1)]
+    #[schema(fallback = 1)]
     min: Option<i32>,
 }
 

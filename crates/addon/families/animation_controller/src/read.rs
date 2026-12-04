@@ -50,9 +50,9 @@ pub(crate) const CURVE: Keys = Keys::new(TIME).required();
 /// controllers.
 #[derive(Schema)]
 struct Document {
-    #[json(read_with = version_1_10)]
+    #[schema(read_with = version_1_10)]
     format_version: Written,
-    #[json(keys = CONTROLLERS)]
+    #[schema(keys = CONTROLLERS)]
     animation_controllers: IndexMap<String, AnimationController>,
 }
 

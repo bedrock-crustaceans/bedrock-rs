@@ -332,7 +332,7 @@ pub(crate) fn binding(version: FormatVersion, key: &str) -> Option<Parser> {
 struct Shell {
     description: Description,
     components: Option<IndexMap<String, Raw>>,
-    #[json(rename = "__deprecated_components")]
+    #[schema(rename = "__deprecated_components")]
     deprecated: Option<Value>,
     deprecated_component_data: Option<Value>,
     legacy_data: Option<Value>,

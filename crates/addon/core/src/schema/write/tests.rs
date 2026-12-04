@@ -32,19 +32,19 @@ fn text<T: bedrock_addon_json::ToJson>(value: &T, writing: Writing) -> String {
 }
 
 #[derive(Default, Json)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[allow(
     dead_code,
     reason = "the skipped fields exist to be left out of the writing"
 )]
 struct Members {
     first_name: Option<String>,
-    #[json(rename = "Count")]
+    #[schema(rename = "Count")]
     count: i32,
     absent: Option<bool>,
-    #[json(skip)]
+    #[schema(skip)]
     hidden: bool,
-    #[json(skip)]
+    #[schema(skip)]
     marker: Extra,
     extra: UnknownMembers,
 }
@@ -130,22 +130,22 @@ fn a_float_that_is_not_finite_is_refused_at_its_path() {
 
 #[allow(dead_code, reason = "the fields are written, never read")]
 #[derive(Json)]
-#[json(tag = "type")]
+#[schema(tag = "type")]
 #[repr(u8)]
 enum Kind {
-    #[json(rename = "item")]
+    #[schema(rename = "item")]
     Item {
         name: Option<String>,
         functions: Option<Vec<i32>>,
     },
-    #[json(rename = "empty")]
+    #[schema(rename = "empty")]
     Empty,
 }
 
 #[derive(Json)]
 struct Entry {
     weight: Option<i32>,
-    #[json(flatten)]
+    #[schema(flatten)]
     kind: Kind,
     pools: Option<Vec<i32>>,
 }
@@ -179,7 +179,7 @@ fn a_tagged_enum_is_an_object_with_its_tag_first() {
 
 #[allow(dead_code, reason = "the fields are written, never read")]
 #[derive(Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 enum OneOrList {
     One(String),
@@ -187,7 +187,7 @@ enum OneOrList {
 }
 
 #[derive(Json)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 enum Name {
     FirstOne,
@@ -213,7 +213,7 @@ fn an_untagged_enum_is_its_value_and_a_unit_one_its_name() {
 }
 
 #[derive(Json)]
-#[json(transparent)]
+#[schema(transparent)]
 struct Text(String);
 
 #[derive(Json)]
@@ -263,11 +263,11 @@ struct Inner {
 #[derive(Json)]
 struct Outer {
     a: i32,
-    #[json(flatten)]
+    #[schema(flatten)]
     inner: Inner,
-    #[json(omit_empty)]
+    #[schema(omit_empty)]
     empty: Vec<i32>,
-    #[json(omit_empty)]
+    #[schema(omit_empty)]
     full: Vec<i32>,
     c: Option<Box<Outer>>,
 }

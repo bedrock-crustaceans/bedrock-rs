@@ -17,7 +17,7 @@ use bedrock_addon_json::JsonPath;
 pub struct MetadataRegistry {
     /// The metadata of each structure element, by its metadata key in decimal (JSON
     /// `metadata`).
-    #[json(unknown = "keep")]
+    #[schema(unknown = "keep")]
     pub metadata: IndexMap<String, StructureMetadata>,
 }
 

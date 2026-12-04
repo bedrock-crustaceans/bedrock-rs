@@ -14,7 +14,7 @@ use crate::{ChildSet, Control};
 /// catalogue of the engine that reads the document fails the whole file. Names are compared
 /// with case (`"panel"` is no control).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Json)]
-#[json(write_with = write_name)]
+#[schema(write_with = write_name)]
 #[non_exhaustive]
 #[doc(alias = "ComponentType")]
 #[repr(u8)]
@@ -167,68 +167,68 @@ impl std::fmt::Display for Component {
 /// read's engine has, by each variant's `since_engine` and `until_engine`), and the variant's
 /// struct says which members the type binds and which child set its `children` are of.
 #[derive(Debug, Schema)]
-#[json(
+#[schema(
     tag = "component",
     tag_with = read::component,
     after_read = read::extension_point
 )]
 #[repr(u8)]
 pub(crate) enum Bound {
-    #[json(rename = "ExtensionPoint")]
+    #[schema(rename = "ExtensionPoint")]
     ExtensionPoint(Leaf),
-    #[json(rename = "Panel")]
+    #[schema(rename = "Panel")]
     Panel(Branch<PanelContent>),
-    #[json(rename = "Panel.Text")]
+    #[schema(rename = "Panel.Text")]
     PanelText(Text),
-    #[json(rename = "Panel.Decoration")]
+    #[schema(rename = "Panel.Decoration")]
     PanelDecoration(Bare),
-    #[json(rename = "Panel.Spacing")]
+    #[schema(rename = "Panel.Spacing")]
     PanelSpacing(Bare),
-    #[json(rename = "Panel.CloseButton")]
+    #[schema(rename = "Panel.CloseButton")]
     PanelCloseButton(Leaf),
-    #[json(rename = "Context")]
+    #[schema(rename = "Context")]
     Context(Branch<RootControl>),
-    #[json(rename = "Context.List")]
+    #[schema(rename = "Context.List")]
     ContextList(Branch<ListContent>),
-    #[json(rename = "ScrollableGridLayout", since_engine = "1.26.45")]
+    #[schema(rename = "ScrollableGridLayout", since_engine = "1.26.45")]
     ScrollableGridLayout(Branch<ListContent>),
-    #[json(rename = "Container.FixedGridLayout")]
+    #[schema(rename = "Container.FixedGridLayout")]
     ContainerFixedGridLayout(Branch<GridContent>),
-    #[json(rename = "Container.Item", until_engine = "1.26.45")]
+    #[schema(rename = "Container.Item", until_engine = "1.26.45")]
     ContainerItem(Leaf),
-    #[json(rename = "Container.Slot", since_engine = "1.26.45")]
+    #[schema(rename = "Container.Slot", since_engine = "1.26.45")]
     ContainerSlot(Leaf),
-    #[json(rename = "Container.Layout")]
+    #[schema(rename = "Container.Layout")]
     ContainerLayout(Holder<RootControl>),
-    #[json(rename = "Container.TextField", since_engine = "1.26.45")]
+    #[schema(rename = "Container.TextField", since_engine = "1.26.45")]
     ContainerTextField(Leaf),
-    #[json(rename = "Form.Button")]
+    #[schema(rename = "Form.Button")]
     FormButton(Leaf),
-    #[json(rename = "Form.Divider")]
+    #[schema(rename = "Form.Divider")]
     FormDivider(Divider),
-    #[json(rename = "Form.Dropdown")]
+    #[schema(rename = "Form.Dropdown")]
     FormDropdown(Leaf),
-    #[json(rename = "Form.Image", since_engine = "1.26.45")]
+    #[schema(rename = "Form.Image", since_engine = "1.26.45")]
     FormImage(Leaf),
-    #[json(rename = "Form.ScrollView")]
+    #[schema(rename = "Form.ScrollView")]
     FormScrollView(Branch<PanelContent>),
-    #[json(rename = "Form.Slider")]
+    #[schema(rename = "Form.Slider")]
     FormSlider(Leaf),
-    #[json(rename = "Form.Switch")]
+    #[schema(rename = "Form.Switch")]
     FormSwitch(Leaf),
-    #[json(rename = "Form.TextField")]
+    #[schema(rename = "Form.TextField")]
     FormTextField(Leaf),
-    #[json(rename = "Visibility")]
+    #[schema(rename = "Visibility")]
     Visibility(Branch<PanelContent>),
-    #[json(rename = "Form.HorizontalStack", since_engine = "1.26.60")]
+    #[schema(rename = "Form.HorizontalStack", since_engine = "1.26.60")]
     FormHorizontalStack(Holder<PanelContent>),
-    #[json(rename = "Form.Panel", since_engine = "1.26.60")]
+    #[schema(rename = "Form.Panel", since_engine = "1.26.60")]
     FormPanel(Branch<PanelContent>),
-    #[json(rename = "Form.Text", since_engine = "1.26.60")]
+    #[schema(rename = "Form.Text", since_engine = "1.26.60")]
     FormText(Text),
-    #[json(rename = "Form.Spacing", since_engine = "1.26.60")]
+    #[schema(rename = "Form.Spacing", since_engine = "1.26.60")]
     FormSpacing(Bare),
-    #[json(rename = "Form.CloseButton", since_engine = "1.26.60")]
+    #[schema(rename = "Form.CloseButton", since_engine = "1.26.60")]
     FormCloseButton(Text),
 }
 
@@ -285,7 +285,7 @@ pub(crate) struct Bare {}
 #[derive(Debug, PartialEq, Schema)]
 pub(crate) struct Leaf {
     /// JSON `attribs`, any JSON.
-    #[json(reads_null, read_with = read::attribs)]
+    #[schema(reads_null, read_with = read::attribs)]
     pub(crate) attribs: Option<Value>,
 }
 
@@ -293,7 +293,7 @@ pub(crate) struct Leaf {
 #[derive(Debug, PartialEq, Schema)]
 pub(crate) struct Text {
     /// JSON `attribs`, any JSON.
-    #[json(required, reads_null, read_with = read::attribs)]
+    #[schema(required, reads_null, read_with = read::attribs)]
     attribs: Option<Value>,
 }
 
@@ -302,7 +302,7 @@ pub(crate) struct Text {
 #[derive(Debug, PartialEq, Schema)]
 pub(crate) struct Divider {
     /// JSON `attribs`, any JSON.
-    #[json(
+    #[schema(
         since_engine = "1.26.60",
         reads_null,
         read_with = read::attribs
@@ -314,7 +314,7 @@ pub(crate) struct Divider {
 #[derive(Debug, Schema)]
 pub(crate) struct Branch<C> {
     /// JSON `attribs`, any JSON.
-    #[json(reads_null, read_with = read::attribs)]
+    #[schema(reads_null, read_with = read::attribs)]
     attribs: Option<Value>,
     /// JSON `children` (an empty array is accepted).
     children: C,
@@ -332,7 +332,7 @@ macro_rules! child_sets {
     ($($set:ident),* $(,)?) => {$(
         #[doc = concat!("The `children` of a type whose child set is [`ChildSet::", stringify!($set), "`].")]
         #[derive(Debug, Json)]
-        #[json(write_with = bedrock_addon_json::refused)]
+        #[schema(write_with = bedrock_addon_json::refused)]
         pub(crate) struct $set(Vec<Control>);
 
         impl FromJson for $set {

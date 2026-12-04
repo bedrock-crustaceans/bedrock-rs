@@ -25,7 +25,7 @@ pub struct SubsurfaceBuilder {
 /// an `Option`. The game numbers the builders 0 overworld, 1 swamp, 2 `frozen_ocean`, 3 capped,
 /// 4 `the_end` and 5 mesa; `noise_gradient` (7) joins them in format 1.26.30.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(tag = "type")]
+#[schema(tag = "type")]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(
@@ -34,25 +34,25 @@ pub struct SubsurfaceBuilder {
 )]
 pub enum Builder {
     /// `minecraft:overworld`: the usual layered surface.
-    #[json(rename = "minecraft:overworld")]
+    #[schema(rename = "minecraft:overworld")]
     Overworld(OverworldSurface),
     /// `minecraft:swamp`: the overworld surface with puddles below sea level.
-    #[json(rename = "minecraft:swamp")]
+    #[schema(rename = "minecraft:swamp")]
     Swamp(SwampSurface),
     /// `minecraft:frozen_ocean`: the overworld surface with icebergs.
-    #[json(rename = "minecraft:frozen_ocean")]
+    #[schema(rename = "minecraft:frozen_ocean")]
     FrozenOcean(OverworldSurface),
     /// `minecraft:capped`: floors and ceilings of the Nether.
-    #[json(rename = "minecraft:capped")]
+    #[schema(rename = "minecraft:capped")]
     Capped(CappedSurface),
     /// `minecraft:the_end`: the End's surface.
-    #[json(rename = "minecraft:the_end")]
+    #[schema(rename = "minecraft:the_end")]
     TheEnd(TheEndSurface),
     /// `minecraft:mesa`: the badlands' terracotta bands.
-    #[json(rename = "minecraft:mesa")]
+    #[schema(rename = "minecraft:mesa")]
     Mesa(MesaSurface),
     /// `minecraft:noise_gradient` (format 1.26.30): blocks chosen by a noise value.
-    #[json(rename = "minecraft:noise_gradient")]
+    #[schema(rename = "minecraft:noise_gradient")]
     NoiseGradient(NoiseGradientSurface),
 }
 
@@ -181,7 +181,7 @@ pub struct NoiseBlockSpecifier {
     /// A namespaced noise name (JSON `noise`; `""` when absent).
     pub noise: Option<String>,
     /// The threshold (JSON `threshold`; `0` when absent: [`NoiseBlockSpecifier::threshold`]).
-    #[json(fallback = 0.0)]
+    #[schema(fallback = 0.0)]
     pub threshold: Option<f32>,
     /// The closed noise range `{min, max}` the block covers (JSON `range`; `{0, 0}` when
     /// absent).
@@ -227,7 +227,7 @@ pub struct Adjustment {
     pub noise_range: Option<[f32; 2]>,
     /// The height range `[min, max]` it applies in, each a number, bool or Molang expression
     /// compiled at Molang version 1 with the `world_gen` queries (JSON `height_range`).
-    #[json(molang_with = super::height_range)]
+    #[schema(molang_with = super::height_range)]
     pub height_range: Option<[Molang; 2]>,
     /// The scale of the adjustment noise (JSON `noise_frequency_scale`).
     pub noise_frequency_scale: Option<f32>,

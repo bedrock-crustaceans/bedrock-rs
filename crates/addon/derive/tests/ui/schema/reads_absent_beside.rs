@@ -10,9 +10,9 @@ fn absent(_: &Node<'_>, _: &mut Read<'_>) -> Option<i32> {
 
 #[derive(Schema)]
 struct Beside {
-    #[json(reads_absent, read_beside = beside)]
+    #[schema(reads_absent, read_beside = beside)]
     a: Option<i32>,
-    #[json(reads_absent, absent_with = absent)]
+    #[schema(reads_absent, absent_with = absent)]
     b: Option<i32>,
 }
 

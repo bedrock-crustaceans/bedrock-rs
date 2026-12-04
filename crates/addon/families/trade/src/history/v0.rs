@@ -22,28 +22,28 @@ pub const VERSION: FormatVersion = known::V0_0_0;
 ///
 /// JSON: `{"format_version"?: "<version>", "tiers": [tier, …]}`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(after_read = read::table_rules)]
+#[schema(after_read = read::table_rules)]
 pub struct TradeTable {
     /// `format_version`, when it is a string (the legacy parser reads no other form).
-    #[json(read_with = read::text)]
+    #[schema(read_with = read::text)]
     pub format_version: Option<String>,
     /// The tiers (JSON `tiers`).
-    #[json(default, read_with = read::tiers)]
+    #[schema(default, read_with = read::tiers)]
     pub tiers: Vec<Tier>,
 }
 
 /// A legacy tier: groups, or one flat list of trades that are all offered.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(after_read = read::tier_rules)]
+#[schema(after_read = read::tier_rules)]
 pub struct Tier {
     /// JSON `total_exp_required`; absent = the tier's 0-based index.
-    #[json(read_with = read::fits::<u32>)]
+    #[schema(read_with = read::fits::<u32>)]
     pub total_exp_required: Option<u32>,
     /// JSON `groups`; when present, `trades` is not read.
-    #[json(read_with = read::groups)]
+    #[schema(read_with = read::groups)]
     pub groups: Option<Vec<Group>>,
     /// JSON `trades`: one group that offers every trade.
-    #[json(read_with = read_later)]
+    #[schema(read_with = read_later)]
     pub trades: Option<Vec<Trade>>,
 }
 
@@ -53,10 +53,10 @@ pub struct Tier {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Group {
     /// JSON `num_to_select`; absent = -1 (every trade).
-    #[json(read_with = read::fits::<i32>)]
+    #[schema(read_with = read::fits::<i32>)]
     pub num_to_select: Option<i32>,
     /// JSON `trades`.
-    #[json(default, read_with = read_later)]
+    #[schema(default, read_with = read_later)]
     pub trades: Vec<Trade>,
 }
 
@@ -64,28 +64,28 @@ pub struct Group {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Trade {
     /// JSON `wants`.
-    #[json(default, read_with = read::entries)]
+    #[schema(default, read_with = read::entries)]
     pub wants: Vec<ItemList>,
     /// JSON `gives`.
-    #[json(default, read_with = read::entries)]
+    #[schema(default, read_with = read::entries)]
     pub gives: Vec<ItemList>,
     /// JSON `trader_exp` (default 1).
-    #[json(read_with = read::fits::<u32>)]
+    #[schema(read_with = read::fits::<u32>)]
     pub trader_exp: Option<u32>,
     /// JSON `max_uses` (default 7).
-    #[json(read_with = read::fits::<i32>)]
+    #[schema(read_with = read::fits::<i32>)]
     pub max_uses: Option<i32>,
     /// JSON `reward_exp` (default `true`).
-    #[json(read_with = read::boolean)]
+    #[schema(read_with = read::boolean)]
     pub reward_exp: Option<bool>,
     /// JSON `weight` (default 1).
-    #[json(read_with = read::fits::<i32>)]
+    #[schema(read_with = read::fits::<i32>)]
     pub weight: Option<i32>,
 }
 
 /// A legacy `wants` / `gives` entry (read by `history::read`'s list of entries).
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 #[allow(
     clippy::large_enum_variant,
@@ -105,22 +105,22 @@ pub enum ItemList {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TradeItem {
     /// JSON `quantity`: a number, `"a-b"`, `[a, b]` or `{"min", "max"}`; absent = 1.
-    #[json(read_with = read::quantity)]
+    #[schema(read_with = read::quantity)]
     pub quantity: Option<Value>,
     /// JSON `price_multiplier` (default 0.0).
-    #[json(read_with = read::float)]
+    #[schema(read_with = read::float)]
     pub price_multiplier: Option<f32>,
     /// JSON `item`, read as a string (`"name"` or `"name:aux"`).
-    #[json(read_with = read::string)]
+    #[schema(read_with = read::string)]
     pub item: Option<String>,
     /// JSON `functions`: loot-table item functions, kept as written.
-    #[json(read_with = read::kept)]
+    #[schema(read_with = read::kept)]
     pub functions: Option<Value>,
     /// JSON `filters`: a legacy filter, kept as written.
-    #[json(read_with = read::kept)]
+    #[schema(read_with = read::kept)]
     pub filters: Option<Value>,
     /// JSON `biomes`: a biome name or a list of them, read only by the documents below 1.20.30.
-    #[json(read_with = read::kept)]
+    #[schema(read_with = read::kept)]
     pub biomes: Option<Value>,
 }
 

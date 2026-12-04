@@ -1,11 +1,11 @@
 error: write the key as `min`: the derive reads no other path to it
- --> tests/ui/schema/key_with_a_path.rs:7:12
+ --> tests/ui/schema/key_with_a_path.rs:7:14
   |
-7 |     #[json(schema::min = 1)]
-  |            ^^^^^^
+7 |     #[schema(schema::min = 1)]
+  |              ^^^^^^
 
 error: write the key as `molang`: the derive reads no other path to it
-  --> tests/ui/schema/key_with_a_path.rs:14:8
+  --> tests/ui/schema/key_with_a_path.rs:14:10
    |
-14 | #[json(bedrock_addon_core::schema::molang = bedrock_addon_core::molang::NONE)]
-   |        ^^^^^^^^^^^^^^^^^^
+14 | #[schema(bedrock_addon_core::schema::molang = bedrock_addon_core::molang::NONE)]
+   |          ^^^^^^^^^^^^^^^^^^

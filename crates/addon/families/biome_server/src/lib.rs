@@ -87,7 +87,7 @@ use bedrock_addon_shared_shapes::BlockSpecifier;
 #[doc(alias = "minecraft:biome")]
 pub struct Biome {
     /// The biome's name (JSON `description`).
-    #[json(skip)]
+    #[schema(skip)]
     pub description: Description,
     /// The components (JSON `components`, may be empty).
     pub components: ComponentMap<BiomeComponent>,
@@ -108,12 +108,12 @@ pub struct Description {
 #[doc(alias = "minecraft:biome")]
 pub struct Beta {
     /// The biome's name (JSON `description`).
-    #[json(skip)]
+    #[schema(skip)]
     pub description: Description,
     /// The components (JSON `components`, may be empty).
     pub components: ComponentMap<BiomeComponent>,
     /// Experimental environment attributes (JSON `environment_attributes`).
-    #[json(skip)]
+    #[schema(skip)]
     pub environment_attributes: Option<EnvironmentAttributes>,
 }
 

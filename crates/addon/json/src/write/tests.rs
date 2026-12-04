@@ -491,7 +491,7 @@ fn the_writing_is_the_impl_s_to_read() {
     assert_eq!(whole(&Reads), "true");
 }
 
-/// A member written through `refused`, as `#[json(write_with = refused)]` writes it.
+/// A member written through `refused`, as `#[schema(write_with = refused)]` writes it.
 struct Scratch {
     kept: u8,
     held: u8,

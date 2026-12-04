@@ -54,21 +54,21 @@ impl Family for Toy {
 
 /// `minecraft:friction`: written as a bare number.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(transparent)]
-pub struct Friction(#[json(default = 0.4)] pub f32);
+#[schema(transparent)]
+pub struct Friction(#[schema(default = 0.4)] pub f32);
 
 /// `minecraft:interact`: one trigger of this entity, one of another's.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Interact {
     pub on_interact: Option<EventTrigger>,
-    #[json(foreign_event)]
+    #[schema(foreign_event)]
     pub on_spawn: Option<EventTrigger>,
 }
 
 /// `minecraft:behavior.float`: a goal.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Float {
-    #[json(fallback = 0)]
+    #[schema(fallback = 0)]
     pub priority: Option<i32>,
     pub control_flags: Option<Vec<String>>,
 }

@@ -13,24 +13,24 @@ use super::common::ControlFlag;
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DragonChargePlayer {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `active_speed`: the speed this entity moves when this behavior has started or while it's active. Default 1; at least 0.
-    #[json(fallback = 1.0, min = 0.0)]
+    #[schema(fallback = 1.0, min = 0.0)]
     pub active_speed: Option<f32>,
     /// `continue_charge_threshold_time`: if the dragon is outside the `target_zone` for longer than `continue_charge_threshold_time` seconds, the charge is canceled. Default 0.5; greater than 0.
-    #[json(fallback = 0.5, above = 0.0)]
+    #[schema(fallback = 0.5, above = 0.0)]
     pub continue_charge_threshold_time: Option<f32>,
     /// `flight_speed`: the speed this entity moves while this behavior is not active. Default 0.6; at least 0.
-    #[json(fallback = 0.6, min = 0.0)]
+    #[schema(fallback = 0.6, min = 0.0)]
     pub flight_speed: Option<f32>,
     /// `target_zone`: minimum and maximum distance, from the target, this entity can use this behavior. Default 1e+01 to 1.5e+02.
-    #[json(fallback = (1.0e1, 1.5e2))]
+    #[schema(fallback = (1.0e1, 1.5e2))]
     pub target_zone: Option<FloatRange>,
     /// `turn_speed`: the speed at which this entity turns while using this behavior. Default 0.7; at least 0.
-    #[json(fallback = 0.7, min = 0.0)]
+    #[schema(fallback = 0.7, min = 0.0)]
     pub turn_speed: Option<f32>,
 }
 
@@ -49,7 +49,7 @@ impl Goal for DragonChargePlayer {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DragonDeath {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
@@ -65,30 +65,30 @@ impl Goal for DragonDeath {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DragonFlaming {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `cooldown_time`: time (in seconds) between each start of the cycle to roar, then breath flame. Default 1e+01.
-    #[json(fallback = 1.0e1)]
+    #[schema(fallback = 1.0e1)]
     pub cooldown_time: Option<f32>,
     /// `flame_time`: time (in seconds), after roar, to breath flame. Default 0.5.
-    #[json(fallback = 0.5)]
+    #[schema(fallback = 0.5)]
     pub flame_time: Option<f32>,
     /// `ground_flame_count`: number of ground flame-breath attacks to use before flight-takeoff. Default 4.
-    #[json(fallback = 4)]
+    #[schema(fallback = 4)]
     pub ground_flame_count: Option<i32>,
     /// `roar_time`: time (in seconds) to roar, before breathing flame. Default 2.
-    #[json(fallback = 2.0)]
+    #[schema(fallback = 2.0)]
     pub roar_time: Option<f32>,
     /// `smoke_color`: default `#DC00EF`.
-    #[json(fallback = "#DC00EF")]
+    #[schema(fallback = "#DC00EF")]
     pub smoke_color: Option<String>,
     /// `smoke_radius`: default 5.
-    #[json(fallback = 5.0)]
+    #[schema(fallback = 5.0)]
     pub smoke_radius: Option<f32>,
     /// `smoke_time`: default 1e+01.
-    #[json(fallback = 1.0e1)]
+    #[schema(fallback = 1.0e1)]
     pub smoke_time: Option<f32>,
 }
 
@@ -102,7 +102,7 @@ impl Goal for DragonFlaming {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DragonHoldingPattern {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
@@ -118,7 +118,7 @@ impl Goal for DragonHoldingPattern {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DragonLanding {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
@@ -134,7 +134,7 @@ impl Goal for DragonLanding {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DragonScanning {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
@@ -150,33 +150,33 @@ impl Goal for DragonScanning {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DragonStrafePlayer {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `active_speed`: the speed this entity moves when this behavior has started or while it's active. Default 1; at least 0.
-    #[json(fallback = 1.0, min = 0.0)]
+    #[schema(fallback = 1.0, min = 0.0)]
     pub active_speed: Option<f32>,
     /// `fireball_range`: maximum distance of this entity's fireball attack while strafing. Default 64; greater than 0.
-    #[json(fallback = 64.0, above = 0.0)]
+    #[schema(fallback = 64.0, above = 0.0)]
     pub fireball_range: Option<f32>,
     /// `flight_speed`: the speed this entity moves while this behavior is not active. Default 0.6; at least 0.
-    #[json(fallback = 0.6, min = 0.0)]
+    #[schema(fallback = 0.6, min = 0.0)]
     pub flight_speed: Option<f32>,
     /// `switch_direction_probability`: percent chance to to switch this entity's strafe direction between clockwise and counterclockwise. Switch direction chance occurs each time a new target is chosen (1.0 = 100%). Default 0.125; 0 to 1.
-    #[json(fallback = 0.125, min = 0.0, max = 1.0)]
+    #[schema(fallback = 0.125, min = 0.0, max = 1.0)]
     pub switch_direction_probability: Option<f32>,
     /// `target_in_range_and_in_view_time`: time (in seconds) the target must be in fireball range, and in view \[ie, no solid terrain in-between the target and this entity\], before a fireball can be shot. Default 0.25; greater than 0.
-    #[json(fallback = 0.25, above = 0.0)]
+    #[schema(fallback = 0.25, above = 0.0)]
     pub target_in_range_and_in_view_time: Option<f32>,
     /// `target_zone`: minimum and maximum distance, from the target, this entity can use this behavior. Default 1e+01 to 1.5e+02.
-    #[json(fallback = (1.0e1, 1.5e2))]
+    #[schema(fallback = (1.0e1, 1.5e2))]
     pub target_zone: Option<FloatRange>,
     /// `turn_speed`: the speed at which this entity turns while using this behavior. Default 0.7; at least 0.
-    #[json(fallback = 0.7, min = 0.0)]
+    #[schema(fallback = 0.7, min = 0.0)]
     pub turn_speed: Option<f32>,
     /// `view_angle`: the target must be within `view_angle` degrees of the dragon's current rotation before a fireball can be shot. Default 1e+01; greater than 0.
-    #[json(fallback = 1.0e1, above = 0.0)]
+    #[schema(fallback = 1.0e1, above = 0.0)]
     pub view_angle: Option<f32>,
 }
 
@@ -195,7 +195,7 @@ impl Goal for DragonStrafePlayer {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DragonTakeoff {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,

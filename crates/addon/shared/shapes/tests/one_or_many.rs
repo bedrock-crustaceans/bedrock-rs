@@ -34,7 +34,7 @@ fn the_one_form_and_the_array_form_are_kept() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Bounded {
-    #[json(max = 1)]
+    #[schema(max = 1)]
     level: i32,
 }
 

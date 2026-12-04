@@ -25,13 +25,13 @@ pub struct FeatureRule {
     pub conditions: FeatureRuleConditions,
     /// How the feature's positions are scattered (JSON `distribution`). Without it the rule
     /// scatters no position.
-    #[json(read_with = distribution)]
+    #[schema(read_with = distribution)]
     pub distribution: Option<ScatterParams>,
     /// The document's `format_version` (the floor when absent). Not a JSON member; the writer
     /// writes it as `format_version`.
     // A skipped field can still take the JSON member of its name: a NUL-prefixed
     // name no document has.
-    #[json(skip)]
+    #[schema(skip)]
     pub source_format_version: FormatVersion,
 }
 
@@ -53,7 +53,7 @@ pub struct FeatureRuleConditions {
     /// vanilla defines, and [`FeatureRuleConditions::pass`] reads it.
     pub placement_pass: String,
     /// The biomes the rule attaches to (JSON `minecraft:biome_filter`); absent is every biome.
-    #[json(rename = "minecraft:biome_filter")]
+    #[schema(rename = "minecraft:biome_filter")]
     pub biome_filter: Option<Filter>,
 }
 

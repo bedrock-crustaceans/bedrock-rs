@@ -1,5 +1,5 @@
 error: `required` is for an `Option` field the document must write: a plain field is required already
- --> tests/ui/schema/required_on_plain.rs:5:12
+ --> tests/ui/schema/required_on_plain.rs:5:14
   |
-5 |     #[json(required)]
-  |            ^^^^^^^^
+5 |     #[schema(required)]
+  |              ^^^^^^^^

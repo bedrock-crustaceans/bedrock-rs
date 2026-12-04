@@ -1,32 +1,32 @@
 error: `finite` applies to an `f32` or `f64` field (or an `Option` of one)
-  --> tests/ui/schema/member_rules.rs:11:12
+  --> tests/ui/schema/member_rules.rs:11:14
    |
-11 |     #[json(finite)]
-   |            ^^^^^^
+11 |     #[schema(finite)]
+   |              ^^^^^^
 
 error: `missing` words a member the document must write: an `Option` field (without `required`) or one with a `default` is never missing
-  --> tests/ui/schema/member_rules.rs:13:12
+  --> tests/ui/schema/member_rules.rs:13:14
    |
-13 |     #[json(missing = codes::INVALID_VALUE)]
-   |            ^^^^^^^
+13 |     #[schema(missing = codes::INVALID_VALUE)]
+   |              ^^^^^^^
 
 error: `missing` words a member the document must write: an `Option` field (without `required`) or one with a `default` is never missing
-  --> tests/ui/schema/member_rules.rs:15:25
+  --> tests/ui/schema/member_rules.rs:15:27
    |
-15 |     #[json(default = 1, missing = codes::INVALID_VALUE)]
-   |                         ^^^^^^^
+15 |     #[schema(default = 1, missing = codes::INVALID_VALUE)]
+   |                           ^^^^^^^
 
 error: a member's code or rule is for a field that reads one member: a flattened field or an `UnknownMembers` one has none
-  --> tests/ui/schema/member_rules.rs:17:21
+  --> tests/ui/schema/member_rules.rs:17:23
    |
-17 |     #[json(flatten, wrong_type = codes::INVALID_VALUE)]
-   |                     ^^^^^^^^^^
+17 |     #[schema(flatten, wrong_type = codes::INVALID_VALUE)]
+   |                       ^^^^^^^^^^
 
 error: `string_only` is a string enum's key: a struct has no names to read
-  --> tests/ui/schema/member_rules.rs:22:8
+  --> tests/ui/schema/member_rules.rs:22:10
    |
-22 | #[json(string_only)]
-   |        ^^^^^^^^^^^
+22 | #[schema(string_only)]
+   |          ^^^^^^^^^^^
 
 warning: unused import: `bedrock_addon_core::diagnostic::codes`
  --> tests/ui/schema/member_rules.rs:1:5

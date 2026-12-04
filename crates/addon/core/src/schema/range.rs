@@ -137,9 +137,9 @@ mod tests {
 
     #[derive(Clone, Debug, PartialEq, Schema)]
     struct Spark {
-        #[json(default = 2.0, era(OLD, wrong_type = OLD_WRONG, missing = OLD_MISSING))]
+        #[schema(default = 2.0, era(OLD, wrong_type = OLD_WRONG, missing = OLD_MISSING))]
         radius: f32,
-        #[json(era(OLD, wrong_type = OLD_WRONG))]
+        #[schema(era(OLD, wrong_type = OLD_WRONG))]
         rate: Option<f32>,
     }
 
@@ -212,9 +212,9 @@ mod tests {
 
     #[derive(Clone, Debug, PartialEq, Schema)]
     struct Glow {
-        #[json(era(OLD, molang = REPLACED))]
+        #[schema(era(OLD, molang = REPLACED))]
         level: Option<crate::molang::Molang>,
-        #[json(read_with = spec_default, era(OLD, molang = REPLACED))]
+        #[schema(read_with = spec_default, era(OLD, molang = REPLACED))]
         read_level: Option<crate::molang::Molang>,
     }
 

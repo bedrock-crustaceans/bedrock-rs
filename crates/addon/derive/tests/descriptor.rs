@@ -14,12 +14,12 @@ use indexmap::IndexMap;
 #[derive(Json)]
 struct Named {
     id: u32,
-    #[json(rename = "display")]
+    #[schema(rename = "display")]
     label: String,
     note: Option<String>,
-    #[json(default)]
+    #[schema(default)]
     count: i64,
-    #[json(alias = "old")]
+    #[schema(alias = "old")]
     new: bool,
 }
 
@@ -64,10 +64,10 @@ fn a_field_links_to_the_descriptor_of_its_type() {
 }
 
 #[derive(Json)]
-#[json(rename_all = "camelCase")]
+#[schema(rename_all = "camelCase")]
 struct Renamed {
     hud_range: u8,
-    #[json(rename = "Other")]
+    #[schema(rename = "Other")]
     other_name: u8,
 }
 
@@ -85,11 +85,11 @@ fn rename_all_names_the_members() {
 #[derive(Json)]
 struct Skips {
     kept: u8,
-    #[json(skip)]
+    #[schema(skip)]
     never: u8,
-    #[json(skip_read, default)]
+    #[schema(skip_read, default)]
     written: u8,
-    #[json(skip_write)]
+    #[schema(skip_write)]
     read: u8,
 }
 
@@ -112,7 +112,7 @@ struct NotDescribed;
 #[derive(Json)]
 struct SkipsAnUndescribedType {
     kept: u8,
-    #[json(skip)]
+    #[schema(skip)]
     cache: std::marker::PhantomData<NotDescribed>,
 }
 
@@ -131,11 +131,11 @@ struct Inner {
 #[derive(Json)]
 struct Flattened {
     id: u8,
-    #[json(flatten)]
+    #[schema(flatten)]
     inner: Inner,
-    #[json(flatten)]
+    #[schema(flatten)]
     maybe: Option<Inner>,
-    #[json(flatten)]
+    #[schema(flatten)]
     rest: IndexMap<String, Value>,
 }
 
@@ -158,7 +158,7 @@ struct Pair(u8, String);
 struct Marker;
 
 #[derive(Json)]
-#[json(transparent)]
+#[schema(transparent)]
 struct Id(String);
 
 #[test]
@@ -175,11 +175,11 @@ fn tuple_unit_and_transparent_structs_have_their_form() {
 }
 
 #[derive(Json)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 enum Slot {
     Head,
-    #[json(rename = "main")]
+    #[schema(rename = "main")]
     MainHand,
 }
 
@@ -200,7 +200,7 @@ enum External {
 }
 
 #[derive(Json)]
-#[json(tag = "type")]
+#[schema(tag = "type")]
 #[repr(u8)]
 enum Internal {
     A(Inner),
@@ -208,7 +208,7 @@ enum Internal {
 }
 
 #[derive(Json)]
-#[json(tag = "t", content = "c")]
+#[schema(tag = "t", content = "c")]
 #[repr(u8)]
 enum Adjacent {
     A(u8),
@@ -216,7 +216,7 @@ enum Adjacent {
 }
 
 #[derive(Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 enum Untagged {
     Number(f64),
@@ -315,17 +315,17 @@ fn a_type_that_holds_itself_is_described_through_links() {
 
 #[derive(Json)]
 struct Constrained {
-    #[json(min = 0, below = 10.5)]
+    #[schema(min = 0, below = 10.5)]
     low: u8,
-    #[json(fallback = 1.0, min = -1.5, max = 4)]
+    #[schema(fallback = 1.0, min = -1.5, max = 4)]
     speed: Option<f32>,
-    #[json(fallback = "none", min_len = 1, max_len = 8)]
+    #[schema(fallback = "none", min_len = 1, max_len = 8)]
     name: Option<String>,
-    #[json(fallback = false, multiple_of = 0.25)]
+    #[schema(fallback = false, multiple_of = 0.25)]
     flag: Option<f64>,
-    #[json(fallback = -3, above = -10, below = 100)]
+    #[schema(fallback = -3, above = -10, below = 100)]
     delta: Option<i32>,
-    #[json(fallback = i32::MAX)]
+    #[schema(fallback = i32::MAX)]
     computed: Option<i32>,
 }
 
@@ -355,8 +355,8 @@ fn constraints_are_the_json_level_keys() {
 }
 
 #[derive(Json)]
-#[json(transparent)]
-struct Speed(#[json(min = 0.0, max = 2)] f32);
+#[schema(transparent)]
+struct Speed(#[schema(min = 0.0, max = 2)] f32);
 
 #[test]
 fn a_transparent_newtype_carries_its_fields_range() {
@@ -381,9 +381,9 @@ impl From<&Foreign> for String {
 
 #[derive(Json)]
 struct Proxied {
-    #[json(via = String)]
+    #[schema(via = String)]
     name: Foreign,
-    #[json(write_with = foreign_text)]
+    #[schema(write_with = foreign_text)]
     raw: Foreign,
 }
 
@@ -397,7 +397,7 @@ fn a_via_field_links_to_the_proxys_descriptor() {
 }
 
 #[derive(Json)]
-#[json(via = String)]
+#[schema(via = String)]
 struct ProxiedContainer(u8);
 
 impl From<String> for ProxiedContainer {
@@ -440,9 +440,9 @@ fn the_untyped_value_is_a_special_leaf() {
 
 #[derive(Schema, Clone, Debug, PartialEq)]
 struct Door {
-    #[json(fallback = 0)]
+    #[schema(fallback = 0)]
     priority: Option<i32>,
-    #[json(fallback = 1.0, min = 0.0, since_format = "1.21.60")]
+    #[schema(fallback = 1.0, min = 0.0, since_format = "1.21.60")]
     speed: Option<f32>,
 }
 
@@ -486,16 +486,16 @@ fn a_component_enum_is_an_external_enum_over_its_payloads() {
 
 /// The engines of a field and of a variant are linked as `Facts`.
 #[derive(Schema)]
-#[json(tag = "kind")]
+#[schema(tag = "kind")]
 #[repr(u8)]
 enum Engines {
-    #[json(until_engine = "1.26.45")]
+    #[schema(until_engine = "1.26.45")]
     Old {
-        #[json(since_engine = "1.21.0")]
+        #[schema(since_engine = "1.21.0")]
         size: Option<i32>,
         plain: Option<i32>,
     },
-    #[json(since_engine = "1.26.45")]
+    #[schema(since_engine = "1.26.45")]
     New,
     Always,
 }
@@ -536,9 +536,9 @@ fn foreign_text(
 #[derive(Json)]
 struct HandWritten {
     shown: u8,
-    #[json(write_with = foreign_text)]
+    #[schema(write_with = foreign_text)]
     raw: Foreign,
-    #[json(omit_empty)]
+    #[schema(omit_empty)]
     list: Vec<u8>,
 }
 
@@ -554,7 +554,7 @@ fn a_field_written_by_a_function_links_to_the_opaque_leaf() {
 /// A container written by a function: its descriptor links no field, so the marker need not
 /// be described.
 #[derive(Json)]
-#[json(write_with = bedrock_addon_json::refused)]
+#[schema(write_with = bedrock_addon_json::refused)]
 struct WrittenOver<K: 'static> {
     held: std::marker::PhantomData<fn() -> K>,
 }
@@ -568,17 +568,17 @@ fn a_type_written_by_a_function_is_opaque_and_does_not_bound_its_parameters() {
 
 #[derive(Json)]
 struct Defaults {
-    #[json(default = 55)]
+    #[schema(default = 55)]
     int: i32,
-    #[json(default = true)]
+    #[schema(default = true)]
     flag: bool,
-    #[json(default = -2.5)]
+    #[schema(default = -2.5)]
     real: f64,
-    #[json(default = "a \"b\"")]
+    #[schema(default = "a \"b\"")]
     text: String,
-    #[json(default)]
+    #[schema(default)]
     of_type: Vec<u8>,
-    #[json(default = Vec::new())]
+    #[schema(default = Vec::new())]
     expression: Vec<u8>,
     none: Option<u8>,
 }

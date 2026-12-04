@@ -263,7 +263,7 @@ fn parse_collision_box(
 
 /// One collision box written as an object.
 #[derive(bedrock_addon_core::schema::Schema)]
-#[json(transparent)]
+#[schema(transparent)]
 struct OneCollisionBox(CollisionBoundingBox);
 
 impl From<OneCollisionBox> for BlockComponent {

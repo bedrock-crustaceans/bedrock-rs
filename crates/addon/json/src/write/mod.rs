@@ -626,7 +626,7 @@ pub fn compact_text(value: &Value) -> Result<String, EncodeError> {
 }
 
 /// The writer of a value no document holds: refused at the writer's path as unsupported. A
-/// field or a type names it in `#[json(write_with = refused)]`, so a write that reaches the
+/// field or a type names it in `#[schema(write_with = refused)]`, so a write that reaches the
 /// value fails instead of writing what its fields hold (a read's scratch value, a cache).
 ///
 /// # Errors

@@ -1,5 +1,5 @@
 error: a bound that names the field `lo` is an add-on bound, which `#[derive(Json)]` does not read: use a number, or derive `Schema`
- --> tests/ui/json/sibling_bound.rs:7:12
+ --> tests/ui/json/sibling_bound.rs:7:14
   |
-7 |     #[json(min = lo)]
-  |            ^^^
+7 |     #[schema(min = lo)]
+  |              ^^^

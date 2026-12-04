@@ -1,11 +1,11 @@
 error: an `Option` field keeps absence: `default = ..` would fill `Some(..)` on read and write it back; drop it, and state what absence stands for with `fallback = ..`
- --> tests/ui/schema/default_on_option.rs:5:12
+ --> tests/ui/schema/default_on_option.rs:5:14
   |
-5 |     #[json(default = 1)]
-  |            ^^^^^^^
+5 |     #[schema(default = 1)]
+  |              ^^^^^^^
 
 error: an `Option` field is `None` when absent without `default`: drop it (`fallback = ..` states what absence stands for)
- --> tests/ui/schema/default_on_option.rs:7:12
+ --> tests/ui/schema/default_on_option.rs:7:14
   |
-7 |     #[json(default)]
-  |            ^^^^^^^
+7 |     #[schema(default)]
+  |              ^^^^^^^

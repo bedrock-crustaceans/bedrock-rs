@@ -57,11 +57,11 @@ pub const STRICT_FROM: FormatVersion = super::walk::STRICT_FROM;
 /// are gated by the document's format (`since_format`), which the era's struct starts
 /// at.
 #[derive(Schema)]
-#[json(molang_with = super::molang::none)]
+#[schema(molang_with = super::molang::none)]
 struct Modern {
     format_version: Value,
     debug: Option<bool>,
-    #[json(rename = "minecraft:geometry", read_with = geometries)]
+    #[schema(rename = "minecraft:geometry", read_with = geometries)]
     geometries: Vec<super::Geometry>,
 }
 

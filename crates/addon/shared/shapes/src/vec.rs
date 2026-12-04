@@ -158,7 +158,7 @@ fn write_vector<T: Coordinate, const N: usize>(
 
 /// A 3D vector member (`target_range`, `search_area`, …): `[x, y, z]` or `{x, y, z}`.
 #[derive(Clone, Debug, Default, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 pub struct Vec3<T: Coordinate = f32> {
     /// The x coordinate.
     pub x: T,
@@ -242,7 +242,7 @@ impl<T: Coordinate> TryFrom<&Vec3<T>> for Value {
 
 /// A 2D vector member (`transport_items.search_distance`): `[x, y]` or `{x, y}`.
 #[derive(Clone, Debug, Default, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 pub struct Vec2<T: Coordinate = f32> {
     /// The x coordinate.
     pub x: T,

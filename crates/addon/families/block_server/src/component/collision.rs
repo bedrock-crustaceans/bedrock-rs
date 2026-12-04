@@ -20,7 +20,7 @@ use bedrock_addon_json::JsonPath;
 /// 1.26.60 or later may not: the 1.26.60 component is a `bool` or an array of boxes, with no
 /// single-object alternative.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum CollisionBox {
     /// The full block (`true`) or none (`false`).
@@ -51,11 +51,11 @@ impl CollisionBox {
 pub struct CollisionBoundingBox {
     /// The corner nearest `[-8, 0, -8]` (JSON `origin`); x and z in `-8..=8`, y in `0..=24`;
     /// `[-8, 0, -8]` when absent, as 1.26.20 reads it.
-    #[json(fallback = FULL_ORIGIN)]
+    #[schema(fallback = FULL_ORIGIN)]
     pub origin: Option<Vec3>,
     /// The extent (JSON `size`); x and z in `-16..=16`, y in `-24..=24`; `[16, 16, 16]` when
     /// absent, as 1.26.20 reads it.
-    #[json(fallback = FULL_SIZE)]
+    #[schema(fallback = FULL_SIZE)]
     pub size: Option<Vec3>,
     /// The minimum corner (JSON `min`, 1.26.60); x and z in `0..=16`, y in `0..=24`.
     pub min: Option<Vec3>,

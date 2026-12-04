@@ -1,14 +1,14 @@
 error: `string_only` is a string enum's key: an untagged enum with data has no names to read
- --> tests/ui/schema/untagged.rs:4:18
+ --> tests/ui/schema/untagged.rs:4:20
   |
-4 | #[json(untagged, string_only, unknown = "keep")]
-  |                  ^^^^^^^^^^^
+4 | #[schema(untagged, string_only, unknown = "keep")]
+  |                    ^^^^^^^^^^^
 
 error: `unknown` is about the members of an object: put it on the struct variant whose members it is about
- --> tests/ui/schema/untagged.rs:4:31
+ --> tests/ui/schema/untagged.rs:4:33
   |
-4 | #[json(untagged, string_only, unknown = "keep")]
-  |                               ^^^^^^^
+4 | #[schema(untagged, string_only, unknown = "keep")]
+  |                                 ^^^^^^^
 
 error: a variant of an untagged enum holds one value or named members: a tuple of several has no JSON form the derive walks
  --> tests/ui/schema/untagged.rs:7:9
@@ -17,25 +17,25 @@ error: a variant of an untagged enum holds one value or named members: a tuple o
   |         ^^^^^^^^^^
 
 error: a variant of an untagged enum takes no `min`: put it on the field it is about
- --> tests/ui/schema/untagged.rs:8:12
+ --> tests/ui/schema/untagged.rs:8:14
   |
-8 |     #[json(min = 0)]
-  |            ^^^
+8 |     #[schema(min = 0)]
+  |              ^^^
 
 error: `kept` is not an unknown-member rule: expected `keep`, `report`, `reject`, `ignore`, `component` or `silent`
-  --> tests/ui/schema/untagged.rs:10:22
+  --> tests/ui/schema/untagged.rs:10:24
    |
-10 |     #[json(unknown = "kept")]
-   |                      ^^^^^^
+10 |     #[schema(unknown = "kept")]
+   |                        ^^^^^^
 
 error: `order` takes "game": the enum states its own `ALL` in the game's order
-  --> tests/ui/schema/untagged.rs:15:16
+  --> tests/ui/schema/untagged.rs:15:18
    |
-15 | #[json(order = "declared")]
-   |                ^^^^^^^^^^
+15 | #[schema(order = "declared")]
+   |                  ^^^^^^^^^^
 
 error: `order` is a string enum's key: a struct has no names to read
-  --> tests/ui/schema/untagged.rs:22:8
+  --> tests/ui/schema/untagged.rs:22:10
    |
-22 | #[json(order = "game")]
-   |        ^^^^^
+22 | #[schema(order = "game")]
+   |          ^^^^^

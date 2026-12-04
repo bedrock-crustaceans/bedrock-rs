@@ -1,17 +1,17 @@
 error: `1.21` is not a version: expected `major.minor.patch`, e.g. "1.21.60"
- --> tests/ui/schema/bad_version.rs:5:27
+ --> tests/ui/schema/bad_version.rs:5:29
   |
-5 |     #[json(since_format = "1.21")]
-  |                           ^^^^^^
+5 |     #[schema(since_format = "1.21")]
+  |                             ^^^^^^
 
 error: `1.+2.0` is not a version: expected `major.minor.patch`, e.g. "1.21.60"
- --> tests/ui/schema/bad_version.rs:7:27
+ --> tests/ui/schema/bad_version.rs:7:29
   |
-7 |     #[json(since_engine = "1.+2.0")]
-  |                           ^^^^^^^^
+7 |     #[schema(since_engine = "1.+2.0")]
+  |                             ^^^^^^^^
 
 error: `since_format` takes a string literal, as in `since_format = ".."`
- --> tests/ui/schema/bad_version.rs:9:27
+ --> tests/ui/schema/bad_version.rs:9:29
   |
-9 |     #[json(since_format = SINCE)]
-  |                           ^^^^^
+9 |     #[schema(since_format = SINCE)]
+  |                             ^^^^^

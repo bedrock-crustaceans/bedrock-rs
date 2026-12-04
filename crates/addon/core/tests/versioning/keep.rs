@@ -26,13 +26,13 @@ use crate::toy::ToyComponent;
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Marked {
     pub v: Option<u8>,
-    #[json(skip)]
+    #[schema(skip)]
     pub extra: Extra,
 }
 
 /// States `keep`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "keep")]
+#[schema(unknown = "keep")]
 pub struct Keeps {
     pub v: Option<u8>,
 }
@@ -45,21 +45,21 @@ pub struct Plain {
 
 /// States `report`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report")]
+#[schema(unknown = "report")]
 pub struct Reports {
     pub v: Option<u8>,
 }
 
 /// States `reject`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "reject")]
+#[schema(unknown = "reject")]
 pub struct Rejects {
     pub v: Option<u8>,
 }
 
 /// States `ignore`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "ignore")]
+#[schema(unknown = "ignore")]
 pub struct Ignores {
     pub v: Option<u8>,
 }
@@ -74,16 +74,16 @@ pub struct Payload {
     pub rejects: Option<Rejects>,
     pub ignores: Option<Ignores>,
     /// `report` stated, under a reading that keeps.
-    #[json(default)]
+    #[schema(default)]
     pub listed: Vec<Reports>,
     /// A map value is not kept, even of a struct that keeps.
-    #[json(default)]
+    #[schema(default)]
     pub map: IndexMap<String, Keeps>,
     /// The field states `keep` for the struct it holds.
-    #[json(unknown = "keep")]
+    #[schema(unknown = "keep")]
     pub field_keeps: Option<Plain>,
     /// The field states `report` for a struct that keeps by its reading.
-    #[json(unknown = "report")]
+    #[schema(unknown = "report")]
     pub field_reports: Option<Plain>,
 }
 

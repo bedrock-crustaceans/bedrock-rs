@@ -1,5 +1,5 @@
 //! [`FromMembers`]: a field fed by several members of its struct's object
-//! (`#[json(members = ["a", "b"])]`), where the game reads one value from more than
+//! (`#[schema(members = ["a", "b"])]`), where the game reads one value from more than
 //! one key: a literal or the name of where to find it (`block_pos` or `block_pos_id`), one list
 //! under three spellings (`states`, `+states`, `-states`), a struct built from members spread
 //! over its owner.
@@ -57,7 +57,7 @@ use crate::read::{Node, Read};
 ///
 /// #[derive(Debug, PartialEq, Schema)]
 /// struct Repeat {
-///     #[json(members = ["times", "times_id"], default = Count { count: 1, entry: "times".into() })]
+///     #[schema(members = ["times", "times_id"], default = Count { count: 1, entry: "times".into() })]
 ///     times: Count,
 /// }
 ///

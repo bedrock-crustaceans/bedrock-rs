@@ -23,7 +23,7 @@ use bedrock_addon_json::Value;
 ///
 /// JSON: an object whose `type` is `linear`, `bezier`, `catmull_rom` or `bezier_chain`.
 #[derive(Clone, Debug, PartialEq, MolangFields)]
-#[json(untagged)]
+#[schema(untagged)]
 pub enum Curve {
     /// A `linear`, `bezier` or `catmull_rom` curve: a list of nodes over a range.
     Simple(SimpleCurve),
@@ -37,13 +37,13 @@ pub enum Curve {
 #[repr(u8)]
 pub enum SimpleCurveType {
     /// Straight lines between the nodes (JSON `"linear"`): 1 to 100 nodes.
-    #[json(rename = "linear")]
+    #[schema(rename = "linear")]
     Linear,
     /// One cubic Bézier segment (JSON `"bezier"`): exactly 4 nodes.
-    #[json(rename = "bezier")]
+    #[schema(rename = "bezier")]
     Bezier,
     /// A Catmull-Rom spline (JSON `"catmull_rom"`): 4 to 100 nodes.
-    #[json(rename = "catmull_rom")]
+    #[schema(rename = "catmull_rom")]
     CatmullRom,
 }
 
@@ -69,21 +69,21 @@ impl SimpleCurveType {
 
 /// A `linear`, `bezier` or `catmull_rom` curve.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(
+#[schema(
     unknown = "report",
     molang = KEPT,
     after_read = simple_curve
 )]
 pub struct SimpleCurve {
     /// The kind (JSON `type`, required; [`Curve`]'s read has checked it names one).
-    #[json(
+    #[schema(
         rename = "type",
         default = SimpleCurveType::Linear,
         era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub kind: SimpleCurveType,
     /// The value the curve is looked up at (JSON `input`, required).
-    #[json(
+    #[schema(
         default = Molang::Const(0.0),
         era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L0),
         era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
@@ -91,17 +91,17 @@ pub struct SimpleCurve {
     pub input: Molang,
     /// The input range the nodes are spread over, from 0 (JSON `horizontal_range`;
     /// default 1).
-    #[json(era(LEGACY, molang = L1))]
+    #[schema(era(LEGACY, molang = L1))]
     pub horizontal_range: Option<Molang>,
     /// The control nodes, as written (JSON `nodes`, required).
-    #[json(
+    #[schema(
         default,
         era(LEGACY, wrong_type = codes::CURVE_NODES, molang = L0),
         era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub nodes: Vec<Molang>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -146,7 +146,7 @@ fn simple_curve(curve: &mut SimpleCurve, node: &Node<'_>, read: &mut Read<'_>) {
 /// JSON: `value` or both of `left_value` and `right_value`; `slope` or both of
 /// `left_slope` and `right_slope`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", after_read = chain_node)]
+#[schema(unknown = "report", after_read = chain_node)]
 pub struct BezierChainNode {
     /// The value on both sides (JSON `value`).
     pub value: Option<f32>,
@@ -161,7 +161,7 @@ pub struct BezierChainNode {
     /// The slope right of the node (JSON `right_slope`).
     pub right_slope: Option<f32>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -202,14 +202,14 @@ fn chain_node(node: &mut BezierChainNode, at: &Node<'_>, read: &mut Read<'_>) {
 ///
 /// JSON: `{"type": "bezier_chain", "input": …, "nodes": {"<position>": {…}}}`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(
+#[schema(
     unknown = "report",
     quiet = "type",
     molang = KEPT
 )]
 pub struct BezierChainCurve {
     /// The value the curve is looked up at (JSON `input`, required).
-    #[json(
+    #[schema(
         default = Molang::Const(0.0),
         era(LEGACY, missing = codes::REQUIRED_MISSING, molang = L0),
         era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
@@ -217,14 +217,14 @@ pub struct BezierChainCurve {
     pub input: Molang,
     /// The nodes by their position, a decimal string; the game sorts them by it (JSON
     /// `nodes`, required).
-    #[json(
+    #[schema(
         default,
         read_with = chain_nodes,
         era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub nodes: IndexMap<String, BezierChainNode>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 

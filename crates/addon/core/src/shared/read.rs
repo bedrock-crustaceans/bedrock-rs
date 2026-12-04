@@ -1,6 +1,6 @@
 //! Reading the shared types from a `json::Value` and writing them back.
 //!
-//! Each shared type is a `#[json(opaque, via = json::Value)]`: the read takes the value's
+//! Each shared type is a `#[schema(opaque, via = json::Value)]`: the read takes the value's
 //! JSON from the text into a `Value` (which keeps every member, the key order and the int/real
 //! number tag) and the type's conversion reads that `Value` by hand. A typed repr cannot do it: an
 //! untagged-enum solver ignores unknown keys and coerces scalars, and vanilla's readers

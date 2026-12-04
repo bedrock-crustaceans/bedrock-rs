@@ -29,12 +29,12 @@ pub(super) struct Outcome {
 #[derive(Default, Schema)]
 struct File {
     /// `Some` whenever the file has the member, of whatever type.
-    #[json(reads_null, read_with = allowed_modules)]
+    #[schema(reads_null, read_with = allowed_modules)]
     allowed_modules: Option<Vec<String>>,
-    #[json(read_with = module_permissions)]
+    #[schema(read_with = module_permissions)]
     module_permissions: Option<Modules>,
     // Silently unset on the server, whatever the value is.
-    #[json(wrong_type = core_codes::INVALID_ENUM_VALUE)]
+    #[schema(wrong_type = core_codes::INVALID_ENUM_VALUE)]
     commands_permission_level: Option<CommandPermissionLevel>,
     /// Ignored silently by the server.
     extra: UnknownMembers,

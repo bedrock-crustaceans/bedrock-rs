@@ -1,9 +1,9 @@
 use bedrock_addon_core::schema::Schema;
 
 #[derive(Schema)]
-#[json(unknown = "kept")]
+#[schema(unknown = "kept")]
 struct Loose {
-    #[json(unknown = "drop")]
+    #[schema(unknown = "drop")]
     a: Option<i32>,
 }
 

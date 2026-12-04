@@ -8,18 +8,18 @@ struct Inner {
 
 #[derive(Schema)]
 struct Rules {
-    #[json(finite)]
+    #[schema(finite)]
     name: Option<String>,
-    #[json(missing = codes::INVALID_VALUE)]
+    #[schema(missing = codes::INVALID_VALUE)]
     optional: Option<u8>,
-    #[json(default = 1, missing = codes::INVALID_VALUE)]
+    #[schema(default = 1, missing = codes::INVALID_VALUE)]
     defaulted: u8,
-    #[json(flatten, wrong_type = codes::INVALID_VALUE)]
+    #[schema(flatten, wrong_type = codes::INVALID_VALUE)]
     inner: Inner,
 }
 
 #[derive(Schema)]
-#[json(string_only)]
+#[schema(string_only)]
 struct NotAnEnum {
     v: u8,
 }

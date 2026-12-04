@@ -16,10 +16,10 @@ use bedrock_addon_json::UnknownMembers;
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AmbientLight {
     /// The ambient colour (JSON `color`).
-    #[json(read_with = read::present(Rgb8::from_json))]
+    #[schema(read_with = read::present(Rgb8::from_json))]
     pub color: Rgb8,
     /// The ambient strength, 0–5 (JSON `illuminance`).
-    #[json(read_with = read::present(read::float_in(AMBIENT)))]
+    #[schema(read_with = read::present(read::float_in(AMBIENT)))]
     pub illuminance: f32,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
@@ -29,7 +29,7 @@ pub struct AmbientLight {
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct Sky {
     /// The strength of the sky light, 0.1–1 (JSON `intensity`).
-    #[json(read_with = read::float_in(SKY))]
+    #[schema(read_with = read::float_in(SKY))]
     pub intensity: Option<f32>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,

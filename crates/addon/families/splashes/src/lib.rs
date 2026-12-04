@@ -49,13 +49,13 @@ pub const SPLASHES_PATH: &str = "splashes.json";
 #[doc(alias = "splashes.json")]
 pub struct Splashes {
     /// JSON `canMerge`. Only the boolean `true` keeps the lower packs' splashes.
-    #[json(rename = "canMerge", reads_null, read_with = read::can_merge)]
+    #[schema(rename = "canMerge", reads_null, read_with = read::can_merge)]
     pub can_merge: Option<Value>,
     /// JSON `splashes`: an array of strings.
-    #[json(reads_null, read_with = read::splash_texts)]
+    #[schema(reads_null, read_with = read::splash_texts)]
     pub splashes: Option<Value>,
     /// JSON `conditional`: an array of [`ConditionalSplashes`] objects.
-    #[json(reads_null)]
+    #[schema(reads_null)]
     pub conditional: Option<Value>,
     /// The other members.
     pub extra: UnknownMembers,
@@ -66,7 +66,7 @@ pub struct Splashes {
     /// the written file, not only those beside the edited member. `Debug` shows the root;
     /// `PartialEq` leaves it out: a loaded value that kept one equals a hand-built value with
     /// the same fields.
-    #[json(skip)]
+    #[schema(skip)]
     pub written: Written,
 }
 

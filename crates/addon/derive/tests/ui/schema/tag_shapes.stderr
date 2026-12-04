@@ -1,11 +1,11 @@
 error: an adjacently tagged enum (`content` beside `tag`) has no derived read: no document of the game writes one
-  --> tests/ui/schema/tag_shapes.rs:14:22
+  --> tests/ui/schema/tag_shapes.rs:14:24
    |
-14 | #[json(tag = "type", content = "value")]
-   |                      ^^^^^^^
+14 | #[schema(tag = "type", content = "value")]
+   |                        ^^^^^^^
 
 error: `read_with` reads one member: the struct of an internally tagged newtype variant has none, its members sit beside the tag
-  --> tests/ui/schema/tag_shapes.rs:24:16
+  --> tests/ui/schema/tag_shapes.rs:24:18
    |
-24 |     One(#[json(read_with = inner)] Inner),
-   |                ^^^^^^^^^
+24 |     One(#[schema(read_with = inner)] Inner),
+   |                  ^^^^^^^^^

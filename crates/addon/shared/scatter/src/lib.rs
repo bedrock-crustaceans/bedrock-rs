@@ -33,23 +33,23 @@ use bedrock_addon_json::Value;
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ScatterParams {
     /// How many positions to generate (JSON `iterations`): a number or a Molang expression.
-    #[json(molang = SCATTER)]
+    #[schema(molang = SCATTER)]
     pub iterations: Molang,
     /// The chance that the scatter happens at all, not per iteration (JSON `scatter_chance`);
     /// absent is always.
-    #[json(molang_with = walk_chance)]
+    #[schema(molang_with = walk_chance)]
     pub scatter_chance: Option<ScatterChance>,
     /// The order the coordinates are evaluated in (JSON `coordinate_eval_order`); absent is
     /// `xzy`.
     pub coordinate_eval_order: Option<CoordinateEvalOrder>,
     /// The x offset (JSON `x`).
-    #[json(molang_with = walk_coordinate)]
+    #[schema(molang_with = walk_coordinate)]
     pub x: Option<CoordinateRange>,
     /// The y offset (JSON `y`).
-    #[json(molang_with = walk_coordinate)]
+    #[schema(molang_with = walk_coordinate)]
     pub y: Option<CoordinateRange>,
     /// The z offset (JSON `z`).
-    #[json(molang_with = walk_coordinate)]
+    #[schema(molang_with = walk_coordinate)]
     pub z: Option<CoordinateRange>,
 }
 
@@ -58,7 +58,7 @@ pub struct ScatterParams {
 /// JSON: `{"numerator", "denominator"}`, or a number or Molang expression giving a percentage in
 /// `(0, 100]`.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 pub enum ScatterChance {
     /// `numerator / denominator`.
@@ -73,10 +73,10 @@ pub enum ScatterChance {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ScatterFraction {
     /// JSON `numerator`, at least 1.
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub numerator: i32,
     /// JSON `denominator`, at least 1; vanilla uses 1 when it is not above the numerator.
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub denominator: i32,
 }
 
@@ -86,7 +86,7 @@ pub struct ScatterFraction {
 /// JSON: `{"distribution", "extent", "step_size"?, "grid_offset"?}`, or a number or Molang
 /// expression (an `{"expression", "version"}` object included).
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 pub enum CoordinateRange {
     /// A value drawn from a distribution over an extent.
@@ -104,21 +104,21 @@ pub struct CoordinateDistribution {
     pub distribution: RandomDistribution,
     /// The lower and upper bound, inclusive, as offsets from the input position (JSON
     /// `extent`).
-    #[json(molang_with = walk_extent)]
+    #[schema(molang_with = walk_extent)]
     pub extent: [Molang; 2],
     /// The distance between grid steps, at least 1; only for the grid distributions (JSON
     /// `step_size`); absent is 1.
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub step_size: Option<i32>,
     /// The grid offset, at least 0; only for the grid distributions (JSON `grid_offset`); absent
     /// is 0.
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub grid_offset: Option<i32>,
 }
 
 /// `distribution` of a coordinate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum RandomDistribution {
@@ -146,7 +146,7 @@ impl RandomDistribution {
 
 /// `coordinate_eval_order`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum CoordinateEvalOrder {

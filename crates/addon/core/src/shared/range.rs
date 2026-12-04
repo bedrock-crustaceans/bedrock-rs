@@ -20,7 +20,7 @@ use bedrock_addon_json::Value;
 /// does: `min ≤ max` holds whenever both ends were written. An object may leave an end out;
 /// it then holds `T::default()` and the member's default applies ([`Range::resolve`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[doc(alias = "range")]
 pub struct Range<T: RangeEnd> {
     /// The lower end (JSON `min`, `range_min` or the first array element).

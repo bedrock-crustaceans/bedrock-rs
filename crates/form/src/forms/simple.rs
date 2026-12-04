@@ -12,7 +12,7 @@ pub struct SimpleForm {
     /// Refers to the title.
     pub title: String,
     /// Refers to the body.
-    #[json(rename = "content")]
+    #[schema(rename = "content")]
     pub body: String,
     /// Refers to all available buttons. Sequence is maintained.
     pub buttons: Vec<Button>,

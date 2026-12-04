@@ -28,25 +28,25 @@ use crate::{AnimateEntry, ControllerUse, SpawnEgg};
 /// `parent_setup` only. `variables`, `initialize`, `animate` and the off-screen scripts do not
 /// exist yet.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang = NAMED_SCRIPT)]
+#[schema(molang = NAMED_SCRIPT)]
 pub struct Scripts {
     /// `pre_animation`: each element a Molang value.
-    #[json(read_with = molang_elements)]
+    #[schema(read_with = molang_elements)]
     pub pre_animation: Option<Vec<Molang>>,
     /// `scale`.
     pub scale: Option<Molang>,
     /// `scaleX` (the same script as `scalex`).
-    #[json(rename = "scaleX")]
+    #[schema(rename = "scaleX")]
     pub scale_x: Option<Molang>,
     /// `scalex`; wins over `scaleX`.
     pub scalex: Option<Molang>,
     /// `scaleY` (the same script as `scaley`).
-    #[json(rename = "scaleY")]
+    #[schema(rename = "scaleY")]
     pub scale_y: Option<Molang>,
     /// `scaley`; wins over `scaleY`.
     pub scaley: Option<Molang>,
     /// `scaleZ` (the same script as `scalez`).
-    #[json(rename = "scaleZ")]
+    #[schema(rename = "scaleZ")]
     pub scale_z: Option<Molang>,
     /// `scalez`; wins over `scaleZ`.
     pub scalez: Option<Molang>,
@@ -216,44 +216,44 @@ fn controller_at(at: &JsonPath, index: usize, key: &str) -> JsonPath {
 /// their own, render controllers are names only, and `queryable_geometry`, `held_item_scale` and
 /// the family's own members do not exist.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang = CONDITION)]
+#[schema(molang = CONDITION)]
 pub struct Description<I: Named> {
     /// `identifier`.
-    #[json(read_with = identifier)]
+    #[schema(read_with = identifier)]
     pub identifier: I,
     /// `min_engine_version`.
-    #[json(read_with = min_engine_version)]
+    #[schema(read_with = min_engine_version)]
     pub min_engine_version: Option<Value>,
     /// `materials`.
-    #[json(read_with = slot_map)]
+    #[schema(read_with = slot_map)]
     pub materials: Option<IndexMap<String, MaterialId>>,
     /// `textures`.
-    #[json(read_with = slot_map)]
+    #[schema(read_with = slot_map)]
     pub textures: Option<IndexMap<String, TexturePath>>,
     /// `geometry`.
-    #[json(read_with = slot_map)]
+    #[schema(read_with = slot_map)]
     pub geometry: Option<IndexMap<String, GeometryId>>,
     /// `spawn_egg`.
     pub spawn_egg: Option<SpawnEgg>,
     /// `scripts`.
     pub scripts: Option<Scripts>,
     /// `particle_effects`.
-    #[json(read_with = name_map)]
+    #[schema(read_with = name_map)]
     pub particle_effects: Option<IndexMap<String, ParticleId>>,
     /// `particle_emitters`: accepted and read by nothing.
-    #[json(read_with = name_map)]
+    #[schema(read_with = name_map)]
     pub particle_emitters: Option<IndexMap<String, String>>,
     /// `animations`.
-    #[json(read_with = name_map)]
+    #[schema(read_with = name_map)]
     pub animations: Option<IndexMap<String, AnimationRef>>,
     /// `animation_controllers`: a list of `{ name: controller }` objects, of which vanilla
     /// reads one member each (the key that sorts first byte by byte).
-    #[json(read_with = controller_names)]
+    #[schema(read_with = controller_names)]
     pub animation_controllers: Option<Vec<IndexMap<String, String>>>,
     /// `render_controllers`: names only.
     pub render_controllers: Option<Vec<String>>,
     /// `sound_effects`.
-    #[json(read_with = name_map)]
+    #[schema(read_with = name_map)]
     pub sound_effects: Option<IndexMap<String, SoundEventName>>,
     /// `enable_attachables`.
     pub enable_attachables: Option<bool>,

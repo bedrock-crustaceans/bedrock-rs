@@ -35,20 +35,20 @@ pub struct GeometryFile {
 
 /// One geometry of a file older than 1.8.0.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = none)]
+#[schema(molang_with = none)]
 pub struct Geometry {
     /// `visible_bounds_width`.
     pub visible_bounds_width: Option<f32>,
     /// `visible_bounds_height`.
     pub visible_bounds_height: Option<f32>,
     /// `visible_bounds_offset`.
-    #[json(read_with = floats)]
+    #[schema(read_with = floats)]
     pub visible_bounds_offset: Option<[f32; 3]>,
     /// `texturewidth`.
-    #[json(read_with = int)]
+    #[schema(read_with = int)]
     pub texturewidth: Option<i32>,
     /// `textureheight`.
-    #[json(read_with = int)]
+    #[schema(read_with = int)]
     pub textureheight: Option<i32>,
     /// `preserve_model_pose`.
     pub preserve_model_pose: Option<bool>,
@@ -60,7 +60,7 @@ pub struct Geometry {
 
 /// A bool member that this era also takes as a string (`mirror`, `reset`).
 #[derive(Clone, Debug, PartialEq, Eq, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum Flag {
     /// A JSON bool.
@@ -72,20 +72,20 @@ pub enum Flag {
 /// One bone of a file older than 1.8.0. It has no `parent`: vanilla's own old mobs get their
 /// hierarchy from a table in the game.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(molang_with = none)]
+#[schema(molang_with = none)]
 pub struct Bone {
     /// `name`.
     pub name: String,
     /// `reset`.
     pub reset: Option<Flag>,
     /// `neverRender`.
-    #[json(rename = "neverRender")]
+    #[schema(rename = "neverRender")]
     pub never_render: Option<bool>,
     /// `pivot`.
-    #[json(read_with = floats)]
+    #[schema(read_with = floats)]
     pub pivot: Option<[f32; 3]>,
     /// `rotation`.
-    #[json(read_with = floats)]
+    #[schema(read_with = floats)]
     pub rotation: Option<[f32; 3]>,
     /// `mirror`.
     pub mirror: Option<Flag>,
@@ -94,19 +94,19 @@ pub struct Bone {
     /// `debug`.
     pub debug: Option<bool>,
     /// `render_group_id`.
-    #[json(read_with = render_group_id)]
+    #[schema(read_with = render_group_id)]
     pub render_group_id: Option<u32>,
     /// `cubes`.
     pub cubes: Option<Vec<CubeSlot>>,
     /// `locators`: a vector, or `{"offset", "rotation", "ignore_inherited_scale"}` with only
     /// `offset` required.
-    #[json(keys = LOCATORS)]
+    #[schema(keys = LOCATORS)]
     pub locators: Option<IndexMap<String, Locator>>,
 }
 
 /// One element of `cubes`.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum CubeSlot {
     /// An object.
@@ -117,16 +117,16 @@ pub enum CubeSlot {
 
 /// One cube of a file older than 1.8.0.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = none)]
+#[schema(molang_with = none)]
 pub struct Cube {
     /// `origin`.
-    #[json(read_with = floats)]
+    #[schema(read_with = floats)]
     pub origin: Option<[f32; 3]>,
     /// `size`.
-    #[json(read_with = floats)]
+    #[schema(read_with = floats)]
     pub size: Option<[f32; 3]>,
     /// `uv`.
-    #[json(read_with = texels)]
+    #[schema(read_with = texels)]
     pub uv: Option<[f32; 2]>,
     /// `inflate`.
     pub inflate: Option<f32>,

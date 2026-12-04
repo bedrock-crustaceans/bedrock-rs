@@ -13,18 +13,18 @@ fn absent(_: &Node<'_>, _: &mut Read<'_>) -> Option<i32> {
 }
 
 #[derive(Schema)]
-#[json(after_members = rule, guard = guard, quiet = "a")]
-#[json(unknown = "silent", unknown_with = unknown)]
+#[schema(after_members = rule, guard = guard, quiet = "a")]
+#[schema(unknown = "silent", unknown_with = unknown)]
 struct Pair(i32, i32);
 
 #[derive(Schema)]
 struct Fields(
-    #[json(guard = guard)] i32,
-    #[json(ends)] i32,
-    #[json(scope)] i32,
-    #[json(if_kind)] Option<i32>,
-    #[json(reads_absent)] Option<i32>,
-    #[json(absent_with = absent)] Option<i32>,
+    #[schema(guard = guard)] i32,
+    #[schema(ends)] i32,
+    #[schema(scope)] i32,
+    #[schema(if_kind)] Option<i32>,
+    #[schema(reads_absent)] Option<i32>,
+    #[schema(absent_with = absent)] Option<i32>,
 );
 
 fn main() {}

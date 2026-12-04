@@ -34,21 +34,21 @@ pub struct ScatterFeature {
     /// JSON `project_input_to_floor`.
     pub project_input_to_floor: Option<bool>,
     /// JSON `iterations` (required).
-    #[json(molang = SCATTER_LEGACY)]
+    #[schema(molang = SCATTER_LEGACY)]
     pub iterations: Molang,
     /// JSON `scatter_chance`.
-    #[json(molang_with = walk_legacy_chance)]
+    #[schema(molang_with = walk_legacy_chance)]
     pub scatter_chance: Option<ScatterChance>,
     /// JSON `coordinate_eval_order`.
     pub coordinate_eval_order: Option<CoordinateEvalOrder>,
     /// JSON `x` (not required by this schema).
-    #[json(molang_with = walk_legacy_coordinate)]
+    #[schema(molang_with = walk_legacy_coordinate)]
     pub x: Option<CoordinateRange>,
     /// JSON `y`.
-    #[json(molang_with = walk_legacy_coordinate)]
+    #[schema(molang_with = walk_legacy_coordinate)]
     pub y: Option<CoordinateRange>,
     /// JSON `z`.
-    #[json(molang_with = walk_legacy_coordinate)]
+    #[schema(molang_with = walk_legacy_coordinate)]
     pub z: Option<CoordinateRange>,
 }
 
@@ -106,12 +106,12 @@ impl Upgrade for ScatterFeature {
 
 /// `minecraft:single_block_feature` below format 1.21.40.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang = DESCRIPTOR_TAGS)]
+#[schema(molang = DESCRIPTOR_TAGS)]
 pub struct SingleBlockFeature {
     /// JSON `description`.
     pub description: Description,
     /// The block to place, a descriptor (JSON `places_block`).
-    #[json(read_with = not_an_array)]
+    #[schema(read_with = not_an_array)]
     pub places_block: Option<BlockDescriptor>,
     /// JSON `enforce_placement_rules`.
     pub enforce_placement_rules: bool,
@@ -198,7 +198,7 @@ impl Upgrade for SingleBlockFeature {
 /// the search range is named `vertical_search_range`; every other member, `wall` and
 /// `allow_non_air_placement` included, is the same as in the newest schema.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang = DESCRIPTOR_TAGS)]
+#[schema(molang = DESCRIPTOR_TAGS)]
 pub struct SnapToSurfaceFeature {
     /// JSON `description`.
     pub description: Description,
@@ -207,7 +207,7 @@ pub struct SnapToSurfaceFeature {
     /// How far it searches for the surface (JSON `vertical_search_range`).
     pub vertical_search_range: JsonInt,
     /// JSON `surface`.
-    #[json(invalid = crate::codes::SNAP_SURFACE)]
+    #[schema(invalid = crate::codes::SNAP_SURFACE)]
     pub surface: Option<latest::Surface>,
     /// JSON `allow_air_placement`.
     pub allow_air_placement: Option<bool>,

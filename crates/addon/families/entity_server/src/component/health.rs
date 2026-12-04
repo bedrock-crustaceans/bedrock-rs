@@ -23,13 +23,13 @@ use super::value::{EffectSeconds, EquipmentSlot, SecondsOrText, one_element};
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Boss {
     /// `name`: the name shown above the health bar; default empty.
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub name: String,
     /// `should_darken_sky`: the sky darkens near the boss; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub should_darken_sky: bool,
     /// `hud_range`: the distance in blocks within which the bar shows; default 55.
-    #[json(default = 55_i32)]
+    #[schema(default = 55_i32)]
     pub hud_range: i32,
 }
 
@@ -41,7 +41,7 @@ impl Typed for Boss {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct BurnsInDaylight {
     /// `protection_slot`: the slot whose item protects the entity; default `slot.armor.head`.
-    #[json(default = EquipmentSlot::ArmorHead)]
+    #[schema(default = EquipmentSlot::ArmorHead)]
     pub protection_slot: EquipmentSlot,
 }
 
@@ -52,10 +52,10 @@ impl Typed for BurnsInDaylight {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DamageOverTime {
     /// `damage_per_hurt`: the damage of each hurt; default 1.
-    #[json(default = 1_i32)]
+    #[schema(default = 1_i32)]
     pub damage_per_hurt: i32,
     /// `time_between_hurt`: the seconds between hurts; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub time_between_hurt: f32,
 }
 
@@ -80,34 +80,34 @@ impl Typed for DamageOverTime {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ExhaustionValues {
     /// `attack`: per attack; default 0.1.
-    #[json(default = 0.1_f32)]
+    #[schema(default = 0.1_f32)]
     pub attack: f32,
     /// `damage`: per damage taken; default 0.1.
-    #[json(default = 0.1_f32)]
+    #[schema(default = 0.1_f32)]
     pub damage: f32,
     /// `heal`: per health point regenerated; default 6.
-    #[json(default = 6.0_f32)]
+    #[schema(default = 6.0_f32)]
     pub heal: f32,
     /// `jump`: per jump; default 0.05.
-    #[json(default = 0.05_f32)]
+    #[schema(default = 0.05_f32)]
     pub jump: f32,
     /// `lunge`: per lunge; default 4.
-    #[json(default = 4.0_f32)]
+    #[schema(default = 4.0_f32)]
     pub lunge: f32,
     /// `mine`: per block mined; default 0.005.
-    #[json(default = 0.005_f32)]
+    #[schema(default = 0.005_f32)]
     pub mine: f32,
     /// `sprint`: per metre sprinted; default 0.01.
-    #[json(default = 0.01_f32)]
+    #[schema(default = 0.01_f32)]
     pub sprint: f32,
     /// `sprint_jump`: per sprinting jump; default 0.2.
-    #[json(default = 0.2_f32)]
+    #[schema(default = 0.2_f32)]
     pub sprint_jump: f32,
     /// `swim`: per metre swum; default 0.01.
-    #[json(default = 0.01_f32)]
+    #[schema(default = 0.01_f32)]
     pub swim: f32,
     /// `walk`: per metre walked; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub walk: f32,
 }
 
@@ -124,7 +124,7 @@ impl Typed for ExhaustionValues {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Insomnia {
     /// `days_until_insomnia`: the days without rest before insomnia sets in; default 3.
-    #[json(default = 3.0_f32)]
+    #[schema(default = 3.0_f32)]
     pub days_until_insomnia: f32,
 }
 
@@ -171,16 +171,16 @@ impl Typed for IgnoreCannotBeAttacked {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Attack {
     /// `damage`: the range of the damage dealt; a negative value heals. Default 0 to 0.
-    #[json(default = FloatRange::default())]
+    #[schema(default = FloatRange::default())]
     pub damage: FloatRange,
     /// `effect_name`: the effect applied to the target; default none.
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub effect_name: String,
     /// `effect_duration`: the effect's duration in seconds, or `infinite`; default 0.
-    #[json(default = EffectSeconds::default())]
+    #[schema(default = EffectSeconds::default())]
     pub effect_duration: EffectSeconds,
     /// `effect_amplifier`: the effect's amplifier; default 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub effect_amplifier: i32,
 }
 
@@ -201,10 +201,10 @@ impl Typed for Attack {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SpellEffects {
     /// `add_effects`: the effects added.
-    #[json(default)]
+    #[schema(default)]
     pub add_effects: Vec<SpellEffect>,
     /// `remove_effects`: the identifiers of the effects removed.
-    #[json(default)]
+    #[schema(default)]
     pub remove_effects: Vec<String>,
 }
 
@@ -213,23 +213,23 @@ pub struct SpellEffects {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SpellEffect {
     /// `effect`: the effect's name; default none.
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub effect: String,
     /// `duration`: the duration in seconds, or `infinite`; default 0.
-    #[json(default = EffectSeconds::default())]
+    #[schema(default = EffectSeconds::default())]
     pub duration: EffectSeconds,
     /// `amplifier`: the effect's amplifier; default 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub amplifier: i32,
     /// `ambient`: the effect is ambient; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub ambient: bool,
     /// `visible`: the effect is visible; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub visible: bool,
     /// `display_on_screen_animation`: the effect shows its on-screen animation; default
     /// `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub display_on_screen_animation: bool,
 }
 
@@ -254,10 +254,10 @@ impl Typed for SpellEffects {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Strength {
     /// `value`: the initial strength; default 1.
-    #[json(default = 1_i32)]
+    #[schema(default = 1_i32)]
     pub value: i32,
     /// `max`: the most strength; default 5.
-    #[json(default = 5_i32)]
+    #[schema(default = 5_i32)]
     pub max: i32,
 }
 
@@ -269,10 +269,10 @@ impl Typed for Strength {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Healable {
     /// `items`: the items that heal it.
-    #[json(default)]
+    #[schema(default)]
     pub items: Vec<HealItem>,
     /// `force_use`: an item is used even at full health; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub force_use: bool,
     /// `filters`: when an item may be used; absent means always.
     pub filters: Option<Filter>,
@@ -282,16 +282,16 @@ pub struct Healable {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct HealItem {
     /// `item`: the item; absent is no item.
-    #[json(molang_with = descriptor_tags)]
+    #[schema(molang_with = descriptor_tags)]
     pub item: Option<ItemDescriptor>,
     /// `result_item`: the item the used one turns into; absent is none.
-    #[json(molang_with = descriptor_tags)]
+    #[schema(molang_with = descriptor_tags)]
     pub result_item: Option<ItemDescriptor>,
     /// `heal_amount`: the health it gives; default 1.
-    #[json(default = 1_i32)]
+    #[schema(default = 1_i32)]
     pub heal_amount: i32,
     /// `effects`: the effects it applies.
-    #[json(default)]
+    #[schema(default)]
     pub effects: Vec<HealEffect>,
 }
 
@@ -299,16 +299,16 @@ pub struct HealItem {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct HealEffect {
     /// `name`: the effect's name; default none.
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub name: String,
     /// `duration`: the duration in seconds, or a text (`"infinite"`); default 0.
-    #[json(default = SecondsOrText::default())]
+    #[schema(default = SecondsOrText::default())]
     pub duration: SecondsOrText,
     /// `amplifier`: the effect's amplifier; default 1.
-    #[json(default = 1_i32)]
+    #[schema(default = 1_i32)]
     pub amplifier: i32,
     /// `chance`: the chance the effect applies; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub chance: f32,
 }
 

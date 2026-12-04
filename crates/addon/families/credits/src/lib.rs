@@ -68,13 +68,13 @@ pub struct Credits {
 
 /// One section of the credits.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 pub struct CreditsSection {
     /// JSON `section`: the heading.
-    #[json(reads_null, read_with = read::text)]
+    #[schema(reads_null, read_with = read::text)]
     pub section: Option<String>,
     /// JSON `disciplines`.
-    #[json(reads_null, read_with = read::disciplines)]
+    #[schema(reads_null, read_with = read::disciplines)]
     pub disciplines: Option<Vec<CreditsDiscipline>>,
     /// The other members.
     pub extra: UnknownMembers,
@@ -82,13 +82,13 @@ pub struct CreditsSection {
 
 /// One discipline of a credits section.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 pub struct CreditsDiscipline {
     /// JSON `discipline`: the heading.
-    #[json(reads_null, read_with = read::text)]
+    #[schema(reads_null, read_with = read::text)]
     pub discipline: Option<String>,
     /// JSON `titles`.
-    #[json(reads_null, read_with = read::titles)]
+    #[schema(reads_null, read_with = read::titles)]
     pub titles: Option<Vec<CreditsTitle>>,
     /// The other members.
     pub extra: UnknownMembers,
@@ -96,13 +96,13 @@ pub struct CreditsDiscipline {
 
 /// One title of a credits discipline, with the people who hold it.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 pub struct CreditsTitle {
     /// JSON `title`.
-    #[json(reads_null, read_with = read::text)]
+    #[schema(reads_null, read_with = read::text)]
     pub title: Option<String>,
     /// JSON `names`, each read as the game reads any value as a string.
-    #[json(reads_null, read_with = read::names)]
+    #[schema(reads_null, read_with = read::names)]
     pub names: Option<Vec<String>>,
     /// The other members.
     pub extra: UnknownMembers,

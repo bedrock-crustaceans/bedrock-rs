@@ -17,16 +17,16 @@ macro_rules! triggers {
         $(#[$doc])*
         #[doc(alias = $key)]
         #[derive(Clone, Debug, PartialEq, Schema)]
-        #[json(trigger)]
+        #[schema(trigger)]
         pub struct $name {
             /// `event`: the event to fire, looked up in the definition of `target`; default
             /// none (empty).
-            #[json(default = String::new())]
+            #[schema(default = String::new())]
             pub event: String,
             /// `filters`: the condition for firing; absent means always.
             pub filters: Option<Filter>,
             /// `target`: whose event fires; default `self`.
-            #[json(default = FilterSubject::Self_)]
+            #[schema(default = FilterSubject::Self_)]
             pub target: FilterSubject,
         }
 
@@ -80,7 +80,7 @@ triggers! {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct OnEquipmentChanged {
     /// `slots`: one entry per watched slot.
-    #[json(default)]
+    #[schema(default)]
     pub slots: Vec<SlotEvents>,
 }
 
@@ -88,13 +88,13 @@ pub struct OnEquipmentChanged {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SlotEvents {
     /// `slot`: the slot; default `slot.weapon.mainhand`.
-    #[json(default = EquipmentSlot::WeaponMainhand)]
+    #[schema(default = EquipmentSlot::WeaponMainhand)]
     pub slot: EquipmentSlot,
     /// `on_equip`: the event fired when an item goes into the slot; default none (empty).
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub on_equip: String,
     /// `on_unequip`: the event fired when the item leaves the slot; default none (empty).
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub on_unequip: String,
 }
 

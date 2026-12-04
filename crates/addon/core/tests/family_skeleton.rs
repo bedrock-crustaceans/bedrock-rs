@@ -1540,7 +1540,7 @@ fn impl_no_molang_states_a_struct_without_molang_fields() {
 
 /// A one-version struct with a Molang field.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = beam_molang)]
+#[schema(molang_with = beam_molang)]
 pub struct Beam {
     pub condition: bedrock_addon_core::molang::Molang,
 }

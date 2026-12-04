@@ -582,30 +582,30 @@ pub(crate) fn merge(copies: Vec<BiomesCopy>) -> Merged<BiomesClientLegacy, RawLa
 /// value (it looks at no other key), those of the merged value in the order it reads them (the
 /// findings follow this order, not the members'), mapped into [`BiomeClientLegacy`].
 #[derive(Debug, Default, Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 struct Entry {
-    #[json(read_with = color)]
+    #[schema(read_with = color)]
     water_surface_color: Option<[f32; 4]>,
-    #[json(read_with = color)]
+    #[schema(read_with = color)]
     fog_color: Option<[f32; 4]>,
-    #[json(read_with = color)]
+    #[schema(read_with = color)]
     water_fog_color: Option<[f32; 4]>,
-    #[json(read_with = transparency)]
+    #[schema(read_with = transparency)]
     water_surface_transparency: Option<f32>,
-    #[json(read_with = float)]
+    #[schema(read_with = float)]
     water_fog_distance: Option<f32>,
     /// An element of the wrong type is dropped alone.
-    #[json(default, drop)]
+    #[schema(default, drop)]
     fog_ids_to_merge: Vec<FogId>,
-    #[json(default)]
+    #[schema(default)]
     make_back_compat_fog: bool,
     /// One of another type is silently none.
-    #[json(or_kept = "silent")]
+    #[schema(or_kept = "silent")]
     fog_identifier: Option<FogId>,
     /// The merge's alone.
-    #[json(default, read_with = schema::read_later)]
+    #[schema(default, read_with = schema::read_later)]
     inherit_from_prior_fog: bool,
-    #[json(default, read_with = schema::read_later)]
+    #[schema(default, read_with = schema::read_later)]
     remove_all_prior_fog: bool,
     /// The members the read takes no value from.
     rest: UnknownMembers,

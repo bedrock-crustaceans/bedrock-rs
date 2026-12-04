@@ -13,7 +13,7 @@ use bedrock_addon_core::schema::Json;
 /// other value (a string, or a boolean) is a Molang expression compiled with the pack's version,
 /// and a result at or below 0 draws at 1.0. `null`, an array or an object is not a scale.
 #[derive(Clone, Debug, PartialEq, Json, MolangFields)]
-#[json(via = ScalarShape)]
+#[schema(via = ScalarShape)]
 #[repr(u8)]
 pub enum HeldItemScale {
     /// A JSON number, integer or real. It is written back as a real (`2` as `2.0`), the

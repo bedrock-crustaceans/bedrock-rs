@@ -2,7 +2,7 @@ use bedrock_addon_core::schema::Schema;
 
 #[derive(Schema)]
 struct Boss {
-    #[json(required)]
+    #[schema(required)]
     hud_range: i32,
 }
 

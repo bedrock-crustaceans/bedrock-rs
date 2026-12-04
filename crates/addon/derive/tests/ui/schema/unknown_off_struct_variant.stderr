@@ -1,11 +1,11 @@
 error: `unknown` is about the members of an object: put it on a struct variant, whose members it is about
- --> tests/ui/schema/unknown_off_struct_variant.rs:7:12
+ --> tests/ui/schema/unknown_off_struct_variant.rs:7:14
   |
-7 |     #[json(unknown = "keep")]
-  |            ^^^^^^^
+7 |     #[schema(unknown = "keep")]
+  |              ^^^^^^^
 
 error: `unknown` is about the members of an object: put it on a struct variant, whose members it is about
- --> tests/ui/schema/unknown_off_struct_variant.rs:9:12
+ --> tests/ui/schema/unknown_off_struct_variant.rs:9:14
   |
-9 |     #[json(unknown = "report")]
-  |            ^^^^^^^
+9 |     #[schema(unknown = "report")]
+  |              ^^^^^^^

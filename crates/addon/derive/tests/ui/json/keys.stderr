@@ -1,83 +1,83 @@
 error: `skip` is a field's key: put it on the field it is about
-  --> tests/ui/json/keys.rs:11:8
+  --> tests/ui/json/keys.rs:11:10
    |
-11 | #[json(skip, colour = "red")]
-   |        ^^^^
+11 | #[schema(skip, colour = "red")]
+   |          ^^^^
 
-error: `colour` is not a key of `#[json(..)]`
-  --> tests/ui/json/keys.rs:11:14
+error: `colour` is not a key of `#[schema(..)]`
+  --> tests/ui/json/keys.rs:11:16
    |
-11 | #[json(skip, colour = "red")]
+11 | #[schema(skip, colour = "red")]
+   |                ^^^^^^
+
+error: `opaque` is not a key of `#[schema(..)]`
+  --> tests/ui/json/keys.rs:13:14
+   |
+13 |     #[schema(opaque, schema::min = 0)]
    |              ^^^^^^
 
-error: `opaque` is not a key of `#[json(..)]`
-  --> tests/ui/json/keys.rs:13:12
-   |
-13 |     #[json(opaque, schema::min = 0)]
-   |            ^^^^^^
-
 error: write the key as `min`: the derive reads no other path to it
-  --> tests/ui/json/keys.rs:13:20
+  --> tests/ui/json/keys.rs:13:22
    |
-13 |     #[json(opaque, schema::min = 0)]
-   |                    ^^^^^^
+13 |     #[schema(opaque, schema::min = 0)]
+   |                      ^^^^^^
 
 error: `flatten` takes no value
-  --> tests/ui/json/keys.rs:15:12
+  --> tests/ui/json/keys.rs:15:14
    |
-15 |     #[json(flatten = true, rename = name)]
-   |            ^^^^^^^
+15 |     #[schema(flatten = true, rename = name)]
+   |              ^^^^^^^
 
 error: `rename` takes a string literal, as in `rename = ".."`
-  --> tests/ui/json/keys.rs:15:28
+  --> tests/ui/json/keys.rs:15:30
    |
-15 |     #[json(flatten = true, rename = name)]
-   |                            ^^^^^^
+15 |     #[schema(flatten = true, rename = name)]
+   |                              ^^^^^^
 
 error: `transparent` is a struct's or an enum's key: put it on the type it is about
-  --> tests/ui/json/keys.rs:17:12
+  --> tests/ui/json/keys.rs:17:14
    |
-17 |     #[json(transparent, rename_all = "camelCase")]
-   |            ^^^^^^^^^^^
+17 |     #[schema(transparent, rename_all = "camelCase")]
+   |              ^^^^^^^^^^^
 
 error: `rename_all` names the members of a type or a variant: put it on the type or the variant
-  --> tests/ui/json/keys.rs:17:25
+  --> tests/ui/json/keys.rs:17:27
    |
-17 |     #[json(transparent, rename_all = "camelCase")]
-   |                         ^^^^^^^^^^
+17 |     #[schema(transparent, rename_all = "camelCase")]
+   |                           ^^^^^^^^^^
 
-error: `#[json(..)]` takes a list of keys, as in `#[json(rename = "a", min = 0)]`
+error: `#[schema(..)]` takes a list of keys, as in `#[schema(rename = "a", min = 0)]`
   --> tests/ui/json/keys.rs:23:7
    |
-23 |     #[json]
-   |       ^^^^
+23 |     #[schema]
+   |       ^^^^^^
 
 error: `via` and `write_with` both say how the value is written: keep one
-  --> tests/ui/json/keys.rs:19:26
+  --> tests/ui/json/keys.rs:19:28
    |
-19 |     #[json(via = String, write_with = hand)]
-   |                          ^^^^^^^^^^
+19 |     #[schema(via = String, write_with = hand)]
+   |                            ^^^^^^^^^^
 
 error: `omit_empty` and `skip_write_if` both say when the member is left out: keep one
-  --> tests/ui/json/keys.rs:21:12
+  --> tests/ui/json/keys.rs:21:14
    |
-21 |     #[json(omit_empty, skip_write_if = Vec::is_empty)]
-   |            ^^^^^^^^^^
+21 |     #[schema(omit_empty, skip_write_if = Vec::is_empty)]
+   |              ^^^^^^^^^^
 
 error: `rename` names a field or a variant: a type has no JSON name
-  --> tests/ui/json/keys.rs:28:8
+  --> tests/ui/json/keys.rs:28:10
    |
-28 | #[json(rename = "kind")]
-   |        ^^^^^^
+28 | #[schema(rename = "kind")]
+   |          ^^^^^^
 
 error: `skip` is a field's key: put it on the field it is about
-  --> tests/ui/json/keys.rs:30:12
+  --> tests/ui/json/keys.rs:30:14
    |
-30 |     #[json(skip, via = String)]
-   |            ^^^^
+30 |     #[schema(skip, via = String)]
+   |              ^^^^
 
 error: `via` is a field's or a type's key: a variant takes none
-  --> tests/ui/json/keys.rs:30:18
+  --> tests/ui/json/keys.rs:30:20
    |
-30 |     #[json(skip, via = String)]
-   |                  ^^^
+30 |     #[schema(skip, via = String)]
+   |                    ^^^

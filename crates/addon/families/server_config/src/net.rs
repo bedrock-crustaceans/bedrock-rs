@@ -126,21 +126,21 @@ const LOAD: Reading = Reading::OWN
 /// is copied over `force_tls` and removed before the load: where it stands, `force_tls` is
 /// read as written and not used (`Tls` = `Value`), else as the flag (`Tls` = `bool`).
 #[derive(Schema)]
-#[json(unknown = "report")]
+#[schema(unknown = "report")]
 struct Entry<Tls> {
-    #[json(read_with = uris)]
+    #[schema(read_with = uris)]
     allowed_uris: Option<Vec<String>>,
     force_tls: Option<Tls>,
-    #[json(reads_null, read_with = legacy_force_tls)]
+    #[schema(reads_null, read_with = legacy_force_tls)]
     force_https: Option<bool>,
-    #[json(read_with = count_u32)]
+    #[schema(read_with = count_u32)]
     max_body_bytes: Option<u32>,
-    #[json(read_with = count_u32)]
+    #[schema(read_with = count_u32)]
     max_concurrent_requests: Option<u32>,
     session_headers: Option<IndexMap<String, String>>,
-    #[json(read_with = count_u16)]
+    #[schema(read_with = count_u16)]
     max_websocket_connections: Option<u16>,
-    #[json(read_with = count_u32)]
+    #[schema(read_with = count_u32)]
     max_websocket_payload_size: Option<u32>,
 }
 

@@ -34,26 +34,26 @@ pub struct UiStyle {
 pub struct StyleDescription {
     /// The style's name (JSON `identifier`): a non-empty namespace, `:` and a non-empty name,
     /// under the namespace rule of roots and compositions.
-    #[json(read_with = read::identifier)]
+    #[schema(read_with = read::identifier)]
     pub identifier: UiStyleId,
 }
 
 /// The `components` of a style: one entry per form component type, at
 /// least one written; another key is an unknown component.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(
+#[schema(
     unknown = "component",
     after_read = read::some_component
 )]
 pub struct StyleComponents {
     /// `minecraft:form_panel`: "Defines styling for panel components."
-    #[json(rename = "minecraft:form_panel")]
+    #[schema(rename = "minecraft:form_panel")]
     pub form_panel: Option<FormPanelStyle>,
     /// `minecraft:form_label`: "Defines styling for label components."
-    #[json(rename = "minecraft:form_label")]
+    #[schema(rename = "minecraft:form_label")]
     pub form_label: Option<FormLabelStyle>,
     /// `minecraft:form_textfield`: "Defines styling for text field components."
-    #[json(rename = "minecraft:form_textfield")]
+    #[schema(rename = "minecraft:form_textfield")]
     pub form_textfield: Option<FormTextFieldStyle>,
 }
 
@@ -90,11 +90,11 @@ pub struct FormPanelStyle {
     pub image: Option<String>,
     /// JSON `image_repeat_top_bottom`: "Sets how the background image repeats along its top
     /// and bottom edges."
-    #[json(invalid = core_codes::INVALID_VALUE)]
+    #[schema(invalid = core_codes::INVALID_VALUE)]
     pub image_repeat_top_bottom: Option<BorderImageRepeat>,
     /// JSON `image_repeat_right_left`: "Sets how the background image repeats along its right
     /// and left edges."
-    #[json(invalid = core_codes::INVALID_VALUE)]
+    #[schema(invalid = core_codes::INVALID_VALUE)]
     pub image_repeat_right_left: Option<BorderImageRepeat>,
 }
 
@@ -177,7 +177,7 @@ impl FormTextFieldStyle {
 
 /// A box size in texels: an array of two or four integers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 #[doc(alias = "BoxSize2D")]
 #[doc(alias = "BoxSize4D")]
@@ -202,7 +202,7 @@ impl BoxSize {
 
 /// How a border image repeats along an edge, by its JSON name, compared with case.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "lowercase", string_only)]
+#[schema(rename_all = "lowercase", string_only)]
 #[doc(alias = "BorderImageRepeatType")]
 #[repr(u8)]
 pub enum BorderImageRepeat {
@@ -216,7 +216,7 @@ pub enum BorderImageRepeat {
 /// ARGB) or RGB (three integers, or `#` and six hex digits). Held in the form
 /// written; a hex text keeps its case.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 #[doc(alias = "Color255RGBA")]
 #[doc(alias = "Color255RGB")]

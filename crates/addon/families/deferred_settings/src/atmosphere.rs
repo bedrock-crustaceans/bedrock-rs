@@ -39,36 +39,36 @@ pub struct AtmosphereSettings {
     /// Where the horizon colour blends into the zenith colour (JSON `horizon_blend_stops`).
     pub horizon_blend_stops: Option<HorizonBlendStops>,
     /// The strength of Rayleigh scattering, each value 0–50 (JSON `rayleigh_strength`).
-    #[json(
+    #[schema(
         read_with = read::keyframed_in(RAYLEIGH),
         write_with = write::keyframes_in(RAYLEIGH)
     )]
     pub rayleigh_strength: Option<Keyframes<f32>>,
     /// The strength of Mie scattering around the sun, each value 0–60 (JSON
     /// `sun_mie_strength`).
-    #[json(
+    #[schema(
         read_with = read::keyframed_in(SUN_MIE),
         write_with = write::keyframes_in(SUN_MIE)
     )]
     pub sun_mie_strength: Option<Keyframes<f32>>,
     /// The strength of Mie scattering around the moon, each value 0–20 (JSON
     /// `moon_mie_strength`).
-    #[json(
+    #[schema(
         read_with = read::keyframed_in(MOON_MIE),
         write_with = write::keyframes_in(MOON_MIE)
     )]
     pub moon_mie_strength: Option<Keyframes<f32>>,
     /// The shape of the glare around the sun, each value 0–50 (JSON `sun_glare_shape`).
-    #[json(
+    #[schema(
         read_with = read::keyframed_in(SUN_GLARE),
         write_with = write::keyframes_in(SUN_GLARE)
     )]
     pub sun_glare_shape: Option<Keyframes<f32>>,
     /// The colour of the sky overhead (JSON `sky_zenith_color`).
-    #[json(read_with = read::keyframed(Rgb8::from_json), write_with = write::keyframes)]
+    #[schema(read_with = read::keyframed(Rgb8::from_json), write_with = write::keyframes)]
     pub sky_zenith_color: Option<Keyframes<Rgb8>>,
     /// The colour of the sky at the horizon (JSON `sky_horizon_color`).
-    #[json(read_with = read::keyframed(Rgb8::from_json), write_with = write::keyframes)]
+    #[schema(read_with = read::keyframed(Rgb8::from_json), write_with = write::keyframes)]
     pub sky_horizon_color: Option<Keyframes<Rgb8>>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
@@ -79,25 +79,25 @@ pub struct AtmosphereSettings {
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct HorizonBlendStops {
     /// Where the blend begins below the horizon, each value 0–1 (JSON `min`).
-    #[json(
+    #[schema(
         read_with = read::keyframed_in(STOP),
         write_with = write::keyframes_in(STOP)
     )]
     pub min: Option<Keyframes<f32>>,
     /// Where the horizon colour begins to fade, each value 0–1 (JSON `start`).
-    #[json(
+    #[schema(
         read_with = read::keyframed_in(STOP),
         write_with = write::keyframes_in(STOP)
     )]
     pub start: Option<Keyframes<f32>>,
     /// Where Mie scattering begins, each value 0–1.2 (JSON `mie_start`).
-    #[json(
+    #[schema(
         read_with = read::keyframed_in(MIE_START),
         write_with = write::keyframes_in(MIE_START)
     )]
     pub mie_start: Option<Keyframes<f32>>,
     /// Where the zenith colour is reached, each value 0–1 (JSON `max`).
-    #[json(
+    #[schema(
         read_with = read::keyframed_in(STOP),
         write_with = write::keyframes_in(STOP)
     )]

@@ -190,37 +190,37 @@ fn list<T>(
 /// definition (an external event replaces `sounds`, a category sets the default of an entry's
 /// `is3D`), are read by [`after_read`] once the members are.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(quiet = "volume pitch", after_read = after_read)]
+#[schema(quiet = "volume pitch", after_read = after_read)]
 #[non_exhaustive]
 pub struct SoundDefinition {
     /// `category`, as written (vanilla does not check it); `""` when absent or no string.
-    #[json(default, read_with = text_or_empty)]
+    #[schema(default, read_with = text_or_empty)]
     pub category: String,
     /// `min_distance`; 0.0 (the engine's default) when absent or `null`.
-    #[json(default)]
+    #[schema(default)]
     pub min_distance: f32,
     /// `max_distance`; 0.0 (the engine's default) when absent or `null`.
-    #[json(default)]
+    #[schema(default)]
     pub max_distance: f32,
     /// `__use_legacy_max_distance`, which the 1.14.0 step sets on every definition of an
     /// older file; `false` when absent.
-    #[json(default, rename = "__use_legacy_max_distance", read_with = legacy_flag)]
+    #[schema(default, rename = "__use_legacy_max_distance", read_with = legacy_flag)]
     pub use_legacy_max_distance: bool,
     /// `subtitle`; `""` when absent or no string.
-    #[json(default, read_with = text_or_empty)]
+    #[schema(default, read_with = text_or_empty)]
     pub subtitle: String,
     /// `sounds`: the entries one of which is played. Empty when the definition names an
     /// external event.
-    #[json(default, read_with = schema::read_later)]
+    #[schema(default, read_with = schema::read_later)]
     pub sounds: Vec<SoundEntry>,
     /// `external_event_name`, when it is a string; `sounds` is then not read.
-    #[json(or_kept = "silent", read_with = text_only)]
+    #[schema(or_kept = "silent", read_with = text_only)]
     pub external_event_name: Option<String>,
     /// `external_event_parameters`, read only with an external event.
-    #[json(default, read_with = schema::read_later)]
+    #[schema(default, read_with = schema::read_later)]
     pub external_event_parameters: Vec<ExternalEventParameter>,
     /// `actions`.
-    #[json(default, read_with = schema::read_later)]
+    #[schema(default, read_with = schema::read_later)]
     pub actions: Vec<SoundAction>,
     /// The members the client does not read, and those it reads that the definition did not:
     /// `sounds` and `external_event_parameters` beside an external event, an
@@ -228,7 +228,7 @@ pub struct SoundDefinition {
     /// as written (the typed list holds its reading).
     pub extra: UnknownMembers,
     /// The members the definition was read with.
-    #[json(skip)]
+    #[schema(skip)]
     pub(crate) read: Present,
 }
 
@@ -307,7 +307,7 @@ pub enum SoundEntryForm {
 
 /// One entry of a definition's `sounds`, with vanilla's defaults filled in.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(quiet = "load_on_low_memory pitch:")]
+#[schema(quiet = "load_on_low_memory pitch:")]
 #[allow(
     clippy::struct_excessive_bools,
     reason = "four independent bool members of vanilla's entry"
@@ -316,39 +316,39 @@ pub enum SoundEntryForm {
 pub struct SoundEntry {
     /// How the entry is written. The two forms differ in one default:
     /// [`interruptible`](Self::interruptible).
-    #[json(skip)]
+    #[schema(skip)]
     pub form: SoundEntryForm,
     /// `name`: the path of the audio file without its extension, which the client appends
     /// (`.fsb`, `.ogg`, `.wav`) when the sound is first played.
-    #[json(default)]
+    #[schema(default)]
     pub name: String,
     /// `volume`; 1.0 by default.
-    #[json(default = 1.0)]
+    #[schema(default = 1.0)]
     pub volume: f32,
     /// `pitch`; 1.0 by default. A file below format 1.14.0 loses it.
-    #[json(default = 1.0)]
+    #[schema(default = 1.0)]
     pub pitch: f32,
     /// `weight`; 1 by default.
-    #[json(default = 1)]
+    #[schema(default = 1)]
     pub weight: i32,
     /// `is3D`; by default whether the definition's category is neither `music` nor `ui`.
-    #[json(default = true, rename = "is3D")]
+    #[schema(default = true, rename = "is3D")]
     pub is_3d: bool,
     /// `stream`; `false` by default.
-    #[json(default)]
+    #[schema(default)]
     pub stream: bool,
     /// `interruptible`; `true` by default for an object entry and `false` for a path string.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub interruptible: bool,
     /// `allow_concurrent_streaming`: whether a streamed entry may play while another stream
     /// plays; `true` by default. The 1.26.50 step writes `false` into every streamed object
     /// entry of an older file that does not say. A path string does not say and reads `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub allow_concurrent_streaming: bool,
     /// The members the client does not read.
     pub extra: UnknownMembers,
     /// The members an object entry was read with.
-    #[json(skip)]
+    #[schema(skip)]
     pub(crate) read: Present,
 }
 
@@ -397,15 +397,15 @@ impl SoundEntry {
 #[non_exhaustive]
 pub struct ExternalEventParameter {
     /// `parameter`.
-    #[json(default)]
+    #[schema(default)]
     pub parameter: String,
     /// `value`; 0.0 unless it is written with a fraction (an integer such as `1` is 0.0).
-    #[json(default, read_with = real)]
+    #[schema(default, read_with = real)]
     pub value: f32,
     /// The members the client does not read.
     pub extra: UnknownMembers,
     /// The members the parameter was read with.
-    #[json(skip)]
+    #[schema(skip)]
     pub(crate) read: Present,
 }
 
@@ -426,27 +426,27 @@ impl ExternalEventParameter {
 #[non_exhaustive]
 pub struct SoundAction {
     /// `action_type`; −1 unless it is an integer.
-    #[json(default = -1, read_with = action_type)]
+    #[schema(default = -1, read_with = action_type)]
     pub action_type: i32,
     /// `name`.
-    #[json(default)]
+    #[schema(default)]
     pub name: String,
     /// `target`.
-    #[json(default)]
+    #[schema(default)]
     pub target: String,
     /// `enabled`; `false` by default.
-    #[json(default)]
+    #[schema(default)]
     pub enabled: bool,
     /// `param`; 0.0 unless it is written with a fraction.
-    #[json(default, read_with = real)]
+    #[schema(default, read_with = real)]
     pub param: f32,
     /// `delay`; 0.0 unless it is written with a fraction.
-    #[json(default, read_with = real)]
+    #[schema(default, read_with = real)]
     pub delay: f32,
     /// The members the client does not read.
     pub extra: UnknownMembers,
     /// The members the action was read with.
-    #[json(skip)]
+    #[schema(skip)]
     pub(crate) read: Present,
 }
 

@@ -56,7 +56,7 @@ struct Shell {
     events: Option<IndexMap<String, Value>>,
     brain: Option<Value>,
     upgrades: Option<IndexMap<String, Value>>,
-    #[json(rename = "__deprecated")]
+    #[schema(rename = "__deprecated")]
     deprecated: Option<DeprecatedShell>,
     // `SKIP_UPGRADES_KEY`: read by the chain as a flag; the newest struct does not keep it.
     do_not_upgrade: Option<Value>,
@@ -91,7 +91,7 @@ struct DescriptionShell {
 /// What a property is read from.
 #[derive(Debug, PartialEq, Schema)]
 struct PropertyShell {
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     kind: String,
     default: Option<Value>,
     range: Option<Vec<Value>>,

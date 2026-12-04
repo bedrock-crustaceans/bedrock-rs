@@ -26,17 +26,17 @@ use bedrock_addon_json::Value;
 #[repr(u8)]
 pub enum ParticleEffectType {
     /// A single particle at the event's position (JSON `"particle"`).
-    #[json(rename = "particle")]
+    #[schema(rename = "particle")]
     Particle,
     /// A single particle that takes the velocity of what fired the event (JSON
     /// `"particle_with_velocity"`).
-    #[json(rename = "particle_with_velocity")]
+    #[schema(rename = "particle_with_velocity")]
     ParticleWithVelocity,
     /// A new emitter at the event's position (JSON `"emitter"`).
-    #[json(rename = "emitter")]
+    #[schema(rename = "emitter")]
     Emitter,
     /// A new emitter bound to the same entity (JSON `"emitter_bound"`).
-    #[json(rename = "emitter_bound")]
+    #[schema(rename = "emitter_bound")]
     EmitterBound,
 }
 
@@ -85,10 +85,10 @@ fn effect_type(node: &Node<'_>, read: &mut Read<'_>) -> Option<ParticleEffectTyp
 
 /// `particle_effect` of an event: another effect the event starts.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", molang = KEPT)]
+#[schema(unknown = "report", molang = KEPT)]
 pub struct VisualEffectEvent {
     /// The identifier of the effect (JSON `effect`, required).
-    #[json(
+    #[schema(
         default,
         era(
             LEGACY,
@@ -99,7 +99,7 @@ pub struct VisualEffectEvent {
     )]
     pub effect: String,
     /// How it is started (JSON `type`, required).
-    #[json(
+    #[schema(
         rename = "type",
         default = ParticleEffectType::Particle,
         read_with = effect_type,
@@ -109,10 +109,10 @@ pub struct VisualEffectEvent {
     pub kind: ParticleEffectType,
     /// Molang run on the new emitter before it starts (JSON `pre_effect_expression`;
     /// default 0).
-    #[json(era(LEGACY, molang = EVENT))]
+    #[schema(era(LEGACY, molang = EVENT))]
     pub pre_effect_expression: Option<Molang>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -122,17 +122,17 @@ defaults!(VisualEffectEvent {
 
 /// `sound_effect` of an event: a sound the event plays.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report")]
+#[schema(unknown = "report")]
 pub struct SoundEffectEvent {
     /// The level sound event (JSON `event_name`, required).
-    #[json(
+    #[schema(
         default,
         era(LEGACY, missing = codes::SOUND_NAME, wrong_type = codes::SOUND_NAME),
         era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub event_name: String,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -153,31 +153,31 @@ pub struct SoundEffectEvent {
 /// `Debug` recurse once per level, as derived impls do, so a chain of many thousands of
 /// nodes is one to drop or to hand to the writer, not to clone, compare or print.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(
+#[schema(
     unknown = "report",
     molang = KEPT,
     after_read = sections
 )]
 pub struct EventNode {
     /// Nodes run one after the other (JSON `sequence`).
-    #[json(read_with = sequence)]
+    #[schema(read_with = sequence)]
     pub sequence: Option<Vec<EventNode>>,
     /// Nodes of which one is picked by weight (JSON `randomize`).
-    #[json(read_with = randomize)]
+    #[schema(read_with = randomize)]
     pub randomize: Option<Vec<RandomEventNode>>,
     /// Molang run on the emitter that fired the event (JSON `expression`).
-    #[json(era(LEGACY, molang = EVENT))]
+    #[schema(era(LEGACY, molang = EVENT))]
     pub expression: Option<Molang>,
     /// An effect to start (JSON `particle_effect`).
-    #[json(era(LEGACY, wrong_type = codes::EFFECT_SECTION))]
+    #[schema(era(LEGACY, wrong_type = codes::EFFECT_SECTION))]
     pub particle_effect: Option<VisualEffectEvent>,
     /// A sound to play (JSON `sound_effect`).
-    #[json(era(LEGACY, wrong_type = codes::SOUND_SECTION))]
+    #[schema(era(LEGACY, wrong_type = codes::SOUND_SECTION))]
     pub sound_effect: Option<SoundEffectEvent>,
     /// A line for the content log (JSON `log`).
     pub log: Option<String>,
     /// Unknown members.
-    #[json(skip_read)]
+    #[schema(skip_read)]
     pub extra: UnknownMembers,
 }
 
@@ -185,17 +185,17 @@ pub struct EventNode {
 ///
 /// JSON: the node's members and `weight` in one object.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "report", after_read = option_sections)]
+#[schema(unknown = "report", after_read = option_sections)]
 pub struct RandomEventNode {
     /// The option's share of the picks (JSON `weight`, required from format 1.20.80).
-    #[json(
+    #[schema(
         default = 0.0,
         guard = weighted,
         era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     pub weight: f32,
     /// What the option does.
-    #[json(flatten)]
+    #[schema(flatten)]
     pub node: EventNode,
 }
 

@@ -48,7 +48,7 @@ pub struct ColorGradingSettings {
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct ColorGradingDescription {
     /// The settings' name (JSON `identifier`).
-    #[json(read_with = read::identifier)]
+    #[schema(read_with = read::identifier)]
     pub identifier: Option<ColorGradingSettingsId>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
@@ -80,31 +80,31 @@ macro_rules! tones {
         pub struct $name {
             $($(#[$fmeta])* pub $field: Option<$t>,)*
             /// The contrast per channel, each 0–4 (JSON `contrast`).
-            #[json(
+            #[schema(
                 read_with = read::vec3_in(CONTRAST),
                 write_with = write::vec3_in(CONTRAST)
             )]
             pub contrast: Option<Vec3>,
             /// The gain per channel, each 0–10 (JSON `gain`).
-            #[json(
+            #[schema(
                 read_with = read::vec3_in(GAIN),
                 write_with = write::vec3_in(GAIN)
             )]
             pub gain: Option<Vec3>,
             /// The gamma per channel, each 0–4 (JSON `gamma`).
-            #[json(
+            #[schema(
                 read_with = read::vec3_in(GAMMA),
                 write_with = write::vec3_in(GAMMA)
             )]
             pub gamma: Option<Vec3>,
             /// The offset per channel, each −1–1 (JSON `offset`).
-            #[json(
+            #[schema(
                 read_with = read::vec3_in(OFFSET),
                 write_with = write::vec3_in(OFFSET)
             )]
             pub offset: Option<Vec3>,
             /// The saturation per channel, each 0–10 (JSON `saturation`).
-            #[json(
+            #[schema(
                 read_with = read::vec3_in(SATURATION),
                 write_with = write::vec3_in(SATURATION)
             )]
@@ -136,7 +136,7 @@ tones! {
         /// Whether the highlight controls apply (JSON `enabled`).
         enabled: bool,
         /// The luminance from which a tone is a highlight, 1–20 (JSON `highlightsMin`).
-        #[json(
+        #[schema(
             rename = "highlightsMin",
             read_with = read::float_in(HIGHLIGHTS_MIN),
             write_with = write::float_in(HIGHLIGHTS_MIN)
@@ -151,7 +151,7 @@ tones! {
         /// Whether the shadow controls apply (JSON `enabled`).
         enabled: bool,
         /// The luminance up to which a tone is a shadow, 0–1 (JSON `shadowsMax`).
-        #[json(
+        #[schema(
             rename = "shadowsMax",
             read_with = read::float_in(SHADOWS_MAX),
             write_with = write::float_in(SHADOWS_MAX)
@@ -180,13 +180,13 @@ pub struct Temperature {
     /// Whether the white balance applies (JSON `enabled`).
     pub enabled: Option<bool>,
     /// The colour temperature in kelvin, 1000–15000 (JSON `temperature`).
-    #[json(
+    #[schema(
         read_with = read::float_in(TEMPERATURE),
         write_with = write::float_in(TEMPERATURE)
     )]
     pub temperature: Option<f32>,
     /// How the temperature is applied (JSON `type`).
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     pub kind: Option<TemperatureType>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
@@ -202,7 +202,7 @@ super::defaults! {
 
 /// How a colour temperature is applied.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(string_only, rename_all = "snake_case")]
+#[schema(string_only, rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum TemperatureType {
@@ -230,7 +230,7 @@ super::defaults! {
 
 /// A tone-mapping curve.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(string_only, rename_all = "snake_case")]
+#[schema(string_only, rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum ToneMappingOperator {

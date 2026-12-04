@@ -194,7 +194,7 @@ pub struct Payload {
 
 /// What a [`Payload`] is read from.
 #[derive(Debug, PartialEq, Schema)]
-#[json(unknown = "keep")]
+#[schema(unknown = "keep")]
 struct Shell {
     description: Option<Value>,
     components: Option<Value>,

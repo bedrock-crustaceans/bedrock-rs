@@ -39,20 +39,20 @@ pub struct CubemapSettings {
 pub struct CubemapLighting {
     /// The ambient light the cubemap gives off over the day, each value 0–100000 (JSON
     /// `ambient_light_illuminance`).
-    #[json(
+    #[schema(
         read_with = read::keyframed_in(ILLUMINANCE),
         write_with = write::keyframes_in(ILLUMINANCE)
     )]
     pub ambient_light_illuminance: Option<Keyframes<f32>>,
     /// How much the sky light lights the cubemap, 0–1 (JSON `sky_light_contribution`).
-    #[json(
+    #[schema(
         read_with = read::float_in(CONTRIBUTION),
         write_with = write::float_in(CONTRIBUTION)
     )]
     pub sky_light_contribution: Option<f32>,
     /// How much the sun and moon light the cubemap, 0–1 (JSON
     /// `directional_light_contribution`).
-    #[json(
+    #[schema(
         read_with = read::float_in(CONTRIBUTION),
         write_with = write::float_in(CONTRIBUTION)
     )]

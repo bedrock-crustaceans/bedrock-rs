@@ -1,7 +1,7 @@
 use bedrock_addon_core::schema::Schema;
 
 #[derive(Schema)]
-#[json(order = "game")]
+#[schema(order = "game")]
 #[repr(u8)]
 enum Short {
     North,
@@ -14,7 +14,7 @@ impl Short {
 }
 
 #[derive(Schema)]
-#[json(order = "game")]
+#[schema(order = "game")]
 #[repr(u8)]
 enum Twice {
     North,

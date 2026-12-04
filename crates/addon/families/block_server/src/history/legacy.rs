@@ -30,52 +30,52 @@ use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 /// shapes the game's legacy reader refuses, each in its own words, and keeps the members it does
 /// not read without a word.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(unknown = "silent", molang_with = no_molang)]
+#[schema(unknown = "silent", molang_with = no_molang)]
 pub struct BlockPayload {
     /// `description`: `identifier`, `menu_category`, `states`, `traits`, … as written.
-    #[json(
+    #[schema(
         read_with = description,
         wrong_type = codes::MEMBER_MISSING,
         missing = codes::MEMBER_MISSING
     )]
     pub description: IndexMap<String, Value>,
     /// The base `components`, in file order; a duplicate key keeps its first value.
-    #[json(
+    #[schema(
         default,
         read_with = components,
         wrong_type = codes::COMPONENTS_OBJECT
     )]
     pub components: IndexMap<String, Value>,
     /// `permutations`.
-    #[json(default, read_with = permutations)]
+    #[schema(default, read_with = permutations)]
     pub permutations: Vec<LegacyPermutation>,
     /// The legacy `events` object, as written.
     pub events: Option<Value>,
     /// The names of the 1.21.60 `minecraft:custom_components` list, in order (from 1.21.90).
-    #[json(default, read_with = strings)]
+    #[schema(default, read_with = strings)]
     pub ordered_v1_custom_components: Vec<String>,
     /// The components a step inserted, as `(section, name)` (`None`: the base); not JSON.
-    #[json(skip)]
+    #[schema(skip)]
     pub synthesized: Vec<(Option<usize>, String)>,
     /// The section whose `minecraft:creative_category` component the 1.19.10 step made
     /// `description.menu_category` of (`Some(None)`: the base; `Some(Some(i))`: permutation
     /// `i`; `None`: the file has the member itself, or none), so that the step that judges
     /// the category tells of it at the member the file has; not JSON.
-    #[json(skip)]
+    #[schema(skip)]
     pub category_from: Option<Option<usize>>,
 }
 
 /// One entry of a legacy document's `permutations`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "silent", molang_with = no_molang)]
+#[schema(unknown = "silent", molang_with = no_molang)]
 pub struct LegacyPermutation {
     /// `condition`, as written.
     pub condition: Option<Value>,
     /// `components`, in file order.
-    #[json(default, read_with = permutation_components)]
+    #[schema(default, read_with = permutation_components)]
     pub components: IndexMap<String, Value>,
     /// The names of the permutation's 1.21.60 `custom_components` list (from 1.21.90).
-    #[json(default, read_with = strings)]
+    #[schema(default, read_with = strings)]
     pub ordered_v1_custom_components: Vec<String>,
 }
 
@@ -254,13 +254,13 @@ pub(crate) fn object(value: &Value) -> Option<IndexMap<String, Value>> {
 /// struct's version, read by the envelope) and the root members the legacy reader ignores with
 /// no log, which the crate tells as an information and keeps.
 #[derive(Schema)]
-#[json(unknown = "keep", molang_with = no_molang)]
+#[schema(unknown = "keep", molang_with = no_molang)]
 struct LegacyDocument {
     /// `minecraft:block`.
-    #[json(rename = "minecraft:block", wrong_type = codes::MEMBER_MISSING)]
+    #[schema(rename = "minecraft:block", wrong_type = codes::MEMBER_MISSING)]
     block: BlockPayload,
     /// `format_version`, read by the envelope.
-    #[json(rename = "format_version")]
+    #[schema(rename = "format_version")]
     _version: Option<Value>,
 }
 

@@ -81,7 +81,7 @@ pub struct CraftingCatalog {
 pub struct Category {
     /// The category the groups go to (JSON `category_name`, required); an unknown name is an
     /// `InvalidValue` that stays fatal under either slice.
-    #[json(invalid = bedrock_addon_core::diagnostic::codes::INVALID_VALUE)]
+    #[schema(invalid = bedrock_addon_core::diagnostic::codes::INVALID_VALUE)]
     pub category_name: CategoryName,
     /// The groups added to it, in order (JSON `groups`, required).
     pub groups: Vec<Group>,
@@ -91,7 +91,7 @@ pub struct Category {
 /// reorder them. The JSON names are lower-case and compared with case; the game binds the name
 /// as a string, so a value of another JSON type is a wrong type.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Schema)]
-#[json(rename_all = "snake_case", string_only, order = "game")]
+#[schema(rename_all = "snake_case", string_only, order = "game")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum CategoryName {
@@ -145,7 +145,7 @@ pub struct GroupIdentifier {
     /// The group's name (JSON `name`, required): `namespace:name`, which is also the
     /// localisation key the creative menu shows it by. A group of the same name in the same
     /// category, in this or a lower pack, is the same group; names compare byte for byte.
-    #[json(read_with = read::group_name)]
+    #[schema(read_with = read::group_name)]
     pub name: String,
     /// The item or block that represents the group (JSON `icon`). A group keeps the icon of
     /// its first definition.
@@ -158,7 +158,7 @@ pub struct GroupIdentifier {
 /// read to the same value; it is written as the string (its `proxy`, the name).
 /// Two items are equal when their names are written the same, the aux value included.
 #[derive(Clone, Debug, Json)]
-#[json(via = ItemId)]
+#[schema(via = ItemId)]
 pub struct CatalogItem {
     /// The item (JSON `name`, or the string itself): `namespace:name`, optionally followed
     /// by `:aux`. The namespace is required.

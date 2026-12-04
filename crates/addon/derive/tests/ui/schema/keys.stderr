@@ -1,11 +1,11 @@
 error: `keys` is the rule of a map's member names: an `IndexMap<String, V>` field (or an `Option` of one)
-  --> tests/ui/schema/keys.rs:13:12
+  --> tests/ui/schema/keys.rs:13:14
    |
-13 |     #[json(keys = NAMES)]
-   |            ^^^^
+13 |     #[schema(keys = NAMES)]
+   |              ^^^^
 
 error: a field with `read_with` is read by its function, which reads the names its own way
-  --> tests/ui/schema/keys.rs:15:12
+  --> tests/ui/schema/keys.rs:15:14
    |
-15 |     #[json(keys = NAMES, read_with = names)]
-   |            ^^^^
+15 |     #[schema(keys = NAMES, read_with = names)]
+   |              ^^^^

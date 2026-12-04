@@ -469,10 +469,10 @@ fn placement(entries: &[Entry], place: Place, errors: &mut Vec<Error>) {
         let key = &entry.key;
         let message = match entry.kind {
             KeyKind::Unknown if key.is_empty() => Some(
-                "`#[json(..)]` takes a list of keys, as in `#[json(rename = \"a\", min = 0)]`"
+                "`#[schema(..)]` takes a list of keys, as in `#[schema(rename = \"a\", min = 0)]`"
                     .to_owned(),
             ),
-            KeyKind::Unknown => Some(format!("`{key}` is not a key of `#[json(..)]`")),
+            KeyKind::Unknown => Some(format!("`{key}` is not a key of `#[schema(..)]`")),
             // A key written with a longer path (`crate::schema::min`, the old spelling) would
             // read as the key alone: the derive refuses it rather than drop the path in
             // silence.

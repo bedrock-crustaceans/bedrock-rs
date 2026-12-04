@@ -38,13 +38,13 @@ pub(super) const NO_NAME: &str = "manifestvalidation.noname";
 
 /// A format-1 or format-2 manifest, its members in the parser's order.
 #[derive(Schema)]
-#[json(unknown = "silent", after_read = duplicate_uuids)]
+#[schema(unknown = "silent", after_read = duplicate_uuids)]
 pub(super) struct Document12 {
     /// Read by the routing.
-    #[json(read_with = schema::read_later)]
+    #[schema(read_with = schema::read_later)]
     format_version: Option<bool>,
     /// An error here ends the read.
-    #[json(
+    #[schema(
         write_with = bedrock_addon_json::refused,
         scope,
         read_with = modules,
@@ -52,21 +52,21 @@ pub(super) struct Document12 {
     )]
     modules: Option<Vec<Module>>,
     /// A header that is not read ends the read.
-    #[json(
+    #[schema(
         scope,
         read_with = header,
         absent_with = header_absent
     )]
     header: Option<Header12>,
-    #[json(write_with = bedrock_addon_json::refused, default, read_with = dependencies)]
+    #[schema(write_with = bedrock_addon_json::refused, default, read_with = dependencies)]
     dependencies: Dependencies,
-    #[json(read_with = metadata)]
+    #[schema(read_with = metadata)]
     metadata: Option<Metadata0>,
-    #[json(write_with = bedrock_addon_json::refused, default, read_with = settings)]
+    #[schema(write_with = bedrock_addon_json::refused, default, read_with = settings)]
     settings: Vec<Setting>,
-    #[json(write_with = bedrock_addon_json::refused, default, read_with = subpacks)]
+    #[schema(write_with = bedrock_addon_json::refused, default, read_with = subpacks)]
     subpacks: Vec<Subpack>,
-    #[json(write_with = bedrock_addon_json::refused, default, read_with = capabilities)]
+    #[schema(write_with = bedrock_addon_json::refused, default, read_with = capabilities)]
     capabilities: Vec<Capability>,
     has_education_metadata: Option<bool>,
     extra: UnknownMembers,
@@ -74,12 +74,12 @@ pub(super) struct Document12 {
 
 /// A format-0 manifest: the header holds the modules and the metadata.
 #[derive(Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 pub(super) struct Document0 {
     /// Read by the routing.
-    #[json(read_with = schema::read_later)]
+    #[schema(read_with = schema::read_later)]
     format_version: Option<bool>,
-    #[json(write_with = bedrock_addon_json::refused, read_with = header_v0, absent_with = header_absent)]
+    #[schema(write_with = bedrock_addon_json::refused, read_with = header_v0, absent_with = header_absent)]
     header: Option<Read0>,
     extra: UnknownMembers,
 }
@@ -88,28 +88,28 @@ pub(super) struct Document0 {
 /// follow the pack type, and `pack_optimization_version`, are read after the others
 /// (`after_read`), once the header has its UUID and version.
 #[derive(Clone, Schema)]
-#[json(unknown = "silent", after_read = header_rest)]
+#[schema(unknown = "silent", after_read = header_rest)]
 pub(super) struct Header12 {
-    #[json(write_with = bedrock_addon_json::refused, required, read_with = header_uuid)]
+    #[schema(write_with = bedrock_addon_json::refused, required, read_with = header_uuid)]
     uuid: Option<Uuid>,
-    #[json(read_with = name, absent_with = name_absent)]
+    #[schema(read_with = name, absent_with = name_absent)]
     name: Option<String>,
     description: Option<String>,
     platform_locked: Option<bool>,
     allow_random_seed: Option<bool>,
     pack_scope: Option<String>,
-    #[json(write_with = bedrock_addon_json::refused, required, read_with = header_version)]
+    #[schema(write_with = bedrock_addon_json::refused, required, read_with = header_version)]
     version: Option<SemVersion>,
     // Read after the others, into `rest`.
-    #[json(read_with = schema::read_later)]
+    #[schema(read_with = schema::read_later)]
     pack_optimization_version: Option<Value>,
-    #[json(read_with = schema::read_later)]
+    #[schema(read_with = schema::read_later)]
     min_engine_version: Option<Value>,
-    #[json(read_with = schema::read_later)]
+    #[schema(read_with = schema::read_later)]
     base_game_version: Option<Value>,
-    #[json(read_with = schema::read_later)]
+    #[schema(read_with = schema::read_later)]
     lock_template_options: Option<Value>,
-    #[json(skip)]
+    #[schema(skip)]
     rest: Rest,
     extra: UnknownMembers,
 }
@@ -117,34 +117,34 @@ pub(super) struct Header12 {
 /// A format-0 header, its members in the parser's order: `pack_id` and `packs_version` for
 /// `uuid` and `version`, the modules and the metadata inside it (read by `header_v0`).
 #[derive(Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 struct Header0 {
-    #[json(write_with = bedrock_addon_json::refused, required, read_with = header_uuid)]
+    #[schema(write_with = bedrock_addon_json::refused, required, read_with = header_uuid)]
     pack_id: Option<Uuid>,
-    #[json(read_with = name, absent_with = name_absent)]
+    #[schema(read_with = name, absent_with = name_absent)]
     name: Option<String>,
     description: Option<String>,
     platform_locked: Option<bool>,
     allow_random_seed: Option<bool>,
     pack_scope: Option<String>,
-    #[json(
+    #[schema(
         write_with = bedrock_addon_json::refused,
         read_with = header_version,
         absent_with = packs_version_absent
     )]
     packs_version: Option<SemVersion>,
     // Read by `header_v0` once the modules are read.
-    #[json(read_with = schema::read_later)]
+    #[schema(read_with = schema::read_later)]
     pack_optimization_version: Option<Value>,
-    #[json(read_with = schema::read_later)]
+    #[schema(read_with = schema::read_later)]
     min_engine_version: Option<Value>,
-    #[json(read_with = schema::read_later)]
+    #[schema(read_with = schema::read_later)]
     base_game_version: Option<Value>,
-    #[json(read_with = schema::read_later)]
+    #[schema(read_with = schema::read_later)]
     lock_template_options: Option<Value>,
-    #[json(read_with = schema::read_later)]
+    #[schema(read_with = schema::read_later)]
     modules: Option<bool>,
-    #[json(read_with = schema::read_later)]
+    #[schema(read_with = schema::read_later)]
     metadata: Option<bool>,
     extra: UnknownMembers,
 }
@@ -161,17 +161,17 @@ struct Rest {
 
 /// One `modules[]` element; the UUID and the version are read strictly in every format.
 #[derive(Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 struct Module0 {
-    #[json(write_with = bedrock_addon_json::refused, required, read_with = strict_uuid)]
+    #[schema(write_with = bedrock_addon_json::refused, required, read_with = strict_uuid)]
     uuid: Option<Uuid>,
-    #[json(write_with = bedrock_addon_json::refused, required, read_with = strict_version)]
+    #[schema(write_with = bedrock_addon_json::refused, required, read_with = strict_version)]
     version: Option<SemVersion>,
     description: Option<String>,
     language: Option<String>,
     entry: Option<String>,
     /// An absent or invalid type is told as one; format 0 reads `resources` for it.
-    #[json(
+    #[schema(
         rename = "type",
         write_with = bedrock_addon_json::refused,
         read_with = module_type,
@@ -183,11 +183,11 @@ struct Module0 {
 
 /// A pack dependency: an element whose `module_name` is absent or `null`.
 #[derive(Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 struct PackDependency0 {
-    #[json(write_with = bedrock_addon_json::refused, required, read_with = strict_uuid)]
+    #[schema(write_with = bedrock_addon_json::refused, required, read_with = strict_uuid)]
     uuid: Option<Uuid>,
-    #[json(write_with = bedrock_addon_json::refused, required, read_with = strict_version)]
+    #[schema(write_with = bedrock_addon_json::refused, required, read_with = strict_version)]
     version: Option<SemVersion>,
     /// The members the parser reads past, which this element keeps none of (dropped).
     dropped: UnknownMembers,
@@ -195,11 +195,11 @@ struct PackDependency0 {
 
 /// A native script-module dependency. The legacy parser reads no `optional`.
 #[derive(Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 struct NativeDependency0 {
-    #[json(scope, read_with = non_empty)]
+    #[schema(scope, read_with = non_empty)]
     module_name: String,
-    #[json(write_with = bedrock_addon_json::refused, required, read_with = native_version)]
+    #[schema(write_with = bedrock_addon_json::refused, required, read_with = native_version)]
     version: Option<NativeModuleVersion>,
     /// The members the parser reads past, which this element keeps none of (dropped).
     dropped: UnknownMembers,
@@ -207,11 +207,11 @@ struct NativeDependency0 {
 
 /// One `subpacks[]` element's names; the element's hook reads its tier.
 #[derive(Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 struct SubpackNames {
-    #[json(required, read_with = non_empty)]
+    #[schema(required, read_with = non_empty)]
     folder_name: Option<String>,
-    #[json(required, read_with = non_empty)]
+    #[schema(required, read_with = non_empty)]
     name: Option<String>,
     /// The members the parser reads past, which this element keeps none of (dropped).
     dropped: UnknownMembers,
@@ -220,16 +220,16 @@ struct SubpackNames {
 /// The `metadata` object. The legacy parser reads no `authors`, and no other member, which
 /// `Metadata` has no place for (`after_read`).
 #[derive(Debug, PartialEq, Schema)]
-#[json(unknown = "silent", after_read = members_not_kept)]
+#[schema(unknown = "silent", after_read = members_not_kept)]
 struct Metadata0 {
     url: Option<String>,
     license: Option<String>,
-    #[json(read_with = product_type)]
+    #[schema(read_with = product_type)]
     product_type: Option<String>,
-    #[json(read_with = authors)]
+    #[schema(read_with = authors)]
     authors: Option<Vec<String>>,
     /// The versions kept, as written (a string or the array form).
-    #[json(read_with = generated_with)]
+    #[schema(read_with = generated_with)]
     generated_with: Option<IndexMap<String, Vec<Value>>>,
     /// The members the parser reads past, which this element keeps none of (dropped).
     dropped: UnknownMembers,

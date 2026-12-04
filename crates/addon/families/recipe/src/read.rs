@@ -73,10 +73,10 @@ pub(super) struct Parsed {
 #[derive(Schema)]
 struct RecipeFile {
     /// Read whether written or not: without a readable one the game logs `Missing version tag`.
-    #[json(reads_absent, reads_null, or_kept = "told")]
-    #[json(read_with = format_version)]
+    #[schema(reads_absent, reads_null, or_kept = "told")]
+    #[schema(read_with = format_version)]
     format_version: Option<FormatVersion>,
-    #[json(flatten)]
+    #[schema(flatten)]
     recipe: Recipe,
 }
 

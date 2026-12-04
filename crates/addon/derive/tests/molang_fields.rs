@@ -10,16 +10,16 @@ use bedrock_addon_json::JsonPath;
 macro_rules! toys {
     ($($derives:ident),+) => {
     #[derive($($derives),+)]
-    #[json(rename_all = "camelCase")]
+    #[schema(rename_all = "camelCase")]
     pub struct Named {
         pub fire_rate: Option<Molang>,
         pub steps: Vec<Molang>,
         pub inner: Option<Inner>,
-        #[json(rename = "on")]
+        #[schema(rename = "on")]
         pub condition: Molang,
-        #[json(skip)]
+        #[schema(skip)]
         pub hidden: u8,
-        #[json(flatten)]
+        #[schema(flatten)]
         pub shared: Inner,
         pub label: Option<String>,
     }
@@ -28,10 +28,10 @@ macro_rules! toys {
         pub delay: Option<Molang>,
     }
     #[derive($($derives),+)]
-    #[json(transparent)]
+    #[schema(transparent)]
     pub struct Wrapper(pub Inner);
     #[derive($($derives),+)]
-    #[json(untagged)]
+    #[schema(untagged)]
     pub enum Loose {
         One(Inner),
         Many { first: Molang, rest: Vec<Molang> },
@@ -44,7 +44,7 @@ macro_rules! toys {
         Done,
     }
     #[derive($($derives),+)]
-    #[json(tag = "type")]
+    #[schema(tag = "type")]
     pub enum Internal {
         Delay { seconds: Option<Molang> },
         Done,
@@ -205,7 +205,7 @@ fn a_string_enum_walks_nothing() {
 /// A type written through another (`via`) is told by that type's JSON, not by its variants' names:
 /// its walk takes the active variant's fields where the value is.
 #[derive(bedrock_addon_derive::MolangFields)]
-#[json(via = bedrock_addon_json::Value)]
+#[schema(via = bedrock_addon_json::Value)]
 enum Proxied {
     Plain(derived::Inner),
     Several(Vec<derived::Inner>),

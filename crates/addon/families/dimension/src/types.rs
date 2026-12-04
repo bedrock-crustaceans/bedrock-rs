@@ -40,16 +40,16 @@ pub struct DimensionDescription {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DimensionComponents {
     /// The height (JSON `minecraft:dimension_height`).
-    #[json(rename = "minecraft:dimension_height", skip_write_if = unwritable_height)]
+    #[schema(rename = "minecraft:dimension_height", skip_write_if = unwritable_height)]
     pub dimension_height: Option<DimensionHeight>,
     /// The biome generated where no other is (JSON `minecraft:default_biome`).
-    #[json(rename = "minecraft:default_biome")]
+    #[schema(rename = "minecraft:default_biome")]
     pub default_biome: Option<DefaultBiome>,
     /// The cloud height (JSON `minecraft:clouds`; a custom dimension's only).
-    #[json(rename = "minecraft:clouds")]
+    #[schema(rename = "minecraft:clouds")]
     pub clouds: Option<Clouds>,
     /// The generator (JSON `minecraft:generation`).
-    #[json(rename = "minecraft:generation")]
+    #[schema(rename = "minecraft:generation")]
     pub generation: Generation,
 }
 
@@ -57,10 +57,10 @@ pub struct DimensionComponents {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DimensionHeight {
     /// The lowest y (JSON `min_y`), in `[-512, 512]`.
-    #[json(min = -512, max = 512)]
+    #[schema(min = -512, max = 512)]
     pub min_y: i16,
     /// The height (JSON `height_range`), in `[16, 1024]` and a multiple of 16.
-    #[json(min = 16, max = 1024, multiple_of = 16)]
+    #[schema(min = 16, max = 1024, multiple_of = 16)]
     pub height_range: i16,
 }
 
@@ -99,7 +99,7 @@ pub struct DefaultBiome {
 pub struct Clouds {
     /// "The Y coordinate at which clouds are rendered in the custom dimension. Defaults to 128
     /// if this component is omitted." (JSON `height`, required), in `[-512, 512]`.
-    #[json(min = -512, max = 512)]
+    #[schema(min = -512, max = 512)]
     pub height: i16,
 }
 
@@ -164,10 +164,10 @@ impl Generation {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DimensionBounds {
     /// JSON `min`, in `[-512, 512]` and a multiple of 16.
-    #[json(min = -512, max = 512, multiple_of = 16)]
+    #[schema(min = -512, max = 512, multiple_of = 16)]
     pub min: i32,
     /// JSON `max`, in `[-512, 512]` and a multiple of 16.
-    #[json(min = -512, max = 512, multiple_of = 16)]
+    #[schema(min = -512, max = 512, multiple_of = 16)]
     pub max: i32,
 }
 

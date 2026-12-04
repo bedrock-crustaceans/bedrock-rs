@@ -1,5 +1,5 @@
 //! The one parser: a derive's input and every attribute on it, read once into the model of
-//! `ir`. The `#[json(..)]` lists are read by `attr` and a component enum's
+//! `ir`. The `#[schema(..)]` lists are read by `attr` and a component enum's
 //! `#[component(..)]` ones by `component`; what a key's value gave when it was read stays in
 //! its node, for `validate` to report.
 
@@ -15,8 +15,8 @@ use crate::ir::{
 };
 
 /// The attribute whose list holds the keys of a type's JSON shape and the add-on's keys:
-/// `#[json(rename = "a", min = 0)]`.
-pub(crate) const ATTRIBUTE: &str = "json";
+/// `#[schema(rename = "a", min = 0)]`.
+pub(crate) const ATTRIBUTE: &str = "schema";
 
 /// The model of `input` for the derive `mode`. A target the derive does not apply to (a union,
 /// or anything but an enum for `Components`) is the one error returned here; every other one

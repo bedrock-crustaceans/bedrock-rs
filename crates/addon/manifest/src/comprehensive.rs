@@ -35,63 +35,63 @@ use super::{
 /// header's rules follow, the header's UUID and engine version the checks of the capabilities
 /// and the settings.
 #[derive(Schema)]
-#[json(unknown = "report")]
+#[schema(unknown = "report")]
 pub(super) struct Document {
     /// Bound as a `u8` and read strictly: a non-negative integer below 256; the routing has
     /// already read it as 3.0.0.
-    #[json(
+    #[schema(
         invalid = core_codes::INVALID_TYPE,
         negative = core_codes::INVALID_TYPE
     )]
     format_version: u8,
-    #[json(write_with = bedrock_addon_json::refused, scope, read_with = modules)]
+    #[schema(write_with = bedrock_addon_json::refused, scope, read_with = modules)]
     modules: Vec<Module>,
-    #[json(scope)]
+    #[schema(scope)]
     header: Header3,
-    #[json(write_with = bedrock_addon_json::refused, default, read_with = dependencies)]
+    #[schema(write_with = bedrock_addon_json::refused, default, read_with = dependencies)]
     dependencies: Dependencies,
-    #[json(write_with = bedrock_addon_json::refused, default, read_with = super::read::capabilities)]
+    #[schema(write_with = bedrock_addon_json::refused, default, read_with = super::read::capabilities)]
     capabilities: Vec<Capability>,
-    #[json(write_with = bedrock_addon_json::refused, default, read_with = super::setting::read)]
+    #[schema(write_with = bedrock_addon_json::refused, default, read_with = super::setting::read)]
     settings: Vec<Setting>,
-    #[json(default, drop)]
+    #[schema(default, drop)]
     subpacks: Vec<Subpack3>,
-    #[json(read_with = metadata)]
+    #[schema(read_with = metadata)]
     metadata: Option<Metadata3>,
     has_education_metadata: Option<bool>,
 }
 
 /// The header, its members in the game's order.
 #[derive(Clone, Schema)]
-#[json(unknown = "report")]
+#[schema(unknown = "report")]
 pub(super) struct Header3 {
-    #[json(read_with = name)]
+    #[schema(read_with = name)]
     name: String,
     description: Option<String>,
-    #[json(write_with = bedrock_addon_json::refused, read_with = uuid)]
+    #[schema(write_with = bedrock_addon_json::refused, read_with = uuid)]
     uuid: Uuid,
-    #[json(write_with = bedrock_addon_json::refused, read_with = version)]
+    #[schema(write_with = bedrock_addon_json::refused, read_with = version)]
     version: SemVersion,
     /// The format-2 rules: required by behaviour and resource packs, between 1.13.0 and the
     /// engine version; ignored with a warning elsewhere.
-    #[json(
+    #[schema(
         write_with = bedrock_addon_json::refused,
         read_with = min_engine_version,
         absent_with = min_engine_version_absent
     )]
     min_engine_version: Option<MinEngineVersion>,
-    #[json(
+    #[schema(
         write_with = bedrock_addon_json::refused,
         read_with = base_game_version,
         absent_with = base_game_version_absent
     )]
     base_game_version: Option<BaseGameVersion>,
     /// The text: a name that is no scope is kept in `extra`.
-    #[json(read_with = pack_scope)]
+    #[schema(read_with = pack_scope)]
     pack_scope: Option<String>,
     platform_locked: Option<bool>,
     allow_random_seed: Option<bool>,
-    #[json(
+    #[schema(
         read_with = lock_template_options,
         absent_with = lock_template_options_absent
     )]
@@ -102,13 +102,13 @@ pub(super) struct Header3 {
 
 /// One `modules[]` element, its members in the game's order.
 #[derive(Schema)]
-#[json(unknown = "report")]
+#[schema(unknown = "report")]
 struct Module3 {
-    #[json(rename = "type", write_with = bedrock_addon_json::refused, read_with = module_type)]
+    #[schema(rename = "type", write_with = bedrock_addon_json::refused, read_with = module_type)]
     module_type: ModuleType,
-    #[json(write_with = bedrock_addon_json::refused, read_with = uuid)]
+    #[schema(write_with = bedrock_addon_json::refused, read_with = uuid)]
     uuid: Uuid,
-    #[json(write_with = bedrock_addon_json::refused, read_with = version)]
+    #[schema(write_with = bedrock_addon_json::refused, read_with = version)]
     version: SemVersion,
     description: Option<String>,
     language: Option<String>,
@@ -117,48 +117,48 @@ struct Module3 {
 
 /// A pack dependency: an element without `module_name`.
 #[derive(Schema)]
-#[json(unknown = "report")]
+#[schema(unknown = "report")]
 struct PackDependency {
-    #[json(write_with = bedrock_addon_json::refused, read_with = uuid)]
+    #[schema(write_with = bedrock_addon_json::refused, read_with = uuid)]
     uuid: Uuid,
-    #[json(write_with = bedrock_addon_json::refused, read_with = version)]
+    #[schema(write_with = bedrock_addon_json::refused, read_with = version)]
     version: SemVersion,
 }
 
 /// A native script-module dependency: an element with `module_name` (format 3 refuses a `uuid`
 /// beside it as an unknown member).
 #[derive(Schema)]
-#[json(unknown = "report")]
+#[schema(unknown = "report")]
 struct NativeDependency {
-    #[json(scope)]
+    #[schema(scope)]
     module_name: String,
     optional: Option<bool>,
-    #[json(write_with = bedrock_addon_json::refused, read_with = native_version)]
+    #[schema(write_with = bedrock_addon_json::refused, read_with = native_version)]
     version: NativeModuleVersion,
 }
 
 /// One `subpacks[]` element.
 #[derive(Schema)]
-#[json(unknown = "report")]
+#[schema(unknown = "report")]
 struct Subpack3 {
     folder_name: String,
     name: String,
-    #[json(write_with = bedrock_addon_json::refused, read_with = memory_performance_tier)]
+    #[schema(write_with = bedrock_addon_json::refused, read_with = memory_performance_tier)]
     memory_performance_tier: MemoryTier,
 }
 
 /// The `metadata` object; its unknown members are told after its members.
 #[derive(Debug, PartialEq, Schema)]
-#[json(unknown = "report")]
+#[schema(unknown = "report")]
 struct Metadata3 {
     url: Option<String>,
     license: Option<String>,
-    #[json(read_with = super::read::product_type)]
+    #[schema(read_with = super::read::product_type)]
     product_type: Option<String>,
-    #[json(read_with = authors)]
+    #[schema(read_with = authors)]
     authors: Option<Vec<String>>,
     /// The texts of the versions kept.
-    #[json(read_with = generated_with)]
+    #[schema(read_with = generated_with)]
     generated_with: Option<IndexMap<String, Vec<String>>>,
 }
 

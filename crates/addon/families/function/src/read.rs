@@ -313,12 +313,12 @@ pub(super) fn parse_tick(bytes: &[u8], command_version: u8) -> ParsedTick {
 /// `tick.json` as written: `values`, the one member vanilla reads, and the members it does not
 /// read, kept for write-back and told nothing.
 #[derive(Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 struct TickFile {
     /// JSON `values`: each entry's name, `None` for an entry that is no string. A missing
     /// member, `null` (read as absent) and a value that is no array fail the check with the
     /// same text (Error).
-    #[json(read_with = entries)]
+    #[schema(read_with = entries)]
     values: Vec<Option<String>>,
     /// The other members.
     extra: UnknownMembers,

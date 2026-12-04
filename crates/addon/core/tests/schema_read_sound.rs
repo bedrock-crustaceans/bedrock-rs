@@ -27,13 +27,13 @@ fn read_as<T: FromJson>(text: &str, reading: Reading) -> (Option<T>, Vec<String>
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Coerced {
-    #[json(default)]
+    #[schema(default)]
     size: f32,
-    #[json(default)]
+    #[schema(default)]
     on: bool,
-    #[json(default)]
+    #[schema(default)]
     count: i32,
-    #[json(default)]
+    #[schema(default)]
     name: String,
 }
 
@@ -103,7 +103,7 @@ fn the_fork_profile_coerces_every_member_and_tells_what_is_of_another_type() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Volume {
-    #[json(default = 1.0)]
+    #[schema(default = 1.0)]
     volume: f32,
     name: Option<String>,
 }
@@ -130,12 +130,12 @@ fn a_silent_null_member_is_absent_and_told_nothing() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Written3 {
-    #[json(default)]
+    #[schema(default)]
     a: i32,
-    #[json(default, rename = "bee")]
+    #[schema(default, rename = "bee")]
     b: i32,
     c: Option<i32>,
-    #[json(skip)]
+    #[schema(skip)]
     present: Present,
 }
 
@@ -160,11 +160,11 @@ fn a_present_field_holds_the_members_the_object_wrote() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(after_read = follow)]
+#[schema(after_read = follow)]
 struct Following {
-    #[json(default)]
+    #[schema(default)]
     kind: String,
-    #[json(default)]
+    #[schema(default)]
     size: f32,
     extra: Option<Value>,
 }
@@ -206,7 +206,7 @@ fn an_after_read_hook_runs_over_the_value_read() {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Raw {
-    #[json(reads_null)]
+    #[schema(reads_null)]
     raw: Option<Value>,
     other: Option<Value>,
 }
@@ -251,11 +251,11 @@ fn a_read_with_a_phase_tells_its_findings_in_it() {
 }
 
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(quiet = "volume pitch", after_read = list_later)]
+#[schema(quiet = "volume pitch", after_read = list_later)]
 struct Table {
-    #[json(default)]
+    #[schema(default)]
     name: String,
-    #[json(default, read_with = schema::read_later)]
+    #[schema(default, read_with = schema::read_later)]
     sounds: Vec<String>,
     extra: bedrock_addon_json::UnknownMembers,
 }

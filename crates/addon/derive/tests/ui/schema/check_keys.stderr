@@ -1,35 +1,35 @@
 error: `min_len` is a field's key: put it on the field it is about
- --> tests/ui/schema/check_keys.rs:6:8
+ --> tests/ui/schema/check_keys.rs:6:10
   |
-6 | #[json(min_len = 1)]
-  |        ^^^^^^^
+6 | #[schema(min_len = 1)]
+  |          ^^^^^^^
 
 error: `rule` is a struct's key: put it on the struct it is about
-  --> tests/ui/schema/check_keys.rs:13:12
+  --> tests/ui/schema/check_keys.rs:13:14
    |
-13 |     #[json(rule = rule)]
-   |            ^^^^
+13 |     #[schema(rule = rule)]
+   |              ^^^^
 
 error: `min_len` takes a whole number literal, as in `min_len = 1`
-  --> tests/ui/schema/check_keys.rs:15:22
+  --> tests/ui/schema/check_keys.rs:15:24
    |
-15 |     #[json(min_len = "one")]
-   |                      ^^^^^
+15 |     #[schema(min_len = "one")]
+   |                        ^^^^^
 
 error: duplicate `max_len`
-  --> tests/ui/schema/check_keys.rs:17:25
+  --> tests/ui/schema/check_keys.rs:17:27
    |
-17 |     #[json(max_len = 1, max_len = 2)]
-   |                         ^^^^^^^
+17 |     #[schema(max_len = 1, max_len = 2)]
+   |                           ^^^^^^^
 
 error: `rule` is a struct's key: put it on the struct it is about
-  --> tests/ui/schema/check_keys.rs:22:8
+  --> tests/ui/schema/check_keys.rs:22:10
    |
-22 | #[json(rule = rule, rule = rule)]
-   |        ^^^^
+22 | #[schema(rule = rule, rule = rule)]
+   |          ^^^^
 
 error: `rule` is a struct's key: put it on the struct it is about
-  --> tests/ui/schema/check_keys.rs:22:21
+  --> tests/ui/schema/check_keys.rs:22:23
    |
-22 | #[json(rule = rule, rule = rule)]
-   |                     ^^^^
+22 | #[schema(rule = rule, rule = rule)]
+   |                       ^^^^

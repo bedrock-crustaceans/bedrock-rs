@@ -260,7 +260,7 @@ mod tests {
 
     #[derive(Debug, Default, PartialEq, Json)]
     struct Inner {
-        #[json(default)]
+        #[schema(default)]
         size: Option<u8>,
     }
 
@@ -268,20 +268,20 @@ mod tests {
     /// required one.
     #[derive(Debug, PartialEq, Json)]
     struct Bare {
-        #[json(default = 3.0_f32)]
+        #[schema(default = 3.0_f32)]
         days: f32,
-        #[json(default)]
+        #[schema(default)]
         flag: bool,
-        #[json(default)]
+        #[schema(default)]
         inner: Option<BareInner>,
-        #[json(default)]
+        #[schema(default)]
         any: Value,
     }
 
     #[derive(Debug, PartialEq, Json)]
     struct BareInner {
         required: i32,
-        #[json(default = 7)]
+        #[schema(default = 7)]
         count: i32,
     }
 
@@ -311,42 +311,42 @@ mod tests {
 
     #[derive(Debug, Json)]
     struct Shaped {
-        #[json(default)]
+        #[schema(default)]
         a: Option<u8>,
-        #[json(default, rename = "b_written", alias = "b_alias")]
+        #[schema(default, rename = "b_written", alias = "b_alias")]
         b: Option<Inner>,
-        #[json(flatten)]
+        #[schema(flatten)]
         flat: Flat,
-        #[json(default)]
+        #[schema(default)]
         wrapped: Option<Wrapped>,
-        #[json(default)]
+        #[schema(default)]
         tagged: Option<Tagged>,
-        #[json(default)]
+        #[schema(default)]
         external: Option<External>,
-        #[json(default)]
+        #[schema(default)]
         either: Vec<Either>,
-        #[json(default)]
+        #[schema(default)]
         boxed: Option<Box<Inner>>,
-        #[json(default)]
+        #[schema(default)]
         map: IndexMap<String, Vec<Inner>>,
-        #[json(skip)]
+        #[schema(skip)]
         #[allow(dead_code, reason = "a skipped field is left out of the shape")]
         skipped: Option<u8>,
     }
 
     #[derive(Debug, Default, Json)]
     struct Flat {
-        #[json(default)]
+        #[schema(default)]
         f: Option<u8>,
     }
 
     #[derive(Debug, Json)]
-    #[json(transparent)]
+    #[schema(transparent)]
     struct Wrapped(Inner);
 
     #[derive(Debug, Json)]
     #[repr(u8)]
-    #[json(tag = "type")]
+    #[schema(tag = "type")]
     #[allow(dead_code)]
     enum Tagged {
         One { x: Option<u8> },
@@ -363,7 +363,7 @@ mod tests {
 
     #[derive(Debug, Json)]
     #[repr(u8)]
-    #[json(untagged)]
+    #[schema(untagged)]
     #[allow(dead_code)]
     enum Either {
         Left { l: Option<u8> },

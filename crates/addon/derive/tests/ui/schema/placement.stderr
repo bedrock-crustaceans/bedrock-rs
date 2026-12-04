@@ -1,41 +1,41 @@
 error: `min` is a field's key: put it on the field it is about
- --> tests/ui/schema/placement.rs:4:8
+ --> tests/ui/schema/placement.rs:4:10
   |
-4 | #[json(min = 0, string_only)]
-  |        ^^^
+4 | #[schema(min = 0, string_only)]
+  |          ^^^
 
 error: `string_only` is a string enum's key: a struct has no names to read
- --> tests/ui/schema/placement.rs:4:17
+ --> tests/ui/schema/placement.rs:4:19
   |
-4 | #[json(min = 0, string_only)]
-  |                 ^^^^^^^^^^^
+4 | #[schema(min = 0, string_only)]
+  |                   ^^^^^^^^^^^
 
 error: `string_only` is a string enum's key: put it on the enum
- --> tests/ui/schema/placement.rs:6:12
+ --> tests/ui/schema/placement.rs:6:14
   |
-6 |     #[json(string_only)]
-  |            ^^^^^^^^^^^
+6 |     #[schema(string_only)]
+  |              ^^^^^^^^^^^
 
 error: a `skip` field is not read or written: it takes no add-on key
- --> tests/ui/schema/placement.rs:8:18
+ --> tests/ui/schema/placement.rs:8:20
   |
-8 |     #[json(skip, fallback = 1)]
-  |                  ^^^^^^^^
+8 |     #[schema(skip, fallback = 1)]
+  |                    ^^^^^^^^
 
 error: `finite` is a field's key: put it on the field it is about
-  --> tests/ui/schema/placement.rs:13:8
+  --> tests/ui/schema/placement.rs:13:10
    |
-13 | #[json(finite)]
-   |        ^^^^^^
+13 | #[schema(finite)]
+   |          ^^^^^^
 
 error: a variant of a string enum takes no add-on key, `string_only` included
-  --> tests/ui/schema/placement.rs:16:12
+  --> tests/ui/schema/placement.rs:16:14
    |
-16 |     #[json(string_only)]
-   |            ^^^^^^^^^^^
+16 |     #[schema(string_only)]
+   |              ^^^^^^^^^^^
 
 error: `guard` is a rule of a struct's read: put it on the struct or on one of its fields
-  --> tests/ui/schema/placement.rs:25:8
+  --> tests/ui/schema/placement.rs:25:10
    |
-25 | #[json(guard = always)]
-   |        ^^^^^
+25 | #[schema(guard = always)]
+   |          ^^^^^

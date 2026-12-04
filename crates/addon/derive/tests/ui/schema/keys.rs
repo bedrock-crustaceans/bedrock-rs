@@ -10,9 +10,9 @@ fn names(_: &Node<'_>, _: &mut Read<'_>) -> Option<IndexMap<String, u8>> {
 
 #[derive(Schema)]
 struct Bad {
-    #[json(keys = NAMES)]
+    #[schema(keys = NAMES)]
     a: Vec<u8>,
-    #[json(keys = NAMES, read_with = names)]
+    #[schema(keys = NAMES, read_with = names)]
     b: IndexMap<String, u8>,
 }
 

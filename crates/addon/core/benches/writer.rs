@@ -28,10 +28,10 @@ const ENTRIES: u16 = 4_000;
 
 #[derive(Debug, Json)]
 struct Entry {
-    #[json(rename = "minecraft:id")]
+    #[schema(rename = "minecraft:id")]
     id: BlockId,
     weight: f32,
-    #[json(default)]
+    #[schema(default)]
     note: Option<String>,
     cost: MolangList,
 }

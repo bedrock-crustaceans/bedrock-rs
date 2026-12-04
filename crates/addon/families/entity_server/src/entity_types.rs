@@ -11,7 +11,7 @@ use bedrock_addon_core::schema::Schema;
 /// `EntityTypes`, read as a list and also as a single descriptor). Written back in the form
 /// read.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 #[allow(
     clippy::large_enum_variant,

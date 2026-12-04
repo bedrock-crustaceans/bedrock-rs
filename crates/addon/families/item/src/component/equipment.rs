@@ -15,7 +15,7 @@ use bedrock_addon_json::Value;
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DamageAbsorption {
     /// The damage causes (JSON `absorbable_causes`, required, at least one).
-    #[json(min_len = 1)]
+    #[schema(min_len = 1)]
     pub absorbable_causes: Vec<String>,
 }
 
@@ -23,11 +23,11 @@ pub struct DamageAbsorption {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Durability {
     /// The durability, at least 0 (JSON `max_durability`, required).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub max_durability: i32,
     /// The chance in percent, 0–100, that a use spends durability (JSON `damage_chance`;
     /// default 100).
-    #[json(min = 0, max = 100)]
+    #[schema(min = 0, max = 100)]
     pub damage_chance: Option<IntRange>,
 }
 
@@ -46,7 +46,7 @@ impl Durability {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DurabilitySensor {
     /// The thresholds (JSON `durability_thresholds`, required, at least one).
-    #[json(min_len = 1)]
+    #[schema(min_len = 1)]
     pub durability_thresholds: Vec<DurabilityThreshold>,
 }
 
@@ -57,7 +57,7 @@ pub struct DurabilitySensor {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DurabilityThreshold {
     /// The durability at which it fires (JSON `durability`).
-    #[json(default)]
+    #[schema(default)]
     pub durability: i32,
     /// The particle shown (JSON `particle_type`; unset: the particle type value
     /// [`DEFAULT_PARTICLE_TYPE`](Self::DEFAULT_PARTICLE_TYPE)).
@@ -90,7 +90,7 @@ pub struct Dyeable {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Enchantable {
     /// The enchantability, at least 0 (JSON `value`, required).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub value: i32,
     /// The enchant slot (JSON `slot`, required); an unknown name is read as `none`.
     pub slot: String,
@@ -131,7 +131,7 @@ pub(crate) const ENCHANT_SLOTS: &[&str] = &[
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Repairable {
     /// The repair entries (JSON `repair_items`).
-    #[json(default, omit_empty)]
+    #[schema(default, omit_empty)]
     pub repair_items: Vec<RepairItem>,
 }
 
@@ -139,11 +139,11 @@ pub struct Repairable {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RepairItem {
     /// The items that repair (JSON `items`, required).
-    #[json(molang_with = visit_item_descriptors)]
+    #[schema(molang_with = visit_item_descriptors)]
     pub items: Vec<ItemDescriptor>,
     /// The durability restored (JSON `repair_amount`): a number, a Molang string or
     /// `{"expression", "version"}`, compiled at the item's version.
-    #[json(molang = FORMAT_VERSION_MOLANG)]
+    #[schema(molang = FORMAT_VERSION_MOLANG)]
     pub repair_amount: Option<Molang>,
 }
 
@@ -153,7 +153,7 @@ pub struct Wearable {
     /// The slot (JSON `slot`, required).
     pub slot: WearableSlot,
     /// The armour points, at least 0 (JSON `protection`; default 0).
-    #[json(default, min = 0)]
+    #[schema(default, min = 0)]
     pub protection: i32,
     /// The wearer is hidden from the locator bar (JSON `hides_player_location`, from 1.21.90).
     pub hides_player_location: Option<bool>,
@@ -177,19 +177,19 @@ impl Wearable {
 #[non_exhaustive]
 pub enum WearableSlot {
     /// The off hand (JSON `slot.weapon.offhand`).
-    #[json(rename = "slot.weapon.offhand")]
+    #[schema(rename = "slot.weapon.offhand")]
     Offhand,
     /// The head (JSON `slot.armor.head`).
     #[default]
-    #[json(rename = "slot.armor.head")]
+    #[schema(rename = "slot.armor.head")]
     Head,
     /// The chest (JSON `slot.armor.chest`).
-    #[json(rename = "slot.armor.chest")]
+    #[schema(rename = "slot.armor.chest")]
     Chest,
     /// The legs (JSON `slot.armor.legs`).
-    #[json(rename = "slot.armor.legs")]
+    #[schema(rename = "slot.armor.legs")]
     Legs,
     /// The feet (JSON `slot.armor.feet`).
-    #[json(rename = "slot.armor.feet")]
+    #[schema(rename = "slot.armor.feet")]
     Feet,
 }

@@ -4,7 +4,7 @@ use bedrock_addon_derive::Json;
 #[derive(Json)]
 pub struct Range {
     pub lo: i32,
-    #[json(min = lo)]
+    #[schema(min = lo)]
     pub hi: i32,
 }
 

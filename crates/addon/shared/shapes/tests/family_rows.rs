@@ -51,13 +51,13 @@ fn block_tags(descriptor: &BlockDescriptor) -> &str {
 
 #[derive(Schema)]
 struct SpawnsOnBlockFilter {
-    #[json(rename = "minecraft:spawns_on_block_filter")]
+    #[schema(rename = "minecraft:spawns_on_block_filter")]
     on: Vec<BlockDescriptor>,
 }
 
 #[derive(Schema)]
 struct SpawnsOnBlockTags {
-    #[json(rename = "minecraft:spawns_on_block_filter")]
+    #[schema(rename = "minecraft:spawns_on_block_filter")]
     on: BlockDescriptor,
 }
 
@@ -92,11 +92,11 @@ fn sg14_block_filters() {
     }
     #[derive(Schema)]
     struct Row {
-        #[json(rename = "minecraft:spawns_on_block_filter")]
+        #[schema(rename = "minecraft:spawns_on_block_filter")]
         on: Vec<BlockDescriptor>,
-        #[json(rename = "minecraft:spawns_on_block_prevented_filter")]
+        #[schema(rename = "minecraft:spawns_on_block_prevented_filter")]
         prevented: Vec<BlockDescriptor>,
-        #[json(rename = "minecraft:spawns_above_block_filter")]
+        #[schema(rename = "minecraft:spawns_above_block_filter")]
         above: Above,
     }
     let row: Row = read_fixture(include_str!(
@@ -138,7 +138,7 @@ fn sg52_tags_shape_then_molang() {
     }
     #[derive(Schema)]
     struct Row {
-        #[json(rename = "minecraft:spawns_above_block_filter")]
+        #[schema(rename = "minecraft:spawns_above_block_filter")]
         above: Above,
     }
     let row: Row = read_fixture(include_str!(

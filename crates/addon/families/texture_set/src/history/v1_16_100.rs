@@ -18,14 +18,14 @@ use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 #[derive(Clone, Debug, Default, PartialEq, Json)]
 pub struct TextureSet {
     /// JSON `color`.
-    #[json(write_with = write::rgba)]
+    #[schema(write_with = write::rgba)]
     pub color: Option<LayerValue<Rgba>>,
     /// JSON `normal`.
     pub normal: Option<TextureName>,
     /// JSON `heightmap`.
     pub heightmap: Option<TextureName>,
     /// JSON `metalness_emissive_roughness`.
-    #[json(write_with = write::rgb)]
+    #[schema(write_with = write::rgb)]
     pub metalness_emissive_roughness: Option<LayerValue<Rgb>>,
 }
 

@@ -1,4 +1,4 @@
-//! Skipped fields: a document member named like a `#[json(skip)]` field is an unknown member
+//! Skipped fields: a document member named like a `#[schema(skip)]` field is an unknown member
 //! like any other, reported and kept for write-back; the reader binds no member to a skipped
 //! field.
 

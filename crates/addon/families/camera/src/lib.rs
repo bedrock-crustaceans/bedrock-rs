@@ -6,7 +6,7 @@
 //! (`CameraEntity`, read on request only).
 //!
 //! Every document is a `Schema` type read member by member by core's reader, as
-//! vanilla's strict cereal loader reads it (`read.rs`): the struct and its `#[json(..)]` attributes
+//! vanilla's strict cereal loader reads it (`read.rs`): the struct and its `#[schema(..)]` attributes
 //! are the whole description, the bounds are the derived `Schema::check`, and the hand code is
 //! the game's own lines for a name, a time and the rotation limits.
 

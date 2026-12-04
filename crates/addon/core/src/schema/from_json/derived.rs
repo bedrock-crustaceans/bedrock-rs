@@ -22,7 +22,7 @@ use crate::versioning::NullHandling;
 use bedrock_addon_json::UnknownMembers;
 
 /// The fields of a struct read from an object: the struct's own, or the object of the struct
-/// that flattens it (`#[json(flatten)]`), whose unknown members that struct tells.
+/// that flattens it (`#[schema(flatten)]`), whose unknown members that struct tells.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` has no fields the derived read can share an object with",
     label = "flattened here, or held by an internally tagged newtype variant",

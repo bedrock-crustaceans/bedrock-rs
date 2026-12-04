@@ -52,7 +52,7 @@ pub struct DeprecatedBaseTrigger {
     /// The event of `deprecated_event_handlers` to run (JSON `event`).
     pub event: Option<String>,
     /// When it runs (JSON `condition`).
-    #[json(molang = TRIGGER_CONDITION)]
+    #[schema(molang = TRIGGER_CONDITION)]
     pub condition: Option<Molang>,
     /// Who the event targets (JSON `target`: `self`, `other`, …).
     pub target: Option<FilterSubject>,
@@ -64,16 +64,16 @@ pub struct DeprecatedBaseTrigger {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DeprecatedQueuedTicking {
     /// JSON `min_ticks`.
-    #[json(default)]
+    #[schema(default)]
     pub min_ticks: u32,
     /// JSON `max_ticks`.
-    #[json(default)]
+    #[schema(default)]
     pub max_ticks: u32,
     /// JSON `looping`.
-    #[json(default)]
+    #[schema(default)]
     pub looping: bool,
     /// JSON `on_tick`.
-    #[json(default)]
+    #[schema(default)]
     pub on_tick: DeprecatedBaseTrigger,
 }
 
@@ -81,13 +81,13 @@ pub struct DeprecatedQueuedTicking {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DeprecatedRandomTicking {
     /// JSON `on_tick`.
-    #[json(default)]
+    #[schema(default)]
     pub on_tick: DeprecatedBaseTrigger,
 }
 
 /// The legacy `minecraft:breathability` value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum Breathing {
@@ -100,24 +100,24 @@ pub enum Breathing {
 /// A legacy block event (the game's deprecated definition event), kept for write-back and for
 /// hosts that still run them (JSON `deprecated_event_handlers.<name>`, the crate's own member).
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = walk_event)]
+#[schema(molang_with = walk_event)]
 pub struct DeprecatedDefinitionEvent {
     /// The weight of a `randomize` entry (JSON `probability`).
     pub probability: Option<f32>,
     /// When the event runs (JSON `condition`).
-    #[json(molang = TRIGGER_CONDITION)]
+    #[schema(molang = TRIGGER_CONDITION)]
     pub condition: Option<Molang>,
     /// The event the node fires (JSON `trigger`).
     pub trigger: Option<DefinitionTrigger>,
     /// `sequence` children, run in order (JSON `sequence`).
-    #[json(default, omit_empty)]
+    #[schema(default, omit_empty)]
     pub sequence: Vec<DeprecatedDefinitionEvent>,
     /// `randomize` children, one picked by weight (JSON `randomize`).
-    #[json(default, omit_empty)]
+    #[schema(default, omit_empty)]
     pub randomize: Vec<DeprecatedDefinitionEvent>,
     /// The responses (`set_block_state`, `run_command`, …), one object each, as written (JSON
     /// `responses`).
-    #[json(default, omit_empty)]
+    #[schema(default, omit_empty)]
     pub responses: Vec<IndexMap<String, Value>>,
 }
 
@@ -130,7 +130,7 @@ pub struct DefinitionTrigger {
     /// Who the event targets (JSON `target`).
     pub target: Option<FilterSubject>,
     /// When it fires (JSON `condition`).
-    #[json(molang = TRIGGER_CONDITION)]
+    #[schema(molang = TRIGGER_CONDITION)]
     pub condition: Option<Molang>,
 }
 

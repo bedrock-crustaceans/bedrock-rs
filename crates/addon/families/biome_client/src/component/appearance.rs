@@ -26,7 +26,7 @@ const DRY_FOLIAGE_MAP: FormatVersion = FormatVersion::new(1, 21, 70);
 /// JSON: a colour, `"#RRGGBB"` or `[r, g, b]`, or `{"color_map": "<name>"}` (other members are
 /// kept as unknown ones).
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 pub enum ColorOrMap<M: ColorMap> {
     /// A fixed colour: `"#RRGGBB"` or `[r, g, b]`.
@@ -145,7 +145,7 @@ impl<M: ColorMap> SchemaFields for ColorOrMap<M> {
 /// A foliage colour map (JSON `color_map` of `minecraft:foliage_appearance`); the game knows
 /// six, numbered 0 to 5 in the order listed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case", string_only)]
+#[schema(rename_all = "snake_case", string_only)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum FoliageColorMap {
@@ -166,7 +166,7 @@ pub enum FoliageColorMap {
 /// A grass colour map (JSON `color_map` of `minecraft:grass_appearance`); the game knows two,
 /// numbered 0 and 1 in the order listed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case", string_only)]
+#[schema(rename_all = "snake_case", string_only)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum GrassColorMap {
@@ -180,7 +180,7 @@ pub enum GrassColorMap {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FoliageAppearance {
     /// JSON `color`; absent leaves the game's colour.
-    #[json(wrong_type = codes::COLOR)]
+    #[schema(wrong_type = codes::COLOR)]
     pub color: Option<FoliageColor>,
 }
 
@@ -188,13 +188,13 @@ pub struct FoliageAppearance {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct GrassAppearance {
     /// JSON `color`; absent leaves the game's colour.
-    #[json(wrong_type = codes::COLOR)]
+    #[schema(wrong_type = codes::COLOR)]
     pub color: Option<GrassColor>,
     /// JSON `grass_is_shaded` (format 1.21.100); read it through
     /// [`grass_is_shaded`](Self::grass_is_shaded).
     /// Absent, grass is not darkened as under a dense canopy (the game fills an absent member
     /// with zero).
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub grass_is_shaded: Option<bool>,
 }
 
@@ -202,7 +202,7 @@ pub struct GrassAppearance {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DryFoliageColor {
     /// JSON `color`.
-    #[json(read_with = colour, wrong_type = codes::COLOR)]
+    #[schema(read_with = colour, wrong_type = codes::COLOR)]
     pub color: Color255Rgb,
 }
 
@@ -210,7 +210,7 @@ pub struct DryFoliageColor {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SkyColor {
     /// JSON `sky_color`.
-    #[json(read_with = colour, wrong_type = codes::COLOR)]
+    #[schema(read_with = colour, wrong_type = codes::COLOR)]
     pub sky_color: Color255Rgb,
 }
 
@@ -219,7 +219,7 @@ pub struct SkyColor {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct WaterAppearance {
     /// JSON `surface_color`.
-    #[json(read_with = colour, wrong_type = codes::COLOR)]
+    #[schema(read_with = colour, wrong_type = codes::COLOR)]
     pub surface_color: Option<Color255Rgb>,
     /// JSON `surface_opacity`, from 0 to 1.
     pub surface_opacity: Option<f32>,

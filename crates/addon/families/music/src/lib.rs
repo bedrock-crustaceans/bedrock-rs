@@ -125,36 +125,36 @@ impl MusicDefinitions {
 /// coerce it, a `null` the default, and the members it does not read kept in
 /// [`extra`](Self::extra) and told as an information.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(after_read = after_read)]
+#[schema(after_read = after_read)]
 #[non_exhaustive]
 pub struct MusicDefinition {
     /// `override_interruptible`: the `name` of each entry, the sound categories this music
     /// may interrupt. An entry that is no object, or has no `name`, is `""`. An object of
     /// entries (read in sorted key order) is kept as written in [`extra`](Self::extra), since
     /// the client's merge recurses into it where it replaces an array whole.
-    #[json(default, read_with = interruptible)]
+    #[schema(default, read_with = interruptible)]
     pub override_interruptible: Vec<String>,
     /// `replace`, as written: a truthy value makes this definition replace the lower packs'
     /// instead of merging into it. Only the merge reads it.
-    #[json(reads_null, read_with = replace)]
+    #[schema(reads_null, read_with = replace)]
     pub replace: Option<Value>,
     /// `event_name`: the sound event that holds the tracks; `""` when absent.
-    #[json(default)]
+    #[schema(default)]
     pub event_name: String,
     /// `min_delay`, in seconds; 0.0 when absent.
-    #[json(default)]
+    #[schema(default)]
     pub min_delay: f32,
     /// `max_delay`, in seconds; 0.0 when absent.
-    #[json(default)]
+    #[schema(default)]
     pub max_delay: f32,
     /// `play_in_order`: play the event's sounds as a playlist; `false` when absent.
-    #[json(default)]
+    #[schema(default)]
     pub play_in_order: bool,
     /// The members the client does not read, and an `override_interruptible` written as an
     /// object, as written.
     pub extra: UnknownMembers,
     /// The members the definition was read with.
-    #[json(skip)]
+    #[schema(skip)]
     pub(crate) read: Present,
 }
 

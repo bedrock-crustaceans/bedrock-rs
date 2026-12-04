@@ -34,9 +34,9 @@ const ANIMATIONS: Keys = Keys::new(KeyPattern::Prefixed {
 /// An animation file as its schema reads it: the version as written and the animations.
 #[derive(Schema)]
 struct Document {
-    #[json(read_with = version)]
+    #[schema(read_with = version)]
     format_version: Written,
-    #[json(keys = ANIMATIONS)]
+    #[schema(keys = ANIMATIONS)]
     animations: IndexMap<String, Animation>,
 }
 

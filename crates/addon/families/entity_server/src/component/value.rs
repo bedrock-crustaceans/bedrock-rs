@@ -88,25 +88,25 @@ pub(crate) fn descriptor_tags<T: DescriptorTags>(value: &mut T, visitor: &mut Mo
 pub enum EquipmentSlot {
     /// The main hand (JSON `slot.weapon.mainhand`).
     #[default]
-    #[json(rename = "slot.weapon.mainhand")]
+    #[schema(rename = "slot.weapon.mainhand")]
     WeaponMainhand,
     /// The off hand (JSON `slot.weapon.offhand`).
-    #[json(rename = "slot.weapon.offhand")]
+    #[schema(rename = "slot.weapon.offhand")]
     WeaponOffhand,
     /// The head armour slot (JSON `slot.armor.head`).
-    #[json(rename = "slot.armor.head")]
+    #[schema(rename = "slot.armor.head")]
     ArmorHead,
     /// The chest armour slot (JSON `slot.armor.chest`).
-    #[json(rename = "slot.armor.chest")]
+    #[schema(rename = "slot.armor.chest")]
     ArmorChest,
     /// The leg armour slot (JSON `slot.armor.legs`).
-    #[json(rename = "slot.armor.legs")]
+    #[schema(rename = "slot.armor.legs")]
     ArmorLegs,
     /// The feet armour slot (JSON `slot.armor.feet`).
-    #[json(rename = "slot.armor.feet")]
+    #[schema(rename = "slot.armor.feet")]
     ArmorFeet,
     /// The body armour slot of a mob (JSON `slot.armor.body`).
-    #[json(rename = "slot.armor.body")]
+    #[schema(rename = "slot.armor.body")]
     ArmorBody,
 }
 
@@ -116,13 +116,13 @@ pub enum EquipmentSlot {
 /// string or any other JSON type is refused.
 // For `attack` and `spell_effects` the default is the float alternative 0.0.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum EffectSeconds {
     /// A number of seconds.
     Seconds(f32),
     /// `infinite`.
-    #[json(rename = "infinite")]
+    #[schema(rename = "infinite")]
     Infinite,
 }
 
@@ -137,7 +137,7 @@ impl Default for EffectSeconds {
 /// game keeps the text as written. JSON: a number or a string.
 // A float or a string, the default being the float 0.0; "infinite" is kept as a string.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum SecondsOrText {
     /// A number of seconds.

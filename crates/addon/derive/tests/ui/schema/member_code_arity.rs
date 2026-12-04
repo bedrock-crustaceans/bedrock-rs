@@ -6,7 +6,7 @@ static TWO: CodeDef<2> = CodeDef::new("demo/two", Kind::WrongType, Class::Error,
 
 #[derive(Schema)]
 struct Coded {
-    #[json(wrong_type = TWO)]
+    #[schema(wrong_type = TWO)]
     count: Option<u8>,
 }
 

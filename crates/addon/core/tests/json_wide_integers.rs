@@ -64,7 +64,7 @@ fn refused<T: FromJson>(token: &str) -> Option<(Code, JsonPath)> {
 
 /// A string or a number, the string arm first: what a member that takes either is read as.
 #[derive(Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 enum StringOrNumber {
     Text(String),
@@ -514,10 +514,10 @@ fn the_envelope_probe_reads_a_file_with_an_integer_of_any_size() {
 struct Typed {
     first: Option<f64>,
     second: Option<f32>,
-    #[json(default)]
+    #[schema(default)]
     list: Vec<f64>,
     flag: Option<i32>,
-    #[json(default)]
+    #[schema(default)]
     ints: Vec<i32>,
     inner: Option<Box<Typed>>,
 }

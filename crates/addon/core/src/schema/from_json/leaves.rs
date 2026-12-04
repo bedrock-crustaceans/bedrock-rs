@@ -40,7 +40,7 @@ pub fn read_later<T: Default>(_: &Node<'_>, _: &mut Read<'_>) -> Option<T> {
 }
 
 /// The value `node` holds converted by `convert`, or the wrong type its member is told when the
-/// conversion refuses it: the read of a leaf behind `#[json(via = json::Value)]` and a
+/// conversion refuses it: the read of a leaf behind `#[schema(via = json::Value)]` and a
 /// `TryFrom<json::Value>`. The value is cloned for the conversion; a
 /// leaf that converts from a reference reads by [`from_value_ref`].
 ///

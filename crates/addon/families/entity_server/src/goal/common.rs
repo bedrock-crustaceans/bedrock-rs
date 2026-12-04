@@ -65,7 +65,7 @@ macro_rules! names {
     ) => {
         $(#[$meta])*
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Json)]
-        #[json(via = ScalarShape)]
+        #[schema(via = ScalarShape)]
         #[repr(u8)]
         #[non_exhaustive]
         pub enum $name {
@@ -221,7 +221,7 @@ impl std::fmt::Display for LiquidMaterial {
 // The game's schema names the constants `Water`, `Lava` and `Any`; the default is lowercase
 // `"any"`, and either case is accepted.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Json)]
-#[json(via = ScalarShape)]
+#[schema(via = ScalarShape)]
 pub struct MaterialType {
     /// The material.
     pub material: LiquidMaterial,
@@ -441,7 +441,7 @@ names! {
 /// knows is kept and reported as an `UnknownSound` warning, since vanilla adds names over time.
 /// Any JSON type other than a string is a typed parse error.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Json)]
-#[json(via = ScalarShape)]
+#[schema(via = ScalarShape)]
 pub struct SoundEvent(String);
 
 /// A string, kept as written; any other value is a wrong type.
@@ -592,7 +592,7 @@ pub(crate) fn check_entity_types(c: &mut GoalCheck<'_>, key: &str, types: Option
 /// A colour written as text (`"#RRGGBB"`) or as four channels `[r, g, b, a]` (0–255):
 /// `summon_entity` `particle_color`.
 #[derive(Clone, Debug, PartialEq, Eq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 pub enum ParticleColor {
     /// A colour string.
@@ -669,7 +669,7 @@ impl TryFrom<&ParticleColor> for Value {
 /// see one value each. A cache: it is never written, and any two compare equal.
 #[doc(hidden)]
 #[derive(Clone, Debug, Default, Json)]
-#[json(write_with = bedrock_addon_json::refused)]
+#[schema(write_with = bedrock_addon_json::refused)]
 pub struct LegacyConditions {
     /// `(trigger path, condition)`; `None` until the first walk.
     pub(crate) entries: Option<Vec<(String, Molang)>>,

@@ -80,19 +80,19 @@ pub struct Payload {
 /// One entry of the payload's "`TrimPattern` List".
 #[derive(Debug, Schema)]
 pub struct PayloadPattern {
-    #[json(rename = "itemName")]
+    #[schema(rename = "itemName")]
     pub item_name: String,
-    #[json(rename = "patternId")]
+    #[schema(rename = "patternId")]
     pub pattern_id: String,
 }
 
 /// One entry of the payload's "`TrimMaterial` List".
 #[derive(Debug, Schema)]
 pub struct PayloadMaterial {
-    #[json(rename = "materialId")]
+    #[schema(rename = "materialId")]
     pub material_id: String,
     pub color: String,
-    #[json(rename = "itemName")]
+    #[schema(rename = "itemName")]
     pub item_name: String,
 }
 

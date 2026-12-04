@@ -30,17 +30,17 @@ use super::molang::{push_triggers, visit_conditions};
 // `conditional_filters`, `chance_to_start`, `retry_attempt_cooldown`, `duration`).
 #[doc(alias = "minecraft:memory_behavior.move_to_position")]
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = Self::legacy_molang)]
+#[schema(molang_with = Self::legacy_molang)]
 pub struct MemoryMoveToPosition {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `conditional_filters`: the goal starts only when these pass.
     pub conditional_filters: Option<Filter>,
     /// `chance_to_start`: the chance per try that the goal starts.
-    #[json(min = 0.0, max = 1.0)]
+    #[schema(min = 0.0, max = 1.0)]
     pub chance_to_start: Option<f32>,
     /// `retry_attempt_cooldown`: how long to wait before trying again.
     pub retry_attempt_cooldown: Option<f32>,
@@ -62,7 +62,7 @@ pub struct MemoryMoveToPosition {
     /// The legacy `condition`s of the goal's triggers, read for the Molang check; written back
     /// from each trigger's `extra`.
     #[doc(hidden)]
-    #[json(skip)]
+    #[schema(skip)]
     pub legacy_conditions: LegacyConditions,
 }
 
@@ -102,14 +102,14 @@ impl MemoryMoveToPosition {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MemoryWait {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `conditional_filters`: the goal starts only when these pass.
     pub conditional_filters: Option<Filter>,
     /// `chance_to_start`: the chance per try that the goal starts.
-    #[json(min = 0.0, max = 1.0)]
+    #[schema(min = 0.0, max = 1.0)]
     pub chance_to_start: Option<f32>,
     /// `retry_attempt_cooldown`: how long to wait before trying again.
     pub retry_attempt_cooldown: Option<f32>,
@@ -119,7 +119,7 @@ pub struct MemoryWait {
     /// `on_complete`: the events fired when the wait ends (a list of event triggers).
     // Out of the reference check, as the hand-kept trigger list left it: whether it belongs
     // there is an open question, not this conversion's.
-    #[json(foreign_event)]
+    #[schema(foreign_event)]
     pub on_complete: Option<Vec<EventTrigger>>,
 }
 
@@ -142,14 +142,14 @@ impl Goal for MemoryWait {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MemoryLookAtEntity {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `conditional_filters`: the goal starts only when these pass (a shared memory-goal member).
     pub conditional_filters: Option<Filter>,
     /// `chance_to_start`: the chance per try that the goal starts; 0 to 1.
-    #[json(min = 0.0, max = 1.0)]
+    #[schema(min = 0.0, max = 1.0)]
     pub chance_to_start: Option<f32>,
     /// `retry_attempt_cooldown`: how long to wait before trying again, in seconds.
     pub retry_attempt_cooldown: Option<f32>,
@@ -157,7 +157,7 @@ pub struct MemoryLookAtEntity {
     /// end.
     pub duration: Option<FloatRange>,
     /// `look_distance`: the largest distance at which the mob looks. Required; at least 0.
-    #[json(min = 0.0)]
+    #[schema(min = 0.0)]
     pub look_distance: Option<f32>,
     /// `look_angle`: the angles of view, in degrees, a `Vec2`, each
     /// component 0 to 360.
@@ -194,14 +194,14 @@ impl Goal for MemoryLookAtEntity {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MemoryFollowTarget {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `conditional_filters`: the goal starts only when these pass (a shared memory-goal member).
     pub conditional_filters: Option<Filter>,
     /// `chance_to_start`: the chance per try that the goal starts; 0 to 1.
-    #[json(min = 0.0, max = 1.0)]
+    #[schema(min = 0.0, max = 1.0)]
     pub chance_to_start: Option<f32>,
     /// `retry_attempt_cooldown`: how long to wait before trying again, in seconds.
     pub retry_attempt_cooldown: Option<f32>,
@@ -320,7 +320,7 @@ pub struct FindNearestBlockEntry {
     /// `found_blockpos_memory`: the block-position memory the result goes to.
     pub found_blockpos_memory: Option<String>,
     /// `blocks`: the blocks searched for.
-    #[json(molang_with = descriptor_tags)]
+    #[schema(molang_with = descriptor_tags)]
     pub blocks: Option<Vec<BlockDescriptor>>,
     /// `search_range`: the horizontal search distance, as written.
     pub search_range: Option<Value>,
@@ -438,10 +438,10 @@ impl InRangeOfEntityEntry {
 // Typed from 1.26.50, on top of the base members every generic goal has.
 #[doc(alias = "minecraft:memory_behavior.jump_to_block")]
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = Self::legacy_molang)]
+#[schema(molang_with = Self::legacy_molang)]
 pub struct MemoryJumpToBlock {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
@@ -450,16 +450,16 @@ pub struct MemoryJumpToBlock {
     /// `on_complete`: events run after the mob lands.
     // Out of the reference check, as the hand-kept trigger list left it: whether it belongs
     // there is an open question, not this conversion's.
-    #[json(foreign_event)]
+    #[schema(foreign_event)]
     pub on_complete: Option<Vec<EventTrigger>>,
     /// `scale_factor`: the bounding box scale during the jump. Default 0.7; at least 0.
-    #[json(fallback = 0.7, min = 0.0)]
+    #[schema(fallback = 0.7, min = 0.0)]
     pub scale_factor: Option<f32>,
     /// `target_blockpos_memory`: the `block_pos` memory holding the target.
     pub target_blockpos_memory: Option<String>,
     /// The legacy `condition`s of the goal's triggers, read for the Molang check.
     #[doc(hidden)]
-    #[json(skip)]
+    #[schema(skip)]
     pub legacy_conditions: LegacyConditions,
 }
 
@@ -487,17 +487,17 @@ impl MemoryJumpToBlock {
 // Typed from 1.26.50.
 #[doc(alias = "minecraft:memory_behavior.prepare_ram_attack")]
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = Self::legacy_molang)]
+#[schema(molang_with = Self::legacy_molang)]
 pub struct MemoryPrepareRamAttack {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `on_entity_moved`: events run once the target has left the held position.
     // Out of the reference check, as the hand-kept trigger list left it: whether it belongs
     // there is an open question, not this conversion's.
-    #[json(foreign_event)]
+    #[schema(foreign_event)]
     pub on_entity_moved: Option<Vec<EventTrigger>>,
     /// `target_entity_memory`: the `entity_ref` memory holding the target.
     pub target_entity_memory: Option<String>,
@@ -505,7 +505,7 @@ pub struct MemoryPrepareRamAttack {
     pub target_position_memory: Option<String>,
     /// The legacy `condition`s of the goal's triggers, read for the Molang check.
     #[doc(hidden)]
-    #[json(skip)]
+    #[schema(skip)]
     pub legacy_conditions: LegacyConditions,
 }
 
@@ -536,38 +536,38 @@ impl MemoryPrepareRamAttack {
 // Typed from 1.26.50. The two sound members default to the sound event `undefined`.
 #[doc(alias = "minecraft:memory_behavior.ram_attack")]
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = Self::legacy_molang)]
+#[schema(molang_with = Self::legacy_molang)]
 pub struct MemoryRamAttack {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `baby_knockback_modifier`: the knockback modifier of babies. Default 1/3.
-    #[json(fallback = 1.0 / 3.0)]
+    #[schema(fallback = 1.0 / 3.0)]
     pub baby_knockback_modifier: Option<f32>,
     /// `knockback_force`: the force of the ram's knockback. Default 5.
-    #[json(fallback = 5.0)]
+    #[schema(fallback = 5.0)]
     pub knockback_force: Option<f32>,
     /// `knockback_height`: the height of the ram's knockback. Default 0.1.
-    #[json(fallback = 0.1)]
+    #[schema(fallback = 0.1)]
     pub knockback_height: Option<f32>,
     /// `on_collide`: events run once the charge has hit something.
     // Out of the reference check, as the hand-kept trigger list left it: whether it belongs
     // there is an open question, not this conversion's.
-    #[json(foreign_event)]
+    #[schema(foreign_event)]
     pub on_collide: Option<Vec<EventTrigger>>,
     /// `pre_ram_sound`: the sound when the charge begins. Default `undefined`.
-    #[json(fallback = "undefined")]
+    #[schema(fallback = "undefined")]
     pub pre_ram_sound: Option<SoundEvent>,
     /// `ram_impact_sound`: the sound when the charge hits. Default `undefined`.
-    #[json(fallback = "undefined")]
+    #[schema(fallback = "undefined")]
     pub ram_impact_sound: Option<SoundEvent>,
     /// `ram_position_memory`: the `block_pos` memory holding the position charged towards.
     pub ram_position_memory: Option<String>,
     /// The legacy `condition`s of the goal's triggers, read for the Molang check.
     #[doc(hidden)]
-    #[json(skip)]
+    #[schema(skip)]
     pub legacy_conditions: LegacyConditions,
 }
 
@@ -611,10 +611,10 @@ pub struct FindRamChargePositionEntry {
     /// `cooldown`: seconds between searches, a number or a range.
     pub cooldown: Option<FloatRange>,
     /// `max_ram_distance`: the largest distance between the target and the charge position. Default 7; at least 0.
-    #[json(fallback = 7)]
+    #[schema(fallback = 7)]
     pub max_ram_distance: Option<i32>,
     /// `min_ram_distance`: the smallest distance between the target and the charge position. Default 4; at least 0.
-    #[json(fallback = 4)]
+    #[schema(fallback = 4)]
     pub min_ram_distance: Option<i32>,
     /// `ram_position_memory`: the `block_pos` memory the position past the target goes to.
     pub ram_position_memory: Option<String>,

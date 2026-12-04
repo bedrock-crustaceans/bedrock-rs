@@ -27,105 +27,105 @@ use super::parse::{ComponentCheck, Typed};
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Projectile {
     /// `anchor`: where on the shooter the projectile starts; default `origin`.
-    #[json(default = ProjectileAnchor::Origin)]
+    #[schema(default = ProjectileAnchor::Origin)]
     pub anchor: ProjectileAnchor,
     /// `angle_offset`: the angle added to the shot's pitch; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub angle_offset: f32,
     /// `catch_fire`: the projectile sets what it hits on fire; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub catch_fire: bool,
     /// `crit_particle_on_hurt`: critical-hit particles on hurt; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub crit_particle_on_hurt: bool,
     /// `destroy_on_hurt`: the projectile is destroyed when hurt; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub destroy_on_hurt: bool,
     /// `gravity`: the downward acceleration; default 0.05.
-    #[json(default = 0.05_f32)]
+    #[schema(default = 0.05_f32)]
     pub gravity: f32,
     /// `hit_ground_sound`: the sound when it hits a block; default none (empty).
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub hit_ground_sound: String,
     /// `hit_nearest_passenger`: it hits the nearest passenger of a vehicle; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub hit_nearest_passenger: bool,
     /// `hit_sound`: the sound when it hits an entity; default none (empty).
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub hit_sound: String,
     /// `hit_water`: it collides with water; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub hit_water: bool,
     /// `homing`: it homes in on its target; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub homing: bool,
     /// `ignored_entities`: entity identifiers it passes through.
-    #[json(default)]
+    #[schema(default)]
     pub ignored_entities: Vec<String>,
     /// `inertia`: the velocity kept per tick in air; default 0.99.
-    #[json(default = 0.99_f32)]
+    #[schema(default = 0.99_f32)]
     pub inertia: f32,
     /// `is_dangerous`: entities try to dodge it; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub is_dangerous: bool,
     /// `isolated_physics`: its physics ignore other projectiles; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub isolated_physics: bool,
     /// `lightning`: lightning strikes where it hits during a thunderstorm; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub lightning: bool,
     /// `liquid_inertia`: the velocity kept per tick in liquids; default 0.6.
-    #[json(default = 0.6_f32)]
+    #[schema(default = 0.6_f32)]
     pub liquid_inertia: f32,
     /// `multiple_targets`: it can hit several targets; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub multiple_targets: bool,
     /// `offset`: the launch position relative to the anchor; default `[0, 0, 0]`.
-    #[json(default = ProjectileOffset::default())]
+    #[schema(default = ProjectileOffset::default())]
     pub offset: ProjectileOffset,
     /// `on_fire_time`: seconds a target burns; default 5.
-    #[json(default = 5.0_f32)]
+    #[schema(default = 5.0_f32)]
     pub on_fire_time: f32,
     /// `on_hit`: what happens when it hits.
     pub on_hit: Option<OnHit>,
     /// `particle`: vanilla's legacy particle name shown on hit; default `iconcrack`.
-    #[json(default = "iconcrack".to_owned())]
+    #[schema(default = "iconcrack".to_owned())]
     pub particle: String,
     /// `potion_effect`: the potion id applied on hit; −1 (the default) is none.
-    #[json(default = -1_i32)]
+    #[schema(default = -1_i32)]
     pub potion_effect: i32,
     /// `power`: the launch speed; default 1.3.
-    #[json(default = 1.3_f32)]
+    #[schema(default = 1.3_f32)]
     pub power: f32,
     /// `reflect_immunity`: seconds it cannot be reflected; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub reflect_immunity: f32,
     /// `reflect_on_hurt`: it is reflected when hurt; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub reflect_on_hurt: bool,
     /// `shoot_sound`: the sound when shot; default none (empty).
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub shoot_sound: String,
     /// `shoot_target`: it is aimed at the shooter's target; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub shoot_target: bool,
     /// `should_bounce`: when it bounces off what it hits; default `no`.
-    #[json(default = ShouldBounce::No)]
+    #[schema(default = ShouldBounce::No)]
     pub should_bounce: ShouldBounce,
     /// `splash_range`: the radius of a splash effect; default 4.
-    #[json(default = 4.0_f32)]
+    #[schema(default = 4.0_f32)]
     pub splash_range: f32,
     /// `spread_fire`: a burning projectile sets the entity it hits on fire; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub spread_fire: bool,
     /// `stop_on_hurt`: it stops when hurt; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub stop_on_hurt: bool,
     /// `uncertainty_base`: the base spread of the shot; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub uncertainty_base: f32,
     /// `uncertainty_multiplier`: the spread added per difficulty level; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub uncertainty_multiplier: f32,
 }
 
@@ -136,13 +136,13 @@ pub struct Projectile {
 pub enum ProjectileAnchor {
     /// The shooter's position (JSON `origin`).
     #[default]
-    #[json(rename = "origin")]
+    #[schema(rename = "origin")]
     Origin,
     /// The shooter's eyes (JSON `eye_height`).
-    #[json(rename = "eye_height")]
+    #[schema(rename = "eye_height")]
     EyeHeight,
     /// The middle of the shooter (JSON `middle`).
-    #[json(rename = "middle")]
+    #[schema(rename = "middle")]
     Middle,
 }
 
@@ -153,20 +153,20 @@ pub enum ProjectileAnchor {
 pub enum ShouldBounce {
     /// Never (JSON `no`).
     #[default]
-    #[json(rename = "no")]
+    #[schema(rename = "no")]
     No,
     /// When the target is invulnerable (JSON `if_invulnerable`).
-    #[json(rename = "if_invulnerable")]
+    #[schema(rename = "if_invulnerable")]
     IfInvulnerable,
     /// When it dealt no damage (JSON `if_no_damage_dealt`).
-    #[json(rename = "if_no_damage_dealt")]
+    #[schema(rename = "if_no_damage_dealt")]
     IfNoDamageDealt,
 }
 
 /// The launch offset of a [`Projectile`]: `[x, y, z]` or `{"x", "y", "z"}`, kept in the form
 /// read.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum ProjectileOffset {
     /// `[x, y, z]`.
@@ -185,13 +185,13 @@ impl Default for ProjectileOffset {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Xyz {
     /// `x`: default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub x: f32,
     /// `y`: default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub y: f32,
     /// `z`: default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub z: f32,
 }
 
@@ -246,7 +246,7 @@ pub struct OnHitFlag {}
 pub struct ArrowEffect {
     /// `apply_effect_to_blocking_targets`: the effects apply to a blocking target; default
     /// `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub apply_effect_to_blocking_targets: bool,
 }
 
@@ -254,10 +254,10 @@ pub struct ArrowEffect {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct CatchFire {
     /// `fire_affected_by_griefing`: the fire follows the `mobGriefing` rule; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub fire_affected_by_griefing: bool,
     /// `on_fire_time`: seconds the target burns; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub on_fire_time: f32,
 }
 
@@ -269,22 +269,22 @@ pub struct CatchFire {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DefinitionEvent {
     /// `affect_projectile`: the event fires on the projectile; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub affect_projectile: bool,
     /// `affect_shooter`: the event fires on the shooter; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub affect_shooter: bool,
     /// `affect_splash_area`: the event fires on entities in the splash area; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub affect_splash_area: bool,
     /// `affect_target`: the event fires on the target; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub affect_target: bool,
     /// `event_trigger`: the event.
-    #[json(foreign_event)]
+    #[schema(foreign_event)]
     pub event_trigger: Option<EventTrigger>,
     /// `splash_area`: the splash area's radius; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub splash_area: f32,
 }
 
@@ -292,13 +292,13 @@ pub struct DefinitionEvent {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FreezeOnHit {
     /// `shape`: the frozen area's shape; default `cube`.
-    #[json(default = FreezeShape::Cube)]
+    #[schema(default = FreezeShape::Cube)]
     pub shape: FreezeShape,
     /// `size`: the half-extent of the frozen area, in blocks; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub size: f32,
     /// `snap_to_block`: the area is aligned to the block grid; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub snap_to_block: bool,
 }
 
@@ -309,10 +309,10 @@ pub struct FreezeOnHit {
 pub enum FreezeShape {
     /// A cube (JSON `cube`).
     #[default]
-    #[json(rename = "cube")]
+    #[schema(rename = "cube")]
     Cube,
     /// A sphere (JSON `sphere`).
-    #[json(rename = "sphere")]
+    #[schema(rename = "sphere")]
     Sphere,
 }
 
@@ -320,10 +320,10 @@ pub enum FreezeShape {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct GrantXp {
     /// `maxXP`: the most experience; default 0.
-    #[json(rename = "maxXP", default = 0_i32)]
+    #[schema(rename = "maxXP", default = 0_i32)]
     pub max_xp: i32,
     /// `minXP`: the least experience; default 0.
-    #[json(rename = "minXP", default = 0_i32)]
+    #[schema(rename = "minXP", default = 0_i32)]
     pub min_xp: i32,
 }
 
@@ -331,13 +331,13 @@ pub struct GrantXp {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct HurtOwner {
     /// `ignite`: the shooter is set on fire; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub ignite: bool,
     /// `knockback`: the shooter is knocked back; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub knockback: bool,
     /// `owner_damage`: the damage the shooter takes; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub owner_damage: f32,
 }
 
@@ -350,48 +350,48 @@ pub struct HurtOwner {
 pub struct ImpactDamage {
     /// `apply_knockback_to_blocking_targets`: a blocking target is knocked back too; default
     /// `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub apply_knockback_to_blocking_targets: bool,
     /// `catch_fire`: the target catches fire; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub catch_fire: bool,
     /// `ceil_pre_critical_damage`: the damage is rounded up before critical damage is added;
     /// default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub ceil_pre_critical_damage: bool,
     /// `channeling`: lightning strikes the target during a thunderstorm; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub channeling: bool,
     /// `damage`: the damage range; default `{min: 0, max: 0}`.
-    #[json(default = FloatRange::default())]
+    #[schema(default = FloatRange::default())]
     pub damage: FloatRange,
     /// `destroy_on_hit`: the projectile is destroyed on hit; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub destroy_on_hit: bool,
     /// `destroy_on_hit_requires_damage`: only when damage was dealt; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub destroy_on_hit_requires_damage: bool,
     /// `difficulty_randomization`: how difficulty randomises the damage; default `none`.
-    #[json(default = DifficultyRandomization::None)]
+    #[schema(default = DifficultyRandomization::None)]
     pub difficulty_randomization: DifficultyRandomization,
     /// `filter`: the entity identifier the damage applies to; default all (empty).
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub filter: String,
     /// `knockback`: the target is knocked back; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub knockback: bool,
     /// `max_critical_damage`: the largest critical bonus; default `i32::MAX`.
-    #[json(default = i32::MAX)]
+    #[schema(default = i32::MAX)]
     pub max_critical_damage: i32,
     /// `min_critical_damage`: the smallest critical bonus; default 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub min_critical_damage: i32,
     /// `power_multiplier`: the damage added per unit of speed; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub power_multiplier: f32,
     /// `set_last_hurt_requires_damage`: the target remembers its attacker only when damaged;
     /// default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub set_last_hurt_requires_damage: bool,
 }
 
@@ -402,13 +402,13 @@ pub struct ImpactDamage {
 pub enum DifficultyRandomization {
     /// No randomisation (JSON `none`).
     #[default]
-    #[json(rename = "none")]
+    #[schema(rename = "none")]
     None,
     /// A random amount is added (JSON `additive`).
-    #[json(rename = "additive")]
+    #[schema(rename = "additive")]
     Additive,
     /// The damage is multiplied by a random factor (JSON `multiplicative`).
-    #[json(rename = "multiplicative")]
+    #[schema(rename = "multiplicative")]
     Multiplicative,
 }
 
@@ -416,7 +416,7 @@ pub enum DifficultyRandomization {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MobEffect {
     /// `effects`: the effects.
-    #[json(default)]
+    #[schema(default)]
     pub effects: Vec<MobEffectInstance>,
 }
 
@@ -424,7 +424,7 @@ pub struct MobEffect {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MobEffectInstance {
     /// `amplifier`: the effect level; default 1.
-    #[json(default = 1_i32)]
+    #[schema(default = 1_i32)]
     pub amplifier: i32,
     /// `durationeasy`: the duration on easy.
     pub durationeasy: Option<EffectDuration>,
@@ -433,14 +433,14 @@ pub struct MobEffectInstance {
     /// `durationnormal`: the duration on normal.
     pub durationnormal: Option<EffectDuration>,
     /// `effect`: the effect name; default none (empty).
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub effect: String,
 }
 
 /// An effect duration: ticks (an integer, at least 0) or a name (`infinite`). JSON: an integer
 /// or a string; any other JSON type is rejected.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum EffectDuration {
     /// A number of ticks.
@@ -453,19 +453,19 @@ pub enum EffectDuration {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ParticleOnHit {
     /// `num_particles`: how many particles; default 1.
-    #[json(default = 1_i32)]
+    #[schema(default = 1_i32)]
     pub num_particles: i32,
     /// `on_entity_hit`: particles when an entity is hit; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub on_entity_hit: bool,
     /// `on_other_hit`: particles when anything else is hit; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub on_other_hit: bool,
     /// `particle_item_name`: item names for item particles, each with its condition.
-    #[json(default)]
+    #[schema(default)]
     pub particle_item_name: IndexMap<String, Filter>,
     /// `particle_type`: vanilla's legacy particle name; default `none`.
-    #[json(default = "none".to_owned())]
+    #[schema(default = "none".to_owned())]
     pub particle_type: String,
 }
 
@@ -473,25 +473,25 @@ pub struct ParticleOnHit {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SpawnAoeCloud {
     /// `affect_owner`: the cloud affects the shooter; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub affect_owner: bool,
     /// `duration`: the cloud's duration; default 0.
-    #[json(default = EffectDuration::Ticks(0_i32))]
+    #[schema(default = EffectDuration::Ticks(0_i32))]
     pub duration: EffectDuration,
     /// `particle`: vanilla's legacy particle name; default `mobspellambient`.
-    #[json(default = "mobspellambient".to_owned())]
+    #[schema(default = "mobspellambient".to_owned())]
     pub particle: String,
     /// `potion`: the potion id; −1 (the default) is none.
-    #[json(default = -1_i32)]
+    #[schema(default = -1_i32)]
     pub potion: i32,
     /// `radius`: the cloud's radius; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub radius: f32,
     /// `radius_on_use`: the radius change per use; default −1.
-    #[json(default = -1.0_f32)]
+    #[schema(default = -1.0_f32)]
     pub radius_on_use: f32,
     /// `reapplication_delay`: ticks before an entity is affected again; default 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub reapplication_delay: i32,
 }
 
@@ -499,25 +499,25 @@ pub struct SpawnAoeCloud {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SpawnChance {
     /// `first_spawn_chance`: the chance of the first spawn, 0 to 1; default 0.
-    #[json(default = 0.0_f32, min = 0.0, max = 1.0)]
+    #[schema(default = 0.0_f32, min = 0.0, max = 1.0)]
     pub first_spawn_chance: f32,
     /// `first_spawn_count`: entities of the first spawn; default 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub first_spawn_count: i32,
     /// `on_spawn`: events fired on the spawned entities.
-    #[json(default, foreign_event)]
+    #[schema(default, foreign_event)]
     pub on_spawn: Vec<EventTrigger>,
     /// `second_spawn_chance`: the chance of the second spawn, 0 to 1; default 0.
-    #[json(default = 0.0_f32, min = 0.0, max = 1.0)]
+    #[schema(default = 0.0_f32, min = 0.0, max = 1.0)]
     pub second_spawn_chance: f32,
     /// `second_spawn_count`: entities of the second spawn; default 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub second_spawn_count: i32,
     /// `spawn_baby`: the spawned entities are babies; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub spawn_baby: bool,
     /// `spawn_definition`: the entity identifier spawned; default none (empty).
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub spawn_definition: String,
 }
 
@@ -525,7 +525,7 @@ pub struct SpawnChance {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct StickInGround {
     /// `shake_time`: seconds the projectile shakes; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub shake_time: f32,
 }
 
@@ -533,7 +533,7 @@ pub struct StickInGround {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ThrownPotionEffect {
     /// `effect`: the potion id; −1 (the default) is none.
-    #[json(default = -1_i32)]
+    #[schema(default = -1_i32)]
     pub effect: i32,
 }
 

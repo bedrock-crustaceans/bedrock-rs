@@ -7,10 +7,10 @@ use bedrock_addon_core::schema::Schema;
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RedstoneConductivity {
     /// JSON `redstone_conductor`; `false` when absent.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub redstone_conductor: Option<bool>,
     /// JSON `allows_wire_to_step_down`; `true` when absent.
-    #[json(fallback = true)]
+    #[schema(fallback = true)]
     pub allows_wire_to_step_down: Option<bool>,
 }
 
@@ -18,10 +18,10 @@ pub struct RedstoneConductivity {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RedstoneConsumer {
     /// The lowest power it reacts to (JSON `min_power`, `0..=15`); 0 when absent.
-    #[json(fallback = 0, max = 15)]
+    #[schema(fallback = 0, max = 15)]
     pub min_power: Option<u8>,
     /// Passes the power on (JSON `propagates_power`); `false` when absent.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub propagates_power: Option<bool>,
 }
 
@@ -29,13 +29,13 @@ pub struct RedstoneConsumer {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RedstoneProducer {
     /// The power level (JSON `power`, required, `0..=15`).
-    #[json(max = 15)]
+    #[schema(max = 15)]
     pub power: u8,
     /// The face it strongly powers (JSON `strongly_powered_face`).
     pub strongly_powered_face: Option<Facing>,
     /// The faces that give power (JSON `connected_faces`); all six when absent.
     pub connected_faces: Option<Vec<Facing>>,
     /// Faces turn with the block's rotation (JSON `transform_relative`); `true` when absent.
-    #[json(fallback = true)]
+    #[schema(fallback = true)]
     pub transform_relative: Option<bool>,
 }

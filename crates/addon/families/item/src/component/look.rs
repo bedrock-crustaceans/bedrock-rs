@@ -13,7 +13,7 @@ use bedrock_addon_core::schema::{FromJson, Json, Schema, from_value_ref};
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DisplayName {
     /// The name or localization key (JSON `value`).
-    #[json(default)]
+    #[schema(default)]
     pub value: String,
 }
 
@@ -40,7 +40,7 @@ value_component! {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Icon {
     /// The texture keys by role (JSON `textures`).
-    #[json(default)]
+    #[schema(default)]
     pub textures: IndexMap<String, String>,
 }
 
@@ -70,7 +70,7 @@ impl ValueComponent for Icon {
 /// JSON `true`/`false`, or the button's text (which also turns it on); no object form.
 /// The JSON value goes through a proxy, so the component is written as the flag or the text.
 #[derive(Clone, Debug, Default, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 pub struct InteractButton {
     /// The button is shown.
     pub requires_interact: bool,
@@ -169,7 +169,7 @@ impl Record {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Tags {
     /// The tags (JSON `tags`).
-    #[json(default, omit_empty)]
+    #[schema(default, omit_empty)]
     pub tags: Vec<String>,
 }
 

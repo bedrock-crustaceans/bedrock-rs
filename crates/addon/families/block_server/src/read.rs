@@ -43,17 +43,17 @@ pub(crate) const CONDITION_STRICT: FormatVersion = FormatVersion::new(1, 19, 70)
 #[derive(Schema)]
 struct Shell {
     description: Description,
-    #[json(default, read_with = base_section, write_with = bedrock_addon_json::refused)]
+    #[schema(default, read_with = base_section, write_with = bedrock_addon_json::refused)]
     components: Section,
-    #[json(default)]
+    #[schema(default)]
     permutations: Vec<PermutationShell>,
-    #[json(default, read_with = ours::<DeprecatedComponents>)]
+    #[schema(default, read_with = ours::<DeprecatedComponents>)]
     deprecated: DeprecatedComponents,
-    #[json(default, read_with = handlers)]
+    #[schema(default, read_with = handlers)]
     deprecated_event_handlers: IndexMap<String, DeprecatedDefinitionEvent>,
-    #[json(default)]
+    #[schema(default)]
     events: Events,
-    #[json(default, read_with = ordered)]
+    #[schema(default, read_with = ordered)]
     ordered_v1_custom_components: Vec<String>,
 }
 
@@ -61,11 +61,11 @@ struct Shell {
 #[derive(Schema)]
 struct PermutationShell {
     condition: Molang,
-    #[json(default, read_with = permutation_section, write_with = bedrock_addon_json::refused)]
+    #[schema(default, read_with = permutation_section, write_with = bedrock_addon_json::refused)]
     components: Section,
-    #[json(default, read_with = ours::<DeprecatedComponents>)]
+    #[schema(default, read_with = ours::<DeprecatedComponents>)]
     deprecated: DeprecatedComponents,
-    #[json(default, read_with = ordered)]
+    #[schema(default, read_with = ordered)]
     ordered_v1_custom_components: Vec<String>,
 }
 
@@ -84,7 +84,7 @@ bedrock_addon_core::impl_schema_leaf!(Section);
 /// `events`, deprecated by name in the cereal document: the game checks that before it reads the
 /// value and then skips it, so any value is held, `null` included, and told by what it is.
 #[derive(Default, Json)]
-#[json(write_with = bedrock_addon_json::refused)]
+#[schema(write_with = bedrock_addon_json::refused)]
 struct Events;
 
 impl FromJson for Events {

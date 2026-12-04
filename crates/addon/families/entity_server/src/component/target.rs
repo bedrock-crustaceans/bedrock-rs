@@ -17,13 +17,13 @@ use super::parse::{ComponentCheck, Typed, drop_deprecated};
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct WitherTargetHighestDamage {
     /// `priority`: the goal priority, lower runs first; at least 0, default 0.
-    #[json(default = 0_i32, min = 0)]
+    #[schema(default = 0_i32, min = 0)]
     pub priority: i32,
     /// `control_flags`: the controls the goal takes while it runs.
-    #[json(default)]
+    #[schema(default)]
     pub control_flags: Vec<ControlFlag>,
     /// `entity_types`: the entities it may target.
-    #[json(default = EntityTypes::default())]
+    #[schema(default = EntityTypes::default())]
     pub entity_types: EntityTypes,
 }
 
@@ -60,13 +60,13 @@ impl Typed for WitherTargetHighestDamage {
 #[non_exhaustive]
 pub enum ControlFlag {
     /// Movement (JSON `move`).
-    #[json(rename = "move")]
+    #[schema(rename = "move")]
     Move,
     /// Looking (JSON `look`).
-    #[json(rename = "look")]
+    #[schema(rename = "look")]
     Look,
     /// Jumping (JSON `jump`).
-    #[json(rename = "jump")]
+    #[schema(rename = "jump")]
     Jump,
 }
 
@@ -98,39 +98,39 @@ impl EntityTypes {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MobDescriptor {
     /// `check_if_outnumbered`: only when the entity is outnumbered; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub check_if_outnumbered: bool,
     /// `cooldown`: seconds before the goal may pick this type again; default 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub cooldown: i32,
     /// `filters`: which entities match; absent means all.
     pub filters: Option<Filter>,
     /// `max_dist`: the largest distance to a matching entity; default 16.
-    #[json(default = 16.0_f32)]
+    #[schema(default = 16.0_f32)]
     pub max_dist: f32,
     /// `max_flee`: the distance fled from a matching entity; default 10.
-    #[json(default = 10.0_f32)]
+    #[schema(default = 10.0_f32)]
     pub max_flee: f32,
     /// `max_height`: the largest height difference; −1 (the default) is no limit.
-    #[json(default = -1.0_f32)]
+    #[schema(default = -1.0_f32)]
     pub max_height: f32,
     /// `must_see`: the entity must be seen; absent means the goal's own setting.
     pub must_see: Option<bool>,
     /// `must_see_forget_duration`: seconds an unseen entity is still targeted; default 3.
-    #[json(default = 3_i32)]
+    #[schema(default = 3_i32)]
     pub must_see_forget_duration: i32,
     /// `priority`: the order among the descriptors; default 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub priority: i32,
     /// `reevaluate_description`: the descriptor is checked again while the goal runs; default
     /// `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub reevaluate_description: bool,
     /// `sprint_speed_multiplier`: the speed multiplier while sprinting; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub sprint_speed_multiplier: f32,
     /// `walk_speed_multiplier`: the speed multiplier while walking; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub walk_speed_multiplier: f32,
 }
 

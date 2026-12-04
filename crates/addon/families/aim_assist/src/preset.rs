@@ -34,12 +34,12 @@ pub struct AimAssistPreset {
     /// The category of an item not in `item_settings` (JSON `default_item_settings`; see
     /// [`AimAssistPreset::default_item_settings`], `minecraft:default` when the document leaves
     /// it out, what the game uses at run time).
-    #[json(fallback = AimAssistCategoryId::parse(DEFAULT_CATEGORY))]
+    #[schema(fallback = AimAssistCategoryId::parse(DEFAULT_CATEGORY))]
     pub default_item_settings: Option<AimAssistCategoryId>,
     /// The category of an empty hand (JSON `hand_settings`; see
     /// [`AimAssistPreset::hand_settings`], `minecraft:empty_hand` when the document leaves it
     /// out, what the game uses at run time).
-    #[json(fallback = AimAssistCategoryId::parse(EMPTY_HAND_CATEGORY))]
+    #[schema(fallback = AimAssistCategoryId::parse(EMPTY_HAND_CATEGORY))]
     pub hand_settings: Option<AimAssistCategoryId>,
 }
 

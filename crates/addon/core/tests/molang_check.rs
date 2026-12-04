@@ -720,7 +720,7 @@ fn constants_need_no_compile() {
 // ---- the document walk ----
 
 #[derive(Debug, Schema)]
-#[json(molang_with = toy_document_molang)]
+#[schema(molang_with = toy_document_molang)]
 struct ToyDocument {
     condition: Molang,
     scripts: Vec<MolangSource>,

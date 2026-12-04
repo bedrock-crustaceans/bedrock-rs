@@ -9,7 +9,7 @@ pub type Vec3 = [f32; 3];
 ///
 /// JSON: `down`, `up`, `north`, `south`, `west`, `east`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case", order = "game")]
+#[schema(rename_all = "snake_case", order = "game")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum Facing {
@@ -43,7 +43,7 @@ impl Facing {
 ///
 /// JSON: `north`, `south`, `east`, `west`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case", order = "game")]
+#[schema(rename_all = "snake_case", order = "game")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum Direction {
@@ -82,10 +82,10 @@ pub(crate) const FULL_SIZE: Vec3 = [16.0, 16.0, 16.0];
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct BoundingBox {
     /// The minimum corner (JSON `origin`); each axis in `-8..=8`; `[-8, 0, -8]` when absent.
-    #[json(fallback = FULL_ORIGIN)]
+    #[schema(fallback = FULL_ORIGIN)]
     pub origin: Option<Vec3>,
     /// The extent (JSON `size`); each axis in `-16..=16`; `[16, 16, 16]` when absent.
-    #[json(fallback = FULL_SIZE)]
+    #[schema(fallback = FULL_SIZE)]
     pub size: Option<Vec3>,
 }
 
@@ -94,7 +94,7 @@ pub struct BoundingBox {
 /// JSON: `none`, `default_foliage`, `birch_foliage`, `evergreen_foliage`, `dry_foliage`,
 /// `grass`, `water`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum TintMethod {
@@ -120,7 +120,7 @@ pub enum TintMethod {
 /// JSON: `double_sided`, `blend`, `blend_to_opaque`, `opaque`, `alpha_test_to_opaque`,
 /// `alpha_test`, `alpha_test_single_sided`, `alpha_test_single_sided_to_opaque`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum RenderMethod {
@@ -145,7 +145,7 @@ pub enum RenderMethod {
 
 /// A map colour: `"#rrggbb"` or `[r, g, b]`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum Color {
     /// A hex string.
@@ -156,7 +156,7 @@ pub enum Color {
 
 /// A float range `{min, max}`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Schema)]
-#[json(unknown = "report")]
+#[schema(unknown = "report")]
 pub struct Bounds {
     /// JSON `min`.
     pub min: f32,

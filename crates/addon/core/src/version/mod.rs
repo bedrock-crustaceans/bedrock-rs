@@ -353,7 +353,7 @@ impl fmt::Display for SemVersion {
 /// below every document version, so `max` with a slice's version gives the slice's (what a struct
 /// built by hand, which was read at no version, is written at).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Json)]
-#[json(via = String)]
+#[schema(via = String)]
 pub struct FormatVersion {
     /// Major.
     pub major: u16,

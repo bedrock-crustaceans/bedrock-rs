@@ -21,19 +21,19 @@ pub struct PoiType {
     pub description: PoiDescription,
     /// How many entities can reserve a point of this type, 0 to 255 (JSON `tickets`, default
     /// `0`: [`PoiType::tickets`]).
-    #[json(fallback = 0, read_with = read::byte)]
+    #[schema(fallback = 0, read_with = read::byte)]
     pub tickets: Option<u8>,
     /// The distance a point of this type is usable from, 0 to 255 (JSON `usable_distance`,
     /// default `1`: [`PoiType::usable_distance`]).
-    #[json(fallback = 1, read_with = read::byte)]
+    #[schema(fallback = 1, read_with = read::byte)]
     pub usable_distance: Option<u8>,
     /// The block types whose placed blocks are points of this type, every permutation of each
     /// (JSON `blocks`, each `namespace:name`).
-    #[json(read_with = read::names)]
+    #[schema(read_with = read::names)]
     pub blocks: Vec<BlockId>,
     /// The tags the type carries (JSON `tags`, default none: [`PoiType::tags`]). A type is
     /// also a member of every broader tag of each.
-    #[json(read_with = read::names)]
+    #[schema(read_with = read::names)]
     pub tags: Option<Vec<PoiTagId>>,
 }
 
@@ -42,7 +42,7 @@ pub struct PoiType {
 pub struct PoiDescription {
     /// The type's identifier, `namespace:name` of letters, digits and `_` (JSON
     /// `identifier`).
-    #[json(read_with = read::name)]
+    #[schema(read_with = read::name)]
     pub identifier: PoiTypeId,
 }
 
@@ -61,11 +61,11 @@ pub struct PoiTag {
     pub description: PoiTagDescription,
     /// The narrower tags, which inherit this tag's meaning (JSON `children`, default none:
     /// [`PoiTag::children`]).
-    #[json(read_with = read::names)]
+    #[schema(read_with = read::names)]
     pub children: Option<Vec<PoiTagId>>,
     /// The broader tags this tag belongs to (JSON `parents`, default none:
     /// [`PoiTag::parents`]).
-    #[json(read_with = read::names)]
+    #[schema(read_with = read::names)]
     pub parents: Option<Vec<PoiTagId>>,
 }
 
@@ -73,7 +73,7 @@ pub struct PoiTag {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PoiTagDescription {
     /// The tag's identifier, `namespace:name` of letters, digits and `_` (JSON `identifier`).
-    #[json(read_with = read::name)]
+    #[schema(read_with = read::name)]
     pub identifier: PoiTagId,
 }
 

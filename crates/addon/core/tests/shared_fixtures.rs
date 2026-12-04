@@ -31,7 +31,7 @@ fn read_fixture<T: bedrock_addon_core::schema::FromJson + bedrock_addon_json::To
 
 #[derive(bedrock_addon_core::schema::Schema)]
 struct BiomeFilter {
-    #[json(rename = "minecraft:biome_filter")]
+    #[schema(rename = "minecraft:biome_filter")]
     biome_filter: Filter,
 }
 
@@ -57,7 +57,7 @@ fn sg20_biome_filter() {
 struct Condition {
     weight: u32,
     mob_event_filter: Option<String>,
-    #[json(default)]
+    #[schema(default)]
     biome_filter: Filter,
 }
 

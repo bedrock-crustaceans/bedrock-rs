@@ -16,7 +16,7 @@ use bedrock_addon_json::UnknownMembers;
 /// JSON: `[r, g, b]` or `"#RRGGBB"`; written back as the array. An array element outside
 /// 0–255 is read as the nearest bound, as the game does.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Json)]
-#[json(write_with = crate::write::rgb)]
+#[schema(write_with = crate::write::rgb)]
 pub struct Rgb8 {
     /// Red.
     pub red: u8,
@@ -45,7 +45,7 @@ impl Rgb8 {
 /// JSON: `[r, g, b, a]` or `"#AARRGGBB"` (alpha is the first byte of the hex form); written
 /// back as the array.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Json)]
-#[json(write_with = crate::write::rgba)]
+#[schema(write_with = crate::write::rgba)]
 pub struct Rgba8 {
     /// Red.
     pub red: u8,
@@ -97,7 +97,7 @@ pub use bedrock_addon_shared_shapes::Vec3;
 ///
 /// The game checks neither a namespace nor the characters of the identifier.
 #[derive(Json)]
-#[json(write_with = crate::write::description)]
+#[schema(write_with = crate::write::description)]
 pub struct Description<K: Kind> {
     /// The settings' name (JSON `identifier`).
     pub identifier: Id<K>,

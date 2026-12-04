@@ -852,7 +852,7 @@ mod tests {
     }
 
     #[derive(Debug, Json)]
-    #[json(untagged)]
+    #[schema(untagged)]
     #[repr(u8)]
     #[allow(dead_code, reason = "only the descriptor is asked for")]
     enum Either {
@@ -861,7 +861,7 @@ mod tests {
     }
 
     #[derive(Debug, Json)]
-    #[json(transparent)]
+    #[schema(transparent)]
     struct Meters(f32);
 
     #[derive(Debug, Json)]

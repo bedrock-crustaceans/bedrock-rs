@@ -41,7 +41,7 @@
 ///     #[derive(Schema)]
 ///     pub struct V1 {
 ///         pub level: u8,
-///         #[json(skip)]
+///         #[schema(skip)]
 ///         pub extra: Extra,
 ///     }
 ///
@@ -59,7 +59,7 @@
 /// #[derive(Schema)]
 /// pub struct GlowDoc {
 ///     pub brightness: u8,
-///     #[json(skip)]
+///     #[schema(skip)]
 ///     pub extra: Extra,
 /// }
 ///

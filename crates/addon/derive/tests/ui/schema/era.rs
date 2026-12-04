@@ -13,17 +13,17 @@ struct Inner {
 
 #[derive(Schema)]
 struct Gated {
-    #[json(flatten, era(OLD, wrong_type = LINE))]
+    #[schema(flatten, era(OLD, wrong_type = LINE))]
     inner: Inner,
-    #[json(era(OLD, colour = LINE))]
+    #[schema(era(OLD, colour = LINE))]
     unknown_key: Option<u8>,
-    #[json(era(OLD))]
+    #[schema(era(OLD))]
     no_key: Option<u8>,
-    #[json(era(OLD, missing = LINE, missing = LINE))]
+    #[schema(era(OLD, missing = LINE, missing = LINE))]
     twice: Option<u8>,
-    #[json(era(OLD, wrong_type = LINE))]
+    #[schema(era(OLD, wrong_type = LINE))]
     extra: UnknownMembers,
-    #[json(era(OLD, molang = bedrock_addon_core::molang::MolangFieldSpec::KEPT))]
+    #[schema(era(OLD, molang = bedrock_addon_core::molang::MolangFieldSpec::KEPT))]
     plain_molang: Option<u8>,
 }
 

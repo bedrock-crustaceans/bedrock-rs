@@ -109,17 +109,17 @@ mod tests {
 
     #[derive(Debug, Default, Json)]
     struct Leaf {
-        #[json(rename = "minecraft:scale")]
+        #[schema(rename = "minecraft:scale")]
         scale: f32,
     }
 
     #[derive(Debug, Default, Json)]
     struct Tree {
-        #[json(default)]
+        #[schema(default)]
         leaves: Vec<Leaf>,
-        #[json(default)]
+        #[schema(default)]
         named: IndexMap<String, Leaf>,
-        #[json(default)]
+        #[schema(default)]
         raw: Option<Value>,
     }
 

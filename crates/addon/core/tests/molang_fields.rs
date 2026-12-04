@@ -35,7 +35,7 @@ const TAGS: MolangFieldSpec = MolangFieldSpec {
 };
 
 #[derive(Debug, Schema)]
-#[json(molang_with = toy_event_molang)]
+#[schema(molang_with = toy_event_molang)]
 struct ToyEvent {
     condition: Molang,
 }
@@ -46,14 +46,14 @@ fn toy_event_molang(this: &mut ToyEvent, visitor: &mut MolangVisitor<'_>) {
 }
 
 #[derive(Debug, Schema)]
-#[json(molang_with = toy_document_molang)]
+#[schema(molang_with = toy_document_molang)]
 struct ToyDocument {
     condition: Molang,
     script: MolangSource,
-    #[json(default)]
+    #[schema(default)]
     weights: Vec<Molang>,
     data: Option<MolangList>,
-    #[json(default)]
+    #[schema(default)]
     events: IndexMap<String, ToyEvent>,
     tags: Option<MolangSource>,
 }
@@ -266,7 +266,7 @@ fn not_checked_names_the_number_of_expressions() {
 #[test]
 fn not_checked_is_silent_without_expressions() {
     #[derive(Debug, Schema)]
-    #[json(molang_with = only_constants_molang)]
+    #[schema(molang_with = only_constants_molang)]
     struct OnlyConstants {
         values: Vec<Molang>,
     }

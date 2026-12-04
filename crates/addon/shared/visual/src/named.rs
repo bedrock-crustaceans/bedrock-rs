@@ -47,7 +47,7 @@ impl Name for RenderControllerId {
 /// nothing: the game uses nothing of such an entry, and the loaders warn of it where the file
 /// has it.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(via = NamedConditionProxy)]
+#[schema(via = NamedConditionProxy)]
 #[repr(u8)]
 pub enum NamedCondition<N: Name> {
     /// The string form: always used.
@@ -164,7 +164,7 @@ pub fn ignored_members(members: Option<&IndexMap<String, Molang>>) -> impl Itera
 /// Every JSON shape a deserializer can offer, so the conversion rejects the ones a name-or-object
 /// entry does not take (the untagged solver would otherwise coerce a number into a string).
 #[derive(Debug, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 #[allow(
     dead_code,

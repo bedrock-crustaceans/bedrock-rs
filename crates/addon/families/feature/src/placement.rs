@@ -23,7 +23,7 @@ pub struct AggregateFeature {
     /// JSON `description`.
     pub description: Description,
     /// The features to place, in order; at least one (JSON `features`).
-    #[json(min_len = 1)]
+    #[schema(min_len = 1)]
     pub features: Vec<FeatureId>,
     /// When to stop (JSON `early_out`); absent is `none`.
     pub early_out: Option<EarlyOut>,
@@ -31,7 +31,7 @@ pub struct AggregateFeature {
 
 /// `aggregate_feature.early_out`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum EarlyOut {
@@ -51,7 +51,7 @@ pub struct SequenceFeature {
     /// JSON `description`.
     pub description: Description,
     /// The features to place, in order; at least one (JSON `features`).
-    #[json(min_len = 1)]
+    #[schema(min_len = 1)]
     pub features: Vec<FeatureId>,
 }
 
@@ -61,7 +61,7 @@ pub struct WeightedRandomFeature {
     /// JSON `description`.
     pub description: Description,
     /// The features and their weights; at least one (JSON `features`).
-    #[json(min_len = 1)]
+    #[schema(min_len = 1)]
     pub features: Vec<WeightedFeature>,
 }
 
@@ -69,7 +69,7 @@ pub struct WeightedRandomFeature {
 ///
 /// JSON: a two-element array, a feature identifier and a number.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 pub struct WeightedFeature {
     /// Position 0: the feature.
     pub feature: FeatureId,
@@ -113,7 +113,7 @@ pub struct ConditionalListFeature {
     pub conditional_features: Vec<ConditionalFeature>,
     /// What counts as the end of the list (JSON `early_out_scheme`); absent (or `null`) is
     /// `none`, the constructor's value (`EarlyOutScheme::default()`).
-    #[json(check_with = early_out_scheme)]
+    #[schema(check_with = early_out_scheme)]
     pub early_out_scheme: Option<EarlyOutScheme>,
 }
 
@@ -124,13 +124,13 @@ pub struct ConditionalFeature {
     pub places_feature: FeatureId,
     /// A Molang expression over the `world_gen` queries (JSON `condition`); absent always
     /// places (the schema's help text says "If omitted, always places.").
-    #[json(molang = WORLD_GEN)]
+    #[schema(molang = WORLD_GEN)]
     pub condition: Option<Molang>,
 }
 
 /// `conditional_list.early_out_scheme`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum EarlyOutScheme {
@@ -150,7 +150,7 @@ pub struct RectLayoutFeature {
     /// JSON `description`.
     pub description: Description,
     /// The share of the area left empty, below 1 (JSON `ratio_of_empty_space`).
-    #[json(
+    #[schema(
         below = 1.0,
         high_code = Code::from(&codes::EMPTY_SPACE),
         kept
@@ -166,7 +166,7 @@ pub struct FeatureArea {
     /// The feature (JSON `feature`).
     pub feature: FeatureId,
     /// Its area, `[x, z]` (JSON `area_dimensions`).
-    #[json(min_len = 2, max_len = 2)]
+    #[schema(min_len = 2, max_len = 2)]
     pub area_dimensions: Vec<JsonInt>,
 }
 
@@ -192,7 +192,7 @@ pub struct SearchFeature {
     pub search_axis: SearchAxis,
     /// How many placements must succeed, at least one (JSON `required_successes`); absent
     /// is 1.
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub required_successes: Option<JsonInt>,
 }
 
@@ -200,10 +200,10 @@ pub struct SearchFeature {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SearchVolume {
     /// JSON `min`.
-    #[json(min_len = 3, max_len = 3)]
+    #[schema(min_len = 3, max_len = 3)]
     pub min: Vec<JsonInt>,
     /// JSON `max`.
-    #[json(min_len = 3, max_len = 3)]
+    #[schema(min_len = 3, max_len = 3)]
     pub max: Vec<JsonInt>,
 }
 
@@ -213,22 +213,22 @@ pub struct SearchVolume {
 #[non_exhaustive]
 pub enum SearchAxis {
     /// `-x`.
-    #[json(rename = "-x")]
+    #[schema(rename = "-x")]
     NegativeX,
     /// `+x`.
-    #[json(rename = "+x")]
+    #[schema(rename = "+x")]
     PositiveX,
     /// `-y`.
-    #[json(rename = "-y")]
+    #[schema(rename = "-y")]
     NegativeY,
     /// `+y`.
-    #[json(rename = "+y")]
+    #[schema(rename = "+y")]
     PositiveY,
     /// `-z`.
-    #[json(rename = "-z")]
+    #[schema(rename = "-z")]
     NegativeZ,
     /// `+z`.
-    #[json(rename = "+z")]
+    #[schema(rename = "+z")]
     PositiveZ,
 }
 
@@ -247,26 +247,26 @@ pub struct SurfaceRelativeThresholdFeature {
 /// `minecraft:height_difference_filter_feature` (engine 1.26.30): places a feature where the
 /// terrain around it rises or falls within bounds.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(rule = no_height_difference)]
+#[schema(rule = no_height_difference)]
 pub struct HeightDifferenceFilterFeature {
     /// JSON `description`.
     pub description: Description,
     /// The feature to place (JSON `places_feature`).
     pub places_feature: FeatureId,
     /// JSON `min_required_upward_height_diff` (≥ 0).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub min_required_upward_height_diff: Option<JsonInt>,
     /// JSON `min_required_downward_height_diff` (≥ 0).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub min_required_downward_height_diff: Option<JsonInt>,
     /// JSON `max_allowed_upward_height_diff` (≥ 0).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub max_allowed_upward_height_diff: Option<JsonInt>,
     /// JSON `max_allowed_downward_height_diff` (≥ 0).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub max_allowed_downward_height_diff: Option<JsonInt>,
     /// The radius searched (JSON `search_radius`, ≥ 0).
-    #[json(min = 0)]
+    #[schema(min = 0)]
     pub search_radius: JsonInt,
 }
 

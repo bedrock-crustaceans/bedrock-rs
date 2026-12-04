@@ -63,33 +63,33 @@ pub struct DialogueFile {
 /// the scene and ends its checks. A scene of an empty tag is dropped without a word, after its
 /// members, before anything is said of the ones the game never reads.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "keep", guard = read::tagged, write_with = write::scene)]
+#[schema(unknown = "keep", guard = read::tagged, write_with = write::scene)]
 pub struct DialogueScene {
     /// The NPC's name while the scene shows (JSON `npc_name`); `None` when absent, which vanilla
     /// reads as the empty name (the NPC's own name is not used).
-    #[json(wrong_type = codes::NPC_NAME)]
+    #[schema(wrong_type = codes::NPC_NAME)]
     pub npc_name: Option<DialogueText>,
     /// The scene's tag, case-sensitive and unique over the behaviour stack (JSON `scene_tag`).
     /// A scene with an empty tag is dropped.
-    #[json(
+    #[schema(
         missing = codes::NO_SCENE_TAG_MISSING_REQUIRED_FIELD,
         wrong_type = codes::NO_SCENE_TAG_INVALID_TYPE
     )]
     pub scene_tag: DialogueSceneTag,
     /// The dialogue text (JSON `text`, required).
-    #[json(missing = codes::NO_TEXT, read_with = read::scene_text)]
+    #[schema(missing = codes::NO_TEXT, read_with = read::scene_text)]
     pub text: DialogueText,
     /// The buttons, at most six (JSON `buttons`); `None` when absent or not an array, which
     /// vanilla ignores.
-    #[json(if_kind, read_with = read::buttons)]
+    #[schema(if_kind, read_with = read::buttons)]
     pub buttons: Option<Vec<Button>>,
     /// The commands run when the scene opens (JSON `on_open_commands`); `None` when absent or not
     /// an array. A present list, even an empty one, is one action.
-    #[json(if_kind, read_with = read::scene_commands)]
+    #[schema(if_kind, read_with = read::scene_commands)]
     pub on_open_commands: Option<Vec<StoredCommand>>,
     /// The commands run when the scene closes (JSON `on_close_commands`); as
     /// [`on_open_commands`](Self::on_open_commands).
-    #[json(if_kind, read_with = read::scene_commands)]
+    #[schema(if_kind, read_with = read::scene_commands)]
     pub on_close_commands: Option<Vec<StoredCommand>>,
 }
 
@@ -100,7 +100,7 @@ pub struct DialogueScene {
 /// while the scene goes on: each is an error the scene keeps. A button of an empty name is
 /// skipped without a word.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(
+#[schema(
     unknown = "keep",
     guard = read::named,
     after_read = read::label_rule
@@ -108,14 +108,14 @@ pub struct DialogueScene {
 pub struct Button {
     /// The button's name as written (JSON `name`, required, non-empty). The label the button
     /// shows is [`label`](Self::label).
-    #[json(
+    #[schema(
         missing = codes::NO_BUTTON_NAME_MISSING_REQUIRED_FIELD,
         wrong_type = codes::NO_BUTTON_NAME_INVALID_TYPE
     )]
     pub name: DialogueText,
     /// The commands the button runs (JSON `commands`); `None` when absent or not an array. Never
     /// together with a [`url`](Self::url).
-    #[json(
+    #[schema(
         guard = read::one_action,
         if_kind,
         read_with = read::button_commands
@@ -123,14 +123,14 @@ pub struct Button {
     pub commands: Option<Vec<StoredCommand>>,
     /// The URL the button opens (JSON `url`); `None` when absent. A non-empty URL makes the
     /// button a URL button; an empty one a command button without commands.
-    #[json(wrong_type = codes::URL_TYPE)]
+    #[schema(wrong_type = codes::URL_TYPE)]
     pub url: Option<String>,
 }
 
 /// A text of a scene or a button: a plain string, or any JSON object (the intended form is a
 /// raw-text object, `{"rawtext": [{"text": "Hi"}]}`), which vanilla keeps as its JSON text.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum DialogueText {
     /// A string, kept as written.
@@ -145,7 +145,7 @@ pub enum DialogueText {
 /// Commands are not checked when a pack loads: vanilla compiles each one when the action runs,
 /// with the command version of the pack that defined the scene.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Json)]
-#[json(write_with = write::command)]
+#[schema(write_with = write::command)]
 pub struct StoredCommand {
     /// The command version: the one the pack's `min_engine_version` maps to (46 for a pack
     /// without one).

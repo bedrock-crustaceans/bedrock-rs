@@ -40,7 +40,7 @@ impl std::fmt::Debug for JigsawMetadata {
 pub struct MetadataRegistry {
     /// The metadata of each structure element, by the element's 64-bit metadata key written in
     /// decimal (JSON `metadata`).
-    #[json(unknown = "keep")]
+    #[schema(unknown = "keep")]
     pub metadata: IndexMap<String, StructureMetadata>,
 }
 
@@ -78,7 +78,7 @@ pub struct JigsawBlockMetadata {
 
 /// The joint a jigsaw block makes with its target (`joint_type`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum JointType {

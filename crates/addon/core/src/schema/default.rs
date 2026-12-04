@@ -30,7 +30,7 @@ pub enum DefaultFault {
 }
 
 /// Checks `T::default()` against the reader and the writer: with `empty_object`, that `{}`
-/// reads as the default (a `#[json(transparent)]` newtype is no object, and passes `false`),
+/// reads as the default (a `#[schema(transparent)]` newtype is no object, and passes `false`),
 /// then that the default written and read back is the default.
 ///
 /// # Errors
@@ -112,11 +112,11 @@ mod tests {
     /// field.
     #[derive(Debug, PartialEq, Schema)]
     struct Derived {
-        #[json(fallback = 1)]
+        #[schema(fallback = 1)]
         priority: Option<i32>,
-        #[json(default = 0.5)]
+        #[schema(default = 0.5)]
         speed: f32,
-        #[json(skip)]
+        #[schema(skip)]
         seen: bool,
     }
 
@@ -125,7 +125,7 @@ mod tests {
     #[derive(Debug, PartialEq, Json)]
     struct Unkept {
         level: i32,
-        #[json(skip)]
+        #[schema(skip)]
         seen: bool,
     }
 
@@ -156,8 +156,8 @@ mod tests {
 
     /// A transparent newtype: written as a bare number, so `{}` is not its text.
     #[derive(Debug, PartialEq, Schema)]
-    #[json(transparent)]
-    struct Bare(#[json(default = 0.4)] f32);
+    #[schema(transparent)]
+    struct Bare(#[schema(default = 0.4)] f32);
 
     #[test]
     fn a_default_the_empty_object_does_not_read_is_told() {
@@ -186,7 +186,7 @@ mod tests {
     /// A required option: no text spells the default.
     #[derive(Debug, PartialEq, Schema)]
     struct Needs {
-        #[json(required)]
+        #[schema(required)]
         name: Option<String>,
     }
 

@@ -48,7 +48,7 @@ mod tests {
 
     /// An untagged enum that holds itself in a list, as a Molang list does.
     #[derive(Debug, PartialEq, Schema)]
-    #[json(untagged)]
+    #[schema(untagged)]
     #[repr(u8)]
     #[allow(dead_code, reason = "read, never looked at")]
     enum Lists {
@@ -59,7 +59,7 @@ mod tests {
     /// An untagged enum, a box and a struct for each level: no type of the crates, the
     /// costliest shape found.
     #[derive(Debug, PartialEq, Schema)]
-    #[json(untagged)]
+    #[schema(untagged)]
     #[repr(u8)]
     #[allow(dead_code, reason = "read, never looked at")]
     enum Either {

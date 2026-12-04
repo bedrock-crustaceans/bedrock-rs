@@ -29,14 +29,14 @@ pub struct CameraSpline {
 #[doc(alias = "CameraSplineDefinition")]
 pub struct Spline {
     /// The spline's name, `namespace:name` (JSON `name`).
-    #[json(read_with = spline_name)]
+    #[schema(read_with = spline_name)]
     pub name: String,
     /// How long the spline plays, in seconds, 0 or more (JSON `total_time`).
-    #[json(read_with = total_time)]
+    #[schema(read_with = total_time)]
     pub total_time: f32,
     /// How the control points are joined (JSON `spline_type`, default `catmullrom`: see
     /// [`Spline::spline_type`]).
-    #[json(
+    #[schema(
         fallback = SplineType::Catmullrom,
         invalid = crate::codes::SPLINE_TYPE
     )]
@@ -51,7 +51,7 @@ pub struct Spline {
 
 /// How a spline joins its control points (`spline_type`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case", string_only)]
+#[schema(rename_all = "snake_case", string_only)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum SplineType {
@@ -73,10 +73,10 @@ pub struct ControlPoint {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Schema)]
 pub struct ProgressKeyFrame {
     /// The fraction of the path covered at `time`, 0 to 1 (JSON `progress`).
-    #[json(read_with = progress)]
+    #[schema(read_with = progress)]
     pub progress: f32,
     /// The time in seconds, 0 or more (JSON `time`).
-    #[json(read_with = progress_time)]
+    #[schema(read_with = progress_time)]
     pub time: f32,
     /// How the progress is interpolated towards this frame; linear at playback when left out
     /// (JSON `easing`).
@@ -89,7 +89,7 @@ pub struct RotationKeyFrame {
     /// The rotation `[x, y, z]` at `time` (JSON `rotation`).
     pub rotation: [f32; 3],
     /// The time in seconds, 0 or more (JSON `time`).
-    #[json(read_with = rotation_time)]
+    #[schema(read_with = rotation_time)]
     pub time: f32,
     /// How the rotation is interpolated towards this frame; linear at playback when left out
     /// (JSON `easing`).
@@ -98,7 +98,7 @@ pub struct RotationKeyFrame {
 
 /// An easing function (the `easing_function` type of the game's camera documents).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case", string_only)]
+#[schema(rename_all = "snake_case", string_only)]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(

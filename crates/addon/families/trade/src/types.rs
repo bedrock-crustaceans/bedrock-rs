@@ -40,7 +40,7 @@ pub struct Tier {
 pub struct Group {
     /// How many trades are picked; -1 picks every one (JSON `num_to_select`, default 0, see
     /// [`Group::num_to_select`]). It must not exceed the number of trades.
-    #[json(fallback = 0)]
+    #[schema(fallback = 0)]
     pub num_to_select: Option<i32>,
     /// The trades (JSON `trades`).
     pub trades: Vec<Trade>,
@@ -58,17 +58,17 @@ pub struct Trade {
     /// The items the player receives (JSON `gives`).
     pub gives: Vec<ItemList>,
     /// The experience the trader gains from the trade (JSON `trader_exp`, default 1).
-    #[json(fallback = 1)]
+    #[schema(fallback = 1)]
     pub trader_exp: Option<u32>,
     /// How often the trade can be used before it locks (JSON `max_uses`, default 7).
-    #[json(fallback = 7)]
+    #[schema(fallback = 7)]
     pub max_uses: Option<i32>,
     /// Whether the player gains experience from the trade (JSON `reward_exp`, default `true`).
-    #[json(fallback = true)]
+    #[schema(fallback = true)]
     pub reward_exp: Option<bool>,
     /// The trade's weight when a group picks `num_to_select` trades (JSON `weight`, default 1,
     /// at least 1). It has no effect in a group that picks every trade.
-    #[json(fallback = 1, min = 1)]
+    #[schema(fallback = 1, min = 1)]
     pub weight: Option<i32>,
 }
 
@@ -77,7 +77,7 @@ pub struct Trade {
 ///
 /// JSON: an item object, or `{"choice": [item, …]}`. The form is kept for writing.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 #[allow(
     clippy::large_enum_variant,
@@ -111,17 +111,17 @@ pub struct TradeItem {
     /// The conditions under which the item is offered (JSON `filters`; default: always).
     pub filters: Option<Filter>,
     /// How much the price follows demand (JSON `price_multiplier`, default 0.0).
-    #[json(fallback = 0.0)]
+    #[schema(fallback = 0.0)]
     pub price_multiplier: Option<f32>,
     /// The functions of a document upgraded from before 1.21.30, which keep their legacy
     /// evaluation (JSON `__DEP_fnctns`, a deprecated name: written by an author it rejects the
     /// table; a table holding one is written back as a 1.20.30 legacy document).
-    #[json(rename = "__DEP_fnctns")]
+    #[schema(rename = "__DEP_fnctns")]
     pub legacy_functions: Option<Value>,
     /// The filters of a document upgraded from before 1.21.30, which keep their legacy
     /// evaluation (JSON `__DEP_fltrs`, a deprecated name: written by an author it rejects the
     /// table; a table holding one is written back as a 1.20.30 legacy document).
-    #[json(rename = "__DEP_fltrs")]
+    #[schema(rename = "__DEP_fltrs")]
     pub legacy_filters: Option<Value>,
 }
 
@@ -131,27 +131,27 @@ pub struct TradeItem {
 /// and 1 when absent (`{"max": 2}` is one or two). The form is kept for writing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
 // A negative whole number has no arm, and is the game's `min(1)` line, not a wrong type.
-#[json(untagged, invalid = core_codes::INVALID_VALUE)]
+#[schema(untagged, invalid = core_codes::INVALID_VALUE)]
 #[repr(u8)]
 #[doc(alias = "Trade Quantity")]
 pub enum Quantity {
     /// A whole number: exactly that many.
-    Exact(#[json(min = 1)] u32),
+    Exact(#[schema(min = 1)] u32),
     /// `{"min", "max"}`: between the two, inclusive.
     // The writer writes a `None` field of an untagged enum's struct variant as `null`, which
     // a struct leaves out (pinned in core's `json_write`,
     // `an_untagged_struct_variant_writes_a_none_field_as_null`): the two skips keep an absent
     // bound absent.
-    #[json(unknown = "report")]
+    #[schema(unknown = "report")]
     Range {
         /// The least (JSON `min`, default 1).
-        #[json(
+        #[schema(
             min = 1,
             negative = core_codes::INVALID_VALUE
         )]
         min: Option<u32>,
         /// The most (JSON `max`, default 1).
-        #[json(
+        #[schema(
             min = 1,
             negative = core_codes::INVALID_VALUE
         )]

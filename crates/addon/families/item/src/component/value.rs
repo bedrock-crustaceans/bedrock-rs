@@ -48,7 +48,7 @@ macro_rules! value_component {
         #[derive(Clone, Debug, PartialEq, ::bedrock_addon_core::schema::Schema)]
         pub struct $name {
             /// The value (JSON `value`, or the bare value).
-            #[json(default $(= $default)? $(, $($bound)+)?)]
+            #[schema(default $(= $default)? $(, $($bound)+)?)]
             pub value: $ty,
         }
 
@@ -93,7 +93,7 @@ value_component! {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FireResistant {
     /// Whether it resists (JSON `value`).
-    #[json(default)]
+    #[schema(default)]
     pub value: bool,
 }
 
@@ -105,7 +105,7 @@ pub struct FireResistant {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MaxStackSize {
     /// The stack size (JSON `value`).
-    #[json(default = 1, min = 1, max = 64)]
+    #[schema(default = 1, min = 1, max = 64)]
     pub value: i32,
 }
 

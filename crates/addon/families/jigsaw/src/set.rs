@@ -35,14 +35,14 @@ pub struct StructureSetDescription {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RandomSpreadPlacement {
     /// The placement type, only `minecraft:random_spread` (JSON `type`).
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     pub placement_type: PlacementType,
     /// Seeds the placement (JSON `salt`).
     pub salt: i32,
     /// The minimum distance in chunks between two placements (JSON `separation`).
     pub separation: u16,
     /// The grid size in chunks, 1 or more (JSON `spacing`).
-    #[json(min = 1)]
+    #[schema(min = 1)]
     pub spacing: u16,
     /// How the offset inside a cell is drawn (JSON `spread_type`, default `linear`).
     pub spread_type: Option<SpreadType>,
@@ -55,13 +55,13 @@ pub struct RandomSpreadPlacement {
 pub enum PlacementType {
     /// JSON `minecraft:random_spread`.
     #[default]
-    #[json(rename = "minecraft:random_spread")]
+    #[schema(rename = "minecraft:random_spread")]
     RandomSpread,
 }
 
 /// How a placement's offset inside its cell is drawn (`spread_type`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum SpreadType {
@@ -78,7 +78,7 @@ pub struct StructureSetEntry {
     /// The jigsaw structure (JSON `structure`).
     pub structure: JigsawStructureId,
     /// Its weight, 1 to 200 (JSON `weight`).
-    #[json(min = 1, max = 200)]
+    #[schema(min = 1, max = 200)]
     pub weight: u8,
 }
 

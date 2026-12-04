@@ -17,7 +17,7 @@ use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 #[derive(Clone, Debug, PartialEq, MolangFields)]
 pub struct Biome {
     /// The biome's name (JSON `description`).
-    #[json(skip)]
+    #[schema(skip)]
     pub description: Description,
     /// The components (JSON `components`).
     pub components: ComponentMap<BiomeComponent>,

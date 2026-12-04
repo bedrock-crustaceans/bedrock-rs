@@ -17,7 +17,7 @@ use crate::{read, write};
 /// An entity document as written in format 1.26.50 (up to 1.26.60): the newest struct's shape,
 /// each component read by the version the document was written in.
 #[derive(Clone, Debug, PartialEq, MolangFields)]
-#[json(transparent)]
+#[schema(transparent)]
 pub struct Entity(pub crate::Entity);
 
 impl Versioned for Entity {

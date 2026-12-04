@@ -9,7 +9,7 @@ use crate::descriptor::{Kind, Special};
 use crate::{Described, Descriptor, EncodeError, ToJson, Value, Writer, descriptor_of};
 
 /// The mark of a struct whose unknown members are kept for write-back: a struct that keeps
-/// them has `#[json(skip)] pub extra: Extra`. It holds nothing (zero
+/// them has `#[schema(skip)] pub extra: Extra`. It holds nothing (zero
 /// bytes): the reader puts each unknown member of such a struct into the document's
 /// [`Unknown`](crate::Unknown) table by the path of its object, and the writer
 /// writes them from there after the object's known members. A struct without the field

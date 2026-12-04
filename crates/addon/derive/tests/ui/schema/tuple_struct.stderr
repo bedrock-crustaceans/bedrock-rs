@@ -1,8 +1,8 @@
 error: a struct's `arity` is a tuple struct's, an array read by position: put it on the field it is about
- --> tests/ui/schema/tuple_struct.rs:5:8
+ --> tests/ui/schema/tuple_struct.rs:5:10
   |
-5 | #[json(arity = codes::DROPPED_FIELD)]
-  |        ^^^^^
+5 | #[schema(arity = codes::DROPPED_FIELD)]
+  |          ^^^^^
 
 error: under `arity` an element the array lacks is absent: the field is an `Option` or has a `default`
   --> tests/ui/schema/tuple_struct.rs:12:16
@@ -13,26 +13,26 @@ error: under `arity` an element the array lacks is absent: the field is an `Opti
 error: a tuple struct reads each field from the element at its place: a `skip` field would move the places of the ones after it
   --> tests/ui/schema/tuple_struct.rs:15:14
    |
-15 | struct Moved(#[json(skip)] i32, i32);
-   |              ^^^^^^^^^^^^^^^^^
+15 | struct Moved(#[schema(skip)] i32, i32);
+   |              ^^^^^^^^^^^^^^^^^^^
 
 error: a tuple struct's field is the element at its place: it has no member name to rename, alias or flatten, and no unknown members
-  --> tests/ui/schema/tuple_struct.rs:18:37
+  --> tests/ui/schema/tuple_struct.rs:18:39
    |
-18 | struct Member(#[json(rename = "a")] i32, #[json(required)] Option<i32>);
-   |                                     ^^^
+18 | struct Member(#[schema(rename = "a")] i32, #[schema(required)] Option<i32>);
+   |                                       ^^^
 
 error: a tuple struct's element is there by its array's length: `or_kept`, `reads_null`, `required`, `missing`, `since_format` and `era` are about a member
-  --> tests/ui/schema/tuple_struct.rs:18:49
+  --> tests/ui/schema/tuple_struct.rs:18:53
    |
-18 | struct Member(#[json(rename = "a")] i32, #[json(required)] Option<i32>);
-   |                                                 ^^^^^^^^
+18 | struct Member(#[schema(rename = "a")] i32, #[schema(required)] Option<i32>);
+   |                                                     ^^^^^^^^
 
 error: `arity` is a struct's key: put it on the struct it is about
-  --> tests/ui/schema/tuple_struct.rs:21:24
+  --> tests/ui/schema/tuple_struct.rs:21:26
    |
-21 | struct OnAField(#[json(arity = codes::DROPPED_FIELD)] i32);
-   |                        ^^^^^
+21 | struct OnAField(#[schema(arity = codes::DROPPED_FIELD)] i32);
+   |                          ^^^^^
 
 warning: unused import: `bedrock_addon_core::diagnostic::codes`
  --> tests/ui/schema/tuple_struct.rs:1:5

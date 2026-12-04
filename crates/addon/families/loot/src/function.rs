@@ -14,17 +14,17 @@ use crate::read;
 /// including the last `:` of `function` is not part of the name, so `"minecraft:set_count"`
 /// and `"set_count"` are the same function; a name vanilla does not know drops the function.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(after_read = read::function_namespace, write_with = crate::write::function)]
+#[schema(after_read = read::function_namespace, write_with = crate::write::function)]
 pub struct LootFunction {
     /// The text of JSON `function` up to and including its last `:` (`"minecraft:"`), kept for
     /// write-back; `None` when the name has no `:`.
-    #[json(skip)]
+    #[schema(skip)]
     pub namespace: Option<String>,
     /// JSON `conditions`: all must hold for the function to apply.
-    #[json(read_with = read::conditions)]
+    #[schema(read_with = read::conditions)]
     pub conditions: Option<Vec<LootCondition>>,
     /// The function (the rest of JSON `function`) and its parameters.
-    #[json(flatten)]
+    #[schema(flatten)]
     pub kind: FunctionKind,
     /// Members the function does not read (vanilla's own `set_count.add`,
     /// `looting_enchant.limit`), kept for write-back.
@@ -36,7 +36,7 @@ pub struct LootFunction {
 /// Every parameter is optional; the default vanilla applies is on the accessor or in the field's
 /// documentation.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(
+#[schema(
     tag = "function",
     rename_all = "snake_case",
     tag_with = read::function_name,
@@ -72,20 +72,20 @@ pub enum FunctionKind {
     /// `enchant_book_for_trading`: a librarian's enchanted book and its price.
     EnchantBookForTrading {
         /// JSON `base_cost` (default 2).
-        #[json(read_with = read::int)]
+        #[schema(read_with = read::int)]
         base_cost: Option<i32>,
         /// JSON `per_level_cost` (default 3).
-        #[json(read_with = read::int)]
+        #[schema(read_with = read::int)]
         per_level_cost: Option<i32>,
         /// JSON `base_random_cost` (default 5).
-        #[json(read_with = read::int)]
+        #[schema(read_with = read::int)]
         base_random_cost: Option<i32>,
         /// JSON `per_level_random_cost` (default 10).
-        #[json(read_with = read::int)]
+        #[schema(read_with = read::int)]
         per_level_random_cost: Option<i32>,
         /// JSON `enchantments`: the enchantments to pick from; an option that names no
         /// enchantment is dropped.
-        #[json(read_with = read::enchant_options, reads_null)]
+        #[schema(read_with = read::enchant_options, reads_null)]
         enchantments: Option<Vec<EnchantOption>>,
     },
     /// `enchant_randomly`: one random enchantment.
@@ -121,14 +121,14 @@ pub enum FunctionKind {
     /// `set_banner_details`: a banner's type, base colour and patterns.
     SetBannerDetails {
         /// JSON `type`: `"default"`, `"illager_captain"` or 0..1 (default `Default`).
-        #[json(rename = "type", reads_null)]
+        #[schema(rename = "type", reads_null)]
         banner_type: Option<BannerType>,
         /// JSON `base_color`: a colour name or 0..15 (default `White`).
-        #[json(reads_null)]
+        #[schema(reads_null)]
         base_color: Option<ItemColor>,
         /// JSON `patterns`: at most six patterns, only on a default banner. A single object is
         /// read as one pattern.
-        #[json(read_with = schema::read_later)]
+        #[schema(read_with = schema::read_later)]
         patterns: Option<Vec<BannerPattern>>,
     },
     /// `explosion_decay`: items lost to an explosion.
@@ -141,14 +141,14 @@ pub enum FunctionKind {
     /// `set_lore`: the item's lore lines.
     SetLore {
         /// JSON `lore`: an array of strings or a single string (one line).
-        #[json(read_with = read::strings)]
+        #[schema(read_with = read::strings)]
         lore: Option<Vec<String>>,
     },
     /// `specific_enchants`: these enchantments.
     SpecificEnchants {
         /// JSON `enchants`: an array (or a single value) of enchantment ids or `{id, level}`
         /// objects.
-        #[json(read_with = read::specific_enchants)]
+        #[schema(read_with = read::specific_enchants)]
         enchants: Option<Vec<SpecificEnchant>>,
     },
     /// `fill_container`: fills the container item from another table.
@@ -169,13 +169,13 @@ pub enum FunctionKind {
         /// JSON `title` (default `""`).
         title: Option<String>,
         /// JSON `pages`.
-        #[json(read_with = read::strings)]
+        #[schema(read_with = read::strings)]
         pages: Option<Vec<String>>,
     },
     /// `set_stew_effect`: a suspicious stew's effects.
     SetStewEffect {
         /// JSON `effects`: an array of `{id}` objects or a single one.
-        #[json(read_with = read::stew_effects)]
+        #[schema(read_with = read::stew_effects)]
         effects: Option<Vec<StewEffect>>,
     },
     /// `set_ominous_bottle_amplifier`: an ominous bottle's amplifier.
@@ -199,7 +199,7 @@ pub enum FunctionKind {
     /// looted block entity's data to the stack.
     CarryOverBlockEntityData {
         /// JSON `dynamic_properties`: also copy the dynamic properties (default `false`).
-        #[json(read_with = read::dynamic_properties, reads_null)]
+        #[schema(read_with = read::dynamic_properties, reads_null)]
         dynamic_properties: Option<bool>,
     },
 }
@@ -237,10 +237,10 @@ pub struct EnchantOption {
     /// JSON `name`: the enchantment.
     pub name: String,
     /// JSON `min` (read only when an integer).
-    #[json(read_with = read::whole)]
+    #[schema(read_with = read::whole)]
     pub min: Option<i32>,
     /// JSON `max` (read only when an integer).
-    #[json(read_with = read::whole)]
+    #[schema(read_with = read::whole)]
     pub max: Option<i32>,
     /// Members vanilla does not read, kept for write-back.
     pub extra: UnknownMembers,
@@ -248,7 +248,7 @@ pub struct EnchantOption {
 
 /// A banner's type.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Json)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum BannerType {
@@ -261,7 +261,7 @@ pub enum BannerType {
 
 /// One of the 16 item colours: a name or its index 0..15.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Json)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum ItemColor {
@@ -308,7 +308,7 @@ pub struct BannerPattern {
     /// JSON `pattern`: the pattern's name.
     pub pattern: String,
     /// JSON `color` (default `White`).
-    #[json(read_with = read::pattern_color, reads_null)]
+    #[schema(read_with = read::pattern_color, reads_null)]
     pub color: Option<ItemColor>,
     /// Members vanilla does not read, kept for write-back.
     pub extra: UnknownMembers,
@@ -319,13 +319,13 @@ pub struct BannerPattern {
 /// JSON: an enchantment id (level 1) or `{"id": string, "level"?: IntRange = 1}`. An id that
 /// names no enchantment is dropped.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(write_with = crate::write::specific_enchant)]
+#[schema(write_with = crate::write::specific_enchant)]
 pub struct SpecificEnchant {
     /// The id (JSON the string, or `id`).
-    #[json(default)]
+    #[schema(default)]
     pub id: String,
     /// JSON `level` (default 1); `None` for the string form.
-    #[json(read_with = read::int_range)]
+    #[schema(read_with = read::int_range)]
     pub level: Option<IntRange>,
     /// Members vanilla does not read, kept for write-back.
     pub extra: UnknownMembers,
@@ -337,7 +337,7 @@ pub struct SpecificEnchant {
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct StewEffect {
     /// JSON `id`.
-    #[json(read_with = read::int)]
+    #[schema(read_with = read::int)]
     pub id: Option<i32>,
     /// Members vanilla does not read, kept for write-back.
     pub extra: UnknownMembers,

@@ -11,7 +11,7 @@ use bedrock_addon_shared_shapes::OneOrMany;
 #[doc(alias = "server_sound_definitions")]
 #[doc(alias = "sound_definitions.json")]
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(transparent)]
+#[schema(transparent)]
 pub struct SoundMetadataFile(pub Vec<SoundMetadata>);
 
 /// The server's metadata of one sound event (`bp.sound_definitions_server()`): how long it lasts, what
@@ -19,7 +19,7 @@ pub struct SoundMetadataFile(pub Vec<SoundMetadata>);
 /// is the resource pack's.
 #[doc(alias = "server_sound_definitions")]
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "keep")]
+#[schema(unknown = "keep")]
 pub struct SoundMetadata {
     /// `sound_event_name`: the namespaced sound event this is the metadata of. No whitespace;
     /// a namespace other than `minecraft` is required.
@@ -50,7 +50,7 @@ impl SoundMetadata {
 
 /// `duration_info`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "keep")]
+#[schema(unknown = "keep")]
 pub struct DurationInfo {
     /// `mode`: what the duration counts in.
     pub mode: DurationMode,
@@ -100,10 +100,10 @@ impl DurationInfo {
 #[repr(u8)]
 pub enum DurationMode {
     /// `game_time`: the duration decrements by game tick.
-    #[json(rename = "game_time")]
+    #[schema(rename = "game_time")]
     GameTime = 0,
     /// `real_time`: the duration decrements by wall-clock time.
-    #[json(rename = "real_time")]
+    #[schema(rename = "real_time")]
     RealTime = 1,
 }
 
@@ -119,7 +119,7 @@ pub enum SoundDuration {
 
 /// `music_info`: free-form music metadata, every member optional.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "keep")]
+#[schema(unknown = "keep")]
 pub struct MusicInfo {
     /// `genres`.
     pub genres: Option<Vec<String>>,

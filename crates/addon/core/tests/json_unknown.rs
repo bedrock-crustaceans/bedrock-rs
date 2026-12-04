@@ -1,6 +1,6 @@
 //! Unknown members, as the reader tells and keeps them: every key no field of the struct takes
 //! is an unknown member, told with its JSON path (`description/color`, `events/1/target`), and
-//! those of a struct marked with `#[json(skip)] extra: Extra` are kept in the document's
+//! those of a struct marked with `#[schema(skip)] extra: Extra` are kept in the document's
 //! `Unknown` table, by the path of their object, for write-back. An untagged enum is read
 //! through the arm its keys choose.
 
@@ -83,42 +83,42 @@ fn written<T: bedrock_addon_json::ToJson>(value: &T, unknown: &Unknown) -> Strin
 
 #[derive(Debug, PartialEq, Schema)]
 struct Description {
-    #[json(default)]
+    #[schema(default)]
     identifier: String,
-    #[json(rename = "is_spawnable", default)]
+    #[schema(rename = "is_spawnable", default)]
     spawnable: bool,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 
 #[derive(Debug, PartialEq, Schema)]
 struct Component {
-    #[json(default)]
+    #[schema(default)]
     value: f32,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 
 #[derive(Debug, PartialEq, Schema)]
 struct Document {
-    #[json(default)]
+    #[schema(default)]
     description: Description,
-    #[json(default)]
+    #[schema(default)]
     components: IndexMap<String, Component>,
-    #[json(default)]
+    #[schema(default)]
     events: Vec<Event>,
     optional: Option<Description>,
     opaque: Option<Value>,
     strict: Option<i32>,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 
 #[derive(Debug, PartialEq, Schema)]
 struct Event {
-    #[json(default)]
+    #[schema(default)]
     name: String,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 
@@ -175,7 +175,7 @@ fn a_renamed_field_is_known_by_its_json_name() {
 
 #[test]
 fn a_skipped_field_is_not_a_member() {
-    // `extra` itself is `#[json(skip)]`: a JSON key "extra" is unknown.
+    // `extra` itself is `#[schema(skip)]`: a JSON key "extra" is unknown.
     let values = unknown_values::<Description>(r#"{ "identifier": "a", "extra": 1 }"#);
     assert_eq!(values, [Value::from(1i64)]);
 }
@@ -233,7 +233,7 @@ fn an_unknown_member_inside_a_map_value_is_reported_but_not_kept_deviation() {
 // --- untagged enums with an object arm -------------------------------------
 
 #[derive(Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 #[allow(dead_code)]
 enum Filter {
@@ -244,10 +244,10 @@ enum Filter {
 
 #[derive(Debug, PartialEq, Schema)]
 struct FilterTest {
-    #[json(default)]
+    #[schema(default)]
     test: String,
     value: Option<Value>,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 
@@ -255,7 +255,7 @@ struct FilterTest {
 struct FilterGroup {
     all_of: Option<Vec<Filter>>,
     any_of: Option<Vec<Filter>>,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 
@@ -302,7 +302,7 @@ fn o6_keep_unknown_members_keeps_the_members_of_the_arm() {
 // document order, that leaves exactly one arm with that key, not by the most known keys.
 
 #[derive(Debug, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 #[allow(dead_code)]
 enum Split {
@@ -312,19 +312,19 @@ enum Split {
 
 #[derive(Debug, PartialEq, Schema)]
 struct Sa {
-    #[json(default)]
+    #[schema(default)]
     a: u8,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 
 #[derive(Debug, PartialEq, Schema)]
 struct Sb {
-    #[json(default)]
+    #[schema(default)]
     c: u8,
-    #[json(default)]
+    #[schema(default)]
     d: u8,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 
@@ -377,7 +377,7 @@ fn o6_an_object_no_key_singles_out_reads_as_the_first_object_arm() {
 // scalar value's type; when no arm's type takes the value the first object arm is read.
 
 #[derive(Debug, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 #[allow(dead_code)]
 enum Keyed {
@@ -387,26 +387,26 @@ enum Keyed {
 
 #[derive(Debug, PartialEq, Schema)]
 struct KeyNum {
-    #[json(default)]
+    #[schema(default)]
     key: u32,
-    #[json(default)]
+    #[schema(default)]
     n: u8,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 
 #[derive(Debug, PartialEq, Schema)]
 struct KeyText {
-    #[json(default)]
+    #[schema(default)]
     key: String,
-    #[json(default)]
+    #[schema(default)]
     t: u8,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 
 #[derive(Debug, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 #[allow(dead_code)]
 enum KeyedOptional {
@@ -417,9 +417,9 @@ enum KeyedOptional {
 #[derive(Debug, PartialEq, Schema)]
 struct KeyOptionalNum {
     key: Option<u32>,
-    #[json(default)]
+    #[schema(default)]
     n: u8,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 

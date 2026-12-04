@@ -36,7 +36,7 @@ pub struct JigsawStructure {
     /// token for it and binds callbacks in code.
     pub on_placed: Option<String>,
     /// The maximum recursion depth, 0 to 20 (JSON `max_depth`).
-    #[json(max = 20)]
+    #[schema(max = 20)]
     pub max_depth: u8,
     /// The height the start pool begins at (JSON `start_height`).
     pub start_height: HeightProvider,
@@ -65,7 +65,7 @@ pub struct StructureDescription {
 
 /// The world-generation phase a structure is generated in (`step`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum GenerationStep {
@@ -95,7 +95,7 @@ pub enum GenerationStep {
 
 /// How the terrain adapts to a jigsaw structure (`terrain_adaptation`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum TerrainAdaptation {
@@ -114,7 +114,7 @@ pub enum TerrainAdaptation {
 
 /// The heightmap a start height is relative to (`heightmap_projection`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum HeightmapProjection {
@@ -129,7 +129,7 @@ pub enum HeightmapProjection {
 
 /// What happens to waterloggable blocks that overlap existing liquid (`liquid_settings`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum LiquidSettings {
@@ -145,11 +145,11 @@ pub enum LiquidSettings {
 /// JSON: `{"type": "constant", "value": anchor}` or `{"type": "uniform", "min": anchor, "max":
 /// anchor}`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(tag = "type", invalid = core_codes::INVALID_ENUM_VALUE)]
+#[schema(tag = "type", invalid = core_codes::INVALID_ENUM_VALUE)]
 #[repr(u8)]
 pub enum HeightProvider {
     /// Uniformly between `min` and `max` (JSON `uniform`).
-    #[json(rename = "uniform")]
+    #[schema(rename = "uniform")]
     Uniform {
         /// The lowest height (JSON `min`).
         min: VerticalAnchor,
@@ -157,7 +157,7 @@ pub enum HeightProvider {
         max: VerticalAnchor,
     },
     /// Always `value` (JSON `constant`).
-    #[json(rename = "constant")]
+    #[schema(rename = "constant")]
     Constant {
         /// The height (JSON `value`).
         value: VerticalAnchor,
@@ -166,27 +166,27 @@ pub enum HeightProvider {
 
 /// A height as an offset from an anchor: an object with exactly one member.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(invalid = core_codes::INVALID_ENUM_VALUE)]
+#[schema(invalid = core_codes::INVALID_ENUM_VALUE)]
 #[repr(u8)]
 pub enum VerticalAnchor {
     /// An absolute height (JSON `{"absolute": n}`).
-    #[json(rename = "absolute")]
+    #[schema(rename = "absolute")]
     Absolute(i16),
     /// Blocks above the bottom of the world (JSON `{"above_bottom": n}`).
-    #[json(rename = "above_bottom")]
+    #[schema(rename = "above_bottom")]
     AboveBottom(i16),
     /// Blocks below the top of the world (JSON `{"below_top": n}`).
-    #[json(rename = "below_top")]
+    #[schema(rename = "below_top")]
     BelowTop(i16),
     /// Blocks from sea level (JSON `{"from_sea": n}`).
-    #[json(rename = "from_sea")]
+    #[schema(rename = "from_sea")]
     FromSea(i16),
 }
 
 /// Padding at the top and bottom of the world (`dimension_padding`): one number for both, or
 /// `{"top", "bottom"}` (each default 0).
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged, invalid = core_codes::INVALID_VALUE)]
+#[schema(untagged, invalid = core_codes::INVALID_VALUE)]
 #[repr(u8)]
 pub enum DimensionPadding {
     /// The same padding at the top and the bottom (JSON a number).
@@ -207,20 +207,20 @@ pub enum DimensionPadding {
 /// JSON: a number (the horizontal distance, 1 to 128) or `{"horizontal", "vertical"?}`
 /// (`vertical` 1 or more, default no limit).
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum MaxDistanceFromCenter {
     /// The horizontal distance only, 1 to 128 (JSON a number).
-    Horizontal(#[json(min = 1, max = 128)] i32),
+    Horizontal(#[schema(min = 1, max = 128)] i32),
     /// Both distances (JSON an object).
     Object {
         /// The distance on the horizontal plane, 1 to 128 (JSON `horizontal`).
-        #[json(min = 1, max = 128)]
+        #[schema(min = 1, max = 128)]
         horizontal: i32,
         /// The distance on the vertical axis, 1 or more (JSON `vertical`, default no limit).
         // The writer spells a variant's `None` as `null` (core's
         // `an_untagged_struct_variant_writes_a_none_field_as_null`), so the pair stays.
-        #[json(min = 1)]
+        #[schema(min = 1)]
         vertical: Option<i32>,
     },
 }
@@ -228,7 +228,7 @@ pub enum MaxDistanceFromCenter {
 /// A pool alias (`pool_aliases[]`): which template pool stands in for an alias name. Vanilla
 /// binds no `type` member; the alternative is the first whose required members are present.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum PoolAlias {
     /// One pool (JSON `{"alias", "target"}`).
@@ -254,7 +254,7 @@ pub enum PoolAlias {
 
 /// An alias inside a `random_group` alias: direct or random, never a group.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum GroupedPoolAlias {
     /// One pool (JSON `{"alias", "target"}`).

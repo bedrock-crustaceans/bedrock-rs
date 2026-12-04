@@ -23,19 +23,19 @@ use super::BUILT_IN_GEOMETRIES;
 /// is handed the pack's files, and its origins come from core's outside-the-stack kit
 /// (`document::unversioned`), which persona's share.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 #[doc(alias = "skins.json")]
 pub struct SkinPack {
     /// JSON `serialize_name`. The game does not read it; creator tools want it equal to
     /// `localization_name`.
-    #[json(reads_null, or_kept = "silent")]
+    #[schema(reads_null, or_kept = "silent")]
     pub serialize_name: Option<String>,
     /// JSON `localization_name`: the pack's name key is `skinpack.<name>`.
-    #[json(reads_null, or_kept = "silent")]
+    #[schema(reads_null, or_kept = "silent")]
     pub localization_name: Option<String>,
     /// JSON `skins`: the entries that are objects, in order (of an object `skins`, its member
     /// values in key order). `None` when the member is absent.
-    #[json(reads_null, read_with = super::read::skins)]
+    #[schema(reads_null, read_with = super::read::skins)]
     pub skins: Option<Vec<Skin>>,
     /// The other members, and the members above as written when the field cannot say them.
     pub extra: UnknownMembers,
@@ -47,7 +47,7 @@ pub struct SkinPack {
     /// the written file, not only those beside the edited member. `Debug` shows the root;
     /// `PartialEq` leaves it out: a loaded value that kept one equals a hand-built value with
     /// the same fields.
-    #[json(skip)]
+    #[schema(skip)]
     pub written: Written,
 }
 
@@ -55,32 +55,32 @@ pub struct SkinPack {
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct Skin {
     /// JSON `localization_name`: the skin's name key is `skin.<pack>.<name>`.
-    #[json(reads_null, or_kept = "silent")]
+    #[schema(reads_null, or_kept = "silent")]
     pub localization_name: Option<String>,
     /// JSON `geometry`: one of [`BUILT_IN_GEOMETRIES`] or a model of the pack's
     /// `geometry.json`.
-    #[json(reads_null, or_kept = "silent")]
+    #[schema(reads_null, or_kept = "silent")]
     pub geometry: Option<String>,
     /// JSON `texture`: the skin image, a file at the pack's root.
-    #[json(reads_null, or_kept = "silent")]
+    #[schema(reads_null, or_kept = "silent")]
     pub texture: Option<String>,
     /// JSON `type`: `free` or `paid` by convention; the game compares it with nothing.
-    #[json(rename = "type", reads_null, or_kept = "silent")]
+    #[schema(rename = "type", reads_null, or_kept = "silent")]
     pub type_: Option<String>,
     /// JSON `cape`: the cape image, a file of the pack.
-    #[json(reads_null, or_kept = "silent")]
+    #[schema(reads_null, or_kept = "silent")]
     pub cape: Option<String>,
     /// JSON `animations`, as written: copied into the skin's resource patch.
-    #[json(reads_null)]
+    #[schema(reads_null)]
     pub animations: Option<Value>,
     /// JSON `enable_attachables`, as written.
-    #[json(reads_null)]
+    #[schema(reads_null)]
     pub enable_attachables: Option<Value>,
     /// JSON `held_item_ignores_lighting`, as written.
-    #[json(reads_null)]
+    #[schema(reads_null)]
     pub held_item_ignores_lighting: Option<Value>,
     /// JSON `hide_armor`, as written.
-    #[json(reads_null)]
+    #[schema(reads_null)]
     pub hide_armor: Option<Value>,
     /// The other members, and the string members above as written when they are no strings.
     pub extra: UnknownMembers,

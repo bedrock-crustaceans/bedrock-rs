@@ -19,7 +19,7 @@ pub(crate) use super::checks::{category_namespaces, preset_namespaces};
 struct PresetFileV1_21_50 {
     #[allow(dead_code, reason = "the envelope's version, read by the pipeline")]
     format_version: String,
-    #[json(rename = "minecraft:aim_assist_preset")]
+    #[schema(rename = "minecraft:aim_assist_preset")]
     payload: v1_21_50::AimAssistPreset,
 }
 
@@ -28,7 +28,7 @@ struct PresetFileV1_21_50 {
 struct PresetFile {
     #[allow(dead_code, reason = "the envelope's version, read by the pipeline")]
     format_version: String,
-    #[json(rename = "minecraft:aim_assist_preset")]
+    #[schema(rename = "minecraft:aim_assist_preset")]
     payload: AimAssistPreset,
 }
 
@@ -37,7 +37,7 @@ struct PresetFile {
 struct CategoriesFile {
     #[allow(dead_code, reason = "the envelope's version, read by the pipeline")]
     format_version: String,
-    #[json(rename = "minecraft:aim_assist_categories")]
+    #[schema(rename = "minecraft:aim_assist_categories")]
     payload: AimAssistCategories,
 }
 

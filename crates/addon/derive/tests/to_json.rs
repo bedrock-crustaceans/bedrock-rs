@@ -67,22 +67,22 @@ fn is_zero(n: &u32) -> bool {
 // Structs
 
 #[derive(Debug, Default, Json)]
-#[json(rename_all = "camelCase")]
+#[schema(rename_all = "camelCase")]
 struct Order {
     first_one: i32,
-    #[json(rename = "minecraft:second")]
+    #[schema(rename = "minecraft:second")]
     second: String,
     absent: Option<u8>,
     present: Option<u8>,
-    #[json(skip)]
+    #[schema(skip)]
     skipped: u8,
-    #[json(skip_write)]
+    #[schema(skip_write)]
     unwritten: u8,
-    #[json(skip_read)]
+    #[schema(skip_read)]
     unread: u8,
-    #[json(omit_empty)]
+    #[schema(omit_empty)]
     list: Vec<u8>,
-    #[json(skip_write_if = is_zero)]
+    #[schema(skip_write_if = is_zero)]
     count: u32,
     ratio: f32,
     r#type: bool,
@@ -120,7 +120,7 @@ fn skip_write_if_calls_its_function_on_the_field() {
 }
 
 #[derive(Debug, Json)]
-struct Pair(i32, Option<String>, #[json(skip)] u8);
+struct Pair(i32, Option<String>, #[schema(skip)] u8);
 
 #[test]
 fn a_tuple_struct_is_an_array_and_its_none_null() {
@@ -129,11 +129,11 @@ fn a_tuple_struct_is_an_array_and_its_none_null() {
 }
 
 #[derive(Debug, Json)]
-#[json(transparent)]
+#[schema(transparent)]
 struct Name(String);
 
 #[derive(Debug, Json)]
-#[json(transparent)]
+#[schema(transparent)]
 struct MaybeName(Option<Name>);
 
 #[test]
@@ -163,16 +163,16 @@ struct Base {
 #[derive(Debug, Default, Json)]
 struct Middle {
     m: i32,
-    #[json(flatten)]
+    #[schema(flatten)]
     base: Base,
 }
 
 #[derive(Debug, Default, Json)]
 struct Flat {
     id: String,
-    #[json(flatten)]
+    #[schema(flatten)]
     middle: Middle,
-    #[json(flatten)]
+    #[schema(flatten)]
     maybe: Option<Other>,
     tail: bool,
 }
@@ -214,7 +214,7 @@ fn a_flattened_option_writes_its_value_members_or_none() {
 #[derive(Debug, Default, Json)]
 struct WithMap {
     first: i32,
-    #[json(flatten)]
+    #[schema(flatten)]
     rest: IndexMap<String, i32>,
     last: i32,
 }
@@ -264,16 +264,16 @@ fn a_member_written_twice_into_one_object_is_refused_on_both_backends() {
 
 #[derive(Debug, Default, Json)]
 struct Twice {
-    #[json(flatten)]
+    #[schema(flatten)]
     base: Base,
-    #[json(flatten)]
+    #[schema(flatten)]
     again: Base,
 }
 
 #[derive(Debug, Json)]
 struct Wrapper<O> {
     name: String,
-    #[json(flatten)]
+    #[schema(flatten)]
     inner: O,
 }
 
@@ -287,7 +287,7 @@ fn a_flattened_type_parameter_writes_the_members_of_its_type() {
 }
 
 #[derive(Debug, Json)]
-#[json(tag = "kind", rename_all = "snake_case")]
+#[schema(tag = "kind", rename_all = "snake_case")]
 #[repr(u8)]
 enum Kind {
     Plain,
@@ -297,7 +297,7 @@ enum Kind {
 }
 
 #[derive(Debug, Json)]
-#[json(tag = "inner")]
+#[schema(tag = "inner")]
 #[repr(u8)]
 enum Inner {
     Leaf { v: i32 },
@@ -306,7 +306,7 @@ enum Inner {
 #[derive(Debug, Json)]
 struct Tagged {
     id: i32,
-    #[json(flatten)]
+    #[schema(flatten)]
     kind: Kind,
     after: bool,
 }
@@ -397,16 +397,16 @@ fn a_none_in_a_flattened_variant_is_left_out() {
 #[derive(Debug, Json)]
 #[repr(u8)]
 enum Payload {
-    #[json(rename = "minecraft:a")]
+    #[schema(rename = "minecraft:a")]
     A(Base),
-    #[json(rename = "minecraft:b")]
+    #[schema(rename = "minecraft:b")]
     B { x: i32 },
 }
 
 #[derive(Debug, Json)]
 struct Keyed {
     format: i32,
-    #[json(flatten)]
+    #[schema(flatten)]
     payload: Payload,
 }
 
@@ -428,11 +428,11 @@ fn a_flattened_externally_tagged_enum_writes_its_variant_as_a_member() {
 // Enums
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Json)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 enum Slot {
     MainHand,
-    #[json(rename = "off")]
+    #[schema(rename = "off")]
     OffHand,
 }
 
@@ -510,7 +510,7 @@ fn an_internally_tagged_enum_is_an_object_with_its_tag_first() {
 }
 
 #[derive(Debug, Json)]
-#[json(tag = "t")]
+#[schema(tag = "t")]
 #[repr(u8)]
 enum TaggedTuple {
     Pair(i32, i32),
@@ -525,7 +525,7 @@ fn an_internally_tagged_tuple_variant_is_refused() {
 }
 
 #[derive(Debug, Json)]
-#[json(tag = "t", content = "c")]
+#[schema(tag = "t", content = "c")]
 #[repr(u8)]
 enum Adjacent {
     Unit,
@@ -549,7 +549,7 @@ fn an_adjacently_tagged_enum_is_its_tag_and_its_content() {
 }
 
 #[derive(Debug, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 enum Untagged {
     Unit,
@@ -584,7 +584,7 @@ impl std::fmt::Display for Refused {
 
 /// A ratio, written through a `Value` proxy that widens it to `f64`.
 #[derive(Debug, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 struct Ratio(f32);
 
 impl TryFrom<&Ratio> for Value {
@@ -614,7 +614,7 @@ fn a_proxied_float_is_written_at_its_declared_width() {
 
 /// A count written through a `Value` proxy that refuses a negative one.
 #[derive(Debug, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 struct Count(i32);
 
 impl TryFrom<&Count> for Value {
@@ -639,15 +639,15 @@ impl TryFrom<Value> for Count {
 #[derive(Debug, Json)]
 struct Counts {
     list: Vec<Count>,
-    #[json(via = Value)]
+    #[schema(via = Value)]
     field: Celsius,
-    #[json(via = Shown)]
+    #[schema(via = Shown)]
     maybe: Option<Celsius>,
 }
 
 /// The text a field's proxy writes.
 #[derive(Debug, Json)]
-#[json(transparent)]
+#[schema(transparent)]
 struct Shown(String);
 
 /// A temperature, written through its field's proxy.
@@ -730,11 +730,11 @@ fn as_number(value: &Undescribed, w: &mut bedrock_addon_json::Writer) -> Result<
 #[derive(Debug, Default, Json)]
 struct WrittenWith {
     shown: i32,
-    #[json(write_with = as_number)]
+    #[schema(write_with = as_number)]
     number: Undescribed,
-    #[json(write_with = as_number)]
+    #[schema(write_with = as_number)]
     maybe: Option<Undescribed>,
-    #[json(write_with = bedrock_addon_json::refused)]
+    #[schema(write_with = bedrock_addon_json::refused)]
     hidden: Undescribed,
 }
 
@@ -754,9 +754,9 @@ fn a_field_written_with_a_function_is_what_the_function_writes() {
 
 #[derive(Debug, Default, Json)]
 struct WrittenWithout {
-    #[json(write_with = as_number)]
+    #[schema(write_with = as_number)]
     number: Undescribed,
-    #[json(write_with = as_number)]
+    #[schema(write_with = as_number)]
     maybe: Option<Undescribed>,
 }
 
@@ -773,7 +773,7 @@ fn a_function_writes_the_value_of_a_some_and_a_none_is_no_member() {
 
 #[derive(Debug, Default, Json)]
 struct Withheld {
-    #[json(write_with = bedrock_addon_json::refused)]
+    #[schema(write_with = bedrock_addon_json::refused)]
     held: Option<Undescribed>,
 }
 
@@ -790,7 +790,7 @@ fn an_option_field_that_is_refused_follows_the_option_rule() {
 }
 
 #[derive(Debug, Default, Json)]
-#[json(write_with = bedrock_addon_json::refused)]
+#[schema(write_with = bedrock_addon_json::refused)]
 struct Sealed {
     _inner: Undescribed,
 }
@@ -803,11 +803,11 @@ fn a_type_written_with_refused_is_refused_at_its_path() {
 
 #[derive(Debug, Default, Json)]
 struct Emptied {
-    #[json(omit_empty)]
+    #[schema(omit_empty)]
     list: Vec<u8>,
-    #[json(omit_empty)]
+    #[schema(omit_empty)]
     map: IndexMap<String, u8>,
-    #[json(omit_empty)]
+    #[schema(omit_empty)]
     text: String,
     kept: Vec<u8>,
 }
@@ -834,9 +834,9 @@ fn omit_empty_leaves_out_an_empty_member_and_writes_a_full_one() {
 struct Kept {
     k: i32,
     absent: Option<i32>,
-    #[json(flatten)]
+    #[schema(flatten)]
     base: Base,
-    #[json(skip)]
+    #[schema(skip)]
     marker: Extra,
     extra: UnknownMembers,
     after: i32,
@@ -881,7 +881,7 @@ fn an_unknown_member_named_like_a_field_is_refused_by_none_named_known() {
 #[derive(Debug, Default, Json)]
 struct Held {
     a: i32,
-    #[json(skip)]
+    #[schema(skip)]
     private: i32,
     rest: UnknownMembers,
     marker: Extra,
@@ -912,7 +912,7 @@ fn the_unknown_members_field_and_the_marker_declare_no_name() {
 }
 
 #[derive(Debug, Json)]
-#[json(tag = "kind")]
+#[schema(tag = "kind")]
 #[repr(u8)]
 enum Holding {
     Named {
@@ -998,7 +998,7 @@ struct Tree {
 
 #[derive(Debug, Json)]
 struct Leaf {
-    #[json(rename = "minecraft:scale")]
+    #[schema(rename = "minecraft:scale")]
     scale: f32,
 }
 
@@ -1063,9 +1063,9 @@ fn a_molang_value_is_written_in_the_form_it_was_read() {
 /// A `Schema` struct: the derive emits the same writer beside its own impls.
 #[derive(Debug, PartialEq, Schema)]
 struct Speed {
-    #[json(fallback = 1.0, min = 0.0)]
+    #[schema(fallback = 1.0, min = 0.0)]
     speed: Option<f32>,
-    #[json(default = 2)]
+    #[schema(default = 2)]
     steps: i32,
 }
 
@@ -1140,7 +1140,7 @@ macro_rules! named_set {
         #[derive(Debug, Clone, Copy, Json)]
         #[repr(u8)]
         enum $name {
-            $( #[json(rename = $text)] $variant, )+
+            $( #[schema(rename = $text)] $variant, )+
         }
     };
 }

@@ -385,7 +385,7 @@ struct Named {
 
 /// An untagged enum that holds itself in a list and in a struct: a filter's shape.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 enum Either {
     Many(Vec<Either>),

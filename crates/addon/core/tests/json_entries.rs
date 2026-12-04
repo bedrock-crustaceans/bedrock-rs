@@ -87,7 +87,7 @@ struct Layers {
 
 #[derive(Debug, Schema)]
 struct Renamed {
-    #[json(rename = "minecraft:level")]
+    #[schema(rename = "minecraft:level")]
     level: u8,
 }
 

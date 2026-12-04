@@ -11,7 +11,7 @@ use bedrock_addon_core::schema::Schema;
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Compostable {
     /// The chance in percent, 1–100, that it adds a layer (JSON `composting_chance`, required).
-    #[json(min = 1, max = 100)]
+    #[schema(min = 1, max = 100)]
     pub composting_chance: i32,
 }
 
@@ -25,7 +25,7 @@ pub struct Food {
     /// It can be eaten when not hungry (JSON `can_always_eat`).
     pub can_always_eat: Option<bool>,
     /// The item left after eating (JSON `using_converts_to`).
-    #[json(molang_with = visit_optional_item_descriptor)]
+    #[schema(molang_with = visit_optional_item_descriptor)]
     pub using_converts_to: Option<ItemDescriptor>,
 }
 
@@ -34,7 +34,7 @@ pub struct Food {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Fuel {
     /// The burn time in seconds (JSON `duration`).
-    #[json(default, min = 0.05)]
+    #[schema(default, min = 0.05)]
     pub duration: f32,
 }
 
@@ -57,34 +57,34 @@ value_component! {
 pub enum UseAnimationKind {
     /// None (JSON `none`).
     #[default]
-    #[json(rename = "none")]
+    #[schema(rename = "none")]
     None,
     /// Eating (JSON `eat`).
-    #[json(rename = "eat")]
+    #[schema(rename = "eat")]
     Eat,
     /// Drinking (JSON `drink`).
-    #[json(rename = "drink")]
+    #[schema(rename = "drink")]
     Drink,
     /// Blocking (JSON `block`).
-    #[json(rename = "block")]
+    #[schema(rename = "block")]
     Block,
     /// Drawing a bow (JSON `bow`).
-    #[json(rename = "bow")]
+    #[schema(rename = "bow")]
     Bow,
     /// A camera (JSON `camera`).
-    #[json(rename = "camera")]
+    #[schema(rename = "camera")]
     Camera,
     /// A spear (JSON `spear`).
-    #[json(rename = "spear")]
+    #[schema(rename = "spear")]
     Spear,
     /// A crossbow (JSON `crossbow`).
-    #[json(rename = "crossbow")]
+    #[schema(rename = "crossbow")]
     Crossbow,
     /// A spyglass (JSON `spyglass`).
-    #[json(rename = "spyglass")]
+    #[schema(rename = "spyglass")]
     Spyglass,
     /// A brush (JSON `brush`).
-    #[json(rename = "brush")]
+    #[schema(rename = "brush")]
     Brush,
 }
 
@@ -92,19 +92,19 @@ pub enum UseAnimationKind {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct UseModifiers {
     /// How long a use lasts, in seconds, at least 0 (JSON `use_duration`).
-    #[json(default, min = 0.0)]
+    #[schema(default, min = 0.0)]
     pub use_duration: f32,
     /// The movement speed factor while using it, 0–1 (JSON `movement_modifier`).
-    #[json(min = 0.0, max = 1.0)]
+    #[schema(min = 0.0, max = 1.0)]
     pub movement_modifier: Option<f32>,
     /// Using it emits vibrations (JSON `emit_vibrations`; default true).
-    #[json(default = true)]
+    #[schema(default = true)]
     pub emit_vibrations: bool,
     /// The sound when a use starts (JSON `start_sound`).
     pub start_sound: Option<SoundEventName>,
     /// When a held use starts again (JSON `start_using`, from 1.26.30; default `if_first`,
     /// and `always` for a document older than 1.26.30).
-    #[json(default)]
+    #[schema(default)]
     pub start_using: StartUsing,
 }
 
@@ -128,9 +128,9 @@ impl UseModifiers {
 pub enum StartUsing {
     /// Only on the first press (JSON `if_first`).
     #[default]
-    #[json(rename = "if_first")]
+    #[schema(rename = "if_first")]
     IfFirst,
     /// On every press (JSON `always`).
-    #[json(rename = "always")]
+    #[schema(rename = "always")]
     Always,
 }

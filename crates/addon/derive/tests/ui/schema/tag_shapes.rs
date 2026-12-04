@@ -11,17 +11,17 @@ fn inner(_: &Node<'_>, _: &mut Read<'_>) -> Option<Inner> {
 }
 
 #[derive(Schema)]
-#[json(tag = "type", content = "value")]
+#[schema(tag = "type", content = "value")]
 #[repr(u8)]
 enum Adjacent {
     One(Inner),
 }
 
 #[derive(Schema)]
-#[json(tag = "type")]
+#[schema(tag = "type")]
 #[repr(u8)]
 enum Internal {
-    One(#[json(read_with = inner)] Inner),
+    One(#[schema(read_with = inner)] Inner),
 }
 
 fn main() {}

@@ -2,22 +2,22 @@ use bedrock_addon_core::diagnostic::codes;
 use bedrock_addon_core::schema::Schema;
 
 #[derive(Schema)]
-#[json(arity = codes::DROPPED_FIELD)]
+#[schema(arity = codes::DROPPED_FIELD)]
 struct Named {
     a: Option<i32>,
 }
 
 #[derive(Schema)]
-#[json(arity = codes::DROPPED_FIELD)]
+#[schema(arity = codes::DROPPED_FIELD)]
 struct Lacking(i32, Option<i32>);
 
 #[derive(Schema)]
-struct Moved(#[json(skip)] i32, i32);
+struct Moved(#[schema(skip)] i32, i32);
 
 #[derive(Schema)]
-struct Member(#[json(rename = "a")] i32, #[json(required)] Option<i32>);
+struct Member(#[schema(rename = "a")] i32, #[schema(required)] Option<i32>);
 
 #[derive(Schema)]
-struct OnAField(#[json(arity = codes::DROPPED_FIELD)] i32);
+struct OnAField(#[schema(arity = codes::DROPPED_FIELD)] i32);
 
 fn main() {}

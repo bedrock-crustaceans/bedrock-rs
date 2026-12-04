@@ -18,18 +18,18 @@ use super::convert;
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Beg {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `items`: list of items that this mob likes.
-    #[json(molang_with = descriptor_tags)]
+    #[schema(molang_with = descriptor_tags)]
     pub items: Option<Vec<ItemDescriptor>>,
     /// `look_distance`: distance in blocks the mob will beg from. Default 8.
-    #[json(fallback = 8.0)]
+    #[schema(fallback = 8.0)]
     pub look_distance: Option<f32>,
     /// `look_time`: the range of time in seconds this mob will stare at the player holding a food they like, begging for it. Default 2 to 4.
-    #[json(fallback = (2, 4))]
+    #[schema(fallback = (2, 4))]
     pub look_time: Option<IntRange>,
 }
 
@@ -49,26 +49,26 @@ impl Goal for Beg {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LookAtEntity {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `angle_of_view_horizontal`: the angle in degrees that the mob can see rotated on the Y-axis (left-right). Default 360; 0 to 360.
-    #[json(fallback = 360, min = 0, max = 360)]
+    #[schema(fallback = 360, min = 0, max = 360)]
     pub angle_of_view_horizontal: Option<i32>,
     /// `angle_of_view_vertical`: the angle in degrees that the mob can see rotated on the X-axis (up-down). Default 360; 0 to 360.
-    #[json(fallback = 360, min = 0, max = 360)]
+    #[schema(fallback = 360, min = 0, max = 360)]
     pub angle_of_view_vertical: Option<i32>,
     /// `filters`: filter to determine the conditions for this mob to look at the entity.
     pub filters: Option<Filter>,
     /// `look_distance`: the distance in blocks from which the entity will look at the nearest entity. Default 8; at least 0.
-    #[json(fallback = 8.0, min = 0.0)]
+    #[schema(fallback = 8.0, min = 0.0)]
     pub look_distance: Option<f32>,
     /// `look_time`: time range to look at the nearest entity. Default 2 to 4.
-    #[json(fallback = (2.0, 4.0))]
+    #[schema(fallback = (2.0, 4.0))]
     pub look_time: Option<FloatRange>,
     /// `probability`: the probability of looking at the target. A value of 1.00 is 100%. Default 0.02; 0 to 1.
-    #[json(fallback = 0.02, min = 0.0, max = 1.0)]
+    #[schema(fallback = 0.02, min = 0.0, max = 1.0)]
     pub probability: Option<f32>,
 }
 
@@ -92,24 +92,24 @@ impl Goal for LookAtEntity {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LookAtPlayer {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `angle_of_view_horizontal`: the angle in degrees that the mob can see rotated on the Y-axis (left-right). Default 360; 0 to 360.
-    #[json(fallback = 360, min = 0, max = 360)]
+    #[schema(fallback = 360, min = 0, max = 360)]
     pub angle_of_view_horizontal: Option<i32>,
     /// `angle_of_view_vertical`: the angle in degrees that the mob can see rotated on the X-axis (up-down). Default 360; 0 to 360.
-    #[json(fallback = 360, min = 0, max = 360)]
+    #[schema(fallback = 360, min = 0, max = 360)]
     pub angle_of_view_vertical: Option<i32>,
     /// `look_distance`: the distance in blocks from which the entity will look at the nearest entity. Default 8; at least 0.
-    #[json(fallback = 8.0, min = 0.0)]
+    #[schema(fallback = 8.0, min = 0.0)]
     pub look_distance: Option<f32>,
     /// `look_time`: time range to look at the nearest entity. Default 2 to 4.
-    #[json(fallback = (2.0, 4.0))]
+    #[schema(fallback = (2.0, 4.0))]
     pub look_time: Option<FloatRange>,
     /// `probability`: the probability of looking at the target. A value of 1.00 is 100%. Default 0.02; 0 to 1.
-    #[json(fallback = 0.02, min = 0.0, max = 1.0)]
+    #[schema(fallback = 0.02, min = 0.0, max = 1.0)]
     pub probability: Option<f32>,
 }
 
@@ -132,24 +132,24 @@ impl Goal for LookAtPlayer {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LookAtTarget {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `angle_of_view_horizontal`: the angle in degrees that the mob can see rotated on the Y-axis (left-right). Default 360; 0 to 360.
-    #[json(fallback = 360, min = 0, max = 360)]
+    #[schema(fallback = 360, min = 0, max = 360)]
     pub angle_of_view_horizontal: Option<i32>,
     /// `angle_of_view_vertical`: the angle in degrees that the mob can see rotated on the X-axis (up-down). Default 360; 0 to 360.
-    #[json(fallback = 360, min = 0, max = 360)]
+    #[schema(fallback = 360, min = 0, max = 360)]
     pub angle_of_view_vertical: Option<i32>,
     /// `look_distance`: the distance in blocks from which the entity will look at the nearest entity. Default 8; at least 0.
-    #[json(fallback = 8.0, min = 0.0)]
+    #[schema(fallback = 8.0, min = 0.0)]
     pub look_distance: Option<f32>,
     /// `look_time`: time range to look at the nearest entity. Default 2 to 4.
-    #[json(fallback = (2.0, 4.0))]
+    #[schema(fallback = (2.0, 4.0))]
     pub look_time: Option<FloatRange>,
     /// `probability`: the probability of looking at the target. A value of 1.00 is 100%. Default 0.02; 0 to 1.
-    #[json(fallback = 0.02, min = 0.0, max = 1.0)]
+    #[schema(fallback = 0.02, min = 0.0, max = 1.0)]
     pub probability: Option<f32>,
 }
 
@@ -172,24 +172,24 @@ impl Goal for LookAtTarget {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LookAtTradingPlayer {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `angle_of_view_horizontal`: the angle in degrees that the mob can see rotated on the Y-axis (left-right). Default 360; 0 to 360.
-    #[json(fallback = 360, min = 0, max = 360)]
+    #[schema(fallback = 360, min = 0, max = 360)]
     pub angle_of_view_horizontal: Option<i32>,
     /// `angle_of_view_vertical`: the angle in degrees that the mob can see rotated on the X-axis (up-down). Default 360; 0 to 360.
-    #[json(fallback = 360, min = 0, max = 360)]
+    #[schema(fallback = 360, min = 0, max = 360)]
     pub angle_of_view_vertical: Option<i32>,
     /// `look_distance`: the distance in blocks from which the entity will look at the nearest entity. Default 8; at least 0.
-    #[json(fallback = 8.0, min = 0.0)]
+    #[schema(fallback = 8.0, min = 0.0)]
     pub look_distance: Option<f32>,
     /// `look_time`: time range to look at the nearest entity. Default 2 to 4.
-    #[json(fallback = (2.0, 4.0))]
+    #[schema(fallback = (2.0, 4.0))]
     pub look_time: Option<FloatRange>,
     /// `probability`: the probability of looking at the target. A value of 1.00 is 100%. Default 0.02; 0 to 1.
-    #[json(fallback = 0.02, min = 0.0, max = 1.0)]
+    #[schema(fallback = 0.02, min = 0.0, max = 1.0)]
     pub probability: Option<f32>,
 }
 
@@ -212,21 +212,21 @@ impl Goal for LookAtTradingPlayer {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RandomLookAround {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `look_time`: the range of time in seconds the mob will stay looking in a random direction before looking elsewhere. Default 20 to 40.
-    #[json(fallback = (20, 40))]
+    #[schema(fallback = (20, 40))]
     pub look_time: Option<IntRange>,
     /// `max_angle_of_view_horizontal`: the rightmost angle a mob can look at on the horizontal plane with respect to its initial facing direction. Default 1.8e+02.
-    #[json(fallback = 1.8e2)]
+    #[schema(fallback = 1.8e2)]
     pub max_angle_of_view_horizontal: Option<f32>,
     /// `min_angle_of_view_horizontal`: the leftmost angle a mob can look at on the horizontal plane with respect to its initial facing direction. Default -1.8e+02.
-    #[json(fallback = -1.8e2)]
+    #[schema(fallback = -1.8e2)]
     pub min_angle_of_view_horizontal: Option<f32>,
     /// `probability`: the probability of randomly looking around. Default 0.02.
-    #[json(fallback = 0.02)]
+    #[schema(fallback = 0.02)]
     pub probability: Option<f32>,
 }
 
@@ -247,39 +247,39 @@ impl Goal for RandomLookAround {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RandomLookAroundAndSit {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `continue_if_leashed`: if the goal should continue to be used as long as the mob is leashed. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub continue_if_leashed: Option<bool>,
     /// `continue_sitting_on_reload`: the mob will stay sitting on reload. Default `false`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub continue_sitting_on_reload: Option<bool>,
     /// `max_angle_of_view_horizontal`: the rightmost angle a mob can look at on the horizontal plane with respect to its initial facing direction. Default 1.8e+02.
-    #[json(fallback = 1.8e2)]
+    #[schema(fallback = 1.8e2)]
     pub max_angle_of_view_horizontal: Option<f32>,
     /// `max_look_count`: the max amount of unique looks a mob will have while looking around. Default 2.
-    #[json(fallback = 2)]
+    #[schema(fallback = 2)]
     pub max_look_count: Option<i32>,
     /// `max_look_time`: the max amount of time (in ticks) a mob will stay looking at a direction while looking around. Default 40.
-    #[json(fallback = 40)]
+    #[schema(fallback = 40)]
     pub max_look_time: Option<i32>,
     /// `min_angle_of_view_horizontal`: the leftmost angle a mob can look at on the horizontal plane with respect to its initial facing direction. Default -1.8e+02.
-    #[json(fallback = -1.8e2)]
+    #[schema(fallback = -1.8e2)]
     pub min_angle_of_view_horizontal: Option<f32>,
     /// `min_look_count`: the min amount of unique looks a mob will have while looking around. Default 1.
-    #[json(fallback = 1)]
+    #[schema(fallback = 1)]
     pub min_look_count: Option<i32>,
     /// `min_look_time`: the min amount of time (in ticks) a mob will stay looking at a direction while looking around. Default 20.
-    #[json(fallback = 20)]
+    #[schema(fallback = 20)]
     pub min_look_time: Option<i32>,
     /// `probability`: the probability of randomly looking around. Default 0.02.
-    #[json(fallback = 0.02)]
+    #[schema(fallback = 0.02)]
     pub probability: Option<f32>,
     /// `random_look_around_cooldown`: the cooldown in seconds before the goal can be used again. Default 0.
-    #[json(fallback = 0)]
+    #[schema(fallback = 0)]
     pub random_look_around_cooldown: Option<i32>,
 }
 
@@ -295,24 +295,24 @@ impl Goal for RandomLookAroundAndSit {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TradeInterest {
     /// `priority`: the goal's priority; lower runs first. Default 0; at least 0.
-    #[json(fallback = 0, min = 0)]
+    #[schema(fallback = 0, min = 0)]
     pub priority: Option<i32>,
     /// `control_flags`: what the goal claims while it runs (`move`, `look`, `jump`).
     pub control_flags: Option<Vec<ControlFlag>>,
     /// `carried_item_switch_time`: the max time in seconds that the trader will hold an item before attempting to switch for a different item that takes the same trade. Default 2.
-    #[json(fallback = 2.0)]
+    #[schema(fallback = 2.0)]
     pub carried_item_switch_time: Option<f32>,
     /// `cooldown`: the time in seconds before the trader can use this goal again. Default 2.
-    #[json(fallback = 2.0)]
+    #[schema(fallback = 2.0)]
     pub cooldown: Option<f32>,
     /// `interest_time`: the max time in seconds that the trader will be interested with showing its trade items. Default 45.
-    #[json(fallback = 45.0)]
+    #[schema(fallback = 45.0)]
     pub interest_time: Option<f32>,
     /// `remove_item_time`: the max time in seconds that the trader will wait when you no longer have items to trade. Default 1.
-    #[json(fallback = 1.0)]
+    #[schema(fallback = 1.0)]
     pub remove_item_time: Option<f32>,
     /// `within_radius`: distance in blocks this mob can be interested by a player holding an item they like. Default 0.
-    #[json(fallback = 0.0)]
+    #[schema(fallback = 0.0)]
     pub within_radius: Option<f32>,
 }
 

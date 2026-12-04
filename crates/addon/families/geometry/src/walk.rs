@@ -423,7 +423,7 @@ impl FromJson for Vector {
 
 /// The object form of a locator below 1.8.0: `rotation` optional.
 #[derive(Debug, PartialEq, Schema)]
-#[json(molang_with = no_molang)]
+#[schema(molang_with = no_molang)]
 struct Placed {
     offset: Vector,
     rotation: Option<Vector>,
@@ -432,7 +432,7 @@ struct Placed {
 
 /// The object form of a locator from 1.12.0: `rotation` required.
 #[derive(Debug, PartialEq, Schema)]
-#[json(molang_with = no_molang)]
+#[schema(molang_with = no_molang)]
 struct PlacedModern {
     offset: Vector,
     rotation: Vector,

@@ -423,42 +423,42 @@ fn truncate(n: f64) -> i32 {
 /// the jsoncpp accessor the game reads it with (`history::v1_10_0`), which takes any JSON value
 /// and says what it makes of it in an information; a member it gives no value is its default.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "silent", after_read = client_keys)]
+#[schema(unknown = "silent", after_read = client_keys)]
 #[non_exhaustive]
 pub struct LegacyFormatItem {
     /// `minecraft:max_damage` (default 0).
-    #[json(rename = "minecraft:max_damage", default, read_with = as_int)]
+    #[schema(rename = "minecraft:max_damage", default, read_with = as_int)]
     pub max_damage: i32,
     /// `minecraft:hand_equipped` (default false).
-    #[json(rename = "minecraft:hand_equipped", default, read_with = as_bool)]
+    #[schema(rename = "minecraft:hand_equipped", default, read_with = as_bool)]
     pub hand_equipped: bool,
     /// `minecraft:stacked_by_data` (default false).
-    #[json(rename = "minecraft:stacked_by_data", default, read_with = as_bool)]
+    #[schema(rename = "minecraft:stacked_by_data", default, read_with = as_bool)]
     pub stacked_by_data: bool,
     /// `minecraft:foil` (default false; no gate in this format).
-    #[json(rename = "minecraft:foil", default, read_with = as_bool)]
+    #[schema(rename = "minecraft:foil", default, read_with = as_bool)]
     pub foil: bool,
     /// `minecraft:block`: the block the item places or stands for.
-    #[json(rename = "minecraft:block", read_with = as_string)]
+    #[schema(rename = "minecraft:block", read_with = as_string)]
     pub block: Option<String>,
     /// `minecraft:use_duration` in ticks (an integer; a real number is truncated; default 0).
-    #[json(rename = "minecraft:use_duration", default, read_with = as_int)]
+    #[schema(rename = "minecraft:use_duration", default, read_with = as_int)]
     pub use_duration: i32,
     /// `minecraft:max_stack_size` (default 64).
-    #[json(rename = "minecraft:max_stack_size", default = 64, read_with = as_int)]
+    #[schema(rename = "minecraft:max_stack_size", default = 64, read_with = as_int)]
     pub max_stack_size: i32,
     /// `minecraft:food`.
-    #[json(rename = "minecraft:food", read_with = object)]
+    #[schema(rename = "minecraft:food", read_with = object)]
     pub food: Option<LegacyFood>,
     /// `minecraft:seed`.
-    #[json(rename = "minecraft:seed", read_with = object)]
+    #[schema(rename = "minecraft:seed", read_with = object)]
     pub seed: Option<LegacySeed>,
     /// `minecraft:camera`.
-    #[json(rename = "minecraft:camera", read_with = object)]
+    #[schema(rename = "minecraft:camera", read_with = object)]
     pub camera: Option<LegacyCamera>,
     /// The client keys (`minecraft:icon`, `icon_variant`, `icon_atlas`, `use_animation`,
     /// `hover_text_color`, `rarity`), as written.
-    #[json(skip)]
+    #[schema(skip)]
     pub client: IndexMap<String, Value>,
     /// Every other key, ignored by vanilla (`minecraft:is_meat`), kept for write-back.
     pub extra: UnknownMembers,
@@ -485,37 +485,37 @@ impl Default for LegacyFormatItem {
 
 /// `minecraft:food` of the legacy item format.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 #[non_exhaustive]
 pub struct LegacyFood {
     /// `nutrition`.
-    #[json(default, read_with = as_int)]
+    #[schema(default, read_with = as_int)]
     pub nutrition: i32,
     /// `saturation_modifier`: a number, or a name (`poor` 0.1, `low` 0.3, `normal` 0.6, `good`
     /// 0.8, `max` 1.0, `supernatural` 1.2; any other name 0.6), as written.
     pub saturation_modifier: Option<Value>,
     /// `using_converts_to`.
-    #[json(read_with = as_string)]
+    #[schema(read_with = as_string)]
     pub using_converts_to: Option<String>,
     /// `on_use_action` (`chorus_teleport`, `suspicious_stew_effect`).
-    #[json(read_with = as_string)]
+    #[schema(read_with = as_string)]
     pub on_use_action: Option<String>,
     /// `on_use_range`.
     pub on_use_range: Option<Value>,
     /// `cooldown_type`.
-    #[json(read_with = as_string)]
+    #[schema(read_with = as_string)]
     pub cooldown_type: Option<String>,
     /// `cooldown_time`.
-    #[json(default, read_with = as_int)]
+    #[schema(default, read_with = as_int)]
     pub cooldown_time: i32,
     /// `can_always_eat`.
-    #[json(default, read_with = as_bool)]
+    #[schema(default, read_with = as_bool)]
     pub can_always_eat: bool,
     /// `effects`.
-    #[json(default, read_with = effects)]
+    #[schema(default, read_with = effects)]
     pub effects: Vec<LegacyEffect>,
     /// `remove_effects`.
-    #[json(default, read_with = remove_effects)]
+    #[schema(default, read_with = remove_effects)]
     pub remove_effects: Vec<String>,
     /// Other members.
     pub extra: UnknownMembers,
@@ -569,19 +569,19 @@ bedrock_addon_core::impl_no_molang!(LegacyEffect);
 
 /// `minecraft:seed` of the legacy item format.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 #[non_exhaustive]
 pub struct LegacySeed {
     /// `crop_result`: the block planted.
-    #[json(read_with = as_string)]
+    #[schema(read_with = as_string)]
     pub crop_result: Option<String>,
     /// `plant_at`: a descriptor or a list of them, as written.
     pub plant_at: Option<Value>,
     /// `plant_at_any_solid_surface`.
-    #[json(default, read_with = as_bool)]
+    #[schema(default, read_with = as_bool)]
     pub plant_at_any_solid_surface: bool,
     /// `plant_at_face`.
-    #[json(read_with = as_string)]
+    #[schema(read_with = as_string)]
     pub plant_at_face: Option<String>,
     /// Other members.
     pub extra: UnknownMembers,
@@ -589,26 +589,26 @@ pub struct LegacySeed {
 
 /// `minecraft:camera` of the legacy item format.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(unknown = "silent")]
+#[schema(unknown = "silent")]
 #[non_exhaustive]
 pub struct LegacyCamera {
     /// `black_bars_duration`.
-    #[json(default, read_with = as_float)]
+    #[schema(default, read_with = as_float)]
     pub black_bars_duration: f32,
     /// `black_bars_screen_ratio`.
-    #[json(default, read_with = as_float)]
+    #[schema(default, read_with = as_float)]
     pub black_bars_screen_ratio: f32,
     /// `shutter_duration`.
-    #[json(default, read_with = as_float)]
+    #[schema(default, read_with = as_float)]
     pub shutter_duration: f32,
     /// `shutter_screen_ratio`.
-    #[json(default, read_with = as_float)]
+    #[schema(default, read_with = as_float)]
     pub shutter_screen_ratio: f32,
     /// `picture_duration`.
-    #[json(default, read_with = as_float)]
+    #[schema(default, read_with = as_float)]
     pub picture_duration: f32,
     /// `slide_away_duration`.
-    #[json(default, read_with = as_float)]
+    #[schema(default, read_with = as_float)]
     pub slide_away_duration: f32,
     /// Other members.
     pub extra: UnknownMembers,

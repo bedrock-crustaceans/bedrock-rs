@@ -1,4 +1,4 @@
-//! The read of the `#[json(..)]` lists: the keys of the JSON shape and the add-on's, into the
+//! The read of the `#[schema(..)]` lists: the keys of the JSON shape and the add-on's, into the
 //! attributes of a container, a variant or a field. The list is split into entries by a
 //! tokenizer (values take any grammar: paths, calls, types with commas in brackets); each
 //! value the derives use is then parsed by `syn` as the key's type says. Placement is the
@@ -100,7 +100,7 @@ struct Raw {
     span: Span,
 }
 
-/// The entries of every `#[json(..)]` among `attrs`, in the order written, split at the commas
+/// The entries of every `#[schema(..)]` among `attrs`, in the order written, split at the commas
 /// of each list's top level.
 pub(crate) fn entries(attrs: &[Attribute]) -> Vec<Entry> {
     let mut out = Vec::new();
@@ -137,7 +137,7 @@ fn split(tokens: TokenStream) -> Vec<Raw> {
     out
 }
 
-/// An entry of `#[json(..)]`: a key of one of the two sets, else unknown; a path is refused.
+/// An entry of `#[schema(..)]`: a key of one of the two sets, else unknown; a path is refused.
 fn from_json(raw: Raw) -> Entry {
     let key = raw.path.last().map_or_default(ToString::to_string);
     let kind = if raw.path.len() > 1 {

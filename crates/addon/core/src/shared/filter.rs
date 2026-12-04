@@ -21,7 +21,7 @@ use bedrock_addon_json::Value;
 /// any other object is a group. The default is the empty group, which vanilla treats as
 /// unfiltered. Filters are not Molang.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 #[doc(alias = "filter_group")]
@@ -39,7 +39,7 @@ pub enum Filter {
 /// JSON: `{"test": string, "subject"?, "operator"?, "domain"?, "value"?}`. Test names are an open
 /// set: an unknown name loads (with a warning from [`Filter::check`]) and evaluates false.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 pub struct FilterTest {
     /// The test's name (JSON `test`, required).
     pub test: String,
@@ -60,7 +60,7 @@ pub struct FilterTest {
 /// `all`, `AND`; `any_of`, `any`, `OR`; `none_of`, `NOT`) are kept apart, so writing keeps the
 /// key the document used. Every member absent is the empty group (unfiltered).
 #[derive(Clone, Debug, Default, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 pub struct FilterGroup {
     /// Every filter must pass (JSON `all_of`).
     pub all_of: Option<Box<Filter>>,
@@ -86,7 +86,7 @@ pub struct FilterGroup {
 /// `target`, `parent`, `baby`, `block`, `damager`, `holder`, `item`, or vanilla's number for
 /// one of them (`0` for `self` … `9` for `item`), which vanilla's own re-serialised files use.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum FilterSubject {
@@ -117,7 +117,7 @@ pub enum FilterSubject {
 /// `optional<variant<bool, int, float, string>>`; the JSON type is kept (`1` is an `Int`, `1.0`
 /// a `Float`).
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum FilterScalar {

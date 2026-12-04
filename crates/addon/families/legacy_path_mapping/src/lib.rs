@@ -30,16 +30,16 @@ const PATH: &str = "texture_backwards_compatibility_mapping.json";
 /// A resource pack that ships the file is not read for it.
 #[doc(alias = "texture_backwards_compatibility_mapping.json")]
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(transparent)]
+#[schema(transparent)]
 pub struct LegacyPathMapping(
     /// The entries, keyed by the texture's path, in the file's order.
-    #[json(unknown = "keep")]
+    #[schema(unknown = "keep")]
     pub IndexMap<String, Entry>,
 );
 
 /// One entry of [`LegacyPathMapping`].
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum Entry {
     /// An object: the texture's place in the older one.
@@ -56,13 +56,13 @@ pub enum Entry {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MovedTexture {
     /// `uv_size`: the size of the area in the older texture, in pixels.
-    #[json(or_kept = "told")]
+    #[schema(or_kept = "told")]
     pub uv_size: Option<[i32; 2]>,
     /// `uv`: the area's top left corner in the older texture, in pixels.
-    #[json(or_kept = "told")]
+    #[schema(or_kept = "told")]
     pub uv: Option<[i32; 2]>,
     /// `base_size`: the size of the older texture the corner and size are measured in.
-    #[json(or_kept = "told")]
+    #[schema(or_kept = "told")]
     pub base_size: Option<[i32; 2]>,
     /// `back_compat_texture`: the older texture's path, pack-relative and without extension.
     pub back_compat_texture: Option<String>,

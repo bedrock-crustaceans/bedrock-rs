@@ -343,7 +343,7 @@ impl fmt::Display for SecretString {
 /// `internal`.
 // The levels are numbered 0 to 5 in this order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Json)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[non_exhaustive]
 #[repr(u8)]
 pub enum CommandPermissionLevel {
@@ -418,7 +418,7 @@ pub struct CommandsConfig {
     /// `default_permission_level`); `None` leaves them at their normal level.
     pub default_permission_level: Option<CommandPermissionLevel>,
     /// Command name → level (JSON `permission_levels`), in the file's order.
-    #[json(default, omit_empty)]
+    #[schema(default, omit_empty)]
     pub permission_levels: IndexMap<String, CommandPermissionLevel>,
     /// Unknown members, kept for writing. The server accepts them silently.
     pub extra: UnknownMembers,

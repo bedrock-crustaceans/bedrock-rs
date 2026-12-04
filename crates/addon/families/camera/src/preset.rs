@@ -37,11 +37,11 @@ pub const VANILLA_CAMERAS: &[&str] = &[
 #[doc(alias = "camera_preset")]
 pub struct CameraPreset {
     /// The preset's name, `namespace:name` (JSON `identifier`).
-    #[json(read_with = preset_name)]
+    #[schema(read_with = preset_name)]
     pub identifier: CameraPresetId,
     /// The preset this one takes its unset members from (JSON `inherit_from`): a loaded preset
     /// or one of [`ALLOWED_MC_INHERIT`].
-    #[json(read_with = preset_name)]
+    #[schema(read_with = preset_name)]
     pub inherit_from: Option<CameraPresetId>,
     /// The camera's x position (JSON `pos_x`).
     pub pos_x: Option<f32>,
@@ -50,13 +50,13 @@ pub struct CameraPreset {
     /// The camera's z position (JSON `pos_z`).
     pub pos_z: Option<f32>,
     /// The pitch in degrees, -90 to 90 (JSON `rot_x`).
-    #[json(min = -90.0, max = 90.0)]
+    #[schema(min = -90.0, max = 90.0)]
     pub rot_x: Option<f32>,
     /// The yaw in degrees (JSON `rot_y`).
     pub rot_y: Option<f32>,
     /// How fast the camera turns towards its target, in degrees per second, 0 to 360; 0 tracks
     /// perfectly (JSON `rotation_speed`).
-    #[json(min = 0.0, max = 360.0)]
+    #[schema(min = 0.0, max = 360.0)]
     pub rotation_speed: Option<f32>,
     /// Whether the camera snaps to its target (JSON `snap_to_target`).
     pub snap_to_target: Option<bool>,
@@ -73,21 +73,21 @@ pub struct CameraPreset {
     /// no preset of the chain sets it (JSON `tracking_radius`).
     pub tracking_radius: Option<f32>,
     /// The over-the-shoulder offset `[x, y]`, each -64 to 64 (JSON `view_offset`).
-    #[json(min = -64.0, max = 64.0)]
+    #[schema(min = -64.0, max = 64.0)]
     pub view_offset: Option<[f32; 2]>,
     /// The offset `[x, y, z]` of the camera's pivot from the entity, each -64 to 64 (JSON
     /// `entity_offset`).
-    #[json(min = -64.0, max = 64.0)]
+    #[schema(min = -64.0, max = 64.0)]
     pub entity_offset: Option<[f32; 3]>,
     /// The distance of the camera from the entity, 0.1 to 64 (JSON `radius`). A preset named
     /// like one of [`VANILLA_CAMERAS`] may not set it.
-    #[json(min = 0.1, max = 64.0)]
+    #[schema(min = 0.1, max = 64.0)]
     pub radius: Option<f32>,
     /// The lowest yaw, -180 to 179.9 (JSON `yaw_limits_min`).
-    #[json(min = -180.0, max = 179.9_f64)]
+    #[schema(min = -180.0, max = 179.9_f64)]
     pub yaw_limits_min: Option<f32>,
     /// The highest yaw, -179.9 to 180 (JSON `yaw_limits_max`).
-    #[json(min = -179.9_f64, max = 180.0)]
+    #[schema(min = -179.9_f64, max = 180.0)]
     pub yaw_limits_max: Option<f32>,
     /// Where sound is heard from; the client uses the camera when no preset of the chain says
     /// (JSON `listener`).
@@ -109,7 +109,7 @@ pub struct CameraPreset {
     /// preset has no [`starting_rot`](Self::starting_rot). It is a member of the camera presets
     /// packet and of no JSON document (the key `apply_inherited_starting_rotation` is an unknown
     /// member). `false` for a preset read at 1.26.50 or later.
-    #[json(skip)]
+    #[schema(skip)]
     pub apply_inherited_starting_rotation: bool,
 }
 
@@ -123,7 +123,7 @@ impl CameraPreset {
 
 /// Where sound is heard from under a camera (`listener`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case", string_only)]
+#[schema(rename_all = "snake_case", string_only)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum AudioListener {
@@ -136,7 +136,7 @@ pub enum AudioListener {
 
 /// How movement input maps to the player (`control_scheme`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case", string_only)]
+#[schema(rename_all = "snake_case", string_only)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum ControlScheme {
@@ -167,7 +167,7 @@ pub struct PresetAimAssist {
 
 /// How aim assist picks its target (`target_mode`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case", string_only)]
+#[schema(rename_all = "snake_case", string_only)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum TargetMode {

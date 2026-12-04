@@ -26,15 +26,15 @@ fn read_lenient<T: FromJson>(text: &str) -> (Option<T>, Vec<String>) {
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Coerced {
-    #[json(default)]
+    #[schema(default)]
     size: f32,
-    #[json(default)]
+    #[schema(default)]
     on: bool,
-    #[json(default)]
+    #[schema(default)]
     count: i32,
-    #[json(default)]
+    #[schema(default)]
     name: String,
-    #[json(default)]
+    #[schema(default)]
     frames: Vec<i32>,
 }
 

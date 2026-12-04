@@ -38,13 +38,13 @@ pub struct Description {
 pub struct Rule {
     /// When the part is hidden against a neighbour that is not a full, opaque block (JSON
     /// `condition`, from format 1.21.80); without one it never is.
-    #[json(since_format = "1.21.80", reads_null)]
+    #[schema(since_format = "1.21.80", reads_null)]
     pub condition: Option<Condition>,
     /// Whether the part is hidden against a full, opaque neighbour (JSON
     /// `cull_against_full_and_opaque`, from format 1.21.80);
     /// [`culls_against_full_and_opaque`](Self::culls_against_full_and_opaque) gives the
     /// client's `true` when the member is absent.
-    #[json(
+    #[schema(
         since_format = "1.21.80",
         reads_null,
         wrong_type = bedrock_addon_core::diagnostic::codes::INVALID_NUMERIC_VALUE
@@ -62,16 +62,16 @@ pub struct GeometryPart {
     /// The bone's name (JSON `bone`).
     pub bone: String,
     /// The index of a cube of the bone, 0 or more (JSON `cube`); it needs `face`.
-    #[json(reads_null, read_with = crate::read::cube)]
+    #[schema(reads_null, read_with = crate::read::cube)]
     pub cube: Option<i32>,
     /// The face of that cube (JSON `face`); it needs `cube`.
-    #[json(reads_null)]
+    #[schema(reads_null)]
     pub face: Option<Facing>,
 }
 
 /// A side of a block (vanilla `SharedTypes::Facing`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Json)]
-#[json(rename_all = "lowercase")]
+#[schema(rename_all = "lowercase")]
 #[repr(i16)]
 pub enum Facing {
     /// `"down"`.
@@ -90,7 +90,7 @@ pub enum Facing {
 
 /// What a culling rule compares the neighbour with (JSON `condition`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Json)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(i32)]
 #[non_exhaustive]
 pub enum Condition {

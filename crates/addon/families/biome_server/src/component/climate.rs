@@ -45,17 +45,17 @@ pub struct MapTints {
 
 /// `minecraft:map_tints.grass`: a fixed colour or the noise-based one, chosen by `type`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(tag = "type")]
+#[schema(tag = "type")]
 #[repr(u8)]
 pub enum GrassTint {
     /// `{"type": "tint", "tint": <colour>}`: one colour.
-    #[json(rename = "tint")]
+    #[schema(rename = "tint")]
     Tint {
         /// The colour (JSON `tint`, required).
         tint: Color,
     },
     /// `{"type": "noise"}`: the colour the game picks by noise.
-    #[json(rename = "noise")]
+    #[schema(rename = "noise")]
     Noise {},
 }
 
@@ -89,7 +89,7 @@ impl Tags {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct VillageType {
     /// The style (JSON `type`, required).
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     pub kind: VillageKind,
 }
 
@@ -102,7 +102,7 @@ impl VillageType {
 
 /// A village style; the game numbers the five styles 0 to 4 in the order listed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(missing_docs, reason = "each variant is its JSON spelling")]

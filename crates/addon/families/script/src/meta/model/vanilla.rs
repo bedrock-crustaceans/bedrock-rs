@@ -70,7 +70,7 @@ pub struct BlockPropertyDef {
     /// `name`.
     pub name: String,
     /// `type`.
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     pub ty: BlockPropertyType,
     /// `values`: the values it takes.
     pub values: Vec<BlockPropertyValue>,
@@ -81,13 +81,13 @@ pub struct BlockPropertyDef {
 #[repr(u8)]
 pub enum BlockPropertyType {
     /// `bool`.
-    #[json(rename = "bool")]
+    #[schema(rename = "bool")]
     Bool,
     /// `int`.
-    #[json(rename = "int")]
+    #[schema(rename = "int")]
     Int,
     /// `string`.
-    #[json(rename = "string")]
+    #[schema(rename = "string")]
     String,
 }
 
@@ -100,7 +100,7 @@ pub struct BlockPropertyValue {
 
 /// A block-state value: its JSON type follows the property's `type`.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum BlockStateValue {
     /// A JSON boolean.

@@ -1,11 +1,11 @@
 error: `kept` is not an unknown-member rule: expected `keep`, `report`, `reject`, `ignore`, `component` or `silent`
- --> tests/ui/schema/unknown_word.rs:4:18
+ --> tests/ui/schema/unknown_word.rs:4:20
   |
-4 | #[json(unknown = "kept")]
-  |                  ^^^^^^
+4 | #[schema(unknown = "kept")]
+  |                    ^^^^^^
 
 error: `drop` is not an unknown-member rule: expected `keep`, `report`, `reject`, `ignore`, `component` or `silent`
- --> tests/ui/schema/unknown_word.rs:6:22
+ --> tests/ui/schema/unknown_word.rs:6:24
   |
-6 |     #[json(unknown = "drop")]
-  |                      ^^^^^^
+6 |     #[schema(unknown = "drop")]
+  |                        ^^^^^^

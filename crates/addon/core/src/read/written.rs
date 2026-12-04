@@ -38,7 +38,7 @@ use crate::schema::Json;
 /// assert!(loaded.written.is_some());
 /// ```
 #[derive(Clone, Debug, Json)]
-#[json(transparent, default)]
+#[schema(transparent, default)]
 pub struct Written<T = Value>(pub Option<T>);
 
 /// The members of a struct the object it was read from wrote, `null` ones included, left out

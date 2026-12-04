@@ -49,7 +49,7 @@ fn expression(value: Option<&Molang>) -> Option<&str> {
 struct Description {
     identifier: String,
     min_engine_version: Option<Value>,
-    #[json(flatten, default)]
+    #[schema(flatten, default)]
     slots: VisualSlots,
 }
 

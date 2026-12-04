@@ -1,35 +1,35 @@
 error: `min` takes a number or the name of another field of the struct
- --> tests/ui/schema/bad_bound.rs:5:18
+ --> tests/ui/schema/bad_bound.rs:5:20
   |
-5 |     #[json(min = "zero")]
-  |                  ^^^^^^
+5 |     #[schema(min = "zero")]
+  |                    ^^^^^^
 
 error: `min` takes a number or the name of another field of the struct
- --> tests/ui/schema/bad_bound.rs:7:18
+ --> tests/ui/schema/bad_bound.rs:7:20
   |
-7 |     #[json(min = a + 1.0)]
-  |                  ^^^^^^^
+7 |     #[schema(min = a + 1.0)]
+  |                    ^^^^^^^
 
 error: `min` and `above` bound the same side: keep one
-  --> tests/ui/schema/bad_bound.rs:13:23
+  --> tests/ui/schema/bad_bound.rs:13:25
    |
-13 |     #[json(min = 0.0, above = 1.0)]
-   |                       ^^^^^
+13 |     #[schema(min = 0.0, above = 1.0)]
+   |                         ^^^^^
 
 error: duplicate `max`
-  --> tests/ui/schema/bad_bound.rs:15:23
+  --> tests/ui/schema/bad_bound.rs:15:25
    |
-15 |     #[json(max = 1.0, max = 2.0)]
-   |                       ^^^
+15 |     #[schema(max = 1.0, max = 2.0)]
+   |                         ^^^
 
 error: `max` names the field itself: a bound compares with a number or another field
- --> tests/ui/schema/bad_bound.rs:9:18
+ --> tests/ui/schema/bad_bound.rs:9:20
   |
-9 |     #[json(max = c)]
-  |                  ^
+9 |     #[schema(max = c)]
+  |                    ^
 
 error: no field `missing` in this struct for `below` to compare with
-  --> tests/ui/schema/bad_bound.rs:11:20
+  --> tests/ui/schema/bad_bound.rs:11:22
    |
-11 |     #[json(below = missing)]
-   |                    ^^^^^^^
+11 |     #[schema(below = missing)]
+   |                      ^^^^^^^

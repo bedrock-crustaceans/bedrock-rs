@@ -19,10 +19,10 @@ use super::parse::{ComponentCheck, Typed};
 pub struct AdmireItem {
     /// `cooldown_after_being_attacked`: seconds after being attacked during which it does not
     /// admire; default 10.
-    #[json(default = 10_i32)]
+    #[schema(default = 10_i32)]
     pub cooldown_after_being_attacked: i32,
     /// `duration`: seconds the admiring lasts; default 10.
-    #[json(default = 10_i32)]
+    #[schema(default = 10_i32)]
     pub duration: i32,
 }
 
@@ -34,11 +34,11 @@ impl Typed for AdmireItem {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Barter {
     /// `barter_table`: the loot table path; default none (empty).
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub barter_table: String,
     /// `cooldown_after_being_attacked`: seconds after being attacked during which it does not
     /// barter; default 10.
-    #[json(default = 10_i32)]
+    #[schema(default = 10_i32)]
     pub cooldown_after_being_attacked: i32,
 }
 
@@ -50,19 +50,19 @@ impl Typed for Barter {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TradeTable {
     /// `convert_trades_economy`: the trades convert to the economy trade table; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub convert_trades_economy: bool,
     /// `display_name`: the trading screen's title; default empty.
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub display_name: String,
     /// `new_screen`: the newer trading screen is used; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub new_screen: bool,
     /// `persist_trades`: the trades are kept when the entity changes; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub persist_trades: bool,
     /// `table`: the trade table path; default none (empty).
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub table: String,
 }
 
@@ -73,25 +73,25 @@ impl Typed for TradeTable {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Tamemount {
     /// `attempt_temper_mod`: temper added on each failed taming attempt; default 5.
-    #[json(default = 5_i32)]
+    #[schema(default = 5_i32)]
     pub attempt_temper_mod: i32,
     /// `auto_reject_items`: items the entity refuses when fed.
-    #[json(default)]
+    #[schema(default)]
     pub auto_reject_items: Vec<RejectItem>,
     /// `feed_items`: items that raise the temper when fed.
-    #[json(default)]
+    #[schema(default)]
     pub feed_items: Vec<FeedItem>,
     /// `feed_text`: the interaction text for feeding; default empty.
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub feed_text: String,
     /// `max_temper`: the highest starting temper; default 100.
-    #[json(default = 100_i32)]
+    #[schema(default = 100_i32)]
     pub max_temper: i32,
     /// `min_temper`: the lowest starting temper; default 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub min_temper: i32,
     /// `ride_text`: the interaction text for mounting; default empty.
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub ride_text: String,
     /// `tame_event`: the event fired when the entity is tamed; absent means none.
     pub tame_event: Option<EventTrigger>,
@@ -101,10 +101,10 @@ pub struct Tamemount {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FeedItem {
     /// `item`: the item; absent matches nothing.
-    #[json(molang_with = descriptor_tags)]
+    #[schema(molang_with = descriptor_tags)]
     pub item: Option<ItemDescriptor>,
     /// `temper_mod`: temper added when it is fed; default 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub temper_mod: i32,
 }
 
@@ -112,7 +112,7 @@ pub struct FeedItem {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RejectItem {
     /// `item`: the item; absent matches nothing.
-    #[json(molang_with = descriptor_tags)]
+    #[schema(molang_with = descriptor_tags)]
     pub item: Option<ItemDescriptor>,
 }
 
@@ -179,22 +179,22 @@ impl Typed for Tamemount {
 pub struct Inventory {
     /// `container_type`: the kind of container (`horse`, `minecart_chest`, `chest_boat`,
     /// `minecart_hopper`, `inventory`, `container`, `hopper`, …); default `none`.
-    #[json(default = "none".to_owned())]
+    #[schema(default = "none".to_owned())]
     pub container_type: String,
     /// `inventory_size`: the number of slots; default 5.
-    #[json(default = 5_i32)]
+    #[schema(default = 5_i32)]
     pub inventory_size: i32,
     /// `can_be_siphoned_from`: a hopper can take items out; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub can_be_siphoned_from: bool,
     /// `private`: the entity does not drop its inventory on death; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub private: bool,
     /// `restrict_to_owner`: only the owner (or the entity) opens it; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub restrict_to_owner: bool,
     /// `additional_slots_per_strength`: slots gained per extra strength; default 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub additional_slots_per_strength: i32,
 }
 
@@ -206,23 +206,23 @@ impl Typed for Inventory {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Shareables {
     /// `singular_pickup`: it picks up no more of an item it already holds; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub singular_pickup: bool,
     /// `all_items`: every other item is shareable too, at the lowest priority; default
     /// `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub all_items: bool,
     /// `all_items_want_amount`: how many of such an item it wants; default −1.
-    #[json(default = -1_i32)]
+    #[schema(default = -1_i32)]
     pub all_items_want_amount: i32,
     /// `all_items_surplus_amount`: how many of such an item are extra; default −1.
-    #[json(default = -1_i32)]
+    #[schema(default = -1_i32)]
     pub all_items_surplus_amount: i32,
     /// `all_items_max_amount`: the most of such an item it holds; default −1.
-    #[json(default = -1_i32)]
+    #[schema(default = -1_i32)]
     pub all_items_max_amount: i32,
     /// `items`: the items, matched from the first.
-    #[json(default)]
+    #[schema(default)]
     pub items: Vec<ShareableItem>,
 }
 
@@ -234,41 +234,41 @@ pub struct Shareables {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ShareableItem {
     /// `item`: the item or item tag; absent is no item.
-    #[json(molang_with = descriptor_tags)]
+    #[schema(molang_with = descriptor_tags)]
     pub item: Option<ItemDescriptor>,
     /// `want_amount`: how many it wants; default −1.
-    #[json(default = -1_i32)]
+    #[schema(default = -1_i32)]
     pub want_amount: i32,
     /// `surplus_amount`: how many are extra; default −1.
-    #[json(default = -1_i32)]
+    #[schema(default = -1_i32)]
     pub surplus_amount: i32,
     /// `max_amount`: the most it holds; default −1.
-    #[json(default = -1_i32)]
+    #[schema(default = -1_i32)]
     pub max_amount: i32,
     /// `pickup_limit`: the most it picks up in one goal tick; default −1.
-    #[json(default = -1_i32)]
+    #[schema(default = -1_i32)]
     pub pickup_limit: i32,
     /// `craft_into`: the item it crafts with this one; default none.
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub craft_into: String,
     /// `priority`: which items it prefers, 0 first; default 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub priority: i32,
     /// `admire`: it admires the item after picking it up; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub admire: bool,
     /// `barter`: it barters for the item; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub barter: bool,
     /// `stored_in_inventory`: it puts the item in its inventory when it cannot equip it;
     /// default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub stored_in_inventory: bool,
     /// `consume_item`: it consumes the item; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub consume_item: bool,
     /// `pickup_only`: it picks the item up and does not drop it; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub pickup_only: bool,
 }
 
@@ -298,42 +298,42 @@ impl Typed for Shareables {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct EconomyTradeTable {
     /// `display_name`: the localization key of the trade screen's name; default none.
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub display_name: String,
     /// `table`: the trade table file; default none.
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub table: String,
     /// `new_screen`: the newer trade screen is used; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub new_screen: bool,
     /// `hero_demand_discount`: the demand discount while the player is Hero of the Village;
     /// default −4.
-    #[json(default = -4_i32)]
+    #[schema(default = -4_i32)]
     pub hero_demand_discount: i32,
     /// `cured_discount`: the discount range of a cured villager; default −25 to −20.
-    #[json(default = IntRange::new(-25, -20, RangeForm::Array))]
+    #[schema(default = IntRange::new(-25, -20, RangeForm::Array))]
     pub cured_discount: IntRange,
     /// `max_cured_discount`: the largest such range; default −25 to −20.
-    #[json(default = IntRange::new(-25, -20, RangeForm::Array))]
+    #[schema(default = IntRange::new(-25, -20, RangeForm::Array))]
     pub max_cured_discount: IntRange,
     /// `nearby_cured_discount`: the discount per cured villager nearby (legacy pricing);
     /// default −20.
-    #[json(default = -20_i32)]
+    #[schema(default = -20_i32)]
     pub nearby_cured_discount: i32,
     /// `max_nearby_cured_discount`: the most of that discount; default −200.
-    #[json(default = -200_i32)]
+    #[schema(default = -200_i32)]
     pub max_nearby_cured_discount: i32,
     /// `persist_trades`: the offers are saved with the entity; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub persist_trades: bool,
     /// `convert_trades_economy`: legacy trades become economy trades; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub convert_trades_economy: bool,
     /// `show_trade_screen`: interacting opens the trade screen; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub show_trade_screen: bool,
     /// `use_legacy_price_formula`: the legacy price formula is used; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub use_legacy_price_formula: bool,
 }
 

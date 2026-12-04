@@ -383,15 +383,15 @@ fn folding_hints(diagnostics: &mut Diagnostics, folded: &Folded, original: &str)
 /// check is the caller's ([`read_root`]), so that a missing `format_version` has its own code.
 #[derive(Debug, PartialEq, Schema)]
 struct Document {
-    #[json(read_with = format_version)]
+    #[schema(read_with = format_version)]
     format_version: Option<Written>,
-    #[json(keys = CONTROLLERS)]
+    #[schema(keys = CONTROLLERS)]
     render_controllers: Option<IndexMap<String, RenderController>>,
 }
 
 /// A `format_version` as written.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(write_with = bedrock_addon_json::refused)]
+#[schema(write_with = bedrock_addon_json::refused)]
 struct Written(SemVersion);
 
 bedrock_addon_core::impl_schema_leaf!(Written);

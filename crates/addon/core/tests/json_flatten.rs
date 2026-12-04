@@ -1,4 +1,4 @@
-//! The canary of `#[json(flatten)]` through the reader: a struct that flattens a struct of
+//! The canary of `#[schema(flatten)]` through the reader: a struct that flattens a struct of
 //! plain scalars, a Molang member, an untyped value and a nested struct is read, judged,
 //! walked for unknown and `null` members and placed in its errors as if the flattened
 //! members were its own. No JSON level belongs to the flattened field.
@@ -16,7 +16,7 @@ use bedrock_addon_json::{Described, Value, from_str_jsonc};
 #[derive(Debug, PartialEq, Schema)]
 struct Outer {
     identifier: String,
-    #[json(flatten)]
+    #[schema(flatten)]
     slots: Slots,
     tail: Option<bool>,
 }

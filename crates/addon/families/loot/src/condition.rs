@@ -15,7 +15,7 @@ use crate::read;
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct LootCondition {
     /// The condition (JSON `condition`) and its parameters.
-    #[json(flatten)]
+    #[schema(flatten)]
     pub kind: ConditionKind,
     /// Members the condition does not read, kept for write-back.
     pub extra: UnknownMembers,
@@ -25,7 +25,7 @@ pub struct LootCondition {
 ///
 /// Every parameter is optional; vanilla reads each with its default and checks none.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(
+#[schema(
     tag = "condition",
     rename_all = "snake_case",
     tag_with = read::condition_name
@@ -80,13 +80,13 @@ pub enum ConditionKind {
     /// `has_mark_variant`.
     HasMarkVariant {
         /// JSON `value` (default 0).
-        #[json(read_with = read::int)]
+        #[schema(read_with = read::int)]
         value: Option<i32>,
     },
     /// `has_variant`.
     HasVariant {
         /// JSON `value` (default 0).
-        #[json(read_with = read::int)]
+        #[schema(read_with = read::int)]
         value: Option<i32>,
     },
     /// `match_tool`: the tool used.
@@ -94,22 +94,22 @@ pub enum ConditionKind {
         /// JSON `item` (default `""`).
         item: Option<ItemId>,
         /// JSON `count` (default every count).
-        #[json(read_with = read::int_range)]
+        #[schema(read_with = read::int_range)]
         count: Option<IntRange>,
         /// JSON `durability` (default every durability).
-        #[json(read_with = read::int_range)]
+        #[schema(read_with = read::int_range)]
         durability: Option<IntRange>,
         /// JSON `enchantments`.
-        #[json(drop)]
+        #[schema(drop)]
         enchantments: Option<Vec<ToolEnchantment>>,
         /// JSON `minecraft:match_tool_filter_any`: item tags, any of which the tool has.
-        #[json(rename = "minecraft:match_tool_filter_any", read_with = read::strings)]
+        #[schema(rename = "minecraft:match_tool_filter_any", read_with = read::strings)]
         filter_any: Option<Vec<String>>,
         /// JSON `minecraft:match_tool_filter_all`: item tags, all of which the tool has.
-        #[json(rename = "minecraft:match_tool_filter_all", read_with = read::strings)]
+        #[schema(rename = "minecraft:match_tool_filter_all", read_with = read::strings)]
         filter_all: Option<Vec<String>>,
         /// JSON `minecraft:match_tool_filter_none`: item tags, none of which the tool has.
-        #[json(rename = "minecraft:match_tool_filter_none", read_with = read::strings)]
+        #[schema(rename = "minecraft:match_tool_filter_none", read_with = read::strings)]
         filter_none: Option<Vec<String>>,
     },
     /// `damaged_by_entity`.
@@ -141,7 +141,7 @@ pub enum ConditionKind {
         /// JSON `domain`: the property name (default `""`).
         domain: Option<String>,
         /// JSON `value` (default 0).
-        #[json(read_with = read::int)]
+        #[schema(read_with = read::int)]
         value: Option<i32>,
     },
     /// `float_property`.
@@ -173,7 +173,7 @@ pub struct ToolEnchantment {
     /// JSON `enchantment`.
     pub enchantment: Option<String>,
     /// JSON `levels`.
-    #[json(read_with = read::int_range)]
+    #[schema(read_with = read::int_range)]
     pub levels: Option<IntRange>,
     /// Members vanilla does not read, kept for write-back.
     pub extra: UnknownMembers,

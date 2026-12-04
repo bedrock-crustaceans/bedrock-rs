@@ -25,32 +25,32 @@ use super::component::Digger;
 #[non_exhaustive]
 pub struct ItemDeprecatedData {
     /// `food.on_consume` (JSON `on_consume_trigger` › `on_consume_trigger`; from 1.20.30).
-    #[json(rename = "on_consume_trigger", read_with = on_consume_slot, or_kept = "told")]
+    #[schema(rename = "on_consume_trigger", read_with = on_consume_slot, or_kept = "told")]
     pub on_consume: Option<EventTrigger>,
     /// `minecraft:on_use` (JSON `on_use` › `on_use_trigger`; from 1.20.40).
-    #[json(read_with = on_use_slot, or_kept = "told")]
+    #[schema(read_with = on_use_slot, or_kept = "told")]
     pub on_use: Option<EventTrigger>,
     /// `minecraft:on_use_on` (JSON `on_use_on_trigger` › `on_use_on`; from 1.20.40).
-    #[json(rename = "on_use_on_trigger", read_with = on_use_on_slot, or_kept = "told")]
+    #[schema(rename = "on_use_on_trigger", read_with = on_use_on_slot, or_kept = "told")]
     pub on_use_on: Option<EventTrigger>,
     /// `minecraft:render_offsets`, as written (JSON `render_offsets`; from 1.20.40).
     pub render_offsets: Option<Value>,
     /// `weapon.on_hurt_entity` (JSON `on_hurt_actor_trigger` › `on_hurt_actor`; from 1.20.40).
-    #[json(rename = "on_hurt_actor_trigger", read_with = on_hurt_actor_slot, or_kept = "told")]
+    #[schema(rename = "on_hurt_actor_trigger", read_with = on_hurt_actor_slot, or_kept = "told")]
     pub on_hurt_actor: Option<EventTrigger>,
     /// `weapon.on_not_hurt_entity` (JSON `on_hit_actor_trigger` › `on_hit_actor`; from
     /// 1.20.40).
-    #[json(rename = "on_hit_actor_trigger", read_with = on_hit_actor_slot, or_kept = "told")]
+    #[schema(rename = "on_hit_actor_trigger", read_with = on_hit_actor_slot, or_kept = "told")]
     pub on_hit_actor: Option<EventTrigger>,
     /// `weapon.on_hit_block` (JSON `on_hit_block_trigger` › `on_hit_block`; from 1.20.40).
-    #[json(rename = "on_hit_block_trigger", read_with = on_hit_block_slot, or_kept = "told")]
+    #[schema(rename = "on_hit_block_trigger", read_with = on_hit_block_slot, or_kept = "told")]
     pub on_hit_block: Option<EventTrigger>,
     /// `chargeable.on_complete` (JSON `on_complete_trigger` › `on_complete`; from 1.20.50).
-    #[json(rename = "on_complete_trigger", read_with = on_complete_slot, or_kept = "told")]
+    #[schema(rename = "on_complete_trigger", read_with = on_complete_slot, or_kept = "told")]
     pub on_complete: Option<EventTrigger>,
     /// A digger with triggers, copied by the 1.26.30 upgrade (JSON `legacy_on_dig_trigger`, a
     /// key of the crate's own).
-    #[json(rename = "legacy_on_dig_trigger", read_with = digger, or_kept = "silent")]
+    #[schema(rename = "legacy_on_dig_trigger", read_with = digger, or_kept = "silent")]
     pub legacy_on_dig: Option<Digger>,
     /// The list form of `minecraft:custom_components`, moved by the 1.26.30 upgrade (JSON
     /// `custom_components_v1`, a key of the crate's own), as written.

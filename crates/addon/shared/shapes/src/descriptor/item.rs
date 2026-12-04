@@ -23,7 +23,7 @@ use bedrock_addon_json::Value;
 /// [`ItemDescriptor::check`] reports it. An object with several of the four keys takes the first
 /// of `item`, `name`, `tags`, `item_tag` and keeps the others in `extra`.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 #[doc(alias = "item_descriptor")]

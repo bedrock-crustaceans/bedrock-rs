@@ -19,7 +19,7 @@ pub struct AmbientSounds {
     /// JSON `addition`: a sound played now and then.
     pub addition: Option<SoundAddition>,
     /// JSON `loop`: the sound that plays all the time.
-    #[json(rename = "loop")]
+    #[schema(rename = "loop")]
     pub loop_sound: Option<SoundEventName>,
     /// JSON `mood`: the sound played in dark, enclosed places.
     pub mood: Option<SoundEventName>,
@@ -89,10 +89,10 @@ impl AmbientSounds {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SoundAddition {
     /// JSON `asset`: the sound event, not empty.
-    #[json(read_with = asset)]
+    #[schema(read_with = asset)]
     pub asset: SoundEventName,
     /// JSON `chance`: how likely the sound is each tick, from 0 to 1.
-    #[json(read_with = chance)]
+    #[schema(read_with = chance)]
     pub chance: f32,
 }
 
@@ -146,6 +146,6 @@ pub struct BiomeMusic {
     /// JSON `underwater_music` (format 1.21.110); read it through
     /// [`underwater_music`](Self::underwater_music).
     /// Absent, the underwater music does not play (the game fills an absent member with zero).
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub underwater_music: Option<bool>,
 }

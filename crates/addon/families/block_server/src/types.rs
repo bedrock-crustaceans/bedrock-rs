@@ -60,10 +60,10 @@ pub struct Description {
     /// Where the block appears in the creative menu (JSON `menu_category`).
     pub menu_category: Option<MenuCategory>,
     /// The block's own states and their values (JSON `states`).
-    #[json(default, omit_empty)]
+    #[schema(default, omit_empty)]
     pub states: IndexMap<String, StateValues>,
     /// Traits, each of which adds states of its own (JSON `traits`).
-    #[json(default, omit_empty)]
+    #[schema(default, omit_empty)]
     pub traits: Traits,
     /// Engine data of base-game blocks (JSON `internal_vanilla_data`; base-game packs only,
     /// an unknown member elsewhere).
@@ -80,7 +80,7 @@ pub struct VanillaBlockData {
     /// The archetype, one entry keyed by its name, as written (JSON `block_archetype`).
     pub block_archetype: Option<IndexMap<String, bedrock_addon_json::Value>>,
     /// JSON `translucency`, `0..=1`.
-    #[json(min = 0.0, max = 1.0)]
+    #[schema(min = 0.0, max = 1.0)]
     pub translucency: Option<f32>,
     /// JSON `can_dampen_vibrations`.
     pub can_dampen_vibrations: Option<bool>,
@@ -124,7 +124,7 @@ pub struct Permutation {
 
 /// A block's material (ids 0..=25), `internal_vanilla_data.material`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(missing_docs, reason = "each variant is its JSON spelling")]

@@ -1,65 +1,65 @@
 error: a tuple struct is an array read by position, with no object and no unknown members: its read has no place for `after_members`, which is about a struct's object; put it on the type that reads one
-  --> tests/ui/schema/tuple_struct_object_keys.rs:16:8
+  --> tests/ui/schema/tuple_struct_object_keys.rs:16:10
    |
-16 | #[json(after_members = rule, guard = guard, quiet = "a")]
-   |        ^^^^^^^^^^^^^
+16 | #[schema(after_members = rule, guard = guard, quiet = "a")]
+   |          ^^^^^^^^^^^^^
 
 error: a tuple struct is an array read by position, with no object and no unknown members: its read has no place for `guard`, which is about a struct's object; put it on the type that reads one
-  --> tests/ui/schema/tuple_struct_object_keys.rs:16:30
+  --> tests/ui/schema/tuple_struct_object_keys.rs:16:32
    |
-16 | #[json(after_members = rule, guard = guard, quiet = "a")]
-   |                              ^^^^^
+16 | #[schema(after_members = rule, guard = guard, quiet = "a")]
+   |                                ^^^^^
 
 error: a tuple struct is an array read by position, with no object and no unknown members: its read has no place for `quiet`, which is about a struct's object; put it on the type that reads one
-  --> tests/ui/schema/tuple_struct_object_keys.rs:16:45
+  --> tests/ui/schema/tuple_struct_object_keys.rs:16:47
    |
-16 | #[json(after_members = rule, guard = guard, quiet = "a")]
-   |                                             ^^^^^
+16 | #[schema(after_members = rule, guard = guard, quiet = "a")]
+   |                                               ^^^^^
 
 error: a tuple struct is an array read by position, with no object and no unknown members: its read has no place for `unknown`, which is about a struct's object; put it on the type that reads one
-  --> tests/ui/schema/tuple_struct_object_keys.rs:17:8
+  --> tests/ui/schema/tuple_struct_object_keys.rs:17:10
    |
-17 | #[json(unknown = "silent", unknown_with = unknown)]
-   |        ^^^^^^^
+17 | #[schema(unknown = "silent", unknown_with = unknown)]
+   |          ^^^^^^^
 
 error: a tuple struct is an array read by position, with no object and no unknown members: its read has no place for `unknown_with`, which is about a struct's object; put it on the type that reads one
-  --> tests/ui/schema/tuple_struct_object_keys.rs:17:28
+  --> tests/ui/schema/tuple_struct_object_keys.rs:17:30
    |
-17 | #[json(unknown = "silent", unknown_with = unknown)]
-   |                            ^^^^^^^^^^^^
+17 | #[schema(unknown = "silent", unknown_with = unknown)]
+   |                              ^^^^^^^^^^^^
 
 error: a tuple struct's field is the element at its place, read by the array: `guard` is about a member of an object, which it is not
-  --> tests/ui/schema/tuple_struct_object_keys.rs:22:12
+  --> tests/ui/schema/tuple_struct_object_keys.rs:22:14
    |
-22 |     #[json(guard = guard)] i32,
-   |            ^^^^^
+22 |     #[schema(guard = guard)] i32,
+   |              ^^^^^
 
 error: a tuple struct's field is the element at its place, read by the array: `ends` is about a member of an object, which it is not
-  --> tests/ui/schema/tuple_struct_object_keys.rs:23:12
+  --> tests/ui/schema/tuple_struct_object_keys.rs:23:14
    |
-23 |     #[json(ends)] i32,
-   |            ^^^^
+23 |     #[schema(ends)] i32,
+   |              ^^^^
 
 error: a tuple struct's field is the element at its place, read by the array: `scope` is about a member of an object, which it is not
-  --> tests/ui/schema/tuple_struct_object_keys.rs:24:12
+  --> tests/ui/schema/tuple_struct_object_keys.rs:24:14
    |
-24 |     #[json(scope)] i32,
-   |            ^^^^^
+24 |     #[schema(scope)] i32,
+   |              ^^^^^
 
 error: a tuple struct's field is the element at its place, read by the array: `if_kind` is about a member of an object, which it is not
-  --> tests/ui/schema/tuple_struct_object_keys.rs:25:12
+  --> tests/ui/schema/tuple_struct_object_keys.rs:25:14
    |
-25 |     #[json(if_kind)] Option<i32>,
-   |            ^^^^^^^
+25 |     #[schema(if_kind)] Option<i32>,
+   |              ^^^^^^^
 
 error: a tuple struct's field is the element at its place, read by the array: `reads_absent` is about a member of an object, which it is not
-  --> tests/ui/schema/tuple_struct_object_keys.rs:26:12
+  --> tests/ui/schema/tuple_struct_object_keys.rs:26:14
    |
-26 |     #[json(reads_absent)] Option<i32>,
-   |            ^^^^^^^^^^^^
+26 |     #[schema(reads_absent)] Option<i32>,
+   |              ^^^^^^^^^^^^
 
 error: a tuple struct's field is the element at its place, read by the array: `absent_with` is about a member of an object, which it is not
-  --> tests/ui/schema/tuple_struct_object_keys.rs:27:12
+  --> tests/ui/schema/tuple_struct_object_keys.rs:27:14
    |
-27 |     #[json(absent_with = absent)] Option<i32>,
-   |            ^^^^^^^^^^^
+27 |     #[schema(absent_with = absent)] Option<i32>,
+   |              ^^^^^^^^^^^

@@ -30,7 +30,7 @@ pub struct VoxelShape {
     /// `format_version`.
     // A skipped field can still take the JSON member of its name: a NUL-prefixed
     // name no document has.
-    #[json(skip)]
+    #[schema(skip)]
     pub source_format_version: FormatVersion,
 }
 
@@ -59,10 +59,10 @@ pub struct Shape {
 pub struct ShapeBox {
     /// The corner with the smallest coordinates, each below `max`'s and at least -14 (JSON
     /// `min`).
-    #[json(read_with = corner)]
+    #[schema(read_with = corner)]
     pub min: [f32; 3],
     /// The corner with the largest coordinates, each at most 30 (JSON `max`).
-    #[json(read_with = corner)]
+    #[schema(read_with = corner)]
     pub max: [f32; 3],
 }
 

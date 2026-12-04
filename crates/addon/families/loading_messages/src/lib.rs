@@ -46,33 +46,33 @@ pub const LOADING_MESSAGES_PATH: &str = "loading_messages.json";
 pub struct LoadingMessages {
     /// JSON `loading_messages`: the older single list. When it has an element, it is the tips
     /// of every stage and the three stage lists are not read.
-    #[json(iterated)]
+    #[schema(iterated)]
     pub loading_messages: Option<Vec<LoadingMessage>>,
     /// JSON `beginner_loading_messages`: the tips of a new player; its length is how many
     /// loads count as a beginner's.
-    #[json(iterated)]
+    #[schema(iterated)]
     pub beginner_loading_messages: Option<Vec<LoadingMessage>>,
     /// JSON `mid_game_loading_messages`.
-    #[json(iterated)]
+    #[schema(iterated)]
     pub mid_game_loading_messages: Option<Vec<LoadingMessage>>,
     /// JSON `late_game_loading_messages`.
-    #[json(iterated)]
+    #[schema(iterated)]
     pub late_game_loading_messages: Option<Vec<LoadingMessage>>,
     /// JSON `realms_loading_messages`.
-    #[json(iterated)]
+    #[schema(iterated)]
     pub realms_loading_messages: Option<Vec<LoadingMessage>>,
     /// JSON `addons_loading_messages`.
-    #[json(iterated)]
+    #[schema(iterated)]
     pub addons_loading_messages: Option<Vec<LoadingMessage>>,
     /// JSON `creative_loading_messages`.
-    #[json(iterated)]
+    #[schema(iterated)]
     pub creative_loading_messages: Option<Vec<LoadingMessage>>,
     /// JSON `editor_loading_messages`.
-    #[json(iterated)]
+    #[schema(iterated)]
     pub editor_loading_messages: Option<Vec<LoadingMessage>>,
     /// JSON `store_progress_tooltips`: the store's progress texts, each element as written
     /// ([`tooltips`](Self::tooltips) gives the game's reading).
-    #[json(reads_null, read_with = read::tooltips)]
+    #[schema(reads_null, read_with = read::tooltips)]
     pub store_progress_tooltips: Option<Vec<Value>>,
     /// The other members.
     pub extra: UnknownMembers,
@@ -84,13 +84,13 @@ pub struct LoadingMessages {
     /// the written file, not only those beside the edited member. `Debug` shows the root;
     /// `PartialEq` leaves it out: a loaded value that kept one equals a hand-built value with
     /// the same fields.
-    #[json(skip)]
+    #[schema(skip)]
     pub written: Written,
 }
 
 /// One element of a loading-message list.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum LoadingMessage {
     /// A text: a localisation key, or the text itself.

@@ -343,7 +343,7 @@ pub struct Memory {
     /// `name`: the memory's identifier.
     pub name: String,
     /// `type`: what the memory holds.
-    #[json(rename = "type")]
+    #[schema(rename = "type")]
     pub kind: MemoryType,
     /// `persists`: whether the memory is saved with the entity; `false` when absent.
     pub persists: Option<bool>,
@@ -351,7 +351,7 @@ pub struct Memory {
 
 /// `type` of a [`Memory`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case", order = "game")]
+#[schema(rename_all = "snake_case", order = "game")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum MemoryType {
@@ -419,7 +419,7 @@ pub struct DeprecatedData {
 /// A beta document (`"format_version": "beta"`): the newest struct's shape, read with the beta
 /// component set. Loaded only with the Beta APIs toggle or from a base-game pack.
 #[derive(Clone, Debug, PartialEq, MolangFields)]
-#[json(transparent)]
+#[schema(transparent)]
 pub struct Beta(pub Entity);
 
 impl Deref for Beta {

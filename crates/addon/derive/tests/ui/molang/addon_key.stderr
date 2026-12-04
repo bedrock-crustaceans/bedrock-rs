@@ -1,5 +1,5 @@
 error: `molang` is an add-on key, which `#[derive(MolangFields)]` does not read: derive `Schema` for it
- --> tests/ui/molang/addon_key.rs:6:12
+ --> tests/ui/molang/addon_key.rs:6:14
   |
-6 |     #[json(molang = bedrock_addon_core::molang::MolangFieldSpec::DEFAULT)]
-  |            ^^^^^^
+6 |     #[schema(molang = bedrock_addon_core::molang::MolangFieldSpec::DEFAULT)]
+  |              ^^^^^^

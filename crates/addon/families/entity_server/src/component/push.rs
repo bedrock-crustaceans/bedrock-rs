@@ -14,7 +14,7 @@ use super::parse::{ComponentCheck, Typed};
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ApplyKnockbackRules {
     /// `presets`: the presets, in order; at least one.
-    #[json(default)]
+    #[schema(default)]
     pub presets: Vec<KnockbackPreset>,
 }
 
@@ -46,29 +46,29 @@ pub struct KnockbackPreset {
     /// `filter`: which targets the preset applies to; absent means all.
     pub filter: Option<Filter>,
     /// `horizontal_power`: the horizontal strength; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub horizontal_power: f32,
     /// `vertical_power`: the vertical strength; default 0.4.
-    #[json(default = 0.4_f32)]
+    #[schema(default = 0.4_f32)]
     pub vertical_power: f32,
     /// `vertical_velocity_cap`: the largest vertical velocity it gives; default 0.4.
-    #[json(default = 0.4_f32)]
+    #[schema(default = 0.4_f32)]
     pub vertical_velocity_cap: f32,
     /// `check_if_target_is_immersed_in_water`: only targets in water; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub check_if_target_is_immersed_in_water: bool,
     /// `extra_knockback_approach`: how knockback beyond the default is applied; default
     /// `reapply_default`.
-    #[json(default = ExtraKnockbackApproach::ReapplyDefault)]
+    #[schema(default = ExtraKnockbackApproach::ReapplyDefault)]
     pub extra_knockback_approach: ExtraKnockbackApproach,
     /// `knockback_mode`: which direction the knockback takes; default `relative_horizontal`.
-    #[json(default = KnockbackMode::RelativeHorizontal)]
+    #[schema(default = KnockbackMode::RelativeHorizontal)]
     pub knockback_mode: KnockbackMode,
     /// `scale_with_damage`: the knockback grows with the damage dealt; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub scale_with_damage: bool,
     /// `slowdown_scale`: how much the attacker slows down, 0 to 1; default 0.5.
-    #[json(default = 0.5_f32)]
+    #[schema(default = 0.5_f32)]
     pub slowdown_scale: f32,
 }
 
@@ -115,10 +115,10 @@ impl KnockbackPreset {
 pub enum ExtraKnockbackApproach {
     /// The default knockback is applied again (JSON `reapply_default`).
     #[default]
-    #[json(rename = "reapply_default")]
+    #[schema(rename = "reapply_default")]
     ReapplyDefault,
     /// The reduced knockback is multiplied (JSON `multiply_reduced`).
-    #[json(rename = "multiply_reduced")]
+    #[schema(rename = "multiply_reduced")]
     MultiplyReduced,
 }
 
@@ -129,10 +129,10 @@ pub enum ExtraKnockbackApproach {
 pub enum KnockbackMode {
     /// Away from the attacker, horizontally (JSON `relative_horizontal`).
     #[default]
-    #[json(rename = "relative_horizontal")]
+    #[schema(rename = "relative_horizontal")]
     RelativeHorizontal,
     /// Along the hit's direction (JSON `hit_direction`).
-    #[json(rename = "hit_direction")]
+    #[schema(rename = "hit_direction")]
     HitDirection,
 }
 
@@ -142,7 +142,7 @@ pub enum KnockbackMode {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PushableByEntity {
     /// `presets`: the presets, in order; the first whose filters pass applies.
-    #[json(default)]
+    #[schema(default)]
     pub presets: Vec<PushPreset>,
     /// `use_default_with_overlap_check` (not in the published schema): the built-in behaviour
     /// checks for overlap; absent means `true`. The 1.26.40 upgrade sets it to `false` for a
@@ -173,51 +173,51 @@ pub struct PushPreset {
     /// `filters`: which pushing entities the preset applies to; absent means all.
     pub filters: Option<Filter>,
     /// `push_mode`: how the entity moves when pushed; default `default`.
-    #[json(default = PushMode::Default)]
+    #[schema(default = PushMode::Default)]
     pub push_mode: PushMode,
     /// `strength_multiplier`: the push strength; default 0.05.
-    #[json(default = 0.05_f32)]
+    #[schema(default = 0.05_f32)]
     pub strength_multiplier: f32,
     /// `min_distance`: the distance below which the push is strongest; at least 0, default
     /// 0.01.
-    #[json(default = 0.01_f32)]
+    #[schema(default = 0.01_f32)]
     pub min_distance: f32,
     /// `max_distance`: the distance beyond which nothing pushes; at least 0, default the
     /// largest `f32`.
-    #[json(default = f32::MAX)]
+    #[schema(default = f32::MAX)]
     pub max_distance: f32,
     /// `push_scale_self`: how much of the push this entity takes; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub push_scale_self: f32,
     /// `push_scale_other`: how much of the push the other entity takes; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub push_scale_other: f32,
     /// `kick_speed_scale`: the kick speed scale (`ball`); default 2.
-    #[json(default = 2.0_f32)]
+    #[schema(default = 2.0_f32)]
     pub kick_speed_scale: f32,
     /// `min_kick_speed`: the lowest kick speed (`ball`); default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub min_kick_speed: f32,
     /// `max_kick_speed`: the highest kick speed (`ball`); default 0.5.
-    #[json(default = 0.5_f32)]
+    #[schema(default = 0.5_f32)]
     pub max_kick_speed: f32,
     /// `vertical_kick_multiplier`: the vertical part of a kick (`ball`); default 0.3.
-    #[json(default = 0.3_f32)]
+    #[schema(default = 0.3_f32)]
     pub vertical_kick_multiplier: f32,
     /// `play_sound`: a sound plays when pushed; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub play_sound: bool,
     /// `play_sound_cooldown_in_seconds`: the least time between sounds; at least 0, default
     /// 0.2.
-    #[json(default = 0.2_f32)]
+    #[schema(default = 0.2_f32)]
     pub play_sound_cooldown_in_seconds: f32,
     /// `play_sound_impulse_threshold`: the least impulse that plays the sound; at least 0,
     /// default 0.2.
-    #[json(default = 0.2_f32)]
+    #[schema(default = 0.2_f32)]
     pub play_sound_impulse_threshold: f32,
     /// `require_collision_overlap`: the push needs the collision boxes to overlap; default
     /// `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub require_collision_overlap: bool,
 }
 
@@ -256,19 +256,19 @@ impl PushPreset {
 #[non_exhaustive]
 pub enum PushMode {
     /// Not pushed (JSON `none`).
-    #[json(rename = "none")]
+    #[schema(rename = "none")]
     None,
     /// The default push (JSON `default`).
     #[default]
-    #[json(rename = "default")]
+    #[schema(rename = "default")]
     Default,
     /// The boat's push from before 1.26.30 (JSON `legacy_boat`).
-    #[json(rename = "legacy_boat")]
+    #[schema(rename = "legacy_boat")]
     LegacyBoat,
     /// The minecart's push from before 1.26.30 (JSON `legacy_minecart`).
-    #[json(rename = "legacy_minecart")]
+    #[schema(rename = "legacy_minecart")]
     LegacyMinecart,
     /// Kicked like a ball (JSON `ball`).
-    #[json(rename = "ball")]
+    #[schema(rename = "ball")]
     Ball,
 }

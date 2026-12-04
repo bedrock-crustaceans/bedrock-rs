@@ -24,21 +24,21 @@ fn definition<T: bedrock_addon_json::Described>(name: &str) -> Value {
 
 #[derive(Json)]
 struct Leaf {
-    #[json(default = 3, min = 0, max = 10)]
+    #[schema(default = 3, min = 0, max = 10)]
     size: i32,
 }
 
 #[derive(Json)]
-#[json(rename_all = "camelCase")]
+#[schema(rename_all = "camelCase")]
 struct Doc {
     name: String,
-    #[json(min_len = 1)]
+    #[schema(min_len = 1)]
     tag_list: Vec<String>,
-    #[json(min_len = 2, max_len = 8)]
+    #[schema(min_len = 2, max_len = 8)]
     title: Option<String>,
     leaf: Option<Leaf>,
     by_name: IndexMap<String, Leaf>,
-    #[json(skip)]
+    #[schema(skip)]
     hidden: u8,
 }
 
@@ -75,7 +75,7 @@ fn a_struct_is_an_object_of_its_members_with_their_constraints() {
 }
 
 #[derive(Json)]
-#[json(tag = "kind", rename_all = "snake_case")]
+#[schema(tag = "kind", rename_all = "snake_case")]
 #[repr(u8)]
 enum Shape {
     Unit,
@@ -144,12 +144,12 @@ fn a_type_that_holds_itself_refers_to_its_definition() {
 }
 
 #[derive(Json)]
-#[json(transparent)]
+#[schema(transparent)]
 struct Name(String);
 
 #[derive(Json)]
 struct Named {
-    #[json(min_len = 2, max_len = 8)]
+    #[schema(min_len = 2, max_len = 8)]
     name: Name,
 }
 

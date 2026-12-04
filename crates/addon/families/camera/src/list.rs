@@ -17,7 +17,7 @@ use super::read::list_name;
 #[doc(alias = "camera_list")]
 pub struct CameraList {
     /// The list's name, `namespace:name` (JSON `identifier`).
-    #[json(read_with = list_name)]
+    #[schema(read_with = list_name)]
     pub identifier: CameraListId,
     /// The presets of the list, in order (JSON `cameras`).
     pub cameras: Vec<CameraPresetId>,

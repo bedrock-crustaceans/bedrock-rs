@@ -25,7 +25,7 @@ pub struct MenuCategory {
     /// Hidden from commands such as `/give` (JSON `is_hidden_in_commands`; a boolean only).
     pub is_hidden_in_commands: Option<StrictBool>,
     /// Unknown members.
-    #[json(skip)]
+    #[schema(skip)]
     pub extra: Extra,
 }
 
@@ -46,7 +46,7 @@ impl MenuCategory {
 /// 1.21.60–1.21.109 maps it to [`CreativeCategory::Undefined`], which is written as `none`
 /// again. [`CreativeCategory::All`] has no JSON spelling and cannot be written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum CreativeCategory {

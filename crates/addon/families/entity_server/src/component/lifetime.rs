@@ -22,7 +22,7 @@ use super::value::one_element;
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct InstantDespawn {
     /// `remove_child_entities`: the entity's children despawn with it; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub remove_child_entities: bool,
 }
 
@@ -34,13 +34,13 @@ impl Typed for InstantDespawn {}
 pub struct TickWorld {
     /// `distance_to_players`: beyond this distance from every player the entity may despawn
     /// (unless `never_despawn`); at least 128, the default.
-    #[json(default = 128.0_f32, min = 128.0)]
+    #[schema(default = 128.0_f32, min = 128.0)]
     pub distance_to_players: f32,
     /// `never_despawn`: the entity never despawns; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub never_despawn: bool,
     /// `radius`: the ticking area's radius in chunks, 2 to 6; default 2.
-    #[json(default = 2_u32, min = 2, max = 6)]
+    #[schema(default = 2_u32, min = 2, max = 6)]
     pub radius: u32,
 }
 
@@ -57,22 +57,22 @@ impl Typed for TickWorld {
 pub struct SpawnOnDeath {
     /// `additional_spawn_range`: a random number of extra entities in this range; default
     /// `{min: 0, max: 0}`.
-    #[json(default = IntRange::default())]
+    #[schema(default = IntRange::default())]
     pub additional_spawn_range: IntRange,
     /// `entity_to_spawn`: the entity identifier, or `self` for the dying entity's own type;
     /// default `self`.
-    #[json(default = "self".to_owned())]
+    #[schema(default = "self".to_owned())]
     pub entity_to_spawn: String,
     /// `filters`: the condition for spawning; absent means always.
     pub filters: Option<Filter>,
     /// `inherit_parent_name`: the spawned entities take the dying entity's name; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub inherit_parent_name: bool,
     /// `spawn_amount`: how many entities spawn; default 1.
-    #[json(default = 1_i32)]
+    #[schema(default = 1_i32)]
     pub spawn_amount: i32,
     /// `spawn_method`: the spawn reason the new entities get; default `spawned`.
-    #[json(default = "spawned".to_owned())]
+    #[schema(default = "spawned".to_owned())]
     pub spawn_method: String,
 }
 
@@ -93,7 +93,7 @@ impl Typed for SpawnOnDeath {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Addrider {
     /// `riders`: the riders, in seat order.
-    #[json(default)]
+    #[schema(default)]
     pub riders: Vec<Rider>,
 }
 
@@ -103,7 +103,7 @@ pub struct Rider {
     /// `entity_type`: the rider's entity identifier; required.
     pub entity_type: String,
     /// `spawn_event`: the event the rider spawns with; default none (empty).
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub spawn_event: String,
 }
 
@@ -170,13 +170,13 @@ impl Typed for Addrider {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Home {
     /// `home_block_list`: the block identifiers that can be the entity's home.
-    #[json(default)]
+    #[schema(default)]
     pub home_block_list: Vec<String>,
     /// `restriction_radius`: how far from home the entity may go; 0 (the default) is no limit.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub restriction_radius: i32,
     /// `restriction_type`: which movement the radius limits; default `none`.
-    #[json(default = RestrictionType::None)]
+    #[schema(default = RestrictionType::None)]
     pub restriction_type: RestrictionType,
 }
 
@@ -189,13 +189,13 @@ impl Typed for Home {}
 pub enum RestrictionType {
     /// Nothing (JSON `none`).
     #[default]
-    #[json(rename = "none")]
+    #[schema(rename = "none")]
     None,
     /// Every movement (JSON `all_movement`).
-    #[json(rename = "all_movement")]
+    #[schema(rename = "all_movement")]
     AllMovement,
     /// Random wandering only (JSON `random_movement`).
-    #[json(rename = "random_movement")]
+    #[schema(rename = "random_movement")]
     RandomMovement,
 }
 
@@ -213,34 +213,34 @@ pub enum RestrictionType {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Transformation {
     /// `into`: the definition it turns into (with an optional `<event>`); default none.
-    #[json(default = String::new())]
+    #[schema(default = String::new())]
     pub into: String,
     /// `begin_transform_sound`: the sounds when the transformation starts; default none.
-    #[json(default)]
+    #[schema(default)]
     pub begin_transform_sound: Vec<String>,
     /// `transformation_sound`: the sounds when it is done; default none.
-    #[json(default)]
+    #[schema(default)]
     pub transformation_sound: Vec<String>,
     /// `drop_equipment`: it drops its equipment; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub drop_equipment: bool,
     /// `drop_inventory`: it drops its inventory; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub drop_inventory: bool,
     /// `preserve_equipment`: it keeps its equipment; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub preserve_equipment: bool,
     /// `keep_owner`: an owned entity stays owned; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub keep_owner: bool,
     /// `keep_level`: a trader keeps its level; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub keep_level: bool,
     /// `add`: what the new entity gets.
-    #[json(default)]
+    #[schema(default)]
     pub add: TransformationAdd,
     /// `delay`: how long the transformation takes.
-    #[json(default)]
+    #[schema(default)]
     pub delay: TransformationDelay,
 }
 
@@ -248,7 +248,7 @@ pub struct Transformation {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TransformationAdd {
     /// `component_groups`: the component groups added.
-    #[json(default)]
+    #[schema(default)]
     pub component_groups: Vec<String>,
 }
 
@@ -256,28 +256,28 @@ pub struct TransformationAdd {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TransformationDelay {
     /// `value`: seconds before it transforms; at least 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub value: f32,
     /// `range_min`: seconds added to `value` for the low end of a random time.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub range_min: f32,
     /// `range_max`: seconds added to `value` for the high end of a random time.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub range_max: f32,
     /// `block_assist_chance`: the chance it looks for blocks that speed it up; 0 to 1.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub block_assist_chance: f32,
     /// `block_radius`: how far it looks for those blocks; at least 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub block_radius: i32,
     /// `block_max`: the most blocks it looks for (0: the radius); at least 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub block_max: i32,
     /// `block_chance`: the chance a found block helps; 0 to 1.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub block_chance: f32,
     /// `block_types`: the blocks that help.
-    #[json(default)]
+    #[schema(default)]
     pub block_types: Vec<String>,
 }
 
@@ -366,17 +366,17 @@ impl Typed for Transformation {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Timer {
     /// `looping`: the timer restarts when it fires; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub looping: bool,
     /// `randomInterval`: the time is random between `time`'s ends; default `true`.
-    #[json(rename = "randomInterval", default = true)]
+    #[schema(rename = "randomInterval", default = true)]
     pub random_interval: bool,
     /// `time`: the seconds on the timer, a range; absent when `random_time_choices` is used.
     pub time: Option<FloatRange>,
     /// `time_down_event`: the event fired when the time runs out.
     pub time_down_event: Option<EventTrigger>,
     /// `random_time_choices`: weighted times, one picked each time.
-    #[json(default)]
+    #[schema(default)]
     pub random_time_choices: Vec<TimeChoice>,
 }
 
@@ -384,10 +384,10 @@ pub struct Timer {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct TimeChoice {
     /// `value`: the seconds; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub value: f32,
     /// `weight`: how likely this choice is; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub weight: f32,
 }
 
@@ -419,10 +419,10 @@ impl Typed for Timer {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ScaleByAge {
     /// `start_scale`: the scale of the newborn; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub start_scale: f32,
     /// `end_scale`: the scale when fully grown; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub end_scale: f32,
 }
 

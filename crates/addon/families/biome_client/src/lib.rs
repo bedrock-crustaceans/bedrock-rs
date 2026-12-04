@@ -90,7 +90,7 @@ pub struct Description {
     /// The biome's identifier (JSON `identifier`): `namespace:name` in lower case from format
     /// 1.21.90 (matching `^[a-z0-9._%+-]+:[a-z0-9._%+-]+$`); an older document may name a
     /// vanilla biome without its namespace, which the upgrade adds.
-    #[json(read_with = read::identifier)]
+    #[schema(read_with = read::identifier)]
     pub identifier: BiomeId,
 }
 

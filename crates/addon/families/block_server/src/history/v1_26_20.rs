@@ -16,11 +16,11 @@ use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 pub struct Block {
     /// The document. Its `minecraft:collision_box` values hold the boxes as written; one box
     /// written as an object is a list of one.
-    #[json(flatten)]
+    #[schema(flatten)]
     pub block: crate::Block,
     /// The sections (`None` the base, `Some(i)` permutation `i`) whose collision box is one
     /// box written as an object, the 1.26.20 alternative the 1.26.60 component lacks.
-    #[json(skip)]
+    #[schema(skip)]
     pub one_box: Vec<Option<usize>>,
 }
 

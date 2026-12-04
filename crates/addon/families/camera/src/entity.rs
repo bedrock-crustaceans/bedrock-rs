@@ -26,7 +26,7 @@ pub struct CameraEntity {
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct CameraEntityDescription {
     /// The camera's name, `namespace:name` (JSON `identifier`).
-    #[json(read_with = entity_name)]
+    #[schema(read_with = entity_name)]
     pub identifier: String,
 }
 
@@ -37,103 +37,103 @@ pub struct Present {}
 /// The components of a camera entity (31 components); each is
 /// optional.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "component")]
+#[schema(unknown = "component")]
 #[doc(alias = "CameraDefinitions")]
 pub struct CameraComponents {
     /// The inside-cube renderer is used when the camera is inside a block (JSON
     /// `minecraft:allow_inside_block`).
-    #[json(rename = "minecraft:allow_inside_block")]
+    #[schema(rename = "minecraft:allow_inside_block")]
     pub allow_inside_block: Option<Present>,
     /// The locator the camera is attached to (JSON `minecraft:camera_attach_to_player`).
-    #[json(rename = "minecraft:camera_attach_to_player")]
+    #[schema(rename = "minecraft:camera_attach_to_player")]
     pub camera_attach_to_player: Option<AttachToPlayer>,
     /// How the camera avoids obstructions (JSON `minecraft:camera_avoidance`).
-    #[json(rename = "minecraft:camera_avoidance")]
+    #[schema(rename = "minecraft:camera_avoidance")]
     pub camera_avoidance: Option<Avoidance>,
     /// View bobbing (JSON `minecraft:camera_player_bob`).
-    #[json(rename = "minecraft:camera_player_bob")]
+    #[schema(rename = "minecraft:camera_player_bob")]
     pub camera_player_bob: Option<Present>,
     /// VR comfort movement (JSON `minecraft:vr_comfort_move`).
-    #[json(rename = "minecraft:vr_comfort_move")]
+    #[schema(rename = "minecraft:vr_comfort_move")]
     pub vr_comfort_move: Option<Present>,
     /// The projection (JSON `minecraft:camera`).
-    #[json(rename = "minecraft:camera")]
+    #[schema(rename = "minecraft:camera")]
     pub camera: Option<Camera>,
     /// The pitch limits of a directly controlled camera (JSON `minecraft:camera_direct_look`).
-    #[json(rename = "minecraft:camera_direct_look")]
+    #[schema(rename = "minecraft:camera_direct_look")]
     pub camera_direct_look: Option<DirectLook>,
     /// The first-person camera (JSON `minecraft:camera_first_person`).
-    #[json(rename = "minecraft:camera_first_person")]
+    #[schema(rename = "minecraft:camera_first_person")]
     pub camera_first_person: Option<Present>,
     /// Free flight (JSON `minecraft:camera_fly_move`).
-    #[json(rename = "minecraft:camera_fly_move")]
+    #[schema(rename = "minecraft:camera_fly_move")]
     pub camera_fly_move: Option<FlyMove>,
     /// The offset while in liquid (JSON `minecraft:camera_liquid_offset`).
-    #[json(rename = "minecraft:camera_liquid_offset")]
+    #[schema(rename = "minecraft:camera_liquid_offset")]
     pub camera_liquid_offset: Option<Present>,
     /// The camera looks at the player (JSON `minecraft:camera_look_at_player`).
-    #[json(rename = "minecraft:camera_look_at_player")]
+    #[schema(rename = "minecraft:camera_look_at_player")]
     pub camera_look_at_player: Option<Present>,
     /// The view and pivot offsets (JSON `minecraft:camera_offset`).
-    #[json(rename = "minecraft:camera_offset")]
+    #[schema(rename = "minecraft:camera_offset")]
     pub camera_offset: Option<Offset>,
     /// The camera orbits its entity (JSON `minecraft:camera_orbit`).
-    #[json(rename = "minecraft:camera_orbit")]
+    #[schema(rename = "minecraft:camera_orbit")]
     pub camera_orbit: Option<Orbit>,
     /// The perspective option the camera stands for (JSON
     /// `minecraft:camera_perspective_option`).
-    #[json(rename = "minecraft:camera_perspective_option")]
+    #[schema(rename = "minecraft:camera_perspective_option")]
     pub camera_perspective_option: Option<PerspectiveOption>,
     /// Portal distortion (JSON `minecraft:camera_portal_distortion`).
-    #[json(rename = "minecraft:camera_portal_distortion")]
+    #[schema(rename = "minecraft:camera_portal_distortion")]
     pub camera_portal_distortion: Option<Present>,
     /// First-person objects are drawn (JSON `minecraft:camera_render_first_person_objects`).
-    #[json(rename = "minecraft:camera_render_first_person_objects")]
+    #[schema(rename = "minecraft:camera_render_first_person_objects")]
     pub camera_render_first_person_objects: Option<Present>,
     /// The player model is drawn (JSON `minecraft:camera_render_player_model`).
-    #[json(rename = "minecraft:camera_render_player_model")]
+    #[schema(rename = "minecraft:camera_render_player_model")]
     pub camera_render_player_model: Option<Present>,
     /// Camera shake (JSON `minecraft:camera_shake`).
-    #[json(rename = "minecraft:camera_shake")]
+    #[schema(rename = "minecraft:camera_shake")]
     pub camera_shake: Option<Shake>,
     /// The sleep vignette (JSON `minecraft:camera_player_sleep_vignette`).
-    #[json(rename = "minecraft:camera_player_sleep_vignette")]
+    #[schema(rename = "minecraft:camera_player_sleep_vignette")]
     pub camera_player_sleep_vignette: Option<Present>,
     /// How the camera follows a target (JSON `minecraft:target`).
-    #[json(rename = "minecraft:target")]
+    #[schema(rename = "minecraft:target")]
     pub target: Option<Target>,
     /// The third-person boom (JSON `minecraft:camera_third_person_boom`).
-    #[json(rename = "minecraft:camera_third_person_boom")]
+    #[schema(rename = "minecraft:camera_third_person_boom")]
     pub camera_third_person_boom: Option<ThirdPersonBoom>,
     /// The third-person camera (JSON `minecraft:camera_third_person`).
-    #[json(rename = "minecraft:camera_third_person")]
+    #[schema(rename = "minecraft:camera_third_person")]
     pub camera_third_person: Option<Present>,
     /// The fixed boom (JSON `minecraft:camera_fixed_boom`).
-    #[json(rename = "minecraft:camera_fixed_boom")]
+    #[schema(rename = "minecraft:camera_fixed_boom")]
     pub camera_fixed_boom: Option<Present>,
     /// The death camera (JSON `minecraft:death_camera_component`).
-    #[json(rename = "minecraft:death_camera_component")]
+    #[schema(rename = "minecraft:death_camera_component")]
     pub death_camera_component: Option<Present>,
     /// The default input camera (JSON `minecraft:default_input_camera`).
-    #[json(rename = "minecraft:default_input_camera")]
+    #[schema(rename = "minecraft:default_input_camera")]
     pub default_input_camera: Option<Present>,
     /// The player is drawn further out (JSON `minecraft:extend_player_rendering`).
-    #[json(rename = "minecraft:extend_player_rendering")]
+    #[schema(rename = "minecraft:extend_player_rendering")]
     pub extend_player_rendering: Option<Present>,
     /// Gameplay changes the field of view (JSON `minecraft:gameplay_affects_fov`).
-    #[json(rename = "minecraft:gameplay_affects_fov")]
+    #[schema(rename = "minecraft:gameplay_affects_fov")]
     pub gameplay_affects_fov: Option<Present>,
     /// The player's state changes rendering (JSON `minecraft:player_state_affects_rendering`).
-    #[json(rename = "minecraft:player_state_affects_rendering")]
+    #[schema(rename = "minecraft:player_state_affects_rendering")]
     pub player_state_affects_rendering: Option<Present>,
     /// Camera input is redirected (JSON `minecraft:redirect_camera_input`).
-    #[json(rename = "minecraft:redirect_camera_input")]
+    #[schema(rename = "minecraft:redirect_camera_input")]
     pub redirect_camera_input: Option<Present>,
     /// A camera fixed in the world (JSON `minecraft:stationary_camera`).
-    #[json(rename = "minecraft:stationary_camera")]
+    #[schema(rename = "minecraft:stationary_camera")]
     pub stationary_camera: Option<Stationary>,
     /// The player turns with the camera (JSON `minecraft:update_player_from_camera`).
-    #[json(rename = "minecraft:update_player_from_camera")]
+    #[schema(rename = "minecraft:update_player_from_camera")]
     pub update_player_from_camera: Option<UpdatePlayerFromCamera>,
 }
 
@@ -149,11 +149,11 @@ pub struct AttachToPlayer {
 pub struct Avoidance {
     /// The stiffness of the spring that answers obstructions, 0 or more; 0 adjusts at once
     /// (JSON `relax_distance_smoothing_spring`, default 4).
-    #[json(fallback = 4.0, min = 0.0)]
+    #[schema(fallback = 4.0, min = 0.0)]
     pub relax_distance_smoothing_spring: Option<f32>,
     /// The least radial offset kept from the attachment point, 0 or more (JSON
     /// `distance_constraint_min`, default 0).
-    #[json(fallback = 0.0, min = 0.0)]
+    #[schema(fallback = 0.0, min = 0.0)]
     pub distance_constraint_min: Option<f32>,
     /// The horizontal rays that detect objects (JSON `avoidance_rays_horizontal`).
     pub avoidance_rays_horizontal: Option<Vec<AvoidanceRay>>,
@@ -165,10 +165,10 @@ pub struct Avoidance {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AvoidanceRay {
     /// The ray's angle in degrees (JSON `angle`, default 0).
-    #[json(fallback = 0.0)]
+    #[schema(fallback = 0.0)]
     pub angle: Option<f32>,
     /// The ray's weight (JSON `weight`, default 0).
-    #[json(fallback = 0.0)]
+    #[schema(fallback = 0.0)]
     pub weight: Option<f32>,
 }
 
@@ -176,13 +176,13 @@ pub struct AvoidanceRay {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Camera {
     /// The field of view in degrees; required in a document (JSON `field_of_view`).
-    #[json(required)]
+    #[schema(required)]
     pub field_of_view: Option<f32>,
     /// The distance to the near clipping plane (JSON `near_clipping_plane`, default 0.025).
-    #[json(fallback = 0.025)]
+    #[schema(fallback = 0.025)]
     pub near_clipping_plane: Option<f32>,
     /// The distance to the far clipping plane (JSON `far_clipping_plane`, default 2500).
-    #[json(fallback = 2500.0)]
+    #[schema(fallback = 2500.0)]
     pub far_clipping_plane: Option<f32>,
 }
 
@@ -190,10 +190,10 @@ pub struct Camera {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DirectLook {
     /// The lowest pitch in degrees from horizontal (JSON `pitch_min`, default -90).
-    #[json(fallback = -90.0)]
+    #[schema(fallback = -90.0)]
     pub pitch_min: Option<f32>,
     /// The highest pitch in degrees from horizontal (JSON `pitch_max`, default 90).
-    #[json(fallback = 90.0)]
+    #[schema(fallback = 90.0)]
     pub pitch_max: Option<f32>,
 }
 
@@ -201,7 +201,7 @@ pub struct DirectLook {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FlyMove {
     /// The move speed in metres per second (JSON `speed`, default 1).
-    #[json(fallback = 1.0)]
+    #[schema(fallback = 1.0)]
     pub speed: Option<f32>,
     /// The move speed while sprinting; unset by default (JSON `sprint_speed`).
     pub sprint_speed: Option<f32>,
@@ -212,11 +212,11 @@ pub struct FlyMove {
 pub struct Offset {
     /// The over-the-shoulder offset `[x, y]`, each -100 to 100 (JSON `view`, default
     /// `[0, 0]`).
-    #[json(min = -100.0, max = 100.0)]
+    #[schema(min = -100.0, max = 100.0)]
     pub view: Option<[f32; 2]>,
     /// The offset `[x, y, z]` of the pivot, each -100 to 100 (JSON `entity`, default
     /// `[0, 0, 0]`).
-    #[json(min = -100.0, max = 100.0)]
+    #[schema(min = -100.0, max = 100.0)]
     pub entity: Option<[f32; 3]>,
 }
 
@@ -224,34 +224,34 @@ pub struct Offset {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Orbit {
     /// The azimuth spring, 0 or more (JSON `azimuth_smoothing_spring`, default 4).
-    #[json(fallback = 4.0, min = 0.0)]
+    #[schema(fallback = 4.0, min = 0.0)]
     pub azimuth_smoothing_spring: Option<f32>,
     /// The polar-angle spring, 0 or more (JSON `polar_angle_smoothing_spring`, default 4).
-    #[json(fallback = 4.0, min = 0.0)]
+    #[schema(fallback = 4.0, min = 0.0)]
     pub polar_angle_smoothing_spring: Option<f32>,
     /// The distance spring, 0 or more (JSON `distance_smoothing_spring`, default 4).
-    #[json(fallback = 4.0, min = 0.0)]
+    #[schema(fallback = 4.0, min = 0.0)]
     pub distance_smoothing_spring: Option<f32>,
     /// The radius of the orbit, 0.1 to 64 (JSON `radius`, default 1).
-    #[json(fallback = 1.0, min = 0.1, max = 64.0)]
+    #[schema(fallback = 1.0, min = 0.1, max = 64.0)]
     pub radius: Option<f32>,
     /// The lowest polar angle in degrees, 0 to 180 (JSON `polar_angle_min`, default 5).
-    #[json(fallback = 5.0, min = 0.0, max = 180.0)]
+    #[schema(fallback = 5.0, min = 0.0, max = 180.0)]
     pub polar_angle_min: Option<f32>,
     /// The highest polar angle in degrees, 0 to 180 (JSON `polar_angle_max`, default 65).
-    #[json(fallback = 65.0, min = 0.0, max = 180.0)]
+    #[schema(fallback = 65.0, min = 0.0, max = 180.0)]
     pub polar_angle_max: Option<f32>,
     /// The lowest yaw in degrees, -180 to 180 (JSON `yaw_angle_min`, default -180).
-    #[json(fallback = -180.0, min = -180.0, max = 180.0)]
+    #[schema(fallback = -180.0, min = -180.0, max = 180.0)]
     pub yaw_angle_min: Option<f32>,
     /// The highest yaw in degrees, -180 to 180 (JSON `yaw_angle_max`, default 180).
-    #[json(fallback = 180.0, min = -180.0, max = 180.0)]
+    #[schema(fallback = 180.0, min = -180.0, max = 180.0)]
     pub yaw_angle_max: Option<f32>,
     /// Horizontal input is inverted (JSON `invert_x_input`, default `false`).
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub invert_x_input: Option<bool>,
     /// Vertical input is inverted (JSON `invert_y_input`, default `false`).
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub invert_y_input: Option<bool>,
 }
 
@@ -264,7 +264,7 @@ pub struct PerspectiveOption {
 
 /// A perspective option (`view_mode`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case", string_only)]
+#[schema(rename_all = "snake_case", string_only)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum PlayerViewMode {
@@ -281,13 +281,13 @@ pub enum PlayerViewMode {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Shake {
     /// JSON `frequency`, default 0.
-    #[json(fallback = 0.0)]
+    #[schema(fallback = 0.0)]
     pub frequency: Option<f32>,
     /// JSON `amplitude`, default 0.
-    #[json(fallback = 0.0)]
+    #[schema(fallback = 0.0)]
     pub amplitude: Option<f32>,
     /// JSON `noise_multiplier`, default 0.
-    #[json(fallback = 0.0)]
+    #[schema(fallback = 0.0)]
     pub noise_multiplier: Option<f32>,
 }
 
@@ -297,24 +297,24 @@ pub struct Shake {
 pub struct Target {
     /// The rotation speed in degrees per second, 0 to 360 (JSON `rotation_speed`, default
     /// 0).
-    #[json(fallback = 0.0, min = 0.0, max = 360.0)]
+    #[schema(fallback = 0.0, min = 0.0, max = 360.0)]
     pub rotation_speed: Option<f32>,
     /// The camera snaps to its target (JSON `snap_to_target`, default `false`).
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub snap_to_target: Option<bool>,
     /// The horizontal limits `[x, y]`, each 0 to 360 and together at most 360; unset by
     /// default (JSON `horizontal_rotation_limit`).
     pub horizontal_rotation_limit: Option<[f32; 2]>,
     /// The vertical limits `[x, y]`, each 0 to 180; unset by default (JSON
     /// `vertical_rotation_limit`).
-    #[json(min = 0.0, max = 180.0)]
+    #[schema(min = 0.0, max = 180.0)]
     pub vertical_rotation_limit: Option<[f32; 2]>,
     /// The camera keeps targeting outside the tracking radius (JSON `continue_targeting`,
     /// default `false`).
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub continue_targeting: Option<bool>,
     /// The tracking radius in blocks (JSON `tracking_radius`, default 50).
-    #[json(fallback = 50.0)]
+    #[schema(fallback = 50.0)]
     pub tracking_radius: Option<f32>,
 }
 
@@ -331,7 +331,7 @@ pub struct ThirdPersonBoom {
 
 /// The space of a boom's starting orientation (`rotation_space`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case", string_only)]
+#[schema(rename_all = "snake_case", string_only)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum RotationSpace {
@@ -360,7 +360,7 @@ pub struct UpdatePlayerFromCamera {
 
 /// Where a player turned by the camera looks (`look_mode`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case", string_only)]
+#[schema(rename_all = "snake_case", string_only)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum LookMode {

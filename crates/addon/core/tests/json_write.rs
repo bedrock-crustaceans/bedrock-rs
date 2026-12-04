@@ -88,12 +88,12 @@ fn write_style_defaults_to_two_spaces_and_a_trailing_newline() {
 
 #[derive(Debug, PartialEq, Schema)]
 struct Point {
-    #[json(default)]
+    #[schema(default)]
     z: i32,
-    #[json(default, rename = "minecraft:x")]
+    #[schema(default, rename = "minecraft:x")]
     x: i32,
     label: Option<String>,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 
@@ -157,12 +157,12 @@ fn extra_members_follow_the_known_members_of_their_object() {
 
 #[derive(Debug, PartialEq, Schema)]
 struct Nested {
-    #[json(default)]
+    #[schema(default)]
     points: Vec<Point>,
     first: Option<Point>,
-    #[json(default)]
+    #[schema(default)]
     map: IndexMap<String, u8>,
-    #[json(skip)]
+    #[schema(skip)]
     extra: Extra,
 }
 
@@ -223,7 +223,7 @@ fn f64_and_integers_are_written_as_their_json_type() {
 /// A plain `f32` behind a transparent newtype, as a component payload holds it once its
 /// wrapper goes.
 #[derive(Debug, Json)]
-#[json(transparent)]
+#[schema(transparent)]
 struct PlainTransparent(f32);
 
 /// Plain floats in every place a member holds one.
@@ -362,13 +362,13 @@ fn a_document_round_trips_by_value_with_its_unknown_members() {
 }
 
 #[derive(Debug, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 #[allow(dead_code)]
 enum Untagged {
     Named {
         name: String,
-        #[json(skip)]
+        #[schema(skip)]
         extra: Extra,
     },
     Number(u8),
@@ -380,7 +380,7 @@ enum Untagged {
 enum Tagged {
     Named {
         name: String,
-        #[json(skip)]
+        #[schema(skip)]
         extra: Extra,
     },
     Unit,
@@ -491,7 +491,7 @@ struct PlainBounds {
 
 /// The same fields in a struct variant of an untagged enum (trade's `Quantity::Range`).
 #[derive(Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 #[allow(dead_code, reason = "written, never matched")]
 enum Bounds {

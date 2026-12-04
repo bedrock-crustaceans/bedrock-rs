@@ -71,7 +71,7 @@ fn parse_any<C>(
 
 /// `minecraft:friction`: a bare number.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(transparent)]
+#[schema(transparent)]
 pub struct Friction(pub f32);
 
 /// `minecraft:climate`: an object of an optional member.

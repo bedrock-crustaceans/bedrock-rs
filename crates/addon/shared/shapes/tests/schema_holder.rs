@@ -13,7 +13,7 @@ use common::round_trip;
 
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Holder {
-    #[json(min = 0)]
+    #[schema(min = 0)]
     count: i32,
     color: HexOr<[i32; 3]>,
     tint: Option<HexOr<[f32; 3]>>,

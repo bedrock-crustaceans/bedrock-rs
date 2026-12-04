@@ -13,7 +13,7 @@ use bedrock_addon_shared_shapes::{BlockDescriptor, ItemDescriptor};
 ///
 /// JSON: `true` / `false` or one box.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum SelectionBox {
     /// The full block (`true`) or none (`false`).
@@ -26,7 +26,7 @@ pub enum SelectionBox {
 ///
 /// JSON: `false` (cannot be mined), `true`, or `{"seconds_to_destroy", "item_specific_speeds"?}`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum DestructibleByMining {
     /// Minable (`true`) at the default speed, or not at all (`false`).
@@ -49,11 +49,11 @@ impl DestructibleByMining {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MiningParams {
     /// Seconds to mine by hand (JSON `seconds_to_destroy`, required, `>= 0`).
-    #[json(min = 0.0)]
+    #[schema(min = 0.0)]
     pub seconds_to_destroy: f32,
     /// Faster or slower mining with particular items (JSON `item_specific_speeds`; from
     /// 1.21.30).
-    #[json(default, omit_empty)]
+    #[schema(default, omit_empty)]
     pub item_specific_speeds: Vec<ItemSpecificSpeed>,
 }
 
@@ -61,7 +61,7 @@ pub struct MiningParams {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ItemSpecificSpeed {
     /// The item (JSON `item`, required): a name or `{"tags": "<molang>"}`.
-    #[json(molang_with = item_tags)]
+    #[schema(molang_with = item_tags)]
     pub item: ItemDescriptor,
     /// Seconds to mine with it (JSON `destroy_speed`, required; negative: cannot be mined).
     pub destroy_speed: f32,
@@ -79,7 +79,7 @@ fn item_tags(item: &mut ItemDescriptor, visitor: &mut MolangVisitor<'_>) {
 ///
 /// JSON: `false` (immune), `true`, or `{"explosion_resistance"}`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum DestructibleByExplosion {
     /// Destructible (`true`) at the default resistance, or immune (`false`).
@@ -93,43 +93,43 @@ pub enum DestructibleByExplosion {
 pub struct ExplosionParams {
     /// JSON `explosion_resistance` (required, `>= 0`). Read by the slice's scalar rules: a
     /// number under the strict reader, a number or a bool under the legacy one.
-    #[json(min = 0.0)]
+    #[schema(min = 0.0)]
     pub explosion_resistance: f32,
 }
 
 /// `minecraft:friction`: `0.0..=0.9`; 0.4 is vanilla's default.
 #[derive(Clone, Copy, Debug, PartialEq, Schema)]
-#[json(transparent)]
-pub struct Friction(#[json(min = 0.0, max = 0.9)] pub f32);
+#[schema(transparent)]
+pub struct Friction(#[schema(min = 0.0, max = 0.9)] pub f32);
 
 /// `minecraft:light_dampening`: how much light the block absorbs, `0..=15`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Schema)]
-#[json(transparent)]
-pub struct LightDampening(#[json(max = 15)] pub u8);
+#[schema(transparent)]
+pub struct LightDampening(#[schema(max = 15)] pub u8);
 
 /// `minecraft:light_emission`: the light level the block gives off, `0..=15`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Schema)]
-#[json(transparent)]
-pub struct LightEmission(#[json(max = 15)] pub u8);
+#[schema(transparent)]
+pub struct LightEmission(#[schema(max = 15)] pub u8);
 
 /// `minecraft:display_name`: a literal name or a localisation key.
 #[derive(Clone, Debug, PartialEq, Eq, Schema)]
-#[json(transparent)]
+#[schema(transparent)]
 pub struct DisplayName(pub String);
 
 /// `minecraft:loot`: the loot table path.
 #[derive(Clone, Debug, PartialEq, Eq, Schema)]
-#[json(transparent)]
+#[schema(transparent)]
 pub struct Loot(pub String);
 
 /// `minecraft:tags`: tags of the block (`namespace:tag_name`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Schema)]
-#[json(transparent)]
+#[schema(transparent)]
 pub struct Tags(pub Vec<String>);
 
 /// `minecraft:sound`: the block's sound type (engine 1.26.50).
 #[derive(Clone, Debug, PartialEq, Eq, Schema)]
-#[json(transparent)]
+#[schema(transparent)]
 pub struct Sound(pub String);
 
 /// `minecraft:flammable`: how fire spreads to and destroys the block.
@@ -137,7 +137,7 @@ pub struct Sound(pub String);
 /// JSON: `true` / `false`, or `{"catch_chance_modifier"?, "destroy_chance_modifier"?,
 /// "lava_flammable"?}`.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum Flammable {
     /// Flammable at the default odds (`true`) or not (`false`).
@@ -150,10 +150,10 @@ pub enum Flammable {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FlammableParams {
     /// JSON `catch_chance_modifier`; 5 when absent.
-    #[json(fallback = 5)]
+    #[schema(fallback = 5)]
     pub catch_chance_modifier: Option<u16>,
     /// JSON `destroy_chance_modifier`; 20 when absent.
-    #[json(fallback = 20)]
+    #[schema(fallback = 20)]
     pub destroy_chance_modifier: Option<u16>,
     /// Whether lava sets it alight (JSON `lava_flammable`; engine 1.26.30).
     pub lava_flammable: Option<LavaFlammable>,
@@ -161,7 +161,7 @@ pub struct FlammableParams {
 
 /// `flammable.lava_flammable`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum LavaFlammable {
@@ -182,7 +182,7 @@ pub struct Movable {
 
 /// `movable.movement_type`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum MovementType {
@@ -198,7 +198,7 @@ pub enum MovementType {
 
 /// `movable.sticky`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum Sticky {
@@ -225,7 +225,7 @@ pub struct OffsetAxis {
     /// The offset range in sixteenths (JSON `range`, required).
     pub range: Bounds,
     /// How many steps the range is cut into (JSON `steps`); 0 (continuous) when absent.
-    #[json(fallback = 0)]
+    #[schema(fallback = 0)]
     pub steps: Option<u32>,
 }
 
@@ -238,7 +238,7 @@ pub struct Support {
 
 /// `support.shape`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum SupportShape {
@@ -254,7 +254,7 @@ pub struct Tick {
     /// The delay in ticks, `[min, max]` with `min <= max` (JSON `interval_range`, required).
     pub interval_range: [u32; 2],
     /// Tick again after each tick (JSON `looping`); `true` when absent.
-    #[json(fallback = true)]
+    #[schema(fallback = true)]
     pub looping: Option<bool>,
 }
 
@@ -262,7 +262,7 @@ pub struct Tick {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct EntityFallOn {
     /// JSON `min_fall_distance`; 0 when absent.
-    #[json(fallback = 0.0)]
+    #[schema(fallback = 0.0)]
     pub min_fall_distance: Option<f32>,
 }
 
@@ -273,7 +273,7 @@ const KNOT_OFFSET: Vec3 = [0.0, 0.25, 0.0];
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Leashable {
     /// Where the knot sits (JSON `offset`); `[0, 0.25, 0]` when absent.
-    #[json(fallback = KNOT_OFFSET)]
+    #[schema(fallback = KNOT_OFFSET)]
     pub offset: Option<Vec3>,
 }
 
@@ -281,13 +281,13 @@ pub struct Leashable {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ChestObstruction {
     /// JSON `obstruction_rule`.
-    #[json(fallback = ObstructionRule::Shape)]
+    #[schema(fallback = ObstructionRule::Shape)]
     pub obstruction_rule: Option<ObstructionRule>,
 }
 
 /// `chest_obstruction.obstruction_rule`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum ObstructionRule {
@@ -303,10 +303,10 @@ pub enum ObstructionRule {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ConnectionRule {
     /// JSON `accepts_connections_from`.
-    #[json(fallback = AcceptsConnections::All)]
+    #[schema(fallback = AcceptsConnections::All)]
     pub accepts_connections_from: Option<AcceptsConnections>,
     /// JSON `enabled_directions`; all four when absent.
-    #[json(fallback = vec![Direction::South, Direction::North, Direction::East, Direction::West])]
+    #[schema(fallback = vec![Direction::South, Direction::North, Direction::East, Direction::West])]
     pub enabled_directions: Option<Vec<Direction>>,
     /// JSON `vanilla_connections_from`: base-game packs only.
     pub vanilla_connections_from: Option<Vec<ConnectionId>>,
@@ -314,7 +314,7 @@ pub struct ConnectionRule {
 
 /// `connection_rule.accepts_connections_from`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum AcceptsConnections {
@@ -328,7 +328,7 @@ pub enum AcceptsConnections {
 
 /// `connection_rule.vanilla_connections_from`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum ConnectionId {
@@ -379,7 +379,7 @@ pub struct PlacementCondition {
     /// The faces it may be placed against (JSON `allowed_faces`).
     pub allowed_faces: Option<Vec<PlacementFace>>,
     /// The blocks it may be placed on (JSON `block_filter`; at most 64).
-    #[json(molang_with = block_filter_tags)]
+    #[schema(molang_with = block_filter_tags)]
     pub block_filter: Option<Vec<BlockDescriptor>>,
 }
 
@@ -397,7 +397,7 @@ impl PlacementCondition {
 
 /// `placement_filter.conditions[].allowed_faces`: a face, `side` or `all`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum PlacementFace {
@@ -444,7 +444,7 @@ pub struct PrecipitationInteractions {
 /// `snow_log_no_collision`, the 1.26.20 spelling of `snowlogging`, is read and normalised to
 /// [`PrecipitationBehavior::Snowlogging`] when the block loads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum PrecipitationBehavior {
@@ -473,14 +473,14 @@ pub struct DetectionRule {
     /// JSON `liquid_type`; `water` is the only liquid.
     pub liquid_type: Option<LiquidType>,
     /// JSON `can_contain_liquid`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub can_contain_liquid: Option<bool>,
     /// JSON `on_liquid_touches`.
     pub on_liquid_touches: Option<LiquidReaction>,
     /// JSON `stops_liquid_flowing_from_direction`.
     pub stops_liquid_flowing_from_direction: Option<Vec<Facing>>,
     /// JSON `use_liquid_clipping` (from 1.26.0; older documents get `true`).
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub use_liquid_clipping: Option<bool>,
 }
 
@@ -496,7 +496,7 @@ impl DetectionRule {
 
 /// `detection_rules[].liquid_type`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum LiquidType {
@@ -506,7 +506,7 @@ pub enum LiquidType {
 
 /// `detection_rules[].on_liquid_touches`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum LiquidReaction {
@@ -533,11 +533,11 @@ pub struct Replaceable {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct BlockEntity {
     /// JSON `dynamic_properties`.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub dynamic_properties: Option<bool>,
     /// Entities stored in the block through scripting (JSON `entity_storage`, 1.26.60, Upcoming
     /// Creator Features); `false` when absent.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub entity_storage: Option<bool>,
     /// A container of the block (JSON `container`, Upcoming Creator Features; not with a
     /// `crafting_table`).
@@ -548,7 +548,7 @@ pub struct BlockEntity {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ContainerData {
     /// The number of slots, `1..=54` (JSON `slot_count`, required).
-    #[json(min = 1, max = 54)]
+    #[schema(min = 1, max = 54)]
     pub slot_count: u8,
     /// The container's title, a language key or raw text, non-empty, at most 256 characters
     /// (JSON `title`).
@@ -558,7 +558,7 @@ pub struct ContainerData {
 /// `minecraft:instrument_sound`: the note block instrument above (`up`) and below (`down`) the
 /// block (engine 1.26.30, Upcoming Creator Features).
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(transparent)]
+#[schema(transparent)]
 pub struct InstrumentSound(pub IndexMap<String, NoteBlockInstrument>);
 
 /// A note block instrument.
@@ -567,59 +567,59 @@ pub struct InstrumentSound(pub IndexMap<String, NoteBlockInstrument>);
 #[non_exhaustive]
 #[allow(missing_docs, reason = "each variant is its JSON spelling")]
 pub enum NoteBlockInstrument {
-    #[json(rename = "note.harp")]
+    #[schema(rename = "note.harp")]
     Harp,
-    #[json(rename = "note.bd")]
+    #[schema(rename = "note.bd")]
     BassDrum,
-    #[json(rename = "note.snare")]
+    #[schema(rename = "note.snare")]
     Snare,
-    #[json(rename = "note.hat")]
+    #[schema(rename = "note.hat")]
     Hat,
-    #[json(rename = "note.bassattack")]
+    #[schema(rename = "note.bassattack")]
     BassAttack,
-    #[json(rename = "note.flute")]
+    #[schema(rename = "note.flute")]
     Flute,
-    #[json(rename = "note.bell")]
+    #[schema(rename = "note.bell")]
     Bell,
-    #[json(rename = "note.guitar")]
+    #[schema(rename = "note.guitar")]
     Guitar,
-    #[json(rename = "note.chime")]
+    #[schema(rename = "note.chime")]
     Chime,
-    #[json(rename = "note.xylophone")]
+    #[schema(rename = "note.xylophone")]
     Xylophone,
-    #[json(rename = "note.iron_xylophone")]
+    #[schema(rename = "note.iron_xylophone")]
     IronXylophone,
-    #[json(rename = "note.cow_bell")]
+    #[schema(rename = "note.cow_bell")]
     CowBell,
-    #[json(rename = "note.didgeridoo")]
+    #[schema(rename = "note.didgeridoo")]
     Didgeridoo,
-    #[json(rename = "note.bit")]
+    #[schema(rename = "note.bit")]
     Bit,
-    #[json(rename = "note.banjo")]
+    #[schema(rename = "note.banjo")]
     Banjo,
-    #[json(rename = "note.pling")]
+    #[schema(rename = "note.pling")]
     Pling,
-    #[json(rename = "note.trumpet")]
+    #[schema(rename = "note.trumpet")]
     Trumpet,
-    #[json(rename = "note.trumpet_exposed")]
+    #[schema(rename = "note.trumpet_exposed")]
     TrumpetExposed,
-    #[json(rename = "note.trumpet_weathered")]
+    #[schema(rename = "note.trumpet_weathered")]
     TrumpetWeathered,
-    #[json(rename = "note.trumpet_oxidized")]
+    #[schema(rename = "note.trumpet_oxidized")]
     TrumpetOxidized,
-    #[json(rename = "note.zombie")]
+    #[schema(rename = "note.zombie")]
     Zombie,
-    #[json(rename = "note.skeleton")]
+    #[schema(rename = "note.skeleton")]
     Skeleton,
-    #[json(rename = "note.creeper")]
+    #[schema(rename = "note.creeper")]
     Creeper,
-    #[json(rename = "note.enderdragon")]
+    #[schema(rename = "note.enderdragon")]
     EnderDragon,
-    #[json(rename = "note.witherskeleton")]
+    #[schema(rename = "note.witherskeleton")]
     WitherSkeleton,
-    #[json(rename = "note.piglin")]
+    #[schema(rename = "note.piglin")]
     Piglin,
-    #[json(rename = "note.none")]
+    #[schema(rename = "note.none")]
     None,
 }
 
@@ -628,7 +628,7 @@ pub enum NoteBlockInstrument {
 ///
 /// JSON: a bare bool; `false` is the component's absence at run time.
 #[derive(Clone, Copy, Debug, PartialEq, Schema)]
-#[json(transparent)]
+#[schema(transparent)]
 pub struct EnchantmentPowerTransmitter(pub bool);
 
 /// `minecraft:vibration_properties` (1.26.60, Upcoming Creator Features): how the block
@@ -636,10 +636,10 @@ pub struct EnchantmentPowerTransmitter(pub bool);
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct VibrationProperties {
     /// JSON `dampen_vibrations`; `false` when absent.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub dampen_vibrations: Option<bool>,
     /// JSON `occlude_vibrations`; `false` when absent.
-    #[json(fallback = false)]
+    #[schema(fallback = false)]
     pub occlude_vibrations: Option<bool>,
 }
 
@@ -648,13 +648,13 @@ pub struct VibrationProperties {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct NeighborChange {
     /// JSON `neighbor_directions`: 1 to 6 directions, `all` alone; `[all]` when absent.
-    #[json(fallback = vec![NeighborChangeDirection::All])]
+    #[schema(fallback = vec![NeighborChangeDirection::All])]
     pub neighbor_directions: Option<Vec<NeighborChangeDirection>>,
 }
 
 /// A direction of `neighbor_change`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(missing_docs, reason = "each variant is its JSON spelling")]

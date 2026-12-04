@@ -32,28 +32,28 @@ const WHOLE: &str = "whole";
 #[doc(alias = "sounds.json")]
 #[derive(Clone, Debug, PartialEq, Schema)]
 // `format_version` is in vanilla's own files; nothing reads it.
-#[json(quiet = "format_version", after_read = legacy_ambient)]
+#[schema(quiet = "format_version", after_read = legacy_ambient)]
 #[non_exhaustive]
 pub struct SoundBindings {
     /// `individual_event_sounds`: the sounds of events that belong to no block or entity.
-    #[json(default)]
+    #[schema(default)]
     pub individual_event_sounds: EventSounds,
     /// `individual_named_sounds`: sounds played by name (biome ambience).
-    #[json(default)]
+    #[schema(default)]
     pub individual_named_sounds: NamedSounds,
     /// `block_sounds`: the sounds of each block sound type (`stone`, `wood`), as the type
     /// writes them. An event a type lacks is its `base` chain's:
     /// [`block_sound`](Self::block_sound) answers with the chain.
-    #[json(default, read_with = block_table)]
+    #[schema(default, read_with = block_table)]
     pub block_sounds: IndexMap<String, BlockSounds>,
     /// `entity_sounds`.
-    #[json(default)]
+    #[schema(default)]
     pub entity_sounds: EntitySounds,
     /// `interactive_sounds`: what an entity or a block sounds like when something acts on it.
-    #[json(default)]
+    #[schema(default)]
     pub interactive_sounds: InteractiveSounds,
     /// The document.
-    #[json(skip)]
+    #[schema(skip)]
     pub(crate) json: Value,
 }
 impl SoundBindings {
@@ -182,55 +182,55 @@ impl FromJson for SoundRef {
 #[derive(Debug, PartialEq, Schema)]
 // `sounds` beside `sound` occurs in 88 entries of the game's own file (the `fall` events of
 // `interactive_sounds.block_sounds`); nothing reads it.
-#[json(quiet = "sounds")]
+#[schema(quiet = "sounds")]
 struct SoundObject {
-    #[json(default)]
+    #[schema(default)]
     sound: String,
-    #[json(read_with = own_volume)]
+    #[schema(read_with = own_volume)]
     volume: Option<SoundRange>,
-    #[json(read_with = own_pitch)]
+    #[schema(read_with = own_pitch)]
     pitch: Option<SoundRange>,
 }
 
 /// A table of level sound events (`individual_event_sounds`, an entity, a variant). Its
 /// `volume` and `pitch` are in scope for its sounds.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(after_read = events_object)]
+#[schema(after_read = events_object)]
 #[non_exhaustive]
 pub struct EventSounds {
     /// `volume`: what the table's sounds take when they set none.
-    #[json(
+    #[schema(
         default = SoundRange::UNSET,
         read_with = range_over_unset,
         scope
     )]
     pub volume: SoundRange,
     /// `pitch`: what the table's sounds take when they set none.
-    #[json(
+    #[schema(
         default = SoundRange::UNSET,
         read_with = range_over_unset,
         scope
     )]
     pub pitch: SoundRange,
     /// `events`: the sound of each level sound event, by its lower-cased name.
-    #[json(default, read_with = events)]
+    #[schema(default, read_with = events)]
     pub events: IndexMap<String, SoundRef>,
 }
 
 /// `individual_named_sounds`. Its `volume` and `pitch` are in scope for its sounds.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(after_read = sounds_object)]
+#[schema(after_read = sounds_object)]
 #[non_exhaustive]
 pub struct NamedSounds {
     /// `volume`.
-    #[json(
+    #[schema(
         default = SoundRange::UNSET,
         read_with = range_over_unset,
         scope
     )]
     pub volume: SoundRange,
     /// `pitch`.
-    #[json(
+    #[schema(
         default = SoundRange::UNSET,
         read_with = range_over_unset,
         scope
@@ -239,7 +239,7 @@ pub struct NamedSounds {
     /// `sounds`: the sound of each name, compared with case. The sixteen legacy ambient
     /// events of `individual_event_sounds` are also listed here under their event names
     /// unless a sound of that name exists.
-    #[json(default)]
+    #[schema(default)]
     pub sounds: IndexMap<String, SoundRef>,
 }
 
@@ -251,11 +251,11 @@ pub struct BlockSounds {
     /// `base`: the block sound type whose events this one takes where it has none; `""` for
     /// none. After an edit of it, [`SoundBindings::resolve_block_bases`] makes the lookups
     /// follow the new chain.
-    #[json(default, read_with = silent_text, scope)]
+    #[schema(default, read_with = silent_text, scope)]
     pub base: String,
     /// The type's own table. The events of its `base` chain are not copied in: a table of
     /// many types that inherit from each other would hold every event many times over.
-    #[json(flatten)]
+    #[schema(flatten)]
     pub sounds: EventSounds,
     /// How many types of the `base` chain the type inherits from: the chain up to a base that
     /// names no type, or to the first type it passed already.
@@ -264,7 +264,7 @@ pub struct BlockSounds {
     /// again when a caller edits [`base`](Self::base) or the table's types.
     /// [`SoundBindings::resolve_block_bases`] works it out again; until then the lookups
     /// follow the chain this far and no further.
-    #[json(skip)]
+    #[schema(skip)]
     pub(crate) inherits: usize,
 }
 
@@ -273,57 +273,57 @@ pub struct BlockSounds {
 #[non_exhaustive]
 pub struct EntitySounds {
     /// `defaults`: the sounds of an entity without an entry.
-    #[json(default)]
+    #[schema(default)]
     pub defaults: EventSounds,
     /// `entities`: the sounds of each entity type.
-    #[json(default)]
+    #[schema(default)]
     pub entities: IndexMap<String, EntitySoundEntry>,
 }
 
 /// One entity's sounds.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(after_read = entity_key)]
+#[schema(after_read = entity_key)]
 #[non_exhaustive]
 pub struct EntitySoundEntry {
     /// The entity's own table.
-    #[json(flatten)]
+    #[schema(flatten)]
     pub sounds: EventSounds,
     /// `variants`: other tables, picked by a Molang key.
-    #[json(reads_null)]
+    #[schema(reads_null)]
     pub variants: Option<SoundVariants<EventSounds>>,
     /// `__molang_version`: the Molang version the variant key is parsed with. Vanilla writes
     /// the supplying pack's into every `entity_sounds` entry with a variant key before the
     /// packs are merged.
-    #[json(rename = "__molang_version", reads_null)]
+    #[schema(rename = "__molang_version", reads_null)]
     pub molang_version: Option<i32>,
 }
 
 /// The sound variants of an entity: a Molang key that names one entry of the map. Each
 /// variant's table starts from fresh ranges.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(after_read = key_and_map)]
+#[schema(after_read = key_and_map)]
 #[non_exhaustive]
 pub struct SoundVariants<T> {
     /// `key`: the Molang expression whose string result names the variant; `None` for the
     /// `null` a merge can leave here. Compiled for its findings only, never evaluated.
-    #[json(read_with = key_source)]
+    #[schema(read_with = key_source)]
     pub key: Option<MolangSource>,
     /// `map`: the table of each variant.
-    #[json(default)]
+    #[schema(default)]
     pub map: IndexMap<String, T>,
 }
 
 /// `interactive_sounds`.
 #[derive(Clone, Debug, PartialEq, Schema)]
 // `entities` is the member the game's pre-merge transform writes and nothing reads.
-#[json(quiet = "entities")]
+#[schema(quiet = "entities")]
 #[non_exhaustive]
 pub struct InteractiveSounds {
     /// `block_sounds`, read as the top-level `block_sounds` are.
-    #[json(default, read_with = block_table)]
+    #[schema(default, read_with = block_table)]
     pub block_sounds: IndexMap<String, BlockSounds>,
     /// `entity_sounds`.
-    #[json(default)]
+    #[schema(default)]
     pub entity_sounds: InteractiveEntitySounds,
 }
 
@@ -332,10 +332,10 @@ pub struct InteractiveSounds {
 #[non_exhaustive]
 pub struct InteractiveEntitySounds {
     /// `defaults`.
-    #[json(default)]
+    #[schema(default)]
     pub defaults: InteractiveEventSounds,
     /// `entities`.
-    #[json(default)]
+    #[schema(default)]
     pub entities: IndexMap<String, InteractiveEntityEntry>,
 }
 
@@ -345,32 +345,32 @@ pub struct InteractiveEntitySounds {
 #[non_exhaustive]
 pub struct InteractiveEventSounds {
     /// `volume`; 1.0 when the table sets none.
-    #[json(default = SoundRange::ONE, read_with = range_over_one, scope)]
+    #[schema(default = SoundRange::ONE, read_with = range_over_one, scope)]
     pub volume: SoundRange,
     /// `pitch`; 1.0 when the table sets none.
-    #[json(default = SoundRange::ONE, read_with = range_over_one, scope)]
+    #[schema(default = SoundRange::ONE, read_with = range_over_one, scope)]
     pub pitch: SoundRange,
     /// `events`: per level sound event, the sound of each surface (`default`, or a block
     /// sound type).
-    #[json(default, read_with = interactive_events)]
+    #[schema(default, read_with = interactive_events)]
     pub events: IndexMap<String, IndexMap<String, SoundRef>>,
 }
 
 /// One entity of `interactive_sounds.entity_sounds.entities`: the game reads its variants
 /// before its own table.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(after_read = interactive_entity_key)]
+#[schema(after_read = interactive_entity_key)]
 #[non_exhaustive]
 pub struct InteractiveEntityEntry {
     /// `variants`.
-    #[json(reads_null)]
+    #[schema(reads_null)]
     pub variants: Option<SoundVariants<InteractiveEventSounds>>,
     /// `__molang_version` as the author wrote it; the variant key is parsed with version 0
     /// without one (vanilla never writes it into this table).
-    #[json(rename = "__molang_version", reads_null)]
+    #[schema(rename = "__molang_version", reads_null)]
     pub molang_version: Option<i32>,
     /// The entity's own table.
-    #[json(flatten)]
+    #[schema(flatten)]
     pub sounds: InteractiveEventSounds,
 }
 

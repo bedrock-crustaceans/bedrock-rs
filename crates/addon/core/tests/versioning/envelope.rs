@@ -229,20 +229,20 @@ impl Family for Stable {
 /// The payload of a raw-path document.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RawPayload {
-    #[json(default)]
+    #[schema(default)]
     pub description: crate::toy::Description,
-    #[json(skip)]
+    #[schema(skip)]
     pub extra: Extra,
 }
 
 /// The root of a raw-path document: the struct is read from the whole text.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RawRoot {
-    #[json(default)]
+    #[schema(default)]
     pub format_version: String,
-    #[json(default, rename = "minecraft:toy")]
+    #[schema(default, rename = "minecraft:toy")]
     pub toy: RawPayload,
-    #[json(skip)]
+    #[schema(skip)]
     pub extra: Extra,
 }
 
@@ -1318,10 +1318,10 @@ fn a_root_member_outside_the_payload_stays_an_information_in_a_strict_slice() {
 /// test component's `experimental_flag` needs the test experiment.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct GatedBeta {
-    #[json(default)]
+    #[schema(default)]
     pub description: crate::toy::Description,
     pub components: Option<Value>,
-    #[json(skip)]
+    #[schema(skip)]
     pub extra: Extra,
 }
 

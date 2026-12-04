@@ -57,13 +57,13 @@ impl Family for Toy {
 /// `{"value": n}`, or `n`.
 #[derive(Clone, Debug, PartialEq, bedrock_addon_core::schema::Schema)]
 pub struct Damage {
-    #[json(default)]
+    #[schema(default)]
     pub value: i32,
 }
 
 /// `true`, `false` or `{"resistance": x}`.
 #[derive(Clone, Debug, PartialEq, bedrock_addon_core::schema::Schema)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum Explode {
     Enabled(bool),
@@ -77,7 +77,7 @@ pub struct Params {
 
 /// A bare number.
 #[derive(Clone, Debug, PartialEq, bedrock_addon_core::schema::Schema)]
-#[json(transparent)]
+#[schema(transparent)]
 pub struct Friction(pub f32);
 
 #[derive(Clone, Debug, PartialEq, Components)]

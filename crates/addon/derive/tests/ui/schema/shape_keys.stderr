@@ -1,29 +1,29 @@
 error: `iterated` reads a list: a `Vec` field (or an `Option` of one)
- --> tests/ui/schema/shape_keys.rs:5:12
+ --> tests/ui/schema/shape_keys.rs:5:14
   |
-5 |     #[json(iterated)]
-  |            ^^^^^^^^
+5 |     #[schema(iterated)]
+  |              ^^^^^^^^
 
 error: `or_kept` leaves the field `None` where its value fails: an `Option` field
- --> tests/ui/schema/shape_keys.rs:7:12
+ --> tests/ui/schema/shape_keys.rs:7:14
   |
-7 |     #[json(or_kept = "told")]
-  |            ^^^^^^^
+7 |     #[schema(or_kept = "told")]
+  |              ^^^^^^^
 
 error: `reads_null` reads a `null` as a value: an `Option` field
- --> tests/ui/schema/shape_keys.rs:9:12
+ --> tests/ui/schema/shape_keys.rs:9:14
   |
-9 |     #[json(reads_null)]
-  |            ^^^^^^^^^^
+9 |     #[schema(reads_null)]
+  |              ^^^^^^^^^^
 
 error: `drop` reads a list: a `Vec` field (or an `Option` of one)
-  --> tests/ui/schema/shape_keys.rs:11:12
+  --> tests/ui/schema/shape_keys.rs:11:14
    |
-11 |     #[json(drop)]
-   |            ^^^^
+11 |     #[schema(drop)]
+   |              ^^^^
 
 error: `if_kind` reads a member of another kind as absent: an `Option` field
-  --> tests/ui/schema/shape_keys.rs:13:12
+  --> tests/ui/schema/shape_keys.rs:13:14
    |
-13 |     #[json(if_kind)]
-   |            ^^^^^^^
+13 |     #[schema(if_kind)]
+   |              ^^^^^^^

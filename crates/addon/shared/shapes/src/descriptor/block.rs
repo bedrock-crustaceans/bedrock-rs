@@ -27,7 +27,7 @@ use bedrock_addon_json::Value;
 /// tags) and any other shape ([`BlockDescriptor::Invalid`]; vanilla keeps an empty descriptor
 /// that matches nothing). [`BlockDescriptor::check`] reports both.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 #[doc(alias = "block_descriptor")]
@@ -71,7 +71,7 @@ pub enum BlockDescriptor {
 /// `BlockDescriptor::Compound` keeps them (`"1"` is a string, `1` an integer); a real number,
 /// `null`, an array or an object is not a state value.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum StateValue {
@@ -87,7 +87,7 @@ pub enum StateValue {
 /// older schema tree's `block_reference` node.
 /// JSON: `"ns:name"` or `{"name": "ns:name", "states"?: {…}}`; any other shape is a read error.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(via = Value)]
+#[schema(via = Value)]
 #[doc(alias = "block_specifier")]
 pub struct BlockSpecifier {
     /// The block (JSON `name`).

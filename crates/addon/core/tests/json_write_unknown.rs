@@ -43,9 +43,9 @@ struct Leaf {
 #[derive(Debug, Default, Json)]
 struct Tree {
     name: String,
-    #[json(default)]
+    #[schema(default)]
     leaves: Vec<Leaf>,
-    #[json(default)]
+    #[schema(default)]
     named: IndexMap<String, Leaf>,
     inner: Option<Leaf>,
 }
@@ -142,7 +142,7 @@ enum External {
 }
 
 #[derive(Debug, Json)]
-#[json(tag = "type")]
+#[schema(tag = "type")]
 #[repr(u8)]
 #[allow(dead_code)]
 enum Internal {
@@ -150,7 +150,7 @@ enum Internal {
 }
 
 #[derive(Debug, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 #[allow(dead_code)]
 enum Untagged {
@@ -195,7 +195,7 @@ fn a_value_has_the_members_of_its_objects_by_path() {
 #[derive(Debug, Json)]
 struct Flattened {
     name: String,
-    #[json(flatten)]
+    #[schema(flatten)]
     leaf: Leaf,
 }
 

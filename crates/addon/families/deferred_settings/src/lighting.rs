@@ -63,7 +63,7 @@ pub struct OrbitalLights<C = Rgb8> {
     pub moon: Option<OrbitalLight<C>>,
     /// The tilt of the sun's and moon's path in degrees, each value 0–359.99 (JSON
     /// `orbital_offset_degrees`).
-    #[json(
+    #[schema(
         read_with = read::keyframed_in(ORBITAL_OFFSET),
         write_with = write::keyframes_in(ORBITAL_OFFSET)
     )]
@@ -76,13 +76,13 @@ pub struct OrbitalLights<C = Rgb8> {
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct OrbitalLight<C = Rgb8> {
     /// The light's strength in lux over the day, each value 0–110000 (JSON `illuminance`).
-    #[json(
+    #[schema(
         read_with = read::keyframed_in(ILLUMINANCE),
         write_with = write::keyframes_in(ILLUMINANCE)
     )]
     pub illuminance: Option<Keyframes<f32>>,
     /// The light's colour over the day (JSON `color`).
-    #[json(read_with = read::keyframed(C::from_json), write_with = write::keyframes)]
+    #[schema(read_with = read::keyframed(C::from_json), write_with = write::keyframes)]
     pub color: Option<Keyframes<C>>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
@@ -94,7 +94,7 @@ pub struct Flash {
     /// The flash's colour (JSON `color`).
     pub color: Option<Rgb8>,
     /// The flash's strength in lux (JSON `illuminance`; the game sets no bound).
-    #[json(finite, write_with = write::finite)]
+    #[schema(finite, write_with = write::finite)]
     pub illuminance: Option<f32>,
     /// Members the game does not know, kept for write-back.
     pub extra: UnknownMembers,
@@ -104,7 +104,7 @@ pub struct Flash {
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct Emissive {
     /// How much emissive colours are desaturated, 0–1 (JSON `desaturation`).
-    #[json(
+    #[schema(
         read_with = read::float_in(DESATURATION),
         write_with = write::float_in(DESATURATION)
     )]
@@ -117,13 +117,13 @@ pub struct Emissive {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AmbientLight {
     /// The ambient colour over the day (JSON `color`).
-    #[json(
+    #[schema(
         read_with = read::present(read::keyframed(Rgb8::from_json)),
         write_with = write::keyframes
     )]
     pub color: Keyframes<Rgb8>,
     /// The ambient strength over the day, each value 0–5 (JSON `illuminance`).
-    #[json(
+    #[schema(
         read_with = read::present(read::keyframed_in(AMBIENT)),
         write_with = write::keyframes_in(AMBIENT)
     )]
@@ -147,7 +147,7 @@ impl Default for AmbientLight {
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
 pub struct Sky {
     /// The strength of the sky light over the day, each value 0.1–1 (JSON `intensity`).
-    #[json(
+    #[schema(
         read_with = read::keyframed_in(SKY),
         write_with = write::keyframes_in(SKY)
     )]

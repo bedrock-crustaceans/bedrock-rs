@@ -1,17 +1,17 @@
 error: a `skip` field is not read or written: it takes no add-on key
- --> tests/ui/schema/skip_stored_key.rs:6:18
+ --> tests/ui/schema/skip_stored_key.rs:6:20
   |
-6 |     #[json(skip, since_format = "1.21.60")]
-  |                  ^^^^^^^^^^^^
+6 |     #[schema(skip, since_format = "1.21.60")]
+  |                    ^^^^^^^^^^^^
 
 error: a `skip` field is not read or written: it takes no add-on key
- --> tests/ui/schema/skip_stored_key.rs:8:18
+ --> tests/ui/schema/skip_stored_key.rs:8:20
   |
-8 |     #[json(skip, since_engine = "1.20.0")]
-  |                  ^^^^^^^^^^^^
+8 |     #[schema(skip, since_engine = "1.20.0")]
+  |                    ^^^^^^^^^^^^
 
 error: a `skip` field is not read or written: it takes no add-on key
-  --> tests/ui/schema/skip_stored_key.rs:10:18
+  --> tests/ui/schema/skip_stored_key.rs:10:20
    |
-10 |     #[json(skip, unknown = "keep")]
-   |                  ^^^^^^^
+10 |     #[schema(skip, unknown = "keep")]
+   |                    ^^^^^^^

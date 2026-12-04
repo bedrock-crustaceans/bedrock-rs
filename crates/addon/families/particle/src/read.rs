@@ -198,22 +198,22 @@ pub(crate) fn json(text: JsonSlice<'_>, at: &JsonPath, d: &mut Diagnostics) -> O
 /// used is reported as an error, which refuses the document, and the value then only carries
 /// what could be read.
 #[derive(Schema)]
-#[json(unknown = "report")]
+#[schema(unknown = "report")]
 struct Payload {
-    #[json(era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD))]
+    #[schema(era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD))]
     description: Description,
-    #[json(
+    #[schema(
         default,
         read_with = components,
         write_with = bedrock_addon_json::refused,
         era(STRICT, missing = core_codes::MISSING_REQUIRED_FIELD)
     )]
     components: Components,
-    #[json(read_with = curves, write_with = bedrock_addon_json::refused)]
+    #[schema(read_with = curves, write_with = bedrock_addon_json::refused)]
     curves: Option<IndexMap<String, Curve>>,
-    #[json(read_with = events)]
+    #[schema(read_with = events)]
     events: Option<IndexMap<String, EventNode>>,
-    #[json(skip_read)]
+    #[schema(skip_read)]
     extra: UnknownMembers,
 }
 

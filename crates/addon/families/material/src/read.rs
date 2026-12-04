@@ -248,83 +248,83 @@ fn format_of(rules: KeyRules) -> Option<FormatVersion> {
 /// One material, or one variant body, as read: the three spellings of a list member apart, as
 /// the file writes them. [`MaterialDef`] is the value; each `Listed` gathers one member's three.
 #[derive(Debug, Default, Schema)]
-#[json(rename_all = "camelCase", unknown_with = def_unknown)]
+#[schema(rename_all = "camelCase", unknown_with = def_unknown)]
 struct Def {
-    #[json(or_kept = "told", read_beside = states)]
+    #[schema(or_kept = "told", read_beside = states)]
     states: Option<Vec<String>>,
-    #[json(rename = "+states", or_kept = "told", read_beside = states)]
+    #[schema(rename = "+states", or_kept = "told", read_beside = states)]
     add_states: Option<Vec<String>>,
-    #[json(rename = "-states", or_kept = "told", read_beside = states)]
+    #[schema(rename = "-states", or_kept = "told", read_beside = states)]
     sub_states: Option<Vec<String>>,
-    #[json(or_kept = "told", read_beside = defines)]
+    #[schema(or_kept = "told", read_beside = defines)]
     defines: Option<Vec<String>>,
-    #[json(rename = "+defines", or_kept = "told", read_beside = defines)]
+    #[schema(rename = "+defines", or_kept = "told", read_beside = defines)]
     add_defines: Option<Vec<String>>,
-    #[json(rename = "-defines", or_kept = "told", read_beside = defines)]
+    #[schema(rename = "-defines", or_kept = "told", read_beside = defines)]
     sub_defines: Option<Vec<String>>,
-    #[json(or_kept = "told", read_beside = samplers)]
+    #[schema(or_kept = "told", read_beside = samplers)]
     sampler_states: Option<Vec<SamplerState>>,
-    #[json(
+    #[schema(
         rename = "+samplerStates",
         or_kept = "told",
         read_beside = samplers
     )]
     add_sampler_states: Option<Vec<SamplerState>>,
-    #[json(
+    #[schema(
         rename = "-samplerStates",
         or_kept = "told",
         read_with = unapplied_samplers
     )]
     sub_sampler_states: Option<Vec<SamplerState>>,
-    #[json(or_kept = "told")]
+    #[schema(or_kept = "told")]
     variants: Option<Vec<Bodies>>,
-    #[json(rename = "+variants", or_kept = "told")]
+    #[schema(rename = "+variants", or_kept = "told")]
     add_variants: Option<Vec<Bodies>>,
-    #[json(
+    #[schema(
         rename = "-variants",
         or_kept = "told",
         read_with = unread_variants
     )]
     sub_variants: Option<Vec<Bodies>>,
-    #[json(or_kept = "told")]
+    #[schema(or_kept = "told")]
     vertex_shader: Option<String>,
-    #[json(or_kept = "told")]
+    #[schema(or_kept = "told")]
     fragment_shader: Option<String>,
-    #[json(or_kept = "told")]
+    #[schema(or_kept = "told")]
     geometry_shader: Option<String>,
-    #[json(or_kept = "told", read_with = comparison)]
+    #[schema(or_kept = "told", read_with = comparison)]
     depth_func: Option<String>,
-    #[json(or_kept = "told")]
+    #[schema(or_kept = "told")]
     front_face: Option<StencilFace>,
-    #[json(or_kept = "told")]
+    #[schema(or_kept = "told")]
     back_face: Option<StencilFace>,
-    #[json(or_kept = "told", read_with = stencil_override)]
+    #[schema(or_kept = "told", read_with = stencil_override)]
     stencil_ref_override: Option<StencilRefOverride>,
-    #[json(or_kept = "told", read_with = unsigned)]
+    #[schema(or_kept = "told", read_with = unsigned)]
     stencil_ref: Option<u32>,
-    #[json(or_kept = "told", read_with = unsigned)]
+    #[schema(or_kept = "told", read_with = unsigned)]
     stencil_read_mask: Option<u32>,
-    #[json(or_kept = "told", read_with = unsigned)]
+    #[schema(or_kept = "told", read_with = unsigned)]
     stencil_write_mask: Option<u32>,
-    #[json(or_kept = "told", read_with = blend)]
+    #[schema(or_kept = "told", read_with = blend)]
     blend_src: Option<String>,
-    #[json(or_kept = "told", read_with = blend)]
+    #[schema(or_kept = "told", read_with = blend)]
     blend_dst: Option<String>,
-    #[json(or_kept = "told", read_with = blend)]
+    #[schema(or_kept = "told", read_with = blend)]
     alpha_src: Option<String>,
-    #[json(or_kept = "told", read_with = blend)]
+    #[schema(or_kept = "told", read_with = blend)]
     alpha_dst: Option<String>,
-    #[json(or_kept = "told")]
+    #[schema(or_kept = "told")]
     vertex_fields: Option<Vec<VertexField>>,
-    #[json(or_kept = "told", read_with = float)]
+    #[schema(or_kept = "told", read_with = float)]
     depth_bias: Option<f32>,
-    #[json(or_kept = "told", read_with = float)]
+    #[schema(or_kept = "told", read_with = float)]
     slope_scaled_depth_bias: Option<f32>,
-    #[json(or_kept = "told", read_with = msaa)]
+    #[schema(or_kept = "told", read_with = msaa)]
     msaa_support: Option<String>,
-    #[json(or_kept = "told", read_with = primitive)]
+    #[schema(or_kept = "told", read_with = primitive)]
     primitive_mode: Option<String>,
-    #[json(or_kept = "told", read_with = formats)]
+    #[schema(or_kept = "told", read_with = formats)]
     render_target_formats: Option<Vec<Vec<String>>>,
     /// Tested for presence only: any value.
     is_animated_texture: Option<Value>,
@@ -337,7 +337,7 @@ bedrock_addon_core::impl_no_molang!(StencilRefOverride);
 
 /// One element of a `variants` array as read: variant name to body.
 #[derive(Debug, Default, Schema)]
-#[json(transparent)]
+#[schema(transparent)]
 struct Bodies(IndexMap<String, Def>);
 
 impl From<Def> for MaterialDef {

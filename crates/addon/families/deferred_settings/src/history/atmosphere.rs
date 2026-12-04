@@ -8,7 +8,7 @@ pub mod v1_21_40 {
     /// Atmosphere settings at format 1.21.40: the members of the newest struct, `description`
     /// optional.
     #[derive(Clone, Debug, PartialEq, bedrock_addon_core::schema::Schema)]
-    #[json(transparent)]
+    #[schema(transparent)]
     pub struct AtmosphereSettings(pub crate::AtmosphereSettings);
 }
 

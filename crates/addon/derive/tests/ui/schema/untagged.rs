@@ -1,25 +1,25 @@
 use bedrock_addon_core::schema::Schema;
 
 #[derive(Schema)]
-#[json(untagged, string_only, unknown = "keep")]
+#[schema(untagged, string_only, unknown = "keep")]
 #[repr(u8)]
 enum Arms {
     Pair(i32, i32),
-    #[json(min = 0)]
+    #[schema(min = 0)]
     Count(i32),
-    #[json(unknown = "kept")]
+    #[schema(unknown = "kept")]
     Params { a: i32 },
 }
 
 #[derive(Schema)]
-#[json(order = "declared")]
+#[schema(order = "declared")]
 #[repr(u8)]
 enum Slot {
     Head,
 }
 
 #[derive(Schema)]
-#[json(order = "game")]
+#[schema(order = "game")]
 struct Ordered {
     a: i32,
 }

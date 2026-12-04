@@ -22,68 +22,68 @@ pub struct Waves {
     /// Whether the surface has waves (JSON `enabled`).
     pub enabled: Option<bool>,
     /// The frequency of the first wave, 0.01–3 (JSON `frequency`).
-    #[json(
+    #[schema(
         read_with = read::float_in(FREQUENCY),
         write_with = write::float_in(FREQUENCY)
     )]
     pub frequency: Option<f32>,
     /// How many waves are summed, 1–30 (JSON `octaves`).
-    #[json(
+    #[schema(
         read_with = read::whole_in(OCTAVES),
         write_with = write::whole_in(OCTAVES)
     )]
     pub octaves: Option<u8>,
     /// The height of the waves, 0–3 (JSON `depth`).
-    #[json(
+    #[schema(
         read_with = read::float_in(DEPTH),
         write_with = write::float_in(DEPTH)
     )]
     pub depth: Option<f32>,
     /// The width the surface is sampled over, 0.01–1 (JSON `sampleWidth`).
-    #[json(
+    #[schema(
         rename = "sampleWidth", read_with = read::float_in(SAMPLE_WIDTH),
         write_with = write::float_in(SAMPLE_WIDTH)
     )]
     pub sample_width: Option<f32>,
     /// How fast the waves move, 0.01–10 (JSON `speed`).
-    #[json(
+    #[schema(
         read_with = read::float_in(SPEED),
         write_with = write::float_in(SPEED)
     )]
     pub speed: Option<f32>,
     /// How strongly each wave drags the next, −1–1 (JSON `pull`).
-    #[json(
+    #[schema(
         read_with = read::float_in(PULL),
         write_with = write::float_in(PULL)
     )]
     pub pull: Option<f32>,
     /// How much each wave is blended with the next, 0–1 (JSON `mix`).
-    #[json(
+    #[schema(
         read_with = read::float_in(MIX),
         write_with = write::float_in(MIX)
     )]
     pub mix: Option<f32>,
     /// The frequency factor from one wave to the next, 0–2 (JSON `frequency_scaling`).
-    #[json(
+    #[schema(
         read_with = read::float_in(SCALING),
         write_with = write::float_in(SCALING)
     )]
     pub frequency_scaling: Option<f32>,
     /// The speed factor from one wave to the next, 0–2 (JSON `speed_scaling`).
-    #[json(
+    #[schema(
         read_with = read::float_in(SCALING),
         write_with = write::float_in(SCALING)
     )]
     pub speed_scaling: Option<f32>,
     /// The turn of direction from one wave to the next in degrees, 0–360 (JSON
     /// `direction_increment`; always `None` in a 1.21.40 document).
-    #[json(
+    #[schema(
         since_format = "1.21.80", read_with = read::float_in(DIRECTION_INCREMENT),
         write_with = write::float_in(DIRECTION_INCREMENT)
     )]
     pub direction_increment: Option<f32>,
     /// How sharp the wave crests are, 1–10 (JSON `shape`).
-    #[json(
+    #[schema(
         read_with = read::float_in(SHAPE),
         write_with = write::float_in(SHAPE)
     )]
@@ -108,7 +108,7 @@ pub mod v1_21_40 {
         /// What is dissolved in the water (JSON `particle_concentrations`).
         pub particle_concentrations: Option<ParticleConcentrations>,
         /// The waves of the surface (JSON `waves`).
-        #[json(write_with = crate::water::write_waves_1_21_40)]
+        #[schema(write_with = crate::water::write_waves_1_21_40)]
         pub waves: Option<Waves>,
         /// Members the game does not know, kept for write-back.
         pub extra: UnknownMembers,
@@ -169,7 +169,7 @@ pub mod v1_26_0 {
     /// Water settings at format 1.26.0: the members of the newest struct, `description` still
     /// optional.
     #[derive(Clone, Debug, Default, PartialEq, Schema)]
-    #[json(transparent)]
+    #[schema(transparent)]
     pub struct WaterSettings(pub crate::WaterSettings);
 }
 

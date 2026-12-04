@@ -24,34 +24,34 @@ use crate::read;
 /// Read as a member of the file's root (`flatten`), keyed by the variant: the first payload key
 /// the root has and is not `null`, in declaration order (`read::payload_kind`).
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(tag_with = read::payload_kind)]
+#[schema(tag_with = read::payload_kind)]
 #[non_exhaustive]
 #[repr(u8)]
 #[doc(alias = "recipes")]
 pub enum Recipe {
     /// `minecraft:recipe_shaped`.
-    #[json(rename = "minecraft:recipe_shaped")]
+    #[schema(rename = "minecraft:recipe_shaped")]
     Shaped(Shaped),
     /// `minecraft:recipe_shapeless`.
-    #[json(rename = "minecraft:recipe_shapeless")]
+    #[schema(rename = "minecraft:recipe_shapeless")]
     Shapeless(Shapeless),
     /// `minecraft:recipe_furnace`.
-    #[json(rename = "minecraft:recipe_furnace")]
+    #[schema(rename = "minecraft:recipe_furnace")]
     Furnace(Furnace),
     /// `minecraft:recipe_brewing_mix`.
-    #[json(rename = "minecraft:recipe_brewing_mix")]
+    #[schema(rename = "minecraft:recipe_brewing_mix")]
     BrewingMix(BrewingMix),
     /// `minecraft:recipe_brewing_container`.
-    #[json(rename = "minecraft:recipe_brewing_container")]
+    #[schema(rename = "minecraft:recipe_brewing_container")]
     BrewingContainer(BrewingContainer),
     /// `minecraft:recipe_material_reduction`.
-    #[json(rename = "minecraft:recipe_material_reduction")]
+    #[schema(rename = "minecraft:recipe_material_reduction")]
     MaterialReduction(MaterialReduction),
     /// `minecraft:recipe_smithing_transform`.
-    #[json(rename = "minecraft:recipe_smithing_transform")]
+    #[schema(rename = "minecraft:recipe_smithing_transform")]
     SmithingTransform(SmithingTransform),
     /// `minecraft:recipe_smithing_trim`.
-    #[json(rename = "minecraft:recipe_smithing_trim")]
+    #[schema(rename = "minecraft:recipe_smithing_trim")]
     SmithingTrim(SmithingTrim),
 }
 
@@ -151,7 +151,7 @@ pub type Tags = OneOrMany<String>;
 /// (`count` and `tag` allowed or not), and vanilla reads an object's members in its own order,
 /// the first failure ending the ingredient.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum Ingredient {
     /// `"minecraft:stick"`, `"minecraft:wool:3"`, `"minecraft:potion_type:awkward"`.
@@ -178,7 +178,7 @@ pub struct IngredientObject {
     /// expression that does not fold to a constant) or a list. Derived at load, not written and
     /// not part of equality; read it through [`Ingredient::aux`].
     #[doc(hidden)]
-    #[json(skip)]
+    #[schema(skip)]
     pub data_value: Option<i32>,
 }
 
@@ -213,7 +213,7 @@ pub type Output = OneOrMany<Ingredient>;
 
 /// `unlock`: what unlocks the recipe in the recipe book.
 #[derive(Clone, Debug, PartialEq, Json)]
-#[json(untagged)]
+#[schema(untagged)]
 #[repr(u8)]
 pub enum Unlock {
     /// `[ingredient, …]`: holding any of these items.
@@ -280,66 +280,66 @@ impl PotionMix {
 
 /// `minecraft:recipe_shaped`: a crafting-grid pattern of at most 3×3 symbols.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(after_members = read::symbols, write_with = crate::write::shaped)]
+#[schema(after_members = read::symbols, write_with = crate::write::shaped)]
 #[doc(alias = "minecraft:recipe_shaped")]
 pub struct Shaped {
     /// The file's `format_version`; `None` when absent or unreadable (vanilla then uses 1.0.0).
-    #[json(skip)]
+    #[schema(skip)]
     pub format_version: Option<FormatVersion>,
     /// JSON `description`.
     pub description: Description,
     /// JSON `tags`.
-    #[json(reads_absent, reads_null, or_kept = "told")]
-    #[json(read_with = read::tags::<read::Crafting>)]
+    #[schema(reads_absent, reads_null, or_kept = "told")]
+    #[schema(read_with = read::tags::<read::Crafting>)]
     pub tags: Option<Tags>,
     /// Lower is tried first, default 0 (JSON `priority`).
-    #[json(reads_null, or_kept = "told", read_with = read::priority)]
+    #[schema(reads_null, or_kept = "told", read_with = read::priority)]
     pub priority: Option<i32>,
     /// Whether the mirrored pattern also matches, default `true` (JSON `assume_symmetry`).
-    #[json(reads_null, or_kept = "told", read_with = read::boolean)]
+    #[schema(reads_null, or_kept = "told", read_with = read::boolean)]
     pub assume_symmetry: Option<bool>,
     /// What the recipe makes; several items are allowed (JSON `result`).
-    #[json(default, reads_absent, read_with = read::result)]
+    #[schema(default, reads_absent, read_with = read::result)]
     pub result: Output,
     /// Required from `format_version` 1.20.10 (JSON `unlock`).
-    #[json(reads_absent, reads_null, or_kept = "told")]
-    #[json(read_with = read::gated_unlock)]
+    #[schema(reads_absent, reads_null, or_kept = "told")]
+    #[schema(read_with = read::gated_unlock)]
     pub unlock: Option<Unlock>,
     /// The grid rows, one symbol per character, at most 3 rows of 3 (JSON `pattern`).
-    #[json(default, reads_absent, read_with = read::pattern)]
+    #[schema(default, reads_absent, read_with = read::pattern)]
     pub pattern: Vec<String>,
     /// The ingredient of each symbol; a member name's first byte is the symbol (JSON `key`).
-    #[json(default, reads_absent, read_with = read::key)]
+    #[schema(default, reads_absent, read_with = read::key)]
     pub key: IndexMap<String, Ingredient>,
 }
 
 /// `minecraft:recipe_shapeless`: ingredients in any arrangement.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(write_with = crate::write::shapeless)]
+#[schema(write_with = crate::write::shapeless)]
 #[doc(alias = "minecraft:recipe_shapeless")]
 pub struct Shapeless {
     /// The file's `format_version`; `None` when absent or unreadable.
-    #[json(skip)]
+    #[schema(skip)]
     pub format_version: Option<FormatVersion>,
     /// JSON `description`.
     pub description: Description,
     /// JSON `tags`.
-    #[json(reads_absent, reads_null, or_kept = "told")]
-    #[json(read_with = read::tags::<read::Crafting>)]
+    #[schema(reads_absent, reads_null, or_kept = "told")]
+    #[schema(read_with = read::tags::<read::Crafting>)]
     pub tags: Option<Tags>,
     /// Lower is tried first, default 0 (JSON `priority`).
-    #[json(reads_null, or_kept = "told", read_with = read::priority)]
+    #[schema(reads_null, or_kept = "told", read_with = read::priority)]
     pub priority: Option<i32>,
     /// What the recipe makes; only the first item of a list is used (JSON `result`).
-    #[json(default, reads_absent, read_with = read::shapeless_result)]
+    #[schema(default, reads_absent, read_with = read::shapeless_result)]
     pub result: Output,
     /// Required from `format_version` 1.20.10 (JSON `unlock`).
-    #[json(reads_absent, reads_null, or_kept = "told")]
-    #[json(read_with = read::gated_unlock)]
+    #[schema(reads_absent, reads_null, or_kept = "told")]
+    #[schema(read_with = read::gated_unlock)]
     pub unlock: Option<Unlock>,
     /// The ingredients; one with `count` n fills n slots, none when n ≤ 0 (JSON
     /// `ingredients`).
-    #[json(default, reads_absent, read_with = read::ingredients)]
+    #[schema(default, reads_absent, read_with = read::ingredients)]
     pub ingredients: Vec<Ingredient>,
 }
 
@@ -349,50 +349,50 @@ pub struct Shapeless {
 #[doc(alias = "minecraft:recipe_furnace")]
 pub struct Furnace {
     /// The file's `format_version`; `None` when absent or unreadable.
-    #[json(skip)]
+    #[schema(skip)]
     pub format_version: Option<FormatVersion>,
     /// JSON `description`.
     pub description: Description,
     /// JSON `tags`.
-    #[json(reads_absent, reads_null, or_kept = "told")]
-    #[json(read_with = read::tags::<read::Crafting>)]
+    #[schema(reads_absent, reads_null, or_kept = "told")]
+    #[schema(read_with = read::tags::<read::Crafting>)]
     pub tags: Option<Tags>,
     /// Lower is tried first, default 0 (JSON `priority`).
-    #[json(reads_null, or_kept = "told", read_with = read::priority)]
+    #[schema(reads_null, or_kept = "told", read_with = read::priority)]
     pub priority: Option<i32>,
     /// What is smelted, one item, never with `count` (JSON `input`).
-    #[json(default, reads_absent, read_with = read::part::<read::FurnaceInput>)]
+    #[schema(default, reads_absent, read_with = read::part::<read::FurnaceInput>)]
     pub input: Ingredient,
     /// What it smelts into (JSON `output`).
-    #[json(default, reads_absent, read_with = read::part::<read::FurnaceOutput>)]
+    #[schema(default, reads_absent, read_with = read::part::<read::FurnaceOutput>)]
     pub output: Ingredient,
     /// Optional at every version; absent means always unlocked (JSON `unlock`).
-    #[json(reads_null, or_kept = "told", read_with = read::unlock)]
+    #[schema(reads_null, or_kept = "told", read_with = read::unlock)]
     pub unlock: Option<Unlock>,
 }
 
 /// `minecraft:recipe_brewing_mix`: a reagent turns one potion (or item) into another.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(write_with = crate::write::brewing_mix)]
+#[schema(write_with = crate::write::brewing_mix)]
 #[doc(alias = "minecraft:recipe_brewing_mix")]
 pub struct BrewingMix {
     /// The file's `format_version`; `None` when absent or unreadable.
-    #[json(skip)]
+    #[schema(skip)]
     pub format_version: Option<FormatVersion>,
     /// JSON `description`.
     pub description: Description,
     /// JSON `tags`.
-    #[json(reads_absent, reads_null, or_kept = "told")]
-    #[json(read_with = read::tags::<read::Crafting>)]
+    #[schema(reads_absent, reads_null, or_kept = "told")]
+    #[schema(read_with = read::tags::<read::Crafting>)]
     pub tags: Option<Tags>,
     /// What is added: one item, without `count` or `tag` (JSON `reagent`); read first.
-    #[json(default, reads_absent, read_with = read::part::<read::MixReagent>)]
+    #[schema(default, reads_absent, read_with = read::part::<read::MixReagent>)]
     pub reagent: Ingredient,
     /// The potion or item brewed (JSON `input`).
-    #[json(default, reads_absent, read_with = read::part::<read::MixInput>)]
+    #[schema(default, reads_absent, read_with = read::part::<read::MixInput>)]
     pub input: Ingredient,
     /// The potion or item it becomes (JSON `output`).
-    #[json(default, reads_absent, read_with = read::part::<read::MixOutput>)]
+    #[schema(default, reads_absent, read_with = read::part::<read::MixOutput>)]
     pub output: Ingredient,
 }
 
@@ -401,23 +401,23 @@ pub struct BrewingMix {
 #[doc(alias = "minecraft:recipe_brewing_container")]
 pub struct BrewingContainer {
     /// The file's `format_version`; `None` when absent or unreadable.
-    #[json(skip)]
+    #[schema(skip)]
     pub format_version: Option<FormatVersion>,
     /// JSON `description`.
     pub description: Description,
     /// JSON `tags`.
-    #[json(reads_absent, reads_null, or_kept = "told")]
-    #[json(read_with = read::tags::<read::Crafting>)]
+    #[schema(reads_absent, reads_null, or_kept = "told")]
+    #[schema(read_with = read::tags::<read::Crafting>)]
     pub tags: Option<Tags>,
     /// The container brewed (JSON `input`).
-    #[json(default, reads_absent, read_with = read::part::<read::ContainerInput>)]
+    #[schema(default, reads_absent, read_with = read::part::<read::ContainerInput>)]
     pub input: Ingredient,
     /// What is added: one item, without `count` or `tag` (JSON `reagent`).
-    #[json(default, reads_absent)]
-    #[json(read_with = read::part::<read::ContainerReagent>)]
+    #[schema(default, reads_absent)]
+    #[schema(read_with = read::part::<read::ContainerReagent>)]
     pub reagent: Ingredient,
     /// The container it becomes (JSON `output`).
-    #[json(default, reads_absent, read_with = read::part::<read::ContainerOutput>)]
+    #[schema(default, reads_absent, read_with = read::part::<read::ContainerOutput>)]
     pub output: Ingredient,
 }
 
@@ -426,19 +426,19 @@ pub struct BrewingContainer {
 #[doc(alias = "minecraft:recipe_material_reduction")]
 pub struct MaterialReduction {
     /// The file's `format_version`; `None` when absent or unreadable.
-    #[json(skip)]
+    #[schema(skip)]
     pub format_version: Option<FormatVersion>,
     /// JSON `description`.
     pub description: Description,
     /// JSON `tags`.
-    #[json(reads_absent, reads_null, or_kept = "told")]
-    #[json(read_with = read::tags::<read::Crafting>)]
+    #[schema(reads_absent, reads_null, or_kept = "told")]
+    #[schema(read_with = read::tags::<read::Crafting>)]
     pub tags: Option<Tags>,
     /// The item reduced (JSON `input`).
-    #[json(default, reads_absent, read_with = read::part::<read::ReductionInput>)]
+    #[schema(default, reads_absent, read_with = read::part::<read::ReductionInput>)]
     pub input: Ingredient,
     /// At most nine items, as one object or a list (JSON `output`).
-    #[json(reads_null, read_with = read::reduction_output)]
+    #[schema(reads_null, read_with = read::reduction_output)]
     pub output: Option<Output>,
 }
 
@@ -447,26 +447,26 @@ pub struct MaterialReduction {
 #[doc(alias = "minecraft:recipe_smithing_transform")]
 pub struct SmithingTransform {
     /// The file's `format_version`; `None` when absent or unreadable.
-    #[json(skip)]
+    #[schema(skip)]
     pub format_version: Option<FormatVersion>,
     /// JSON `description`.
     pub description: Description,
     /// Exactly `["smithing_table"]` (JSON `tags`).
-    #[json(reads_absent, reads_null, or_kept = "told")]
-    #[json(read_with = read::tags::<read::Transform>)]
+    #[schema(reads_absent, reads_null, or_kept = "told")]
+    #[schema(read_with = read::tags::<read::Transform>)]
     pub tags: Option<Tags>,
     /// The smithing template; not read in worlds older than 1.20 (JSON `template`).
-    #[json(reads_null, read_with = read::template)]
+    #[schema(reads_null, read_with = read::template)]
     pub template: Option<Ingredient>,
     /// The armour or tool upgraded (JSON `base`).
-    #[json(default, reads_absent, read_with = read::part::<read::TransformBase>)]
+    #[schema(default, reads_absent, read_with = read::part::<read::TransformBase>)]
     pub base: Ingredient,
     /// The material: an item tagged `minecraft:transform_materials` (JSON `addition`).
-    #[json(default, reads_absent)]
-    #[json(read_with = read::part::<read::TransformAddition>)]
+    #[schema(default, reads_absent)]
+    #[schema(read_with = read::part::<read::TransformAddition>)]
     pub addition: Ingredient,
     /// What it becomes, always one item (JSON `result`).
-    #[json(default, reads_absent, read_with = read::part::<read::TransformResult>)]
+    #[schema(default, reads_absent, read_with = read::part::<read::TransformResult>)]
     pub result: Ingredient,
 }
 
@@ -475,22 +475,22 @@ pub struct SmithingTransform {
 #[doc(alias = "minecraft:recipe_smithing_trim")]
 pub struct SmithingTrim {
     /// The file's `format_version`; `None` when absent or unreadable.
-    #[json(skip)]
+    #[schema(skip)]
     pub format_version: Option<FormatVersion>,
     /// JSON `description`.
     pub description: Description,
     /// Exactly `["smithing_table"]` (JSON `tags`).
-    #[json(reads_absent, reads_null, or_kept = "told")]
-    #[json(read_with = read::tags::<read::Trim>)]
+    #[schema(reads_absent, reads_null, or_kept = "told")]
+    #[schema(read_with = read::tags::<read::Trim>)]
     pub tags: Option<Tags>,
     /// The trim pattern template (JSON `template`).
-    #[json(default, reads_absent, read_with = read::part::<read::TrimPart>)]
+    #[schema(default, reads_absent, read_with = read::part::<read::TrimPart>)]
     pub template: Ingredient,
     /// The armour trimmed (JSON `base`).
-    #[json(default, reads_absent, read_with = read::part::<read::TrimPart>)]
+    #[schema(default, reads_absent, read_with = read::part::<read::TrimPart>)]
     pub base: Ingredient,
     /// The trim material (JSON `addition`).
-    #[json(default, reads_absent, read_with = read::part::<read::TrimPart>)]
+    #[schema(default, reads_absent, read_with = read::part::<read::TrimPart>)]
     pub addition: Ingredient,
 }
 

@@ -19,10 +19,10 @@ use bedrock_addon_core::schema::Schema;
 /// [`history::v1_10_0::Scripts`](super::history::v1_10_0::Scripts) and
 /// [`history::v1_8_0::Scripts`](super::history::v1_8_0::Scripts).
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang = NAMED_SCRIPT)]
+#[schema(molang = NAMED_SCRIPT)]
 pub struct Scripts {
     /// `variables`: `variable.<name>` → `"public"`, the variables other entities may read.
-    #[json(read_with = variables)]
+    #[schema(read_with = variables)]
     pub variables: Option<IndexMap<String, String>>,
     /// `initialize`: run once when the entity is created; the strings concatenated with no
     /// separator form one expression.
@@ -32,17 +32,17 @@ pub struct Scripts {
     /// `scale`: the model's uniform scale.
     pub scale: Option<Molang>,
     /// `scaleX`: the model's x scale (the same script as `scalex`).
-    #[json(rename = "scaleX")]
+    #[schema(rename = "scaleX")]
     pub scale_x: Option<Molang>,
     /// `scalex`: the model's x scale; wins over `scaleX`.
     pub scalex: Option<Molang>,
     /// `scaleY`: the model's y scale (the same script as `scaley`).
-    #[json(rename = "scaleY")]
+    #[schema(rename = "scaleY")]
     pub scale_y: Option<Molang>,
     /// `scaley`: the model's y scale; wins over `scaleY`.
     pub scaley: Option<Molang>,
     /// `scaleZ`: the model's z scale (the same script as `scalez`).
-    #[json(rename = "scaleZ")]
+    #[schema(rename = "scaleZ")]
     pub scale_z: Option<Molang>,
     /// `scalez`: the model's z scale; wins over `scaleZ`.
     pub scalez: Option<Molang>,
@@ -57,7 +57,7 @@ pub struct Scripts {
     /// Accepted from engine 1.26.30.
     pub hide_held_items: Option<Molang>,
     /// `animate`: the animations and controllers to play, by their `animations` short name.
-    #[json(read_with = conditions)]
+    #[schema(read_with = conditions)]
     pub animate: Option<Vec<AnimateEntry>>,
 }
 

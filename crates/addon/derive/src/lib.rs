@@ -1,7 +1,7 @@
 //! The proc-macros of the `bedrock_addon` crate family.
 //!
 //! A proc-macro crate exports only its macros, so the three items here are derives at the crate
-//! root. `#[derive(Schema)]` emits the impls a typed document struct's `#[json(..)]` attributes
+//! root. `#[derive(Schema)]` emits the impls a typed document struct's `#[schema(..)]` attributes
 //! state; it is reached through `bedrock_addon_core::schema`. `#[derive(Json)]` validates a
 //! type's JSON attributes and emits its writer (`ToJson`) and its wire shape (`Described`),
 //! which `Schema` and `Components` emit too. `#[derive(Components)]`: on a
@@ -162,10 +162,10 @@ fn expand(input: &DeriveInput, mode: Mode) -> syn::Result<proc_macro2::TokenStre
 ///
 /// // A payload writes and describes itself: the enum's writer and descriptor name it.
 /// #[derive(Json)]
-/// #[json(transparent)]
+/// #[schema(transparent)]
 /// pub struct Friction(pub f32);
 /// #[derive(Json)]
-/// #[json(transparent)]
+/// #[schema(transparent)]
 /// pub struct Glint(pub bool);
 ///
 /// #[derive(Components)]
@@ -214,7 +214,7 @@ fn expand(input: &DeriveInput, mode: Mode) -> syn::Result<proc_macro2::TokenStre
 /// assert_eq!(glint.area, ContextArea::Vanilla);
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
-#[proc_macro_derive(Components, attributes(component, json))]
+#[proc_macro_derive(Components, attributes(component, schema))]
 pub fn derive_components(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
     expand(&input, Mode::Components)
@@ -225,7 +225,7 @@ pub fn derive_components(input: TokenStream) -> TokenStream {
 /// Derives the impls a typed document struct's attributes state; reached as
 /// `bedrock_addon_core::schema::Schema`, beside the trait of the same name.
 ///
-/// It reads the keys of `#[json(..)]`: those of the JSON shape (`default`, `rename`,
+/// It reads the keys of `#[schema(..)]`: those of the JSON shape (`default`, `rename`,
 /// `rename_all`, `transparent`, `flatten`, `skip`, `skip_read`, `skip_write`, `skip_write_if`,
 /// `omit_empty`, `via`, `write_with`, `untagged`, `tag`, ..) and the add-on's (the versions,
 /// the bounds, the Molang walk, the rules of the read, ..), and emits impls only, never the
@@ -256,14 +256,14 @@ pub fn derive_components(input: TokenStream) -> TokenStream {
 ///   `NAMES` and `EXPECTED` (in declaration order either way), `name`, `from_name`,
 ///   `parse_name`, `Display`, empty `Schema` and `MolangFields` impls, and `impl FromJson` by
 ///   name;
-/// - on an untagged enum (`#[json(untagged)]`) whose variants are units, newtypes or struct
+/// - on an untagged enum (`#[schema(untagged)]`) whose variants are units, newtypes or struct
 ///   variants: `impl Schema` (`check` and the Molang walk of the active
 ///   variant's fields at the enum's own path, a newtype's value as the enum's; every
 ///   variant's trigger members, a shared one once), `impl MolangFields`, and `impl FromJson`
 ///   (the arm the reader
 ///   chooses: an object by its keys, an array the first list arm, a scalar the first arm its
 ///   profile takes). No `Default` and no getters: no variant is the default one;
-/// - on an internally tagged enum (`#[json(tag = "type")]`) and an externally tagged one
+/// - on an internally tagged enum (`#[schema(tag = "type")]`) and an externally tagged one
 ///   (any other enum with data: `{"name": payload}`, a unit variant its name): the same impls
 ///   as an untagged one (an externally tagged variant's fields one key down, under its name),
 ///   and `impl FromJson` by the tag member or the one key.
@@ -297,9 +297,9 @@ pub fn derive_components(input: TokenStream) -> TokenStream {
 ///
 /// #[derive(Clone, Debug, PartialEq, Schema)]
 /// pub struct BreakDoor {
-///     #[json(fallback = 0)]
+///     #[schema(fallback = 0)]
 ///     pub priority: Option<i32>,
-///     #[json(fallback = 1.0, min = 0.0)]
+///     #[schema(fallback = 1.0, min = 0.0)]
 ///     pub speed: Option<f32>,
 /// }
 ///
@@ -308,7 +308,7 @@ pub fn derive_components(input: TokenStream) -> TokenStream {
 /// assert_eq!(door.speed(), 1.0);
 /// assert_eq!(<BreakDoor as Described>::DESCRIPTOR.fields()[1].name, "speed");
 /// ```
-#[proc_macro_derive(Schema, attributes(json))]
+#[proc_macro_derive(Schema, attributes(schema))]
 pub fn derive_schema(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
     expand(&input, Mode::Schema)
@@ -335,7 +335,7 @@ pub fn derive_schema(input: TokenStream) -> TokenStream {
 ///     pub label: Option<String>,
 /// }
 /// ```
-#[proc_macro_derive(MolangFields, attributes(json))]
+#[proc_macro_derive(MolangFields, attributes(schema))]
 pub fn derive_molang_fields(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
     expand(&input, Mode::Molang)
@@ -349,7 +349,7 @@ pub fn derive_molang_fields(input: TokenStream) -> TokenStream {
 ///
 /// It is the derive the JSON traits are emitted by (a writer and a description of the shape
 /// today, a reader to come, from the same model `Schema` reads), held to the rules of the JSON
-/// shape alone. It reads the shape's keys of `#[json(..)]` (`rename`, `rename_all`, `default`,
+/// shape alone. It reads the shape's keys of `#[schema(..)]` (`rename`, `rename_all`, `default`,
 /// `skip`, `skip_read`, `skip_write`, `skip_write_if`, `omit_empty`, `flatten`, `via`,
 /// `write_with`, `transparent`, `untagged`, `tag`, ..) and the add-on keys the JSON shape
 /// states: `fallback`, the bounds `min`, `max`, `above` and `below`, `multiple_of`, `min_len`
@@ -367,13 +367,13 @@ pub fn derive_molang_fields(input: TokenStream) -> TokenStream {
 ///
 /// #[derive(Json)]
 /// pub struct Range {
-///     #[json(min = 0)]
+///     #[schema(min = 0)]
 ///     pub low: Option<i32>,
-///     #[json(rename = "max", omit_empty)]
+///     #[schema(rename = "max", omit_empty)]
 ///     pub high: Vec<i32>,
 /// }
 /// ```
-#[proc_macro_derive(Json, attributes(json))]
+#[proc_macro_derive(Json, attributes(schema))]
 pub fn derive_json(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
     expand(&input, Mode::Json)

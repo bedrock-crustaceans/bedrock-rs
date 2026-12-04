@@ -26,7 +26,7 @@ use crate::goal::Vec3;
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct JumpStatic {
     /// `jump_power`: the initial vertical velocity; default 0.42.
-    #[json(default = 0.42_f32)]
+    #[schema(default = 0.42_f32)]
     pub jump_power: f32,
 }
 
@@ -37,10 +37,10 @@ impl Typed for JumpStatic {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct JumpDynamic {
     /// `fast_skip_data`: the jump while moving fast.
-    #[json(default = SkipData::default())]
+    #[schema(default = SkipData::default())]
     pub fast_skip_data: SkipData,
     /// `regular_skip_data`: the jump at regular speed.
-    #[json(default = SkipData::default())]
+    #[schema(default = SkipData::default())]
     pub regular_skip_data: SkipData,
 }
 
@@ -61,16 +61,16 @@ impl Typed for JumpDynamic {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct SkipData {
     /// `animation_duration`: the jump animation's length in ticks; default 1.
-    #[json(default = 1_i32)]
+    #[schema(default = 1_i32)]
     pub animation_duration: i32,
     /// `distance_scale`: the horizontal distance scale; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub distance_scale: f32,
     /// `height`: the jump height; default 0.1.
-    #[json(default = 0.1_f32)]
+    #[schema(default = 0.1_f32)]
     pub height: f32,
     /// `jump_delay`: ticks between jumps; default 30.
-    #[json(default = 30_i32)]
+    #[schema(default = 30_i32)]
     pub jump_delay: i32,
 }
 
@@ -104,16 +104,16 @@ impl SkipData {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PreferredPath {
     /// `default_block_cost`: the cost of a block no set names; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub default_block_cost: f32,
     /// `jump_cost`: the cost of a step up; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub jump_cost: f32,
     /// `max_fall_blocks`: the highest drop the path may take; default 3.
-    #[json(default = 3_i32)]
+    #[schema(default = 3_i32)]
     pub max_fall_blocks: i32,
     /// `preferred_path_blocks`: block sets with their costs.
-    #[json(default)]
+    #[schema(default)]
     pub preferred_path_blocks: Vec<BlockSet>,
 }
 
@@ -121,7 +121,7 @@ pub struct PreferredPath {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct BlockSet {
     /// `blocks`: the blocks.
-    #[json(molang_with = descriptor_tags, default)]
+    #[schema(molang_with = descriptor_tags, default)]
     pub blocks: Vec<BlockDescriptor>,
     /// `cost`: the path cost of these blocks.
     pub cost: Option<f32>,
@@ -144,58 +144,58 @@ impl Typed for PreferredPath {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Flocking {
     /// `block_distance`: the distance at which blocks are avoided; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub block_distance: f32,
     /// `block_weight`: the weight of block avoidance; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub block_weight: f32,
     /// `breach_influence`: the push out of the water when breaching; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub breach_influence: f32,
     /// `cohesion_threshold`: the distance at which members pull together; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub cohesion_threshold: f32,
     /// `cohesion_weight`: the weight of cohesion; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub cohesion_weight: f32,
     /// `goal_weight`: the weight of moving towards the flock's goal; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub goal_weight: f32,
     /// `high_flock_limit`: above this size members leave the flock; default 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub high_flock_limit: i32,
     /// `in_water`: the flock is in water; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub in_water: bool,
     /// `influence_radius`: the radius within which members influence each other; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub influence_radius: f32,
     /// `innner_cohesion_threshold` (vanilla's spelling): the inner cohesion distance; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub innner_cohesion_threshold: f32,
     /// `loner_chance`: the chance to leave the flock; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub loner_chance: f32,
     /// `low_flock_limit`: below this size the flock looks for members; default 0.
-    #[json(default = 0_i32)]
+    #[schema(default = 0_i32)]
     pub low_flock_limit: i32,
     /// `match_variants`: only entities of the same variant flock together; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub match_variants: bool,
     /// `max_height`: the highest the flock swims or flies; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub max_height: f32,
     /// `min_height`: the lowest the flock swims or flies; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub min_height: f32,
     /// `separation_threshold`: the distance below which members push apart; default 2.
-    #[json(default = 2.0_f32)]
+    #[schema(default = 2.0_f32)]
     pub separation_threshold: f32,
     /// `separation_weight`: the weight of separation; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub separation_weight: f32,
     /// `use_center_of_mass`: members steer towards the flock's centre; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub use_center_of_mass: bool,
 }
 
@@ -207,13 +207,13 @@ impl Typed for Flocking {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct GameEventMovementTracking {
     /// `emit_flap`: emits `flap` while flying; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub emit_flap: bool,
     /// `emit_move`: emits `entityMove` while moving on the ground; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub emit_move: bool,
     /// `emit_swim`: emits `swim` while swimming; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub emit_swim: bool,
 }
 
@@ -224,10 +224,10 @@ impl Typed for GameEventMovementTracking {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct GrowsCrop {
     /// `chance`: the chance per tick to grow a crop; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub chance: f32,
     /// `charges`: how many crops it can grow; default 10.
-    #[json(default = 10_i32)]
+    #[schema(default = 10_i32)]
     pub charges: i32,
 }
 
@@ -238,14 +238,14 @@ impl Typed for GrowsCrop {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Physics {
     /// `has_collision`: the entity collides with blocks; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub has_collision: bool,
     /// `has_gravity`: the entity falls; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub has_gravity: bool,
     /// `push_towards_closest_space`: the entity is pushed out of blocks towards the nearest free
     /// space; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub push_towards_closest_space: bool,
 }
 
@@ -256,10 +256,10 @@ impl Typed for Physics {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct CollisionBox {
     /// `height`: the box's height in blocks, within ±100 000 000; default 1.8.
-    #[json(default = 1.8_f32, min = -100_000_000.0, max = 100_000_000.0)]
+    #[schema(default = 1.8_f32, min = -100_000_000.0, max = 100_000_000.0)]
     pub height: f32,
     /// `width`: the box's width and depth in blocks, within ±100 000 000; default 0.6.
-    #[json(default = 0.6_f32, min = -100_000_000.0, max = 100_000_000.0)]
+    #[schema(default = 0.6_f32, min = -100_000_000.0, max = 100_000_000.0)]
     pub width: f32,
 }
 
@@ -283,7 +283,7 @@ impl Typed for CollisionBox {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct BlockMovementSlowdownImmunity {
     /// `blocks`: the blocks.
-    #[json(molang_with = descriptor_tags, default)]
+    #[schema(molang_with = descriptor_tags, default)]
     pub blocks: Vec<BlockDescriptor>,
 }
 
@@ -309,7 +309,7 @@ macro_rules! move_controls {
         #[derive(Clone, Debug, PartialEq, Schema)]
         pub struct $name {
             /// `max_turn`: the most the mob turns per tick, in degrees; default 30.
-            #[json(default = MAX_TURN)]
+            #[schema(default = MAX_TURN)]
             pub max_turn: f32,
         }
 
@@ -339,13 +339,13 @@ move_controls! {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MovementGlide {
     /// `max_turn`: the most the mob turns per tick, in degrees; default 30.
-    #[json(default = MAX_TURN)]
+    #[schema(default = MAX_TURN)]
     pub max_turn: f32,
     /// `start_speed`: the speed when it starts gliding; default 0.1.
-    #[json(default = 0.1_f32)]
+    #[schema(default = 0.1_f32)]
     pub start_speed: f32,
     /// `speed_when_turning`: the speed it slows to when it turns quickly; default 0.2.
-    #[json(default = 0.2_f32)]
+    #[schema(default = 0.2_f32)]
     pub speed_when_turning: f32,
 }
 
@@ -357,13 +357,13 @@ impl Typed for MovementGlide {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MovementSway {
     /// `max_turn`: the most the mob turns per tick, in degrees; default 30.
-    #[json(default = MAX_TURN)]
+    #[schema(default = MAX_TURN)]
     pub max_turn: f32,
     /// `sway_frequency`: the multiplier of the sway's frequency; default 0.5.
-    #[json(default = 0.5_f32)]
+    #[schema(default = 0.5_f32)]
     pub sway_frequency: f32,
     /// `sway_amplitude`: the strength of the sway; default 0.05.
-    #[json(default = 0.05_f32)]
+    #[schema(default = 0.05_f32)]
     pub sway_amplitude: f32,
 }
 
@@ -377,10 +377,10 @@ impl Typed for MovementSway {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MovementJump {
     /// `max_turn`: the most the mob turns per tick, in degrees; default 30.
-    #[json(default = MAX_TURN)]
+    #[schema(default = MAX_TURN)]
     pub max_turn: f32,
     /// `jump_delay`: the delay after landing before the next jump, a range; default 0 to 0.
-    #[json(default = FloatRange::default())]
+    #[schema(default = FloatRange::default())]
     pub jump_delay: FloatRange,
 }
 
@@ -476,7 +476,7 @@ pub(crate) fn legacy_range(
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RailMovement {
     /// `max_speed`: the most speed on a rail; default 0.4.
-    #[json(default = 0.4_f32)]
+    #[schema(default = 0.4_f32)]
     pub max_speed: f32,
 }
 
@@ -488,19 +488,19 @@ impl Typed for RailMovement {}
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct DashAction {
     /// `cooldown_time`: the dash's cooldown in seconds; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub cooldown_time: f32,
     /// `horizontal_momentum`: the dash's horizontal momentum; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub horizontal_momentum: f32,
     /// `vertical_momentum`: the dash's vertical momentum; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub vertical_momentum: f32,
     /// `can_dash_underwater`: the entity can dash under water; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub can_dash_underwater: bool,
     /// `direction`: whose look the momentum follows; default `entity`.
-    #[json(default = DashDirection::Entity)]
+    #[schema(default = DashDirection::Entity)]
     pub direction: DashDirection,
 }
 
@@ -513,10 +513,10 @@ impl Typed for DashAction {}
 pub enum DashDirection {
     /// The entity's yaw, horizontally (JSON `entity`).
     #[default]
-    #[json(rename = "entity")]
+    #[schema(rename = "entity")]
     Entity,
     /// The controlling passenger's pitch and yaw (JSON `passenger`).
-    #[json(rename = "passenger")]
+    #[schema(rename = "passenger")]
     Passenger,
 }
 
@@ -525,30 +525,30 @@ pub enum DashDirection {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Buoyant {
     /// `base_buoyancy`: how much the entity floats; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub base_buoyancy: f32,
     /// `apply_gravity`: gravity applies each tick; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub apply_gravity: bool,
     /// `movement_type`: the vertical movement applied; default `waves`.
-    #[json(default = BuoyancyMovement::Waves)]
+    #[schema(default = BuoyancyMovement::Waves)]
     pub movement_type: BuoyancyMovement,
     /// `big_wave_probability`: the chance of a big wave (with `waves`); default 0.03.
-    #[json(default = 0.03_f32)]
+    #[schema(default = 0.03_f32)]
     pub big_wave_probability: f32,
     /// `big_wave_speed`: the speed multiplier of a big wave; default 10.
-    #[json(default = 10.0_f32)]
+    #[schema(default = 10.0_f32)]
     pub big_wave_speed: f32,
     /// `liquid_blocks`: the liquid blocks the entity floats on; default none.
-    #[json(molang_with = descriptor_tags, default)]
+    #[schema(molang_with = descriptor_tags, default)]
     pub liquid_blocks: Vec<BlockDescriptor>,
     /// `drag_down_on_buoyancy_removed`: how much the entity is dragged down when the
     /// component goes; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub drag_down_on_buoyancy_removed: f32,
     /// `can_auto_step_from_liquid`: the entity steps out of a liquid onto a solid neighbour it
     /// is pushed against; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub can_auto_step_from_liquid: bool,
 }
 
@@ -567,14 +567,14 @@ impl Typed for Buoyant {
 #[non_exhaustive]
 pub enum BuoyancyMovement {
     /// None (JSON `none`).
-    #[json(rename = "none")]
+    #[schema(rename = "none")]
     None,
     /// Waves by the entity's speed (JSON `waves`).
     #[default]
-    #[json(rename = "waves")]
+    #[schema(rename = "waves")]
     Waves,
     /// Waves going through (JSON `bobbing`).
-    #[json(rename = "bobbing")]
+    #[schema(rename = "bobbing")]
     Bobbing,
 }
 
@@ -585,34 +585,34 @@ pub enum BuoyancyMovement {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Teleport {
     /// `random_teleports`: it teleports at random; default `true`.
-    #[json(default = true)]
+    #[schema(default = true)]
     pub random_teleports: bool,
     /// `teleports_on_projectile_hit`: it teleports away from a projectile about to hit it;
     /// default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub teleports_on_projectile_hit: bool,
     /// `projectile_filter`: which projectiles make it teleport; absent means all.
     pub projectile_filter: Option<Filter>,
     /// `min_random_teleport_time`: the least seconds between random teleports; default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub min_random_teleport_time: f32,
     /// `max_random_teleport_time`: the most seconds between random teleports; default 20.
-    #[json(default = 20.0_f32)]
+    #[schema(default = 20.0_f32)]
     pub max_random_teleport_time: f32,
     /// `random_teleport_cube`: the area a random teleport lands in; default 32 × 16 × 32.
-    #[json(default = Vec3::new(32.0, 16.0, 32.0))]
+    #[schema(default = Vec3::new(32.0, 16.0, 32.0))]
     pub random_teleport_cube: Vec3,
     /// `target_distance`: the farthest it teleports while chasing a target; default 16.
-    #[json(default = 16.0_f32)]
+    #[schema(default = 16.0_f32)]
     pub target_distance: f32,
     /// `target_teleport_chance`: the chance it teleports, 0 to 1; default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub target_teleport_chance: f32,
     /// `light_teleport_chance`: the chance modifier in daylight; default 0.01.
-    #[json(default = 0.01_f32)]
+    #[schema(default = 0.01_f32)]
     pub light_teleport_chance: f32,
     /// `dark_teleport_chance`: the chance modifier in darkness; default 0.01.
-    #[json(default = 0.01_f32)]
+    #[schema(default = 0.01_f32)]
     pub dark_teleport_chance: f32,
 }
 
@@ -641,21 +641,21 @@ pub struct Trail {
     /// `spawn_filter`: when the block spawns; absent means always.
     pub spawn_filter: Option<Filter>,
     /// `block_type`: the block spawned; default `air`.
-    #[json(molang_with = descriptor_tags, default = BlockDescriptor::block(BlockId::parse("air")))]
+    #[schema(molang_with = descriptor_tags, default = BlockDescriptor::block(BlockId::parse("air")))]
     pub block_type: BlockDescriptor,
     /// `spawn_offset`: where the block spawns relative to the entity; default 0, 0, 0.
-    #[json(default = Vec3::new(0.0, 0.0, 0.0))]
+    #[schema(default = Vec3::new(0.0, 0.0, 0.0))]
     pub spawn_offset: Vec3,
     /// `replaceable_blocks`: the blocks the trail may replace; empty means air only.
-    #[json(molang_with = descriptor_tags, default)]
+    #[schema(molang_with = descriptor_tags, default)]
     pub replaceable_blocks: Vec<BlockDescriptor>,
     /// `radius`: the trail covers a square of `2 × radius + 1` blocks; −1 (the default) is the
     /// legacy four-corner sampling. −1 to 16.
-    #[json(default = -1_i32)]
+    #[schema(default = -1_i32)]
     pub radius: i32,
     /// `force_replace_matched_blocks`: replaceable blocks are replaced even where placement
     /// rules forbid it; default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub force_replace_matched_blocks: bool,
 }
 
@@ -718,10 +718,10 @@ impl Typed for Trail {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct AnnotationBreakDoor {
     /// `break_time`: the seconds needed to break a door; default 12.
-    #[json(default = 12.0_f32)]
+    #[schema(default = 12.0_f32)]
     pub break_time: f32,
     /// `min_difficulty`: the lowest difficulty at which it breaks doors; default `hard`.
-    #[json(default = Difficulty::Hard)]
+    #[schema(default = Difficulty::Hard)]
     pub min_difficulty: Difficulty,
 }
 
@@ -733,16 +733,16 @@ impl Typed for AnnotationBreakDoor {}
 #[non_exhaustive]
 pub enum Difficulty {
     /// Peaceful (JSON `peaceful`).
-    #[json(rename = "peaceful")]
+    #[schema(rename = "peaceful")]
     Peaceful,
     /// Easy (JSON `easy`).
-    #[json(rename = "easy")]
+    #[schema(rename = "easy")]
     Easy,
     /// Normal (JSON `normal`).
-    #[json(rename = "normal")]
+    #[schema(rename = "normal")]
     Normal,
     /// Hard (JSON `hard`).
     #[default]
-    #[json(rename = "hard")]
+    #[schema(rename = "hard")]
     Hard,
 }

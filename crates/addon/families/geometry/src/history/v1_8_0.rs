@@ -38,7 +38,7 @@ pub struct GeometryFile {
 
 /// One geometry of a 1.8 file.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = none)]
+#[schema(molang_with = none)]
 pub struct Geometry {
     /// `debug`.
     pub debug: Option<bool>,
@@ -47,13 +47,13 @@ pub struct Geometry {
     /// `visible_bounds_height`.
     pub visible_bounds_height: Option<f32>,
     /// `visible_bounds_offset`.
-    #[json(read_with = floats)]
+    #[schema(read_with = floats)]
     pub visible_bounds_offset: Option<[f32; 3]>,
     /// `texturewidth`.
-    #[json(read_with = int)]
+    #[schema(read_with = int)]
     pub texturewidth: Option<i32>,
     /// `textureheight`.
-    #[json(read_with = int)]
+    #[schema(read_with = int)]
     pub textureheight: Option<i32>,
     /// `cape`: lost by the step to 1.12.
     pub cape: Option<String>,
@@ -61,31 +61,31 @@ pub struct Geometry {
     pub bones: Option<Vec<Bone>>,
     /// What the step from the older shape carried over (`preserve_model_pose`); never read
     /// from a 1.8 file.
-    #[json(rename = "__legacy", skip_read, omit_empty)]
+    #[schema(rename = "__legacy", skip_read, omit_empty)]
     pub legacy: GeometryLegacy,
 }
 
 /// One bone of a 1.8 file.
 #[derive(Clone, Debug, Default, PartialEq, Schema)]
-#[json(molang_with = none)]
+#[schema(molang_with = none)]
 pub struct Bone {
     /// `name`.
     pub name: String,
     /// `reset`.
     pub reset: Option<bool>,
     /// `neverRender`.
-    #[json(rename = "neverRender")]
+    #[schema(rename = "neverRender")]
     pub never_render: Option<bool>,
     /// `parent`.
     pub parent: Option<String>,
     /// `pivot`.
-    #[json(read_with = floats)]
+    #[schema(read_with = floats)]
     pub pivot: Option<[f32; 3]>,
     /// `rotation`.
-    #[json(read_with = floats)]
+    #[schema(read_with = floats)]
     pub rotation: Option<[f32; 3]>,
     /// `bind_pose_rotation`.
-    #[json(read_with = floats)]
+    #[schema(read_with = floats)]
     pub bind_pose_rotation: Option<[f32; 3]>,
     /// `mirror`.
     pub mirror: Option<bool>,
@@ -94,13 +94,13 @@ pub struct Bone {
     /// `debug`.
     pub debug: Option<bool>,
     /// `render_group_id`.
-    #[json(read_with = render_group_id)]
+    #[schema(read_with = render_group_id)]
     pub render_group_id: Option<u32>,
     /// `cubes`.
     pub cubes: Option<Vec<Cube>>,
     /// `locators`: a 1.8 file holds vectors only; the object form is here only when the step
     /// from the older shape carried it over.
-    #[json(keys = LOCATORS)]
+    #[schema(keys = LOCATORS)]
     pub locators: Option<IndexMap<String, Locator>>,
     /// `poly_mesh`.
     pub poly_mesh: Option<PolyMesh>,
@@ -110,16 +110,16 @@ pub struct Bone {
 
 /// One cube of a 1.8 file.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(molang_with = none)]
+#[schema(molang_with = none)]
 pub struct Cube {
     /// `origin`.
-    #[json(read_with = floats)]
+    #[schema(read_with = floats)]
     pub origin: Option<[f32; 3]>,
     /// `size`.
-    #[json(read_with = floats)]
+    #[schema(read_with = floats)]
     pub size: Option<[f32; 3]>,
     /// `uv`.
-    #[json(read_with = texels)]
+    #[schema(read_with = texels)]
     pub uv: Option<[f32; 2]>,
     /// `inflate`.
     pub inflate: Option<f32>,

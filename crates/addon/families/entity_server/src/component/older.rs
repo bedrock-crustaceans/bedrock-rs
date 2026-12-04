@@ -30,7 +30,7 @@ use super::push::{
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ApplyKnockbackRulesV1_8_0 {
     /// `presets`: the presets, in order.
-    #[json(default)]
+    #[schema(default)]
     pub presets: Vec<KnockbackPresetV1_8_0>,
 }
 
@@ -41,16 +41,16 @@ pub struct KnockbackPresetV1_8_0 {
     /// `filter`: which targets the preset applies to; absent means all.
     pub filter: Option<Filter>,
     /// `horizontal_power`: default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub horizontal_power: f32,
     /// `vertical_power`: default 0.4.
-    #[json(default = 0.4_f32)]
+    #[schema(default = 0.4_f32)]
     pub vertical_power: f32,
     /// `vertical_velocity_cap`: default 0.4.
-    #[json(default = 0.4_f32)]
+    #[schema(default = 0.4_f32)]
     pub vertical_velocity_cap: f32,
     /// `check_if_target_is_immersed_in_water`: default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub check_if_target_is_immersed_in_water: bool,
 }
 
@@ -141,7 +141,7 @@ impl From<PushableByEntityV1_26_20> for PushableByEntityV1_26_30 {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PushableByEntityV1_26_30 {
     /// `presets`: the presets, in order.
-    #[json(default)]
+    #[schema(default)]
     pub presets: Vec<PushPresetV1_26_30>,
 }
 
@@ -152,43 +152,43 @@ pub struct PushPresetV1_26_30 {
     /// `filters`: absent means all.
     pub filters: Option<Filter>,
     /// `push_mode`: default `default`.
-    #[json(default = PushMode::Default)]
+    #[schema(default = PushMode::Default)]
     pub push_mode: PushMode,
     /// `strength_multiplier`: default 0.05.
-    #[json(default = 0.05_f32)]
+    #[schema(default = 0.05_f32)]
     pub strength_multiplier: f32,
     /// `min_distance`: default 0.01.
-    #[json(default = 0.01_f32)]
+    #[schema(default = 0.01_f32)]
     pub min_distance: f32,
     /// `max_distance`: default the largest `f32`.
-    #[json(default = f32::MAX)]
+    #[schema(default = f32::MAX)]
     pub max_distance: f32,
     /// `push_scale_self`: default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub push_scale_self: f32,
     /// `push_scale_other`: default 1.
-    #[json(default = 1.0_f32)]
+    #[schema(default = 1.0_f32)]
     pub push_scale_other: f32,
     /// `kick_speed_scale`: default 2.
-    #[json(default = 2.0_f32)]
+    #[schema(default = 2.0_f32)]
     pub kick_speed_scale: f32,
     /// `min_kick_speed`: default 0.
-    #[json(default = 0.0_f32)]
+    #[schema(default = 0.0_f32)]
     pub min_kick_speed: f32,
     /// `max_kick_speed`: default 0.5.
-    #[json(default = 0.5_f32)]
+    #[schema(default = 0.5_f32)]
     pub max_kick_speed: f32,
     /// `vertical_kick_multiplier`: default 0.3.
-    #[json(default = 0.3_f32)]
+    #[schema(default = 0.3_f32)]
     pub vertical_kick_multiplier: f32,
     /// `play_sound`: default `false`.
-    #[json(default = false)]
+    #[schema(default = false)]
     pub play_sound: bool,
     /// `play_sound_cooldown_in_seconds`: default 0.2.
-    #[json(default = 0.2_f32)]
+    #[schema(default = 0.2_f32)]
     pub play_sound_cooldown_in_seconds: f32,
     /// `play_sound_impulse_threshold`: default 0.2.
-    #[json(default = 0.2_f32)]
+    #[schema(default = 0.2_f32)]
     pub play_sound_impulse_threshold: f32,
 }
 

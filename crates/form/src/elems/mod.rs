@@ -19,7 +19,7 @@ pub mod toggle;
 /// An enum of all possible [`Elements`](Element) for a [`CustomForm`](crate::forms::custom::CustomForm).
 #[derive(Debug, Clone, PartialEq, Json)]
 #[repr(u8)]
-#[json(tag = "type", rename_all = "snake_case")]
+#[schema(tag = "type", rename_all = "snake_case")]
 pub enum Element {
     Dropdown(Dropdown),
     Input(Input),

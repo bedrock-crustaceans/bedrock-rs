@@ -16,7 +16,7 @@ pub struct Slider {
     pub max: f64,
     /// Determines the amount of space each slider step occupies.
     /// For instance, setting it to 1.0 allows the player to select only whole values.
-    #[json(rename = "step")]
+    #[schema(rename = "step")]
     pub step_size: f64,
     /// Default value filled out for the slider.
     pub default: f64,

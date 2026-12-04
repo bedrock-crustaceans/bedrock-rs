@@ -8,25 +8,25 @@ use bedrock_addon_shared_shapes::HexOr;
 /// The environment attributes of a beta biome or client biome: the four experimental keys
 /// below, each optional.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "keep")]
+#[schema(unknown = "keep")]
 pub struct EnvironmentAttributes {
     /// JSON `minecraft:experimental_bool_attr`.
-    #[json(rename = "minecraft:experimental_bool_attr")]
+    #[schema(rename = "minecraft:experimental_bool_attr")]
     pub experimental_bool_attr: Option<BoolAttribute>,
     /// JSON `minecraft:experimental_color_attr`.
-    #[json(rename = "minecraft:experimental_color_attr")]
+    #[schema(rename = "minecraft:experimental_color_attr")]
     pub experimental_color_attr: Option<ColorAttribute>,
     /// JSON `minecraft:experimental_float_attr_1`.
-    #[json(rename = "minecraft:experimental_float_attr_1")]
+    #[schema(rename = "minecraft:experimental_float_attr_1")]
     pub experimental_float_attr_1: Option<FloatAttribute>,
     /// JSON `minecraft:experimental_float_attr_2`.
-    #[json(rename = "minecraft:experimental_float_attr_2")]
+    #[schema(rename = "minecraft:experimental_float_attr_2")]
     pub experimental_float_attr_2: Option<FloatAttribute>,
 }
 
 /// A boolean attribute; both members are required.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "keep")]
+#[schema(unknown = "keep")]
 pub struct BoolAttribute {
     /// JSON `value`.
     pub value: bool,
@@ -36,7 +36,7 @@ pub struct BoolAttribute {
 
 /// A colour attribute; both members are required.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "keep")]
+#[schema(unknown = "keep")]
 pub struct ColorAttribute {
     /// JSON `value`: `"#RRGGBBAA"` or `[r, g, b, a]`.
     pub value: HexOr<[i32; 4]>,
@@ -46,7 +46,7 @@ pub struct ColorAttribute {
 
 /// A number attribute; both members are required.
 #[derive(Clone, Debug, PartialEq, Schema)]
-#[json(unknown = "keep")]
+#[schema(unknown = "keep")]
 pub struct FloatAttribute {
     /// JSON `operation`.
     pub operation: FloatOperation,
@@ -56,7 +56,7 @@ pub struct FloatAttribute {
 
 /// How a boolean attribute combines with the one below it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(missing_docs, reason = "each variant is its JSON spelling")]
@@ -73,7 +73,7 @@ pub enum BoolOperation {
 
 /// How a colour attribute combines with the one below it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(missing_docs, reason = "each variant is its JSON spelling")]
@@ -87,7 +87,7 @@ pub enum ColorOperation {
 
 /// How a number attribute combines with the one below it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Schema)]
-#[json(rename_all = "snake_case")]
+#[schema(rename_all = "snake_case")]
 #[repr(u8)]
 #[non_exhaustive]
 #[allow(missing_docs, reason = "each variant is its JSON spelling")]
