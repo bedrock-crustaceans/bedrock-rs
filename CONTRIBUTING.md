@@ -82,6 +82,14 @@ cargo nextest run -p bedrock_network_protocol --all-features   # the packet enum
 cargo run --example server --features network-tokio,protocol-v2259,protocol-unknown
 ```
 
+Each add-on crate has one integration test target, `tests/it/`, so a filter is a module path:
+
+```sh
+cargo nextest run -p bedrock_addon_family_fog parse::           # one concern of one family
+cargo nextest run -p bedrock_addon fog::                        # the fog stack tests of the composing crate
+cargo nextest run -p bedrock_addon link::                       # the link pass
+```
+
 ## Protocol changes
 
 Versions are diffs in `crates/network/versions/versions.def.rs`, expanded by `cargo xtask`. Each

@@ -16,7 +16,8 @@ a compile error is not red.
 1. **Locate the file that owns the behaviour.** Each crate section below says where its logic lives and what data it is
    checked against. Done when you can name the file and the item you will change.
 2. **Write the red test** in a `#[cfg(test)] mod tests` at the bottom of that file (or in the
-   crate's `tests/` for anything that needs a fixture on disk), named for the behaviour:
+   crate's `tests/` for anything that needs a fixture on disk; in an add-on crate that is a
+   module of `tests/it/`), named for the behaviour:
    `manifest_without_dependencies_imports`, not `test_manifest`. Run only it:
    `cargo nextest run -p <crate> <test_name>`. Done when it fails and the assertion message names the
    missing behaviour.
@@ -166,15 +167,26 @@ composes them into packs, stacks, the link pass and the writer, and `std` drives
 file system. A family reads its JSON as typed structs with `#[derive(Schema)]`, read
 member by member by the derived `FromJson`; the `#[schema(..)]` keys are documented on the
 derive in `crates/addon/derive`. Oracle: the game's own files. Red tests are small JSON
-documents in the family's or `addon`'s `tests/`, asserting the typed value and the findings the
-game's content log would print; write the document back and require it to read the same. A
-family's document tests live in the family crate's `tests/`; stack, link and cross-family tests in
-`addon/tests`; the helpers they share in `bedrock_addon_test_support`.
-The tests that load whole trees of the game's packs (`full*` in `std/tests`) and the vanilla
+documents, asserting the typed value and the findings the game's content log would print; write
+the document back and require it to read the same. Every add-on crate has one integration test
+target, `tests/it/main.rs`, a list of `mod` lines: no other `.rs` file sits directly in `tests/`,
+and no test uses `#[path]` or compiles a file of another crate. A family's modules are named for
+the concern: `parse`, `versions`, `upgrade`, `rules` (the findings), `molang`, `write`, `corpus`
+(gated on the game's files), with helpers in `common`; one test checks one behaviour and is named
+for it, and a finding is pinned by its code and path, not its text. A test lives in the crate
+that owns the behaviour: a document read alone in its family crate; pack stacks, the link pass
+(`link/`, one module per rule, gated on the features the rule reads) and rules across families
+in `addon/tests/it`, one module per family behind its feature; what needs the file system or the
+`Driver` in `std/tests/it`. Fixtures are data in `tests/fixtures/` of the crate whose format
+they are; a test of another crate reads them there with
+`bedrock_addon_test_support::fixture::of("families/<name>")`, never from a second copy. The
+helpers the crates share are in `bedrock_addon_test_support`.
+The tests that load whole trees of the game's packs (`full` in `std/tests/it`) and the vanilla
 gate (`vanilla_gate`) need files that are not in the repository: they read
 `BEDROCK_ADDON_CORPUS` and `BEDROCK_ADDON_VANILLA_1_26_60` and skip without them, which is not a
 pass; report which ran. A skipped test prints `SKIPPED (not a pass): <what>: <reason>`, which
-nextest shows at the end of the run for the corpus-gated binaries (`.config/nextest.toml`);
+nextest shows at the end of the run for the corpus-gated tests (`.config/nextest.toml` names
+them by `binary_id(=<package>::it)` and module path; a new one joins it);
 count them with `cargo nextest run ... 2>&1 | rg -c 'SKIPPED \(not a pass\)'`. `bedrock_addon` is sans-IO by convention: no file, thread or clock access outside
 `std`. The add-on crates read every text with `bedrock_addon_json`'s `parse` and write with its
 `Writer`. The tables
