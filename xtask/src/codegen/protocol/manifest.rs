@@ -231,6 +231,7 @@ pub fn version(
          name = \"{name}\"\n\
          version.workspace = true\n\
          edition.workspace = true\n\
+         license.workspace = true\n\
          \n\
          [lints]\n\
          workspace = true\n\

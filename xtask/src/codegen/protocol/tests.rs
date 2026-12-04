@@ -431,6 +431,7 @@ fn the_manifest_of_a_version_crate_is_this_text() {
 name = "bedrock_network_version_v3"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [lints]
 workspace = true

@@ -2,7 +2,7 @@
 name = "bedrock_addon_test_support"
 version.workspace = true
 edition.workspace = true
-license = "Apache-2.0"
+license.workspace = true
 publish = false
 
 [lints]
