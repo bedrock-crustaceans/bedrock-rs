@@ -92,3 +92,8 @@ md-5 = "0.11" # the package is md-5, the library md5
 # Backtraces keep file and line; test binaries shrink to about a third of their size.
 [profile.dev]
 debug = "line-tables-only"
+
+# A test build carries no debug info: a third off the build time and off `target/`. A failed
+# assertion still names its file and line; a backtrace of a test has no line numbers.
+[profile.test]
+debug = 0

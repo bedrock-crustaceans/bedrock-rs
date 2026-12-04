@@ -92,16 +92,18 @@ own binary is the expensive spelling. A test's name starts with its file:
 a binary per file, each for a reason: `bedrock_addon_json` (declared targets), `bedrock_addon_derive`
 (compile-fail tests) and `bedrock_network_protocol` (a target behind a feature).
 
-Two settings shorten a local build. Measured on `cargo nextest run --workspace --no-run`, Windows
-11, 6 cores, SATA SSD, `-j 4`:
+The test profile carries no debug info (`[profile.test]` in the root `Cargo.toml`): a failed
+assertion still names its file and line, a backtrace of a test has no line numbers. Measured on
+`cargo nextest run --workspace --no-run`, Windows 11, 6 cores, SATA SSD, `-j 4`:
 
 | | cold | after a change to `bedrock_addon_core` | `target/` |
 | --- | --- | --- | --- |
-| default profile | 7m 24s | 4m 07s | 17 GB |
-| `CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0`, as CI sets | 3m 53s | 2m 33s | 4.9 GB |
+| as the repository is set up | 5m 12s | 2m 35s | 12 GB |
+| with `CARGO_INCREMENTAL=0`, as CI sets | 3m 53s | 2m 33s | 4.9 GB |
+| with line numbers back: `CARGO_PROFILE_TEST_DEBUG=line-tables-only` | 7m 24s | 4m 07s | 17 GB |
 
-- **No debug info**: `export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0`. A failed assertion
-  still names its file and line; a backtrace loses its line numbers.
+- **`export CARGO_INCREMENTAL=0`** when disk space or a cold build matters more than the
+  rebuild of the crate you are editing.
 - **Windows**: exclude `target/`, `~/.cargo` and `~/.rustup` from Defender's real-time scan
   (`Add-MpPreference -ExclusionPath <dir>` as administrator): 15% off both columns.
 
