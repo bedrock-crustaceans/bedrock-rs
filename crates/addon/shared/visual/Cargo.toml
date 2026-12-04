@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon_shared_visual"
-description = "What client entities, attachables and atomic client entities share to draw a model (the named-condition entries, scripts, spawn egg, held item scale, the slots view and the engine-version merge), re-exported as bedrock_addon::visual; sans-IO"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

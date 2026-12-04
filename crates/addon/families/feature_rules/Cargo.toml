@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon_family_feature_rules"
-description = "The `feature_rules` content family of bedrock_addon, re-exported as bedrock_addon::families::feature_rules; sans-IO"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

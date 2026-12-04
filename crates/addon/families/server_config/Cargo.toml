@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon_family_server_config"
-description = "The script configuration of a dedicated server (its `config/` folder and `server.properties`) for bedrock_addon, re-exported as bedrock_addon::families::server_config; sans-IO"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

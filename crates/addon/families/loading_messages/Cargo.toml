@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon_family_loading_messages"
-description = "The `loading_messages` content family of bedrock_addon, re-exported as bedrock_addon::families::loading_messages; sans-IO"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

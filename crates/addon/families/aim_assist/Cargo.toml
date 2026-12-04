@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon_family_aim_assist"
-description = "The `aim_assist` content family of bedrock_addon, re-exported as bedrock_addon::families::aim_assist; sans-IO"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

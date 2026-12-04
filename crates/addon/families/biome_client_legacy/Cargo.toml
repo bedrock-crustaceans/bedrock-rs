@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon_family_biome_client_legacy"
-description = "The `biome_client_legacy` content family of bedrock_addon, re-exported as bedrock_addon::families::biome_client_legacy; sans-IO"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

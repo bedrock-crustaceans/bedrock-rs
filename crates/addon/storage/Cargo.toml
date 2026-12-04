@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon_storage"
-description = "The containers of a Minecraft Bedrock pack as plain functions over bytes: zip, marketplace encryption, brarchive and MCB documents; sans-IO"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

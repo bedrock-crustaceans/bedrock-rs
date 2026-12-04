@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon_shared_scatter"
-description = "What the feature_rules and feature content families of bedrock_addon share: the scatter parameters of a distribution, their reader, writer and Molang fields; sans-IO"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

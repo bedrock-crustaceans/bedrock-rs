@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon_family_spawn_groups"
-description = "The `spawn_groups` content family of bedrock_addon, re-exported as bedrock_addon::families::spawn_groups; sans-IO"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

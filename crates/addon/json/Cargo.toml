@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon_json"
-description = "The JSON layer of the bedrock_addon crate family: the parser with spans, the JSON path, the unknown-member table, the writer of typed values (`ToJson`, one `Writer` over a text and a value backend), the wire-shape descriptors and the stack of a recursive walk; no add-on concept"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

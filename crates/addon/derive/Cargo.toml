@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon_derive"
-description = "The proc-macros of the bedrock_addon crate family: #[derive(Components)] (Component impls, From<T> for the family's component enum and the static component tables), #[derive(Schema)] (the impls a typed document struct's schema:: attributes state) and #[derive(Json)] (validates a type's JSON attributes)"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

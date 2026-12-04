@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon_shared_texture"
-description = "What the texture families of bedrock_addon and its link pass share of a stack's images: the files of a stack as the texture rules see them, the headers of the image formats the game reads and the PNG header, re-exported as bedrock_addon::shared::texture; sans-IO"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon_core"
-description = "The shared vocabulary of the bedrock_addon crate family: identifiers, versions, diagnostics, documents, load context, JSON helpers, Molang re-exports and the version-chain machinery; no I/O"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

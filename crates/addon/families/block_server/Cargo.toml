@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon_family_block_server"
-description = "The `block_server` content family of bedrock_addon, re-exported as bedrock_addon::families::block_server; sans-IO"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon_std"
-description = "The std driver of bedrock_addon: answers the sans-IO loaders with std::fs, runs jobs sequentially or on rayon, reads the server-side files around packs and writes packs to disk"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

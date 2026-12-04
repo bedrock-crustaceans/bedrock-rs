@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon"
-description = "Minecraft Bedrock Edition behaviour and resource packs as typed Rust data: manifests, containers, pack stacks, every content family, diagnostics and write-back; sans-IO"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"

@@ -1,6 +1,5 @@
 [package]
 name = "bedrock_addon_family_poi"
-description = "The `poi` content family of bedrock_addon, re-exported as bedrock_addon::families::poi; sans-IO"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"
