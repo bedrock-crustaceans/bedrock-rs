@@ -6,8 +6,8 @@
 use bedrock_addon::diagnostic::Severity;
 use bedrock_addon::id::GeometryId;
 
-use crate::common::{count, expect_at, load, loaded, rejected, with_bone};
-use crate::stacks::stack;
+use super::common::{count, expect_at, load, loaded, rejected, with_bone};
+use super::stacks::stack;
 
 /// The family notes: below 1.19.30 an unknown member is a warning and is dropped
 /// (`vanilla = "silently removed during the upgrade-time lenient validation"`).
@@ -252,20 +252,20 @@ fn sub_folders_of_the_model_directories_are_read_deviation() {
 fn a_shelf_in_an_older_file_follows_the_engine_version_deviation() {
     let text = r#"{"format_version": "1.21.0", "minecraft:geometry": [{"description": {"identifier": "geometry.x"}, "item_display_transforms": {"shelf": {}}}]}"#;
     let texts = |cx| {
-        rejected(crate::common::load_at("models/entity/x.json", text, &cx))
+        rejected(super::common::load_at("models/entity/x.json", text, &cx))
             .iter()
             .map(|d| format!("{:?} {} {}", d.severity, d.code.id(), d.code))
             .collect::<Vec<_>>()
     };
     assert_eq!(
-        texts(crate::common::engine(1, 26, 20)),
+        texts(super::common::engine(1, 26, 20)),
         [
             "Error core/child_not_valid child 'shelf' not valid here.",
             "Error geometry/did_not_validate geometry file didn't validate"
         ]
     );
     assert_eq!(
-        texts(crate::common::engine(1, 26, 45)),
+        texts(super::common::engine(1, 26, 45)),
         [
             "Error geometry/shelf_too_old \"item_display_transform\" for \"geometry.x\" is invalid - \"shelf\" can only be used in a file version 1.26.40 or higher"
         ]
@@ -620,7 +620,7 @@ fn a_bone_with_an_empty_name_is_kept_and_keyed_deviation() {
     assert!(
         document.diagnostics().is_empty(),
         "{:?}",
-        crate::common::lines(document.diagnostics())
+        super::common::lines(document.diagnostics())
     );
     let geometry = &document.value().geometries[0];
     let names: Vec<&str> = geometry.bones().iter().map(|b| b.name.as_str()).collect();
@@ -631,7 +631,7 @@ fn a_bone_with_an_empty_name_is_kept_and_keyed_deviation() {
         Some(""),
         "a parent of that name is a bone of the geometry"
     );
-    crate::common::round_trip(&document);
+    super::common::round_trip(&document);
     // Two of them are one bone, the later one's members standing.
     let document = loaded(load(
         r#"{"format_version": "1.16.0", "minecraft:geometry": [{"description": {"identifier": "geometry.x"}, "bones": [

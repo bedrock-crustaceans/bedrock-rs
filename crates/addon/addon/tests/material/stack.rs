@@ -10,8 +10,8 @@ use bedrock_addon::id::MaterialId;
 use bedrock_addon::pack::{PackStack, Resource};
 use bedrock_addon::storage::PackPath;
 
-use crate::common::{Rendered, all, finding, fixture_text, flat, names, pack_name};
-use crate::stacks::{Files, stack};
+use super::common::{Rendered, all, finding, fixture_text, flat, names, pack_name};
+use super::stacks::{Files, stack};
 
 const COMMON: &str = "materials/common.json";
 const FANCY: &str = "materials/fancy.json";
@@ -59,7 +59,7 @@ fn list(paths: &[&str]) -> String {
 
 /// A wrapped `1.0.0` file of `members`.
 fn wrapped(members: &str) -> String {
-    crate::common::wrapped(members)
+    super::common::wrapped(members)
 }
 
 /// The findings of the group with the pack and file each names.
@@ -67,7 +67,7 @@ fn placed(materials: &Materials) -> Vec<(Rendered, Option<String>, Option<String
     materials
         .diagnostics()
         .map(|finding| {
-            let rendered = crate::common::rendered([finding]).remove(0);
+            let rendered = super::common::rendered([finding]).remove(0);
             let path = finding.location.path.as_ref().map(ToString::to_string);
             (rendered, pack_name(finding), path)
         })
@@ -815,7 +815,7 @@ fn v18_is_reported_by_each_later_file_and_not_within_one_file_deviation() {
     );
     // Two keys of one name in one file are V2's, once.
     let twice = wrapped(r#""p": {}, "q": {}, "x:p": {}, "x:q": {}"#);
-    let stack = crate::stacks::stack(&[&[(COMMON, &list(&[A])), (A, &twice)]]);
+    let stack = super::stacks::stack(&[&[(COMMON, &list(&[A])), (A, &twice)]]);
     let codes: Vec<_> = all(stack.materials())
         .into_iter()
         .map(|f| (f.0, f.2))
@@ -1431,7 +1431,7 @@ fn a_file_read_on_its_own_has_its_findings_at_the_paths_of_the_file() {
     // in the gate's finding and in a `to_json` refusal.
     let members = r#""x": {"blendSrc": "Bad"}, "x:p": {}, "y": {"depthBias": 1e999}"#;
     let paths = |text: &str| -> Vec<(&'static str, String)> {
-        crate::common::found(text)
+        super::common::found(text)
             .into_iter()
             .map(|f| (f.0, f.2))
             .collect()
@@ -1458,7 +1458,7 @@ fn a_file_read_on_its_own_has_its_findings_at_the_paths_of_the_file() {
         [("core/invalid_value", "materials/blendSrc".to_owned())]
     );
     // What `to_json` refuses is named at the same path.
-    let mut file = crate::common::file(&wrapped(r#""x": {}"#)).value().clone();
+    let mut file = super::common::file(&wrapped(r#""x": {}"#)).value().clone();
     file.materials[0].blend_src = Some("Bad".to_owned());
     let refused = bedrock_addon::document::Content::to_json(&file).unwrap_err();
     assert!(

@@ -8,8 +8,8 @@ use bedrock_addon::id::TexturePath;
 use bedrock_addon::pack::{OpenOptions, Pack, PackOrigin, PackStack, Resource};
 use bedrock_addon::storage::PackPath;
 
-use crate::common::{finding, fixture_file, rendered, stack_of};
-use crate::{FAMILY, STONE, STONE_SET, file, findings, rejected, set, stack};
+use super::common::{finding, fixture_file, rendered, stack_of};
+use super::{FAMILY, STONE, STONE_SET, file, findings, rejected, set, stack};
 
 const PNG: &str = "textures/blocks/stone.png";
 
@@ -114,7 +114,7 @@ fn v11_an_image_only_another_pack_has_does_not_serve_the_layer() {
     let below: &[(&str, &[u8])] = &[("textures/blocks/stone_n.png", b"")];
     // The image is in the pack below the set's, and then in the pack above it.
     for packs in [[top, below], [below, top]] {
-        let stack = crate::common::stack_of_files(&packs);
+        let stack = super::common::stack_of_files(&packs);
         assert_eq!(rejected(&stack, STONE), [no_image("normal")]);
         assert!(stack.layer_images().is_empty());
     }
@@ -129,7 +129,7 @@ fn a_texture_path_is_looked_up_as_written_without_a_back_compat_name_deviation()
         ("textures/blocks/planks_oak.png", b""),
         ("textures/blocks/planks.png", b""),
     ];
-    let stack = crate::common::stack_of_files(&[pack]);
+    let stack = super::common::stack_of_files(&[pack]);
     let image = file(&stack, "textures/blocks/planks_oak")
         .image
         .expect("the image at the path");
@@ -253,7 +253,7 @@ fn checked(layers: &str, bytes: &[u8]) -> Option<&'static str> {
     let text =
         format!(r#"{{ "format_version": "1.21.30", "minecraft:texture_set": {{ {layers} }} }}"#);
     let files: &[(&str, &[u8])] = &[(STONE_SET, text.as_bytes()), ("textures/blocks/x.png", b"")];
-    let stack = crate::common::stack_of_files(&[files]);
+    let stack = super::common::stack_of_files(&[files]);
     let images = stack.layer_images();
     assert_eq!(images.len(), 1, "{:?}", findings(&stack));
     images[0].check(bytes).map(|found| {
@@ -345,14 +345,14 @@ fn pack(
 
 /// The lints of the group: code, severity and the pack's place in the stack.
 fn lints(stack: &PackStack<Resource>) -> Vec<(&'static str, usize)> {
-    crate::group(stack)
+    super::group(stack)
         .map(|found| {
             assert_eq!(found.severity, Info, "{found}");
             assert_eq!(
                 found.location.path.as_ref().unwrap().as_str(),
                 "manifest.json"
             );
-            (found.code.id(), crate::common::pack_index(found).unwrap())
+            (found.code.id(), super::common::pack_index(found).unwrap())
         })
         .collect()
 }
@@ -457,7 +457,7 @@ fn a_path_that_names_a_file_is_that_file_before_any_extension_is_tried() {
         ("textures/y.ktx.png", b""),
         ("textures/y.ktx.tga", b""),
     ];
-    let stack = crate::common::stack_of_files(&[files]);
+    let stack = super::common::stack_of_files(&[files]);
     for (path, key, format) in [
         ("textures/x.png", "textures/x.png", ImageFormat::Png),
         ("textures/y.ktx", "textures/y.ktx", ImageFormat::Ktx),

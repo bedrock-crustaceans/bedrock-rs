@@ -4,7 +4,7 @@ use bedrock_addon::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, Phase
 use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::{LinkOptions, Pack};
 
-use crate::common::{hosted, resource_pack_of, stacks_of};
+use super::super::common::{hosted, resource_pack_of, stacks_of};
 
 /// `bytes` for the life of the test process.
 fn keep(bytes: &[u8]) -> &'static [u8] {

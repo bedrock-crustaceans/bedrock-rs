@@ -9,8 +9,8 @@ use bedrock_addon::diagnostic::Severity;
 use bedrock_addon::id::RenderControllerId;
 
 use super::common::{count, loaded, stacks, unchecked};
+use super::cost::{assert_linear_timed_at, timed};
 use super::rows::{file, parse};
-use crate::cost::{assert_linear_timed_at, timed};
 
 /// The smaller size; the larger is four times it.
 const N: usize = 5_000;

@@ -9,7 +9,7 @@ use bedrock_addon_family_script::{
 };
 use uuid::Uuid;
 
-use crate::common::code_name;
+use super::common::code_name;
 
 fn v(text: &str) -> ScriptVersion {
     ScriptVersion::parse(text).unwrap_or_else(|| panic!("{text} is no version"))

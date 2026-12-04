@@ -1,7 +1,7 @@
 //! Stage 3: version resolution. One test per fixture folder; `common::check` requires
 //! everything the folder's `expected.toml` states.
 
-use crate::common::check;
+use super::common::check;
 
 #[test]
 fn sm40_caret_major_2() {

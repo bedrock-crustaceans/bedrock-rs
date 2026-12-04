@@ -14,9 +14,9 @@ use bedrock_addon::pack::PackIdVersion;
 use bedrock_addon::storage::PackPath;
 use bytes::Bytes;
 
-use crate::common::{PIECE_PACK, lines, message, only};
-use crate::packs::meta;
-use crate::stacks::{OfPack, builtin_pack, hat, piece_pack};
+use super::common::{PIECE_PACK, lines, message, only};
+use super::packs::meta;
+use super::stacks::{OfPack, builtin_pack, hat, piece_pack};
 
 const META: &str = "pieces/hat/hat.meta.json";
 
@@ -29,7 +29,7 @@ fn found(pieces: &PersonaPieces) -> Vec<String> {
 fn text_of(pieces: &PersonaPieces, wanted: &str) -> String {
     pieces
         .report()
-        .find(|found| crate::common::line(found).contains(wanted))
+        .find(|found| super::common::line(found).contains(wanted))
         .map_or_else(|| panic!("no {wanted} in {:?}", lines(pieces)), message)
 }
 
@@ -420,7 +420,7 @@ fn pm15_m13_a_texture_resolves_with_or_without_its_extension() {
         ("hat.png", "png"),
         ("texts/en_US.lang", "persona.hat.title=Hat\n"),
     ]);
-    assert_eq!(found(&crate::stacks::load(&pack)).len(), 1);
+    assert_eq!(found(&super::stacks::load(&pack)).len(), 1);
     // A name in a folder below the piece's.
     let pieces = hat(
         &meta(r#""texture_sources": [{ "texture": "sub/hat" }]"#),
@@ -559,7 +559,7 @@ fn the_pack_root_geometry_file_is_named_and_not_read() {
     assert_eq!(read, [META, "texts/en_US.lang"]);
 
     // Only that name, only at the root, only in a persona pack.
-    let elsewhere = crate::stacks::load(&piece_pack(&[
+    let elsewhere = super::stacks::load(&piece_pack(&[
         (META, &meta("")),
         ("Geometry.json", "{}"),
         ("geometry.JSON", "{}"),
@@ -569,12 +569,12 @@ fn the_pack_root_geometry_file_is_named_and_not_read() {
     ]));
     assert_eq!(elsewhere.shared_geometry, None);
     assert_eq!(found(&elsewhere), Vec::<String>::new());
-    let built_in = crate::stacks::load(&builtin_pack(&[("geometry.json", "{}")]));
+    let built_in = super::stacks::load(&builtin_pack(&[("geometry.json", "{}")]));
     assert_eq!(
         built_in.shared_geometry.as_ref().map(PackPath::as_str),
         Some("geometry.json")
     );
-    let ordinary = crate::stacks::load(&crate::stacks::ordinary_pack(&[("geometry.json", "{}")]));
+    let ordinary = super::stacks::load(&super::stacks::ordinary_pack(&[("geometry.json", "{}")]));
     assert_eq!(ordinary.shared_geometry, None);
     assert_eq!(found(&ordinary), Vec::<String>::new());
 }
@@ -773,7 +773,7 @@ fn pe01_a_built_in_emote_is_stored_under_its_piece_id() {
         ),
     ]);
     assert_eq!(pack.id().uuid, BUILTIN_PACK);
-    let pieces = crate::stacks::load(&pack);
+    let pieces = super::stacks::load(&pack);
     assert_eq!(found(&pieces), Vec::<String>::new());
     assert_eq!(
         only(&pieces).animations[0].stored_name,
@@ -1010,7 +1010,7 @@ fn pe05_a5_an_emote_without_animation_sources() {
     assert_eq!(pieces.pieces.len(), 1);
     let a5 = pieces
         .report()
-        .find(|found| crate::common::line(found) == A5)
+        .find(|found| super::common::line(found) == A5)
         .expect("the A5 finding");
     assert!(a5.kept && !a5.rejects(), "{a5:?}");
     assert_eq!(
@@ -1030,7 +1030,7 @@ fn pe06_the_key_is_animation_file_in_camel_case() {
         )],
     );
     assert_eq!(
-        crate::common::refused_at(&pieces, META),
+        super::common::refused_at(&pieces, META),
         [
             "error core/unrecognized_field animation_sources/0/animation_file",
             "error core/missing_required_field animation_sources/0/animationFile",
@@ -1130,8 +1130,8 @@ fn pe07_an_emote_s_molang_is_of_version_0() {
     assert_eq!(EMOTE_MOLANG_VERSION, MolangVersion::V0);
     let animation = r#"{ "format_version": "1.8.0", "animations": { "animation.wave": { "blend_weight": "query.is_on_screen ? 1 : 0", "anim_time_update": "query.distance_from_camera", "start_delay": "'a' + 1", "bones": { "head": { "rotation": ["math.sin(query.anim_time * 180) * 10", 0, 0] } } } } }"#;
     // The piece pack's manifest says 1.21.0.
-    let pack = crate::stacks::open(
-        &crate::common::manifest(PIECE_PACK, "persona_piece", Some("[1, 21, 0]")),
+    let pack = super::stacks::open(
+        &super::common::manifest(PIECE_PACK, "persona_piece", Some("[1, 21, 0]")),
         &[
             (
                 META,
@@ -1175,7 +1175,7 @@ fn pe07_an_emote_s_molang_is_of_version_0() {
         as_emote
             .diagnostics()
             .iter()
-            .map(crate::common::line)
+            .map(super::common::line)
             .collect::<Vec<_>>(),
         Vec::<String>::new()
     );
@@ -1186,12 +1186,12 @@ fn pe07_an_emote_s_molang_is_of_version_0() {
         Ok(document) => document
             .diagnostics()
             .iter()
-            .map(crate::common::line)
+            .map(super::common::line)
             .collect(),
         Err(rejected) => rejected
             .diagnostics
             .iter()
-            .map(crate::common::line)
+            .map(super::common::line)
             .collect(),
     };
     assert!(
@@ -1215,7 +1215,7 @@ fn with_store(store: &str) -> PersonaPieces {
         ("textures/x.png", "png"),
         ("texts/en_US.lang", "persona.a.title=A\npersona.b.title=B\n"),
     ]);
-    crate::stacks::load(&pack)
+    super::stacks::load(&pack)
 }
 
 const STORE: &str = "pieces/hat/hat.store_info.json";
@@ -1380,7 +1380,7 @@ fn s3_a_name_no_text_translates() {
         r#"{ "piece_id": "aa8d3c95-f189-cf08-0ae3-5cc1e090343b", "piece_name": "wig", "piece_type": "persona_hair" }"#,
     );
     let unnamed = piece_pack(&[piece, ("texts/en_US.lang", "persona.hat.title=Hat\n")]);
-    let pieces = crate::stacks::load(&unnamed);
+    let pieces = super::stacks::load(&unnamed);
     assert_eq!(
         found(&pieces),
         [format!("info core/unresolved_lang_key {META}")]
@@ -1401,7 +1401,7 @@ fn s3_a_name_no_text_translates() {
             "## a comment\n\npersona.wig.title=Per\u{fc}cke\t# note\n",
         ),
     ]);
-    assert_eq!(found(&crate::stacks::load(&named)), Vec::<String>::new());
+    assert_eq!(found(&super::stacks::load(&named)), Vec::<String>::new());
 
     // A text the caller supplies (the vanilla resource pack's) names it.
     let supplied = PersonaPiece::load_all_with_texts(
@@ -1415,14 +1415,14 @@ fn s3_a_name_no_text_translates() {
         piece,
         ("pieces/hat/texts/en_US.lang", "persona.offer.title=Wig\n"),
     ]);
-    let pieces = crate::stacks::load(&own);
+    let pieces = super::stacks::load(&own);
     assert_eq!(found(&pieces), Vec::<String>::new());
     assert_eq!(only(&pieces).offer_title.as_deref(), Some("Wig"));
 
     // Its own texts without that key do not.
     let other = piece_pack(&[piece, ("pieces/hat/texts/en_US.lang", "persona.other=x\n")]);
     assert_eq!(
-        found(&crate::stacks::load(&other)),
+        found(&super::stacks::load(&other)),
         [format!("info core/unresolved_lang_key {META}")]
     );
 }
@@ -1472,7 +1472,7 @@ fn a_piece_at_the_pack_root_looks_its_files_up_there() {
         ),
         ("texts/en_US.lang", "persona.hat.title=Hat\n"),
     ]);
-    let pieces = crate::stacks::load(&pack);
+    let pieces = super::stacks::load(&pack);
     assert_eq!(found(&pieces), Vec::<String>::new());
     let piece = only(&pieces);
     assert_eq!(piece.directory.as_str(), "");
@@ -1497,7 +1497,7 @@ fn a_piece_at_the_pack_root_has_the_root_texts_as_its_own() {
         ),
         ("texts/en_US.lang", "persona.offer.title=The Hat\n"),
     ]);
-    let pieces = crate::stacks::load(&pack);
+    let pieces = super::stacks::load(&pack);
     // The root piece is shown by its offer title (no S3); a piece of another folder is not.
     assert_eq!(
         found(&pieces),
@@ -1519,7 +1519,7 @@ fn a_piece_at_the_pack_root_has_the_root_texts_as_its_own() {
         ),
         ("texts/de_DE.lang", "persona.offer.title=Der Hut\n"),
     ]);
-    let pieces = crate::stacks::load(&pack);
+    let pieces = super::stacks::load(&pack);
     assert_eq!(
         found(&pieces),
         ["info core/unresolved_lang_key root.meta.json"]
@@ -1584,7 +1584,7 @@ fn a_file_nested_past_the_reader_s_bound_is_no_json() {
     // reader refuses (not a reader that gave up on the depth).
     let pieces = hat(&deep_meta, &[("wave.animation.json", &animation)]);
     assert_eq!(
-        crate::common::refused_at(&pieces, META),
+        super::common::refused_at(&pieces, META),
         ["error core/unrecognized_field deep"]
     );
     drop(pieces);

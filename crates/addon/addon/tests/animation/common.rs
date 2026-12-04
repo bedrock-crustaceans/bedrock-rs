@@ -106,7 +106,7 @@ pub fn stacks(
     behavior: &[&[(&str, &str)]],
     resource: &[&[(&str, &str)]],
 ) -> bedrock_addon::pack::StackSet {
-    use crate::responder::{Order, Responder, manifest};
+    use super::responder::{Order, Responder, manifest};
     use bedrock_addon::load::{RepositoryLoader, RootId, Source, StackLoader, StackOptions};
     use bedrock_addon::pack::{OpenOptions, PackOrigin, WorldPacks};
 

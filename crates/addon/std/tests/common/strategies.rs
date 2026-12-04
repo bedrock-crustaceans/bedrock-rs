@@ -22,8 +22,8 @@ use bedrock_addon::load::{CollectionSet, LoadOptions, RECOMMENDED_JOB_STACK, Sta
 use bedrock_addon::pack::{PackOrigin, PackStack, StackSet};
 use bedrock_addon_std::{DirSource, Driver, Options, Strategy, read_app_data};
 
-use crate::collections::{self, Snapshot};
-use crate::common::world::base_game_world;
+use super::collections::{self, Snapshot};
+use super::common::world::base_game_world;
 
 // What a `Debug` leaves out, for the same comparison (`unprinted.rs`). The driver crate's
 // tests compile every content module of `bedrock_addon` in: every family's block is kept.

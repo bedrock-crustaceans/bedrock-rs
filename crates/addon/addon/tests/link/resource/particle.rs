@@ -8,7 +8,7 @@ use bedrock_addon::pack::LinkOptions;
 
 // The material and atlas files of these worlds are a pack the game ships: the rows
 // are tested at their own severity. `tests/link/view.rs` has the other views.
-use crate::common::{game_link_with as link_with, hosted, in_file};
+use super::super::common::{game_link_with as link_with, hosted, in_file};
 
 const FILE: &str = "particles/a.json";
 const BRP: &str = "particle_effect/description/basic_render_parameters";
@@ -932,7 +932,7 @@ fn r38_and_r39_are_informations_left_out_without_the_lints() {
 /// replaced.
 #[test]
 fn r39_only_the_effect_in_effect_is_checked() {
-    use crate::common::{resource_pack, stacks_of};
+    use super::super::common::{resource_pack, stacks_of};
     let bad = with_events(&format!(r#""x": {{{}}}"#, starts("demo:none")));
     let good = with_events(&format!(r#""x": {{{}}}"#, starts("demo:a")));
     let mut top: Vec<(&'static str, &str)> = vec![("particles/top.json", good.as_str())];

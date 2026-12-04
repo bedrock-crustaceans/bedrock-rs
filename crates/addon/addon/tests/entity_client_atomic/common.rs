@@ -126,7 +126,7 @@ pub fn silent(d: &Diagnostics) {
     assert!(d.is_empty(), "{}", lines(d).join("\n"));
 }
 
-pub use crate::stacks::*;
+pub use super::stacks::*;
 
 /// The fixture directory of `family`.
 pub fn fixtures(family: &str) -> PathBuf {

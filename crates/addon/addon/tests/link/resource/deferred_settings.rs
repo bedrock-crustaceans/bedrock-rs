@@ -4,15 +4,15 @@
 use bedrock_addon::diagnostic::{Diagnostics, Phase, Severity};
 use bedrock_addon::load::LoadOptions;
 
+use super::super::common::{link, stacks_of};
 use super::{Told, told};
-use crate::common::{link, stacks_of};
 
 const WATER: &str = "water/water.json";
 const LIGHTS: &str = "local_lighting/local_lighting.json";
 
 /// The findings at the file `path`.
 fn at(found: &Diagnostics, path: &str) -> Vec<Told> {
-    crate::common::in_file(found, path)
+    super::super::common::in_file(found, path)
         .into_iter()
         .map(told)
         .collect()
@@ -24,8 +24,8 @@ fn at(found: &Diagnostics, path: &str) -> Vec<Told> {
 mod caustics {
     use bedrock_addon::pack::LinkOptions;
 
+    use super::super::super::common::{leak, resource_pack_of, unloaded_pack};
     use super::*;
-    use crate::common::{leak, resource_pack_of, unloaded_pack};
 
     const MEMBER: &str = "minecraft:water_settings/caustics/texture";
     const IMAGE: &str = "textures/environment/caustics.png";
@@ -96,7 +96,7 @@ mod caustics {
             at(&found, WATER),
             [error("deferred_settings/caustics_not_found")]
         );
-        let texts: Vec<String> = crate::common::in_file(&found, WATER)
+        let texts: Vec<String> = super::super::super::common::in_file(&found, WATER)
             .iter()
             .map(|finding| finding.code.to_string())
             .collect();
@@ -207,8 +207,8 @@ fn lights(blocks: &[&str]) -> String {
 mod local_lights {
     use bedrock_addon::pack::LinkOptions;
 
+    use super::super::super::common::{hosted, link_with};
     use super::*;
-    use crate::common::{hosted, link_with};
 
     const LAMP: &str = r#"{"format_version": "1.26.20", "minecraft:block": {"description": {"identifier": "demo:lamp"}}}"#;
 
@@ -253,7 +253,7 @@ mod local_lights {
             &[(LIGHTS, &lights(&["demo:lamp", "demo:nothing"]))],
         );
         assert_eq!(at(&found, LIGHTS), [error("demo:nothing")]);
-        let texts: Vec<String> = crate::common::in_file(&found, LIGHTS)
+        let texts: Vec<String> = super::super::super::common::in_file(&found, LIGHTS)
             .iter()
             .map(|finding| finding.code.to_string())
             .collect();
@@ -279,7 +279,7 @@ fn render_r50_the_default_identifiers_are_no_link_finding() {
     let lighting = r#"{"format_version": "1.26.0", "minecraft:lighting_settings": {"description": {"identifier": "demo:dusk"}}}"#;
     let set = stacks_of(
         Vec::new(),
-        vec![crate::common::resource_pack(
+        vec![super::super::common::resource_pack(
             2,
             &[("lighting/global.json", lighting)],
         )],

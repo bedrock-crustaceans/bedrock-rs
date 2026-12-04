@@ -198,7 +198,7 @@ fn w17_a_template_a_pack_has_or_the_game_has_resolves_without_its_namespace() {
         )
     };
     // The game's validator line beside each miss is `linked_asset.rs`'s.
-    let found = crate::common::family_findings(
+    let found = super::super::common::family_findings(
         &stacks_of(vec![pack()], Vec::new(), LoadOptions::default()).link(),
     );
     assert_eq!(
@@ -252,7 +252,10 @@ fn w17_a_legacy_template_resolves_in_a_pack_of_the_game_and_nowhere_else() {
     let set = stacks_with_game(&[(POOL, text.as_str())], &template, LoadOptions::default());
     // The game's validator line beside each miss is `linked_asset.rs`'s.
     assert_eq!(
-        said(&crate::common::family_findings(&set.link()), &["structure"]),
+        said(
+            &super::super::common::family_findings(&set.link()),
+            &["structure"]
+        ),
         [structure_missing_info(
             POOL,
             "minecraft:template_pool/elements/2/element/location",
@@ -277,10 +280,13 @@ fn w17_a_legacy_template_resolves_in_a_pack_of_the_game_and_nowhere_else() {
         ["-> elements[2] -> element -> location:  Invalid asset path trail_ruins/tower/tower_2"]
     );
     assert_eq!(
-        said(&crate::common::family_findings(&found), &["structure"])
-            .iter()
-            .map(|said| said.5.as_str())
-            .collect::<Vec<_>>(),
+        said(
+            &super::super::common::family_findings(&found),
+            &["structure"]
+        )
+        .iter()
+        .map(|said| said.5.as_str())
+        .collect::<Vec<_>>(),
         [
             "trail_ruins/tower/tower_1",
             "minecraft:trail_ruins/tower/tower_1",
@@ -436,7 +442,7 @@ fn w21_a_block_nothing_defines_is_one_warning_per_member() {
     // Rule 12's findings; the game's validator lines of the rules' blocks are
     // `linked_asset.rs`'s.
     let all = link(&files, &[]);
-    let found = crate::common::without_validator_lines(&all);
+    let found = super::super::common::without_validator_lines(&all);
     let at = |member: &str| format!("minecraft:processor_list/processors/{member}");
     assert_eq!(
         said(&found, &["block"]),

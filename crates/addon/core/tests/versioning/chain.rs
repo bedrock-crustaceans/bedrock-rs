@@ -18,8 +18,8 @@ use bedrock_addon_core::versioning::{
 use bedrock_addon_json::JsonPath;
 use bedrock_addon_json::{JsonSlice, Value};
 
-use crate::envelope::{codes, load_toy, load_with};
-use crate::toy::{Marker, Toy, Toy120, ToyBeta, ToyComponent, history, v1_0_0, v1_1_0};
+use super::envelope::{codes, load_toy, load_with};
+use super::toy::{Marker, Toy, Toy120, ToyBeta, ToyComponent, history, v1_0_0, v1_1_0};
 
 /// `text` read as `T` by the crate's typed reader (`schema::read_value`); `Err` when it does
 /// not read.

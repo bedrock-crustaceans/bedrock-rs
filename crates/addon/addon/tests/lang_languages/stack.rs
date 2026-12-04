@@ -924,7 +924,7 @@ fn a_keyword_another_pack_defines_does_not_resolve_this_packs_name() {
 fn a_stack_load_of_the_languages_asks_for_the_lists_and_the_lang_files_only() {
     use bedrock_addon::load::Collection;
 
-    use crate::responder::Order;
+    use super::responder::Order;
 
     let files: &[(&str, &[u8])] = &[
         ("texts/languages.json", br#"["en_US"]"#),
@@ -937,7 +937,7 @@ fn a_stack_load_of_the_languages_asks_for_the_lists_and_the_lang_files_only() {
     ];
     for order in Order::ALL {
         let (set, mut asked) =
-            crate::requests::stack_load("resources", &[files], &[Collection::Languages], order);
+            super::requests::stack_load("resources", &[files], &[Collection::Languages], order);
         asked.sort();
         assert_eq!(
             asked,

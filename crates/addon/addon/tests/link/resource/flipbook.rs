@@ -5,7 +5,7 @@ use bedrock_addon::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, Phase
 use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::{LinkOptions, PackOrigin};
 
-use crate::common::{hosted, in_file, leak, resource_pack_of, stacks_from};
+use super::super::common::{hosted, in_file, leak, resource_pack_of, stacks_from};
 
 const FLIPBOOKS: &str = "textures/flipbook_textures.json";
 const ATLAS: &str = "textures/terrain_texture.json";

@@ -5,8 +5,8 @@
 
 use bedrock_addon::families::persona::PersonaPieces;
 
-use crate::common::refused_at;
-use crate::stacks::hat;
+use super::common::refused_at;
+use super::stacks::hat;
 
 const FILE: &str = "pieces/hat/hat.meta.json";
 

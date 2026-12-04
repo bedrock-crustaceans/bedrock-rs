@@ -9,8 +9,8 @@ use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::LinkOptions;
 
 #[cfg(feature = "molang")]
-use crate::common::{behavior_pack, resource_pack, stacks_of};
-use crate::common::{hosted, link, link_with};
+use super::super::common::{behavior_pack, resource_pack, stacks_of};
+use super::super::common::{hosted, link, link_with};
 
 const BLOCK: &str = "blocks/lamp.json";
 const RULES: &str = "block_culling/lamp.json";

@@ -11,7 +11,7 @@ use bedrock_addon::manifest::Manifest;
 use bedrock_addon::storage::PackPath;
 use bedrock_addon::version::FormatVersion;
 
-use crate::common::{BDS_ALLOWED_MODULES, BDS_ENGINE, bds_catalog, code_name, severity_name};
+use super::common::{BDS_ALLOWED_MODULES, BDS_ENGINE, bds_catalog, code_name, severity_name};
 
 const SERVER_UUID: &str = "b26a4d4c-afdf-4690-88f8-931846312678";
 const SERVER_UI_UUID: &str = "2bd50a27-ab5f-4f40-a596-3641627c635e";
@@ -1080,7 +1080,7 @@ fn s12_the_server_ui_uuid_stands_for_server_ui() {
 #[test]
 fn a_conflict_beside_an_unshipped_request_reads_alike_with_the_beta_apis_on_or_off() {
     // The pack of fixture sm48, whose probe ran in a world with the experiment on.
-    let path = crate::common::fixtures().join("sm48_conflict_and_unshipped/manifest.json");
+    let path = super::common::fixtures().join("sm48_conflict_and_unshipped/manifest.json");
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let off = discover_with(&text, &main_js(), |cx| cx.beta_apis = false);
     let on = discover_with(&text, &main_js(), |cx| cx.beta_apis = true);

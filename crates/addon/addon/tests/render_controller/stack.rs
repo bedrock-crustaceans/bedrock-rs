@@ -337,7 +337,7 @@ fn a_file_whose_controllers_were_all_dropped_is_placed_after_its_first_dropped_o
 fn a_stack_load_asks_for_the_json_files_only() {
     use bedrock_addon::load::Collection;
 
-    use crate::responder::Order;
+    use super::responder::Order;
 
     let ok = file(OK);
     let top: &[(&str, &[u8])] = &[
@@ -349,7 +349,7 @@ fn a_stack_load_asks_for_the_json_files_only() {
     ];
     let base: &[(&str, &[u8])] = &[("render_controllers/b.bin", b"\0\0")];
     for order in Order::ALL {
-        let (set, asked) = crate::requests::stack_load(
+        let (set, asked) = super::requests::stack_load(
             "resources",
             &[top, base],
             &[Collection::RenderControllers],

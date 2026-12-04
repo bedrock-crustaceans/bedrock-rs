@@ -12,7 +12,7 @@ use bedrock_addon::molang::{DiagCode, MolangCheck, MolangVersion, RawVersion};
 use bedrock_addon::shared::BlockDescriptor;
 use bedrock_addon::storage::PackPath;
 
-use crate::common::context;
+use super::common::context;
 
 /// A context that compiles Molang.
 fn checking() -> LoadContext {

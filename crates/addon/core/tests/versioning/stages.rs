@@ -15,9 +15,9 @@ use bedrock_addon_core::versioning::{
 };
 use bedrock_addon_json::JsonSlice;
 
-use crate::chain::Routed;
-use crate::envelope::{Stable, Strict, codes, load_toy};
-use crate::toy::{Light, Speed, Toy, Toy120, ToyBeta, ToyComponent, history, v1_0_0, v1_1_0};
+use super::chain::Routed;
+use super::envelope::{Stable, Strict, codes, load_toy};
+use super::toy::{Light, Speed, Toy, Toy120, ToyBeta, ToyComponent, history, v1_0_0, v1_1_0};
 
 const V100: FormatVersion = FormatVersion::new(1, 0, 0);
 const V110: FormatVersion = FormatVersion::new(1, 1, 0);

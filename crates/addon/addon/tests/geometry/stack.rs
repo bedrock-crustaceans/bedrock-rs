@@ -6,7 +6,7 @@ use bedrock_addon::document::Registry;
 use bedrock_addon::families::geometry::Geometry;
 use bedrock_addon::id::GeometryId;
 
-use crate::stacks::stack;
+use super::stacks::stack;
 
 fn modern(identifier: &str, bone: &str) -> String {
     format!(
@@ -397,8 +397,8 @@ fn a_legacy_child_s_bone_parent_is_looked_up_in_the_bones_it_inherits() {
     let child = r#"{"format_version": "1.8.0", "geometry.witch:geometry.villager": {"bones": [
         {"name": "nose", "parent": "head"}, {"name": "hat", "parent": "nose"}, {"name": "wart", "parent": "chin"}]}}"#;
     // Alone, the file cannot tell: nothing is reported.
-    let alone = crate::common::loaded(crate::common::load(child));
-    crate::common::clean(alone.diagnostics());
+    let alone = super::common::loaded(super::common::load(child));
+    super::common::clean(alone.diagnostics());
     let set = stack(&[&[
         ("models/entity/villager.json", &parent),
         ("models/entity/witch.json", child),
@@ -430,9 +430,9 @@ fn a_legacy_child_s_bone_parent_is_looked_up_in_the_bones_it_inherits() {
     );
     // A geometry without a legacy parent is judged by its file.
     let orphan = r#"{"format_version": "1.8.0", "geometry.orphan": {"bones": [{"name": "nose", "parent": "head"}]}}"#;
-    let alone = crate::common::loaded(crate::common::load(orphan));
+    let alone = super::common::loaded(super::common::load(orphan));
     assert_eq!(
-        crate::common::count(
+        super::common::count(
             alone.diagnostics(),
             "geometry/bone_parent_missing",
             Severity::Info
@@ -475,9 +475,9 @@ fn the_bone_parents_of_a_chain_of_twenty_thousand_legacy_geometries_are_judged_i
     ];
     for (what, bone_parent, missing) in variants {
         let warnings = |depth: usize| if missing { depth - 1 } else { 0 };
-        crate::cost::assert_linear_timed_at(what, DEPTH, |depth| {
+        super::cost::assert_linear_timed_at(what, DEPTH, |depth| {
             let file = long_chain(depth, bone_parent);
-            let (set, took) = crate::cost::timed(|| {
+            let (set, took) = super::cost::timed(|| {
                 let set = stack(&[&[("models/mobs.json", &file)]]);
                 set.resource.geometries();
                 set
@@ -588,7 +588,7 @@ fn a_geometry_file_that_cannot_be_read_is_skipped_with_the_loader_s_text() {
     };
     use bedrock_addon::pack::{OpenOptions, PackOrigin, WorldPacks};
 
-    use crate::responder::{Order, Responder, manifest};
+    use super::responder::{Order, Responder, manifest};
 
     for order in Order::ALL {
         let mut responder = Responder::new(Order::Issue);

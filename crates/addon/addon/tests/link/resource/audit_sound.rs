@@ -7,7 +7,7 @@
 use bedrock_addon::diagnostic::{Diagnostic, Phase, Severity};
 use bedrock_addon::load::LoadOptions;
 
-use crate::common::stacks;
+use super::super::common::stacks;
 
 /// What a finding says: code, severity, JSON path and text.
 fn said(finding: &Diagnostic) -> (&'static str, Severity, String, String) {
@@ -34,7 +34,7 @@ fn loaded(text: &str) -> Vec<(&'static str, Severity, String, String)> {
     }
     let linked = set.link();
     assert!(
-        crate::common::in_file(&linked, "sounds.json").is_empty(),
+        super::super::common::in_file(&linked, "sounds.json").is_empty(),
         "{linked:?}"
     );
     found

@@ -8,8 +8,8 @@ use uuid::Uuid;
 
 use bedrock_addon::families::persona::PersonaPiece;
 
-use crate::common::{ORDINARY_PACK, PIECE_PACK, lines, manifest, only};
-use crate::stacks::{Reversed, builtin_pack, load, open, ordinary_pack, piece_pack};
+use super::common::{ORDINARY_PACK, PIECE_PACK, lines, manifest, only};
+use super::stacks::{Reversed, builtin_pack, load, open, ordinary_pack, piece_pack};
 
 /// A meta file of a hair piece named `hat` with `members` after its name and type.
 pub fn meta(members: &str) -> String {
@@ -355,7 +355,7 @@ fn every_finding_of_a_piece_names_the_pack() {
     assert_eq!(of_pieces.len(), 7, "{:#?}", lines(&pieces));
     for found in of_pieces {
         let named = found.location.pack.as_ref().unwrap_or_else(|| {
-            panic!("no pack on {}", crate::common::line(found));
+            panic!("no pack on {}", super::common::line(found));
         });
         assert_eq!(named.id().uuid, PIECE_PACK);
         assert_eq!(named.name(), "the pack");
@@ -384,12 +384,12 @@ fn every_finding_of_the_pack_names_the_pack() {
     let of_pack = |pieces: &PersonaPieces, uuid: Uuid| -> Vec<String> {
         for found in &pieces.diagnostics {
             let named = found.location.pack.as_ref().unwrap_or_else(|| {
-                panic!("no pack on {}", crate::common::line(found));
+                panic!("no pack on {}", super::common::line(found));
             });
             assert_eq!(named.id().uuid, uuid);
             assert_eq!(named.name(), "the pack");
         }
-        pieces.diagnostics.iter().map(crate::common::line).collect()
+        pieces.diagnostics.iter().map(super::common::line).collect()
     };
     // P2
     let ordinary = load(&ordinary_pack(&[("pieces/x/x.meta.json", "{}")]));

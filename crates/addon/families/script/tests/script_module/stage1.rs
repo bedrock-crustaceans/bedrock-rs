@@ -1,7 +1,7 @@
 //! Stage 1: the manifest. One test per fixture folder; `common::check` requires
 //! everything the folder's `expected.toml` states.
 
-use crate::common::check;
+use super::common::check;
 
 #[test]
 fn sm01_control_legacy() {

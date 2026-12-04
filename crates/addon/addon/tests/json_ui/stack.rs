@@ -1299,7 +1299,7 @@ fn timed_load(
     bedrock_addon::pack::PackStack<bedrock_addon::pack::Resource>,
     std::time::Duration,
 ) {
-    crate::cost::timed(|| {
+    super::cost::timed(|| {
         let stack = one_file(text);
         stack.ui();
         stack
@@ -1308,7 +1308,7 @@ fn timed_load(
 
 #[test]
 fn a_chain_of_twenty_thousand_bases_resolves_in_linear_time() {
-    crate::cost::assert_linear_timed_at("ui chain of bases", LONG_CHAIN, |count| {
+    super::cost::assert_linear_timed_at("ui chain of bases", LONG_CHAIN, |count| {
         let text = chained(count, r#"{ "type": "panel", "layer": 3 }"#, |i| {
             i.checked_sub(1)
         });
@@ -1324,7 +1324,7 @@ fn a_chain_of_twenty_thousand_bases_resolves_in_linear_time() {
 
 #[test]
 fn a_cycle_of_twenty_thousand_bases_resolves_in_linear_time() {
-    crate::cost::assert_linear_timed_at("ui cycle of bases", LONG_CHAIN, |count| {
+    super::cost::assert_linear_timed_at("ui cycle of bases", LONG_CHAIN, |count| {
         let text = chained(count, "{}", |i| Some((i + 1) % count));
         let (stack, took) = timed_load(&text);
         assert_eq!(stack.ui().controls().count(), count);
@@ -1367,7 +1367,7 @@ fn peak_memory() -> Option<u64> {
 
 #[test]
 fn a_chain_where_every_definition_adds_a_member_loads_in_linear_time_and_memory() {
-    crate::cost::assert_linear_timed_at("ui growing chain", LONG_CHAIN, |count| {
+    super::cost::assert_linear_timed_at("ui growing chain", LONG_CHAIN, |count| {
         let text = growing_chain(count);
         let (stack, took) = timed_load(&text);
         assert_eq!(stack.ui().controls().count(), count);
@@ -1399,7 +1399,7 @@ fn a_chain_where_every_definition_adds_a_member_loads_in_linear_time_and_memory(
 
 #[test]
 fn a_cycle_where_every_definition_adds_a_member_loads_in_linear_time() {
-    crate::cost::assert_linear_timed_at("ui growing cycle", LONG_CHAIN, |count| {
+    super::cost::assert_linear_timed_at("ui growing cycle", LONG_CHAIN, |count| {
         // d<i>@d<i+1>, the last one naming the first: each inherits around the cycle once
         let mut text = String::from("{ \"namespace\": \"a\"");
         for index in 0..count {
@@ -1423,7 +1423,7 @@ fn a_cycle_where_every_definition_adds_a_member_loads_in_linear_time() {
 
 #[test]
 fn children_naming_the_definitions_of_a_long_chain_are_checked_in_linear_time() {
-    crate::cost::assert_linear_timed_at("ui children along a chain", LONG_CHAIN, |count| {
+    super::cost::assert_linear_timed_at("ui children along a chain", LONG_CHAIN, |count| {
         // every definition of the chain writes a child that names the definition before it:
         // the child's type is the one the first definition writes, at the far end of the chain
         let mut text = String::from(
@@ -1481,7 +1481,7 @@ fn a_definition_names_its_base_and_never_prints_or_compares_the_chain() {
     assert!(!printed.contains("$m19998"), "{printed}");
     assert!(format!("{:?}", control(&stack, "a", "d0")).contains("inherited: Nothing"));
     // the whole table prints, compares and is copied in the time its size takes
-    crate::cost::assert_linear_at(
+    super::cost::assert_linear_at(
         "ui table printed, copied and compared",
         LONG_CHAIN,
         |count| {

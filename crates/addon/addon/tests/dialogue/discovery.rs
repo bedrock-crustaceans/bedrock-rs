@@ -3,7 +3,7 @@
 
 use bedrock_addon::pack::PackOrigin;
 
-use crate::common::*;
+use super::common::*;
 
 /// A one-scene file.
 fn one(tag: &str) -> Vec<u8> {

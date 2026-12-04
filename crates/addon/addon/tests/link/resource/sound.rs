@@ -7,7 +7,7 @@ use bedrock_addon::load::{BuiltIns, LoadOptions};
 use bedrock_addon::pack::LinkOptions;
 use std::sync::Arc;
 
-use crate::common::{Listed, behavior_pack, resource_pack, stacks_of, unloaded_pack};
+use super::super::common::{Listed, behavior_pack, resource_pack, stacks_of, unloaded_pack};
 
 const PATH: &str = "sounds/sound_definitions.json";
 
