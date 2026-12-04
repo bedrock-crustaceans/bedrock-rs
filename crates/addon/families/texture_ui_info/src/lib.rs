@@ -525,7 +525,6 @@ pub const LOADER: CollectionLoader<Files<TextureUiInfo>, FileCopy<TextureUiInfo>
 mod tests {
     use super::*;
     use bedrock_addon_core::diagnostic::Diagnostics;
-    use bedrock_addon_core::diagnostic::Severity;
     use bedrock_addon_core::document::unversioned::{document, lone};
     use bedrock_addon_core::document::{Content, Document};
     use bedrock_addon_core::load::{LoadContext, LoadOptions};
@@ -544,109 +543,10 @@ mod tests {
         }
     }
 
-    fn texts(d: &Diagnostics) -> Vec<(String, Severity, String)> {
-        d.iter()
-            .map(|f| {
-                (
-                    f.location.json_path.to_string(),
-                    f.severity,
-                    f.code.to_string(),
-                )
-            })
-            .collect()
-    }
-
+    /// The elements of a base size are read as floats: a string is 0, a bool 0 or 1, and
+    /// neither is a finding.
     #[test]
-    fn a_number_slices_all_sides_and_four_numbers_each() {
-        let (all, d) = nineslice(r#"{ "nineslice_size": 1, "base_size": [4, 4] }"#);
-        assert_eq!(all.nineslice_size, Some(SliceSize::All(1.0)));
-        assert_eq!(all.base_size, Some([4.0, 4.0]));
-        assert!(d.is_empty());
-        let (sides, d) = nineslice(r#"{ "nineslice_size": [1, 2, 1, 2], "base_size": [3, 5, 9] }"#);
-        assert_eq!(
-            sides.nineslice_size,
-            Some(SliceSize::Sides([1.0, 2.0, 1.0, 2.0]))
-        );
-        assert_eq!(sides.base_size, Some([3.0, 5.0]));
-        assert!(d.is_empty());
-    }
-
-    #[test]
-    fn a_slice_size_of_another_shape_is_ignored_with_a_warning() {
-        for text in [
-            r#"{ "nineslice_size": [1, 2, 3] }"#,
-            r#"{ "nineslice_size": [1, 2, 3, 4, 5] }"#,
-            r#"{ "nineslice_size": "4" }"#,
-        ] {
-            let (nineslice, d) = nineslice(text);
-            assert_eq!(nineslice.nineslice_size, None, "{text}");
-            assert!(nineslice.extra.get("nineslice_size").is_some());
-            assert_eq!(
-                texts(&d),
-                vec![(
-                    "nineslice_size".to_owned(),
-                    Severity::Info,
-                    "invalid value".to_owned()
-                )]
-            );
-        }
-    }
-
-    #[test]
-    fn a_bool_slice_size_is_read_as_a_number_deviation() {
-        // Vanilla accepts it silently as a numeric value; the crate warns.
-        let (on, d) = nineslice(r#"{ "nineslice_size": true }"#);
-        assert_eq!(on.nineslice_size, Some(SliceSize::All(1.0)));
-        assert_eq!(d.len(), 1);
-        assert!(d.iter().next().unwrap().is(&core_codes::INVALID_VALUE));
-        let (off, _) = nineslice(r#"{ "nineslice_size": false }"#);
-        assert_eq!(off.nineslice_size, Some(SliceSize::All(0.0)));
-    }
-
-    #[test]
-    fn negative_sizes_are_kept_with_vanilla_s_assertion_texts() {
-        let (slice, d) = nineslice(r#"{ "nineslice_size": [-1, 2, 1, 2] }"#);
-        assert_eq!(
-            slice.nineslice_size,
-            Some(SliceSize::Sides([-1.0, 2.0, 1.0, 2.0]))
-        );
-        assert_eq!(
-            texts(&d),
-            vec![(
-                "nineslice_size".to_owned(),
-                Severity::Info,
-                "NineSlice cannot be negative".to_owned()
-            )]
-        );
-        let (all, d) = nineslice(r#"{ "nineslice_size": -0.5 }"#);
-        assert_eq!(all.nineslice_size, Some(SliceSize::All(-0.5)));
-        assert_eq!(d.len(), 1);
-        assert!(nineslice(r#"{ "nineslice_size": 0 }"#).1.is_empty());
-        let (base, d) = nineslice(r#"{ "base_size": [-1, 4] }"#);
-        assert_eq!(base.base_size, Some([-1.0, 4.0]));
-        assert_eq!(
-            texts(&d),
-            vec![(
-                "base_size".to_owned(),
-                Severity::Info,
-                "UV Base size can't be negative!".to_owned()
-            )]
-        );
-        let (base, d) = nineslice(r#"{ "base_size": [4, -1] }"#);
-        assert_eq!(base.base_size, Some([4.0, -1.0]));
-        assert_eq!(d.len(), 1);
-        assert!(nineslice(r#"{ "base_size": [0, 0] }"#).1.is_empty());
-    }
-
-    #[test]
-    fn a_base_size_that_is_no_pair_is_ignored_with_a_warning() {
-        for text in [r#"{ "base_size": [4] }"#, r#"{ "base_size": 4 }"#] {
-            let (nineslice, d) = nineslice(text);
-            assert_eq!(nineslice.base_size, None);
-            assert_eq!(texts(&d)[0].0, "base_size");
-            assert_eq!(d.len(), 1);
-        }
-        // Elements are read as floats: a string is 0, a bool 0 or 1.
+    fn a_base_size_s_elements_are_read_as_floats() {
         let (lenient, d) = nineslice(r#"{ "base_size": ["a", true] }"#);
         assert_eq!(lenient.base_size, Some([0.0, 1.0]));
         assert!(d.is_empty());
@@ -681,99 +581,6 @@ mod tests {
         assert!(sheet.frames[0].extra.get("frame").is_some());
         assert!(sheet.frames[1].extra.get("frame").is_none());
         assert!(sheet.meta.extra.get("app").is_some());
-    }
-
-    /// `SHEET` with `from` replaced by `to`: rejected at `path`.
-    fn rejected(from: &str, to: &str, path: &str) {
-        let text = SHEET.replacen(from, to, 1);
-        assert_ne!(text, SHEET, "{from}");
-        let (info, d) = read(&text);
-        assert!(
-            matches!(info, TextureUiInfo::RejectedAseprite(_)),
-            "{to}: {info:?}"
-        );
-        assert_eq!(info.base_size(), [0.0, 0.0]);
-        assert!(info.frames().is_empty());
-        assert_eq!(
-            texts(&d),
-            vec![(path.to_owned(), Severity::Info, "invalid value".to_owned())],
-            "{to}"
-        );
-    }
-
-    #[test]
-    fn each_failed_test_rejects_the_sheet_and_names_its_member() {
-        rejected(
-            r#""meta": { "app": "aseprite", "image": "a.png", "size": { "w": 8, "h": 8 } }"#,
-            r#""meta": 5"#,
-            "meta",
-        );
-        rejected(r#""image": "a.png""#, r#""image": 5"#, "meta/image");
-        rejected(
-            r#""size": { "w": 8, "h": 8 }"#,
-            r#""size": [8, 8]"#,
-            "meta/size",
-        );
-        rejected(
-            r#""w": 8, "h": 8 } }"#,
-            r#""w": 8.5, "h": 8 } }"#,
-            "meta/size/w",
-        );
-        rejected(
-            r#""w": 8, "h": 8 } }"#,
-            r#""w": 8, "h": "8" } }"#,
-            "meta/size/h",
-        );
-        rejected(
-            r#""duration": 100"#,
-            r#""duration": 0"#,
-            "frames/0/duration",
-        );
-        rejected(
-            r#""duration": 50"#,
-            r#""duration": 1.5"#,
-            "frames/1/duration",
-        );
-        rejected(
-            r#""frame": { "x": 8, "y": 0 }"#,
-            r#""frame": 3"#,
-            "frames/1/frame",
-        );
-        rejected(
-            r#""x": 8, "y": 0"#,
-            r#""x": -1, "y": 0"#,
-            "frames/1/frame/x",
-        );
-        rejected(
-            r#""x": 8, "y": 0"#,
-            r#""x": 8, "y": -1"#,
-            "frames/1/frame/y",
-        );
-        rejected(r#""x": 8, "y": 0"#, r#""x": 8"#, "frames/1/frame/y");
-    }
-
-    #[test]
-    fn the_hash_export_is_rejected_and_an_empty_frame_list_accepted() {
-        let hash = r#"{ "frames": { "a 0.png": { "frame": { "x": 0, "y": 0 }, "duration": 1 } },
-            "meta": { "image": "a.png", "size": { "w": 8, "h": 8 } } }"#;
-        let (info, d) = read(hash);
-        assert!(matches!(info, TextureUiInfo::RejectedAseprite(_)));
-        assert_eq!(texts(&d)[0].0, "frames");
-        let empty = r#"{ "frames": [], "meta": { "image": "a.png", "size": { "w": 8, "h": 4 } } }"#;
-        let (info, d) = read(empty);
-        assert!(d.is_empty());
-        assert_eq!(info.base_size(), [8.0, 4.0]);
-        // duration 1 and position 0 are the lowest accepted
-        let edge = r#"{ "frames": [ { "frame": { "x": 0, "y": 0 }, "duration": 1 } ],
-            "meta": { "image": "", "size": { "w": 1, "h": 1 } } }"#;
-        assert!(matches!(read(edge).0, TextureUiInfo::Aseprite(_)));
-    }
-
-    #[test]
-    fn a_null_meta_is_a_nine_slice_file() {
-        let (info, d) = read(r#"{ "meta": null, "nineslice_size": 2 }"#);
-        assert!(matches!(info, TextureUiInfo::Nineslice(_)));
-        assert!(d.is_empty());
     }
 
     /// Pins this `isInt` copy against core's `Coerce::is_int` under `IsIntRule::Integral`:

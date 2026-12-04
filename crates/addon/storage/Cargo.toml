@@ -32,3 +32,5 @@ ctr = { workspace = true, optional = true }
 [dev-dependencies]
 # The cost test of the MCB reader (`test_cost`).
 bedrock_addon_core = { path = "../core", features = ["test-cost"] }
+# The fixture folders and the skip line the tests share with the other add-on crates.
+bedrock_addon_test_support = { path = "../test_support" }

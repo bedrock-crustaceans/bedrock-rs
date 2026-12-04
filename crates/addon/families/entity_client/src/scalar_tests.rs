@@ -1,7 +1,6 @@
 //! Every scalar member of a client entity's description, at each format version, read from every
 //! JSON type: each line pins what the load says (code, severity, path, span) and, when the
-//! document loads, the document written back. The table is what the members read before they
-//! became plain scalars, and the oracle of that change.
+//! document loads, the document written back.
 
 use std::fmt::Write as _;
 

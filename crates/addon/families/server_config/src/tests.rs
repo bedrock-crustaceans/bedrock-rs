@@ -1,13 +1,11 @@
 //! Unit tests of the crate-private parts, and the cost of every reader: linear in its input
 //! (`bedrock_addon_core::test_cost`: the run on four times the input takes under eight times as long).
 
-use std::borrow::Cow;
 use std::fmt::Write as _;
 
 use bytes::Bytes;
 use uuid::Uuid;
 
-use bedrock_addon_json::first_wins;
 use indexmap::IndexMap;
 
 use super::{
@@ -17,76 +15,6 @@ use super::{
 use bedrock_addon_core::diagnostic::{Diagnostics, Kind};
 use bedrock_addon_core::test_cost::{assert_each_linear_at, assert_linear_at};
 use bedrock_addon_json::{EncodeError, Value};
-
-// ---- first_wins ----
-
-#[test]
-fn first_wins_blanks_the_later_member_and_keeps_every_offset() {
-    let text = "{\"a\": 1, \"b\": 2,\n \"a\": [3, {\"x\": 1}], \"c\": 4}";
-    let clean = first_wins(text);
-    assert_eq!(
-        clean,
-        format!("{{\"a\": 1, \"b\": 2 \n{}, \"c\": 4}}", " ".repeat(19))
-    );
-    assert_eq!(clean.len(), text.len());
-    assert_eq!(clean.find("\"c\""), text.find("\"c\""));
-    // The last member of an object goes with the comma before it.
-    assert_eq!(first_wins(r#"{"a": 1, "a": 2}"#), r#"{"a": 1        }"#);
-    // Three of a kind: the first stands.
-    assert_eq!(
-        first_wins(r#"{"a": 1, "a": 2, "a": 3}"#),
-        r#"{"a": 1                }"#
-    );
-}
-
-#[test]
-fn first_wins_works_at_every_level_and_only_on_keys() {
-    assert_eq!(
-        first_wins(r#"{"o": {"k": 1, "k": 2}, "l": [{"k": 1, "k": 2}]}"#),
-        r#"{"o": {"k": 1        }, "l": [{"k": 1        }]}"#
-    );
-    // Equal strings that are values, elements, or keys of different objects are left.
-    for text in [
-        r#"{"a": "a", "b": "a"}"#,
-        r#"["a", "a"]"#,
-        r#"{"a": {"a": 1}, "b": {"a": 2}}"#,
-        r#"[{"a": 1}, {"a": 2}]"#,
-    ] {
-        assert!(matches!(first_wins(text), Cow::Borrowed(_)), "{text}");
-    }
-    // Keys compare by their value; a quote or a brace inside a string is text.
-    // (The second key is written with an escape: backslash, `u0061`.)
-    let text = r#"{"a\"}": 1, "U+0061\"}": 2, "x": "}"}"#.replace("U+", "\\u");
-    assert_eq!(text.matches("\\u0061").count(), 1);
-    assert_eq!(
-        first_wins(&text),
-        format!(r#"{{"a\"}}": 1{}, "x": "}}"}}"#, " ".repeat(16))
-    );
-}
-
-#[test]
-fn first_wins_reads_past_comments_and_leaves_what_is_not_json() {
-    let text = "{\"a\": 1, // \"a\": 9,\n \"a\": 2 /* } */, \"b\": 3}";
-    // The blank runs from the comma before the repeated member to the one after it: the
-    // comments between them go with it, the line break stays.
-    assert_eq!(
-        first_wins(text),
-        format!(
-            "{{\"a\": 1{}\n{}, \"b\": 3}}",
-            " ".repeat(12),
-            " ".repeat(15)
-        )
-    );
-    for broken in [
-        "{\"a\": 1, \"a\": 2",
-        "{\"a\": 1, \"a\": 2]",
-        "{\"a",
-        "/ {}",
-        "{\"a\": 1} /*",
-    ] {
-        assert!(matches!(first_wins(broken), Cow::Borrowed(_)), "{broken}");
-    }
-}
 
 #[test]
 fn the_known_keys_of_server_properties_are_sorted_for_the_search() {
@@ -583,35 +511,6 @@ fn parsing_long_files_is_linear() {
     );
 }
 
-#[test]
-fn first_wins_is_linear() {
-    let input = |n: usize| {
-        // Every key twice, at two levels, with escaped keys among them.
-        let mut text = String::from("{\"o\": {");
-        for index in 0..n {
-            let comma = if index == 0 { "" } else { ", " };
-            write!(
-                text,
-                "{comma}\"k{index}\": [1, {{\"a\": 1, \"a\": 2}}], \"k{}\": \"k{index}\", \"e\\\\{index}\": 0",
-                index / 2
-            )
-            .unwrap();
-        }
-        text.push_str("}}");
-        text
-    };
-    assert_linear_at(
-        "first_wins, 3 n members, n written twice",
-        40_000,
-        input,
-        |text| {
-            let clean = first_wins(text);
-            assert!(matches!(clean, Cow::Owned(_)));
-            assert_eq!(clean.len(), text.len());
-        },
-    );
-}
-
 /// The plugin of the pack `name` (header `header`) whose script module `module` depends on
 /// `dependencies` (`(module name, optional)`), as discovery leaves one.
 fn plugin(
@@ -827,16 +726,22 @@ fn secret_string_converts_from_text() {
 
 #[test]
 fn config_files_compare_equal_when_their_bytes_do() {
-    let files = ScriptConfigFiles::default();
-    assert_eq!(files.clone(), files);
-    let folder = super::ConfigFolder {
+    let folder = |permissions: &'static [u8]| super::ConfigFolder {
         name: "default".into(),
-        permissions: None,
+        permissions: Some(Bytes::from_static(permissions)),
         variables: None,
         secrets: None,
         stray_commands: false,
     };
-    assert_eq!(folder.clone(), folder);
+    let files = |permissions: &'static [u8]| ScriptConfigFiles {
+        folders: vec![folder(permissions)],
+        ..ScriptConfigFiles::default()
+    };
+    // Built apart from the same bytes, they are equal; one byte apart, they are not.
+    assert_eq!(folder(b"{}"), folder(b"{}"));
+    assert_ne!(folder(b"{}"), folder(b"[]"));
+    assert_eq!(files(b"{}"), files(b"{}"));
+    assert_ne!(files(b"{}"), files(b"[]"));
 }
 
 #[test]

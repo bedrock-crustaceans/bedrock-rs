@@ -959,7 +959,7 @@ mod reading_table {
     use bedrock_addon_core::versioning::testing::{assert_reading_table, reading_table};
 
     #[test]
-    fn attachable_reads_as_pinned() {
+    fn the_family_reads_its_files_by_the_pinned_table() {
         assert_reading_table(
             "AttachableFamily",
             &reading_table::<super::AttachableFamily>(),

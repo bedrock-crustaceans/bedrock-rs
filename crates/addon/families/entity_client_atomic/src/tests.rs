@@ -1,7 +1,6 @@
-//! Every scalar member of an atomic client entity, read from every JSON type: each line pins what the load says
-//! (code, severity, path, span) and, when the document loads, the document written back. The
-//! members were strict wrappers; this table is what they read, and the oracle of the change
-//! that makes them plain.
+//! Every scalar member of an atomic client entity, read from every JSON type: each line pins
+//! what the load says (code, severity, path, span) and, when the document loads, the document
+//! written back.
 
 use std::fmt::Write as _;
 
@@ -65,7 +64,7 @@ fn every_scalar_member_reads_as_pinned() {
     );
 }
 
-/// The table as the strict wrappers read it.
+/// The table as the members read it.
 const EXPECTED: &str = r#"aabb.width "x" => rejected [core/invalid_type Error minecraft:atomic_client_entity/components/minecraft:aabb_dimensions/width 160+3]
 aabb.width "5" => rejected [core/invalid_type Error minecraft:atomic_client_entity/components/minecraft:aabb_dimensions/width 160+3]
 aabb.width 5 => loaded {"format_version": "beta","minecraft:atomic_client_entity": {"description": {"identifier": "demo:wisp"},"components": {"minecraft:aabb_dimensions": {"width": 5.0,"height": 1.0}}}} []

@@ -1,0 +1,8 @@
+# The findings of this server root, in the order they are given.
+
+[[diagnostic]]
+code = "core/dropped_field"
+severity = "info"
+phase = "link"
+file = "config/default/permissions.json"
+path = ""

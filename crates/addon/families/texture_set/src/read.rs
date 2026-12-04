@@ -478,7 +478,7 @@ mod tests {
     // Two of the post-validation rules cannot be reached from a file (the schema pass fails first);
     // the rules are implemented with the client's texts all the same.
     #[test]
-    fn v9a_a_null_layer_is_malformed_before_any_other_rule() {
+    fn a_null_layer_is_malformed_before_any_other_rule() {
         let members = [("normal", true)];
         assert_eq!(
             post_validation(members.into_iter()),
@@ -493,7 +493,7 @@ mod tests {
     }
 
     #[test]
-    fn v9c_the_composite_layer_beside_all_three_single_layers() {
+    fn mer_beside_all_three_single_channel_layers_is_refused() {
         let all = ["color", MER, "metalness", "emissive", "roughness"];
         assert_eq!(post(&all), Some(&codes::SET_MER_AND_SINGLE));
         // Each of the four is needed.

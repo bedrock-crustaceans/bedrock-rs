@@ -157,18 +157,27 @@ impl PrivilegeList {
 mod tests {
     use super::*;
 
-    #[test]
-    fn privilege_combines_and_formats_as_a_bit_set() {
+    fn both_flags() -> Privilege {
         let mut flags = Privilege::DEFAULT;
         flags |= Privilege::EARLY_EXECUTION;
         flags |= Privilege::RESTRICTED_EXECUTION;
+        flags
+    }
+
+    #[test]
+    fn privileges_combine_as_a_bit_set() {
+        let flags = both_flags();
         assert_eq!(flags.bits(), 3);
         assert_eq!(
             flags & Privilege::EARLY_EXECUTION,
             Privilege::EARLY_EXECUTION
         );
         assert_eq!(flags & Privilege::DEFAULT, Privilege::DEFAULT);
-        assert_eq!(format!("{flags:b}"), "11");
+    }
+
+    #[test]
+    fn a_privilege_formats_as_its_bits() {
+        assert_eq!(format!("{:b}", both_flags()), "11");
         assert_eq!(format!("{:#04x}", Privilege::EARLY_EXECUTION), "0x02");
     }
 }

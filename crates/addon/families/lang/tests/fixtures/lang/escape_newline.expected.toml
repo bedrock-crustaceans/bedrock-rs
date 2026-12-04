@@ -1,0 +1,4 @@
+# the escape `\n` becomes a line feed.
+
+[entries]
+"a" = "x\ny"

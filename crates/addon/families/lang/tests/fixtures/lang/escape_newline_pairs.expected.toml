@@ -1,0 +1,6 @@
+# `\n` is a line feed,
+# `\n\n` two.
+
+[entries]
+"key.1" = "Text before\nand after"
+"key.2" = "Two\n\nlines"

@@ -74,13 +74,19 @@ fn a_pre_release_is_between_the_releases_around_it() {
 }
 
 #[test]
-fn numeric_identifiers_compare_by_value_and_sort_below_others_deviation() {
+fn numeric_identifiers_compare_by_value_however_long() {
     // Two all-digit identifiers by value, however long.
     assert!(v("1.0.0-rc.2") < v("1.0.0-rc.10"));
     assert!(v("1.0.0-rc.99999999999999999998") < v("1.0.0-rc.99999999999999999999"));
-    // An all-digit identifier is below one with any other byte.
+}
+
+#[test]
+fn an_all_digit_identifier_sorts_below_any_other() {
     assert!(v("1.0.0-rc.999") < v("1.0.0-rc.a"));
-    // Bytewise otherwise, the shorter first when one is a prefix of the other.
+}
+
+#[test]
+fn other_identifiers_compare_bytewise_the_shorter_prefix_first() {
     assert!(v("1.0.0-be") < v("1.0.0-beta"));
     assert!(v("1.0.0-Beta") < v("1.0.0-beta"));
 }
@@ -110,15 +116,23 @@ fn a_numeric_pre_release_identifier_with_a_leading_zero_is_no_version() {
 }
 
 #[test]
-fn a_version_drops_build_metadata_and_prints_as_vanilla_does() {
+fn a_version_drops_build_metadata() {
     assert_eq!(v("2.0.0+abc"), ScriptVersion::new(2, 0, 0));
-    assert_eq!(v("2.9.0-beta").to_string(), "2.9.0-beta");
-    assert_eq!(ScriptVersion::new(3, 2, 1).to_string(), "3.2.1");
     let sem = SemVersion::parse("2.0.0-beta.1+build").expect("a version");
     assert_eq!(
         ScriptVersion::from(&sem),
         ScriptVersion::with_pre(2, 0, 0, "beta.1")
     );
+}
+
+#[test]
+fn a_version_prints_as_vanilla_does() {
+    assert_eq!(v("2.9.0-beta").to_string(), "2.9.0-beta");
+    assert_eq!(ScriptVersion::new(3, 2, 1).to_string(), "3.2.1");
+}
+
+#[test]
+fn a_partial_version_or_a_selector_is_no_version() {
     for text in ["2.0", "2", "*", "abc", ""] {
         assert_eq!(ScriptVersion::parse(text), None, "{text:?}");
     }
@@ -126,7 +140,7 @@ fn a_version_drops_build_metadata_and_prints_as_vanilla_does() {
 
 /// The truth table: five candidates against ten requests, both modes.
 #[test]
-fn satisfies_truth_table() {
+fn a_candidate_satisfies_the_requests_of_the_truth_table_strict_and_lenient() {
     let candidates = ["0.1.0", "1.19.0", "2.8.0", "2.9.0-beta", "3.0.0-alpha"];
     let requests = [
         "0.1.0",
@@ -176,6 +190,10 @@ fn the_beta_gate_is_the_beta_tag_or_major_zero() {
     assert!(!v("2.8.0").is_beta());
     assert!(!v("2.0.0-beta.1").is_beta());
     assert!(!v("3.0.0-alpha").is_beta());
+}
+
+#[test]
+fn the_internal_gate_is_the_internal_tag_alone() {
     assert!(v("2.9.0-internal").is_internal());
     assert!(!v("2.9.0-internal.1").is_internal());
     assert!(!v("2.9.0").is_internal());
@@ -184,7 +202,7 @@ fn the_beta_gate_is_the_beta_tag_or_major_zero() {
 // ---- ScriptRuntime ----
 
 #[test]
-fn runtime_of_a_language() {
+fn javascript_in_any_case_or_no_language_is_the_javascript_runtime() {
     let js = Some(ScriptRuntime::JavaScript);
     assert_eq!(ScriptRuntime::from_language(None), js);
     assert_eq!(ScriptRuntime::from_language(Some("")), js);
@@ -201,6 +219,10 @@ fn runtime_of_a_language() {
     ] {
         assert_eq!(ScriptRuntime::from_language(Some(other)), None, "{other:?}");
     }
+}
+
+#[test]
+fn the_javascript_runtime_is_named_and_suffixed_as_the_game_has_it() {
     assert_eq!(ScriptRuntime::JavaScript.name(), "JavaScript");
     assert_eq!(ScriptRuntime::JavaScript.extension(), ".js");
 }
@@ -473,7 +495,7 @@ fn conflicting_rows_pairwise(rows: &[Entry]) -> Vec<usize> {
 }
 
 #[test]
-fn the_pairwise_rule_is_vanillas() {
+fn the_pairwise_conflict_rule_is_the_game_s() {
     let first = v("1.19.0");
     let pair = |a: &str, b: &str, b_explicit: bool| {
         pair_conflicts(&row(v(a), true), &row(v(b), b_explicit), Some(&first))
@@ -814,7 +836,7 @@ fn a_chain_and_a_cycle_of_requirements_are_walked_once() {
 // ---- where the resolver departs from vanilla's reports ----
 
 #[test]
-fn one_conflict_per_later_request_deviation() {
+fn each_later_conflicting_request_is_one_conflict() {
     // Vanilla reports every conflicting pair: three for requests in three majors. The
     // crate reports each later request once, with the earliest request it conflicts with.
     let (pairs, missing) = failed(&[own("1.19.0"), own("2.8.0"), own("3.0.0-alpha")]);
@@ -823,14 +845,18 @@ fn one_conflict_per_later_request_deviation() {
         vec![(v("1.19.0"), v("2.8.0")), (v("1.19.0"), v("3.0.0-alpha")),]
     );
     assert_eq!(missing, vec![]);
-    // And a request made twice by the same kind of asker is one row: vanilla prints the
-    // conflict once per bindings version that asks, the crate once.
+}
+
+/// A request made twice by the same kind of asker is one row: vanilla prints the conflict
+/// once per bindings version that asks, the crate once.
+#[test]
+fn a_conflicting_request_made_twice_is_one_conflict() {
     let (pairs, _) = failed(&[own("1.19.0"), transitive("2.0.0"), transitive("2.0.0")]);
     assert_eq!(pairs, vec![(v("1.19.0"), v("2.0.0"))]);
 }
 
 #[test]
-fn a_request_a_newer_version_serves_is_not_missing_deviation() {
+fn a_request_a_newer_version_serves_is_not_missing() {
     // Vanilla's "missing" is "the engine does not have this version", and its engine has
     // every release. A catalog may list the newest release of a major only (as the dedicated
     // server prints it), so the crate's is "no version serves the request": 1.5.0 is served by 1.19.0 and is not

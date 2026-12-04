@@ -1,0 +1,36 @@
+{
+  // Goal members as older documents write them, read by the lenient conversion (and, for
+  // `pickup_items` and the aquatic charge, by the strict read).
+  "breed_wrong_type": {
+    "priority": 3,
+    "speed_multiplier": true
+  },
+  "look_at_player_look_times": {
+    "priority": 7,
+    "look_distance": 6,
+    "target_distance": 6,
+    "min_look_time": 3,
+    "probability": 0.02
+  },
+  "aquatic_charge_old_name": {
+    "priority": 4,
+    "charge_speed_multiplier": 0.5
+  },
+  "aquatic_charge_both_names": {
+    "priority": 4,
+    "charge_speed": 0.2,
+    "charge_speed_multiplier": 0.5
+  },
+  "follow_target_leader": {
+    "priority": 5,
+    "speed_multiplier": 0.8,
+    "leader_filters": { "test": "has_component", "subject": "other", "value": "minecraft:is_illager_captain" },
+    "search_cooldown": 1
+  },
+  "pickup_items": {
+    "priority": 6,
+    "max_dist": 3,
+    "goal_radius": 2,
+    "stop_if_holding_item": false
+  }
+}

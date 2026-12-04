@@ -155,9 +155,9 @@ impl Extend<(ContentIdentity, ContentKey)> for ContentKeys {
 mod tests {
     use super::*;
 
-    #[test]
-    fn keys_enumerate_in_identity_order_and_compare_equal() {
-        let keys: ContentKeys = [
+    /// Two keys, collected out of identity order.
+    fn two_keys() -> ContentKeys {
+        [
             (ContentIdentity::from("b"), ContentKey::from([2; 32])),
             (
                 ContentIdentity::from(String::from("a")),
@@ -165,7 +165,12 @@ mod tests {
             ),
         ]
         .into_iter()
-        .collect();
+        .collect()
+    }
+
+    #[test]
+    fn keys_enumerate_in_identity_order() {
+        let keys = two_keys();
         let identities: Vec<&str> = keys.iter().map(|(identity, _)| identity.as_ref()).collect();
         assert_eq!(identities, ["a", "b"]);
         let mut walked = 0;
@@ -174,6 +179,11 @@ mod tests {
             walked += 1;
         }
         assert_eq!(walked, keys.len());
+    }
+
+    #[test]
+    fn key_sets_compare_equal_by_their_keys() {
+        let keys = two_keys();
         assert_eq!(keys.clone(), keys);
         assert_ne!(keys, ContentKeys::new());
     }

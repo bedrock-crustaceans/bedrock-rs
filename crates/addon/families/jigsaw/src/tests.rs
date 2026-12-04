@@ -68,7 +68,7 @@ fn identifier_failures_come_in_the_games_check_order() {
 }
 
 #[test]
-fn a_long_version_string_round_trips_through_a_two_byte_length() {
+fn a_long_version_string_is_written_and_read_with_a_two_byte_length() {
     let file = JigsawMetadata {
         format_version: "1".repeat(200),
         body: vec![9, 8],

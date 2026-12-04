@@ -519,26 +519,64 @@ mod tests {
         load
     }
 
-    /// an unknown `effects` or `remove_effects` name is a warning with vanilla's
-    /// text, the effect kept.
-    #[test]
-    fn rule_19d_unknown_legacy_effect_names_warn() {
-        let json: Value = bedrock_addon_json::from_str_jsonc(
+    /// The food of a legacy item with a known and an unknown name in `effects` and in
+    /// `remove_effects`.
+    fn food_with_unknown_effects() -> Value {
+        bedrock_addon_json::from_str_jsonc(
             r#"{"minecraft:food": {"nutrition": 1, "effects": [{"name": "speed"}, {"name": "zoom"}], "remove_effects": ["poison", "fizz"]}}"#,
         )
-        .unwrap();
+        .unwrap()
+    }
+
+    /// The findings and the item the legacy read gives of [`food_with_unknown_effects`] with a
+    /// provider of `effects`.
+    fn read_with(effects: Effects) -> (LegacyFormatItem, Diagnostics) {
+        let json = food_with_unknown_effects();
         let mut d = Diagnostics::default();
-        let load = loaded_with(Effects(&["minecraft:speed", "minecraft:poison"]));
+        let load = loaded_with(effects);
         let item = read_format_item(&Node::new(&json, JsonPath::new()), "demo:x", &load, &mut d);
-        let texts: Vec<String> = d.iter().map(|f| f.code.to_string()).collect();
+        (item, d)
+    }
+
+    /// An unknown `effects` or `remove_effects` name is told with vanilla's text.
+    #[test]
+    fn an_unknown_legacy_effect_name_is_told_with_the_game_s_text() {
+        let (_, d) = read_with(Effects(&["minecraft:speed", "minecraft:poison"]));
+        let told: Vec<(&str, String, String)> = d
+            .iter()
+            .map(|f| {
+                (
+                    f.code.id(),
+                    f.location.json_path.to_string(),
+                    f.code.to_string(),
+                )
+            })
+            .collect();
         assert_eq!(
-            texts,
+            told,
             [
-                "Item[demo:x] Failed to load effect with name[zoom] from Json. bad name?",
-                "Item[demo:x] Failed to load remove_effect with name[fizz] from Json. bad name?",
+                (
+                    "item/legacy_effect_name",
+                    "minecraft:food/effects/1".to_owned(),
+                    "Item[demo:x] Failed to load effect with name[zoom] from Json. bad name?"
+                        .to_owned()
+                ),
+                (
+                    "item/legacy_effect_name",
+                    "minecraft:food/remove_effects/1".to_owned(),
+                    "Item[demo:x] Failed to load remove_effect with name[fizz] from Json. bad name?"
+                        .to_owned()
+                ),
             ]
         );
-        // The game logs both at the error level and adds the effect on: kept errors.
+    }
+
+    /// The game logs an unknown effect name at the error level and adds the effect on: kept
+    /// errors, the effects kept.
+    #[test]
+    fn an_unknown_legacy_effect_name_is_a_kept_error_and_the_effect_is_kept() {
+        let (item, d) = read_with(Effects(&["minecraft:speed", "minecraft:poison"]));
+        assert!(!d.is_empty());
         assert!(
             d.iter()
                 .all(|f| (f.severity, f.kept) == (Severity::Error, true))
@@ -546,10 +584,11 @@ mod tests {
         let food = item.food.unwrap();
         assert_eq!(food.effects.len(), 2);
         assert_eq!(food.remove_effects.len(), 2);
-        // a provider that knows every name tells none
-        let mut d = Diagnostics::default();
-        let load = loaded_with(Effects(&["speed", "zoom", "poison", "fizz"]));
-        read_format_item(&Node::new(&json, JsonPath::new()), "demo:x", &load, &mut d);
+    }
+
+    #[test]
+    fn a_provider_that_knows_every_effect_name_tells_none() {
+        let (_, d) = read_with(Effects(&["speed", "zoom", "poison", "fizz"]));
         assert!(d.is_empty());
     }
 }

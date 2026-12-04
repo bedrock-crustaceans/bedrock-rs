@@ -1,9 +1,0 @@
-# fixtures.md duplicate key: the last definition wins; ours: info (L13).
-
-[entries]
-"a" = "3"
-"b" = "2"
-
-[[diagnostics]]
-code = "core/duplicate_identifier"
-severity = "info"

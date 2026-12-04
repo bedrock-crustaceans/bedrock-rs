@@ -1,0 +1,10 @@
+# The findings of this server root. The tests mark `variables.json` unreadable as a driver
+# would: a file of mode 000 cannot be committed.
+
+[[diagnostic]]
+code = "server_config/config_open_failed"
+severity = "error"
+phase = "parse"
+file = "config/a0000000-0000-4000-8000-000000000001/variables.json"
+path = ""
+text = "Failed to open file 'config/a0000000-0000-4000-8000-000000000001/variables.json'"

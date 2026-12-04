@@ -1,9 +1,0 @@
-{
-  "format_version": "1.26.20",
-  "minecraft:block": {
-    "description": {
-      "identifier": "demo:lamp"
-    },
-    "components": {}
-  }
-}

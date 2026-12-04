@@ -250,7 +250,7 @@ fn a_long_chain_of_tags_resolves_without_recursion() {
 }
 
 #[test]
-fn m7_a_block_no_registry_knows_is_an_unresolved_reference_at_its_entry() {
+fn a_block_no_registry_knows_is_an_unresolved_reference_at_its_entry() {
     let poi = group(&[
         (
             "poi/blocks/forge.json",
@@ -295,7 +295,7 @@ fn m7_a_block_no_registry_knows_is_an_unresolved_reference_at_its_entry() {
 }
 
 #[test]
-fn m7_known_blocks_and_shadowed_types_are_not_reported() {
+fn known_blocks_and_shadowed_types_are_not_reported() {
     // Every block known: nothing.
     let poi = group(&[(
         "poi/blocks/fine.json",
@@ -314,8 +314,8 @@ fn m7_known_blocks_and_shadowed_types_are_not_reported() {
         ),
     ]);
     assert!(link(&poi, &Vanilla).is_empty());
-    // A type whose every block is unknown gets the reference warning, never `PoiNoBlocks`
-    // (poi40: the document's list was not empty).
+    // A type whose every block is unknown gets the reference finding, never `PoiNoBlocks`:
+    // the document's list was not empty.
     let poi = group(&[(
         "poi/blocks/forge.json",
         type_document("test:forge", r#"["test:not_a_block"]"#),
@@ -408,7 +408,7 @@ fn both_documents_read_a_minecraft_document_input_under_the_strict_mask() {
 }
 
 #[test]
-fn m7_the_unknown_block_carries_the_registry_s_text() {
+fn an_unknown_block_carries_the_registry_s_text() {
     // The game looks each name up in the block registry with logging on, and the registry's
     // log is this text.
     let poi = group(&[(

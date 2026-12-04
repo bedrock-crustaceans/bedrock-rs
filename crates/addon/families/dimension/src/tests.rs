@@ -5,7 +5,7 @@ use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::versioning::check_chain;
 
 #[test]
-fn the_chain_is_v1_18_0_then_v1_26_50_to_the_engine() {
+fn the_version_chain_is_well_formed() {
     assert_eq!(check_chain::<DimensionFamily>(), Ok(()));
 }
 
@@ -23,13 +23,19 @@ fn generator_type_converts_to_its_id() {
     ] {
         assert_eq!(u8::from(generator), generator.id(), "{generator:?}");
     }
+}
+
+#[test]
+fn the_generator_ids_are_the_game_s() {
+    use crate::GeneratorType;
+    assert_eq!(GeneratorType::Void.id(), 5);
     assert_eq!(u8::from(GeneratorType::Undefined), 6);
 }
 
 /// The shadowed-definition note, built by hand the long way (`Diagnostic::new`, `Origin::new`):
 /// the helper is written over core's builder, and must give exactly this.
 #[test]
-fn the_shadowed_definition_note() {
+fn the_shadowed_definition_note_is_the_one_core_s_builder_makes() {
     use bedrock_addon_core::diagnostic::{Code, Diagnostic, Location, Phase, Severity};
     use bedrock_addon_core::document::Origin;
     use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};

@@ -286,7 +286,7 @@ fn loaded_file_types_implement_debug() {
 }
 
 #[test]
-fn a_control_reads_its_children_by_the_field_name() {
+fn a_control_without_children_has_none() {
     let control = Control {
         component: Component::FormPanel,
         attribs: None,

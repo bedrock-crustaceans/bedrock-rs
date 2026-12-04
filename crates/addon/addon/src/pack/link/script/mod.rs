@@ -22,7 +22,7 @@
 //!   - A saved setting for a pack the world does not have is `pack::settings::unmatched_entries`,
 //!     a function of a saved-settings file and the stacks; its findings are of the link phase.
 //!
-//! The tests of these rules are `tests/link/script/`.
+//! The tests of these rules are `tests/it/link/script/`.
 // No new public link entry and no new field of `LinkOptions`: the three functions above are the
 // whole public surface.
 

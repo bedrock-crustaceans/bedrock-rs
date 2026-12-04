@@ -304,7 +304,7 @@ mod reading_table {
     use bedrock_addon_core::versioning::testing::{assert_reading_table, reading_table};
 
     #[test]
-    fn trade_reads_as_pinned() {
+    fn the_family_reads_its_text_envelope_and_structs_as_pinned() {
         assert_reading_table(
             "TradeFamily",
             &reading_table::<super::TradeFamily>(),
@@ -332,7 +332,7 @@ mod identity {
     /// The family reads no identity from its payload, not even a `description.identifier`
     /// written in it (the default would).
     #[test]
-    fn trade_reads_no_identity_from_the_payload() {
+    fn the_family_reads_no_identity_from_its_payload() {
         let text = format!(
             r#"{{"format_version": "1.21.0", "{}": {{"description": {{"identifier": "demo:x"}}}}}}"#,
             <super::TradeFamily as Family>::PAYLOAD_KEY,

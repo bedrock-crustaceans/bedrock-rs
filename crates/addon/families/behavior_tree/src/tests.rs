@@ -75,9 +75,9 @@ fn at(code: &'static str, name: &str) -> (&'static str, String, String) {
     )
 }
 
-/// Fixture bt22, the first half.
+/// A subtree that names no tree; the finding names what it could not find.
 #[test]
-fn bt22_a_subtree_id_that_names_no_tree_is_unresolved() {
+fn a_subtree_id_that_names_no_tree_is_unresolved() {
     let found = linked(&[("orphan", &subtree("nope"))]);
     assert_eq!(found, [at("core/unresolved_reference", "orphan")]);
     // the finding names what it could not find
@@ -94,9 +94,10 @@ fn bt22_a_subtree_id_that_names_no_tree_is_unresolved() {
     );
 }
 
-/// Fixture bt22, the second half: one finding per subtree node on the cycle.
+/// One finding per subtree node on a cycle: of two trees, of a tree that is its own subtree,
+/// and of three trees, a tree that only leads into the cycle not among them.
 #[test]
-fn bt22_subtrees_that_form_a_cycle() {
+fn every_subtree_node_on_a_cycle_is_reported() {
     let found = linked(&[("a", &subtree("b")), ("b", &subtree("a"))]);
     assert_eq!(
         found,
@@ -171,7 +172,7 @@ fn every_subtree_node_of_a_tree_is_checked_at_its_own_path() {
 /// A cycle through a node deep inside a tree, beside a subtree that does not resolve: each
 /// node gets its own finding, and a walk that meets a missing tree ends there.
 #[test]
-fn a_cycle_beside_a_missing_tree() {
+fn a_cycle_beside_a_missing_tree_is_reported_at_each_node() {
     let both = format!(
         r#"{{"minecraft:selector": {{"children": [{}, {}]}}}}"#,
         subtree("gone"),
@@ -266,41 +267,54 @@ fn the_findings_of_a_tree_are_in_document_order() {
     assert_eq!(ids, ["first", "second", "third"]);
 }
 
-/// 600 trees, each the subtree of the one before. The chain has
-/// no finding; closed into a cycle, every tree's node is on it. The crate reads no clock, so
-/// the bound on this test is the 10 minutes of CPU every test binary runs under.
+const LONG: usize = 600;
+
+fn long_name(index: usize) -> String {
+    format!("t{index:03}")
+}
+
+/// `trees` as the borrowed pairs `linked` takes.
+fn borrowed(trees: &[(String, String)]) -> Vec<(&str, &str)> {
+    trees
+        .iter()
+        .map(|(name, root)| (name.as_str(), root.as_str()))
+        .collect()
+}
+
+/// 600 trees, each the subtree of the one before, the last a leaf: no finding. The crate reads
+/// no clock, so the bound on this test is the 10 minutes of CPU every test binary runs under.
 #[test]
-fn a_long_chain_and_a_long_cycle() {
-    const TREES: usize = 600;
-    let name = |index: usize| format!("t{index:03}");
-    let chain: Vec<(String, String)> = (0..TREES)
+fn a_long_chain_of_subtrees_is_no_finding() {
+    let chain: Vec<(String, String)> = (0..LONG)
         .map(|index| {
-            let root = if index + 1 < TREES {
-                subtree(&name(index + 1))
+            let root = if index + 1 < LONG {
+                subtree(&long_name(index + 1))
             } else {
                 r#"{"minecraft:wait": {}}"#.to_owned()
             };
-            (name(index), root)
+            (long_name(index), root)
         })
         .collect();
-    let borrowed: Vec<(&str, &str)> = chain
-        .iter()
-        .map(|(name, root)| (name.as_str(), root.as_str()))
+    assert!(linked(&borrowed(&chain)).is_empty());
+}
+
+/// The chain of 600 closed into a cycle: every tree's node is on it.
+#[test]
+fn every_node_of_a_long_cycle_is_reported() {
+    let cycle: Vec<(String, String)> = (0..LONG)
+        .map(|index| (long_name(index), subtree(&long_name((index + 1) % LONG))))
         .collect();
-    assert!(linked(&borrowed).is_empty());
-    let cycle: Vec<(String, String)> = (0..TREES)
-        .map(|index| (name(index), subtree(&name((index + 1) % TREES))))
-        .collect();
-    let borrowed: Vec<(&str, &str)> = cycle
-        .iter()
-        .map(|(name, root)| (name.as_str(), root.as_str()))
-        .collect();
-    let found = linked(&borrowed);
-    assert_eq!(found.len(), TREES);
+    let found = linked(&borrowed(&cycle));
+    assert_eq!(found.len(), LONG);
     for (index, finding) in found.iter().enumerate() {
-        assert_eq!(finding, &at("core/reference_cycle", &name(index)));
+        assert_eq!(finding, &at("core/reference_cycle", &long_name(index)));
     }
-    // two cycles joined by one edge: the joining node is on neither
+}
+
+/// Two cycles joined by one edge: the node of the edge is on neither, and no tree is reported
+/// twice.
+#[test]
+fn two_cycles_joined_by_an_edge_are_each_reported() {
     let found = linked(&[
         ("a", &subtree("b")),
         (
@@ -329,10 +343,10 @@ fn a_long_chain_and_a_long_cycle() {
     );
 }
 
-/// Each row of the node table: a tree whose root is the row's type with an empty body reads
+/// Each kind of the node table: a tree whose root is the kind's type with an empty body reads
 /// as a node of that type.
 #[test]
-fn every_kinds_row_reads_an_empty_body_as_its_own_type() {
+fn every_node_kind_reads_an_empty_body_as_its_own_type() {
     use bedrock_addon_core::document::Content;
     for row in super::kinds::KINDS {
         let text = format!(

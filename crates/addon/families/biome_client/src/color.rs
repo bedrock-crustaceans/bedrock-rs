@@ -74,6 +74,17 @@ mod tests {
         assert_eq!(Color255Rgba::Hex("#010203".into()).rgba(), None);
     }
 
+    /// A six-digit text after `#` resolves to its channels, in any case; one without the `#`
+    /// resolves to none.
+    #[test]
+    fn rgb_resolves_a_hex_text_with_its_hash() {
+        assert_eq!(
+            Color255Rgb::Hex("#0a10fF".to_owned()).rgb(),
+            Some([10, 16, 255])
+        );
+        assert_eq!(Color255Rgb::Hex("0a10ff".to_owned()).rgb(), None);
+    }
+
     /// Equal colours hash alike, so they can key a set.
     #[test]
     fn colours_can_key_a_set() {

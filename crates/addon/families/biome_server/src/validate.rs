@@ -817,18 +817,20 @@ mod tests {
 
     #[test]
     fn the_noise_constraint_follows_the_pack_area() {
-        let namespace = |c: Option<Code>| {
-            c.is_some_and(|c| {
-                matches!(
-                    c.id(),
-                    "biome_server/namespace_invalid" | "biome_server/namespace_missing"
-                )
-            })
-        };
+        let id = |c: Option<Code>| c.map(|c| c.id());
         assert_eq!(noise_constraint("test:grad", false), None);
-        assert!(namespace(noise_constraint("minecraft:grad", false)));
-        assert!(namespace(noise_constraint("MineCraft:grad", false)));
-        assert!(namespace(noise_constraint("grad", false)));
+        assert_eq!(
+            id(noise_constraint("minecraft:grad", false)),
+            Some("biome_server/namespace_invalid")
+        );
+        assert_eq!(
+            id(noise_constraint("MineCraft:grad", false)),
+            Some("biome_server/namespace_invalid")
+        );
+        assert_eq!(
+            id(noise_constraint("grad", false)),
+            Some("biome_server/namespace_missing")
+        );
         assert_eq!(noise_constraint("minecraft:grad", true), None);
         assert!(
             noise_constraint("test:grad", true).is_some_and(|c| c.is(&core_codes::INVALID_VALUE))

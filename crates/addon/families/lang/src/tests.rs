@@ -59,8 +59,7 @@ fn lang_fixtures(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
 
 #[test]
 fn the_keyword_scan_agrees_with_the_reader_on_every_fixture() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../addon/tests/fixtures/text/text");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
     let mut files = Vec::new();
     lang_fixtures(&root, &mut files);
     files.sort();

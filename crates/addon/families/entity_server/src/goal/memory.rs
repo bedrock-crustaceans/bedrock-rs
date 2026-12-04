@@ -759,10 +759,17 @@ mod tests {
             generic_goal("minecraft:memory_behavior.move_to_positions"),
             GenericGoal::No
         );
+    }
+
+    /// A missing or bad suffix is an information that is not kept; a named goal has no
+    /// finding.
+    #[test]
+    fn a_missing_or_bad_generic_goal_suffix_is_an_information() {
         let d = suffix_missing(JsonPath::new());
         assert_eq!(d.code, Code::from(&core_codes::GENERIC_GOAL_SUFFIX_MISSING));
         assert_eq!(d.severity, Severity::Info);
         assert!(!d.kept);
+        let long = "a".repeat(33);
         for key in [
             MOVE_TO_POSITION.to_owned(),
             format!("{MOVE_TO_POSITION}.{long}"),

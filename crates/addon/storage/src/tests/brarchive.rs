@@ -32,7 +32,7 @@ fn entries(archive: &Brarchive) -> Vec<(String, Bytes)> {
         .collect()
 }
 
-mod fixtures {
+mod decode {
     use super::*;
 
     #[test]
@@ -45,7 +45,7 @@ mod fixtures {
     }
 
     #[test]
-    fn decodes_every_entry_in_order() {
+    fn an_archive_decodes_every_entry_in_order() {
         let archive = Brarchive::decode(small()).unwrap();
         let expected: Vec<(String, Bytes)> = small_entries()
             .into_iter()
@@ -55,7 +55,7 @@ mod fixtures {
     }
 
     #[test]
-    fn names_agree_with_the_brarchive_crate() {
+    fn the_entry_names_agree_with_the_brarchive_crate() {
         let archive = Brarchive::decode(small()).unwrap();
         let names: Vec<&str> = archive.entries().iter().map(|entry| &*entry.name).collect();
         let bytes = small();
@@ -93,7 +93,7 @@ mod fixtures {
     }
 
     #[test]
-    fn reencodes_to_the_same_entries() {
+    fn an_archive_reencodes_to_the_same_entries() {
         let archive = Brarchive::decode(small()).unwrap();
         let again = Brarchive::decode(Bytes::from(archive.encode().unwrap())).unwrap();
         assert_eq!(entries(&again), entries(&archive));
@@ -111,54 +111,54 @@ mod malformed {
     }
 
     #[test]
-    fn wrong_magic() {
+    fn a_wrong_magic_is_refused() {
         let mut bytes = small().to_vec();
         bytes[0] ^= 0xFF;
         assert!(refused(bytes));
     }
 
     #[test]
-    fn wrong_version() {
+    fn a_wrong_version_is_refused() {
         let mut bytes = small().to_vec();
         bytes[12] = 2;
         assert!(refused(bytes));
     }
 
     #[test]
-    fn shorter_than_the_header() {
+    fn an_archive_shorter_than_its_header_is_refused() {
         assert!(refused(small()[..15].to_vec()));
         assert!(refused(Vec::new()));
     }
 
     #[test]
-    fn descriptors_cut_short() {
+    fn descriptors_cut_short_are_refused() {
         // the count promises three descriptors that the buffer does not hold
         assert!(refused(small()[..17].to_vec()));
         assert!(refused(small()[..16 + 256 * 2 + 10].to_vec()));
     }
 
     #[test]
-    fn an_entry_count_far_past_the_data() {
+    fn an_entry_count_far_past_the_data_is_refused() {
         let mut bytes = small().to_vec();
         bytes[8..12].copy_from_slice(&u32::MAX.to_le_bytes());
         assert!(refused(bytes));
     }
 
     #[test]
-    fn an_entry_past_the_end() {
+    fn an_entry_past_the_end_is_refused() {
         let bytes = small();
         assert!(refused(bytes[..bytes.len() - 1].to_vec()));
     }
 
     #[test]
-    fn a_name_longer_than_247_bytes() {
+    fn a_name_longer_than_247_bytes_is_refused() {
         let mut bytes = small().to_vec();
         bytes[16] = 248;
         assert!(refused(bytes));
     }
 
     #[test]
-    fn a_name_that_is_not_utf8() {
+    fn a_name_that_is_not_utf8_is_refused() {
         let mut bytes = small().to_vec();
         bytes[17] = 0xFF;
         assert!(refused(bytes));
@@ -189,7 +189,7 @@ mod paths {
     }
 
     #[test]
-    fn only_brarchive_files_under_the_folder_count() {
+    fn only_a_brarchive_file_under_the_folder_is_an_archive() {
         assert_eq!(dir("items.brarchive"), None);
         assert_eq!(dir("__brarchive/notes.txt"), None);
         assert_eq!(dir("__brarchive"), None);
@@ -223,7 +223,7 @@ mod layer {
     }
 
     #[test]
-    fn serves_entries_under_the_archive_folder() {
+    fn the_layer_serves_entries_under_the_archive_folder() {
         assert_eq!(
             layer().get(&PackPath::from_static("blocks/ruby.json")),
             Some(Bytes::from_static(RUBY))
@@ -242,7 +242,7 @@ mod layer {
     }
 
     #[test]
-    fn lists_every_entry_path_sorted() {
+    fn the_layer_lists_every_entry_path_sorted() {
         let paths: Vec<String> = layer().paths().map(ToString::to_string).collect();
         assert_eq!(
             paths,
@@ -267,29 +267,54 @@ mod layer {
     }
 }
 
-/// Every `.brarchive` of the game's installs: the layer lists the names the
-/// `brarchive` crate lists, reads the bytes it reads, and an archive written back from the
-/// entries decodes to the same entries.
+/// Every `.brarchive` of the game's installs, decoded; `None` without the game's files.
+fn vanilla_archives() -> Option<Vec<(std::path::PathBuf, Bytes)>> {
+    let archives = game_files(&["bds-1.26.36.1", "gdk-retail"], ".brarchive")?;
+    assert!(!archives.is_empty());
+    Some(
+        archives
+            .into_iter()
+            .map(|path| {
+                let bytes = Bytes::from(std::fs::read(&path).unwrap());
+                (path, bytes)
+            })
+            .collect(),
+    )
+}
+
+/// Every `.brarchive` of the game's installs: the layer lists the names the `brarchive` crate
+/// lists and reads the bytes it reads.
 #[test]
-fn every_vanilla_archive_round_trips() {
-    let Some(archives) = game_files(&["bds-1.26.36.1", "gdk-retail"], ".brarchive") else {
+fn every_vanilla_archive_reads_what_the_brarchive_crate_reads() {
+    let Some(archives) = vanilla_archives() else {
         return;
     };
-    assert!(!archives.is_empty());
     let mut entry_count = 0;
-    for path in &archives {
-        let bytes = Bytes::from(std::fs::read(path).unwrap());
+    for (path, bytes) in &archives {
         let archive = Brarchive::decode(bytes.clone())
             .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-        let oracle: Vec<(String, Vec<u8>)> = brarchive::deserialize(&bytes).unwrap();
+        let oracle: Vec<(String, Vec<u8>)> = brarchive::deserialize(bytes).unwrap();
         let read: Vec<(String, Vec<u8>)> = entries(&archive)
             .into_iter()
             .map(|(name, bytes)| (name, bytes.to_vec()))
             .collect();
         assert_eq!(read, oracle, "{}", path.display());
-        let again = Brarchive::decode(Bytes::from(archive.encode().unwrap())).unwrap();
-        assert_eq!(entries(&again), entries(&archive), "{}", path.display());
         entry_count += oracle.len();
     }
     eprintln!("{} archives, {entry_count} entries", archives.len());
+}
+
+/// Every `.brarchive` of the game's installs: an archive written back from its entries decodes
+/// to the same entries.
+#[test]
+fn every_vanilla_archive_round_trips() {
+    let Some(archives) = vanilla_archives() else {
+        return;
+    };
+    for (path, bytes) in &archives {
+        let archive = Brarchive::decode(bytes.clone())
+            .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        let again = Brarchive::decode(Bytes::from(archive.encode().unwrap())).unwrap();
+        assert_eq!(entries(&again), entries(&archive), "{}", path.display());
+    }
 }

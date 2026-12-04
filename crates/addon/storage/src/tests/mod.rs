@@ -1,19 +1,13 @@
-//! Fixture tests of the container readers. They live beside the code because the readers are
-//! internal surface (and some of what the tests call is test-only); the fixtures are under
+//! Fixture tests of the brarchive reader and the contents table, beside the code because they
+//! call its test-only accessors (`Brarchive::get` and `encode`, `ContentsTable::len`); the
+//! containers whose public API is enough are tested in `tests/it/`. The fixtures are under
 //! `tests/fixtures/`, and the vanilla archives under the folder named by `BEDROCK_ADDON_CORPUS`
-//! (skipped when unset). The tests that go through the pack layer, the loader or a family stay
-//! in `bedrock_addon` (`src/storage/tests/`).
+//! (skipped when unset).
 
 // Test code reads fixture files; library code never does.
 
 mod brarchive;
 mod contents;
-#[cfg(feature = "encrypted")]
-mod encrypted;
-mod magic;
-mod mcb;
-#[cfg(feature = "zip")]
-mod zip;
 
 use std::path::PathBuf;
 

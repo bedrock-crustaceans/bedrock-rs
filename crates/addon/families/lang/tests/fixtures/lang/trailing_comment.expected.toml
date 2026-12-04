@@ -1,0 +1,4 @@
+# a comment after a value is not registered, no log.
+
+[entries]
+"key.trailing_comment" = "Value followed by comment "

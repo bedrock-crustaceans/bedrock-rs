@@ -20,7 +20,7 @@ fn the_peek_of_a_payload_written_twice_reads_the_last_whole() {
     assert_eq!(keys, ["materials"]);
 }
 
-/// D5: the peek reads the text without a depth check of its own (the attachable's checks the
+/// The peek reads the text without a depth check of its own (the attachable's checks the
 /// depth first), and core's reader refuses a text nested past the JSON limit: no root either
 /// way. `admit` rejects the file after it.
 #[test]

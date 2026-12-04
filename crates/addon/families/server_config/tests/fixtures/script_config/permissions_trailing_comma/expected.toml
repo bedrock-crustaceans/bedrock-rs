@@ -1,0 +1,2 @@
+# The findings of this server root. The game refuses a trailing comma with a parse error;
+# the reader accepts it.

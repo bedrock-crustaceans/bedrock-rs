@@ -5,7 +5,7 @@
 //! once with `rules!` and its needs; a rule is one function per row, and [`run`] calls them in
 //! the order of the rows. The
 //! rows that are not link rows (checked at load, at run time or not at all) have no rule
-//! here: their tests are in `tests/link/content`.
+//! here: their tests are in `tests/it/link/content`.
 
 #[allow(
     unused_imports,

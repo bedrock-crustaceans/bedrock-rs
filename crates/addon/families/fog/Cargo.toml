@@ -18,4 +18,9 @@ bedrock_addon_json = { path = "../../json" }
 thiserror = { workspace = true }
 
 [dev-dependencies]
+# The cost tests (`test_cost`).
+bedrock_addon_core = { path = "../../core", features = ["test-cost"] }
+# The helpers the tests of the addon crates share.
 bedrock_addon_test_support = { path = "../../test_support" }
+# The pack UUID of a test's load context.
+uuid = { workspace = true }

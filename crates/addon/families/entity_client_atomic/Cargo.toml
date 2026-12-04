@@ -19,3 +19,6 @@ indexmap = { workspace = true }
 
 [dev-dependencies]
 bedrock_addon_test_support = { path = "../../test_support" }
+# The test of the scripts turns the Molang compile check on, to show it compiles none of them.
+bedrock_addon_core = { path = "../../core", features = ["molang"] }
+uuid = { workspace = true }

@@ -122,7 +122,7 @@ struct Float {
     x: f32,
 }
 
-/// W2: under the family's rules a member that failed fails its object, and the required check
+/// Under the family's rules a member that failed fails its object, and the required check
 /// is then not made (as geometry, the object is judged by the errors raised below it).
 #[test]
 fn a_failed_member_fails_the_object_and_the_required_check_is_not_made() {
@@ -135,7 +135,7 @@ fn a_failed_member_fails_the_object_and_the_required_check_is_not_made() {
     );
 }
 
-/// W3: a number a float does not hold is told, as a `LossyConversion` information.
+/// A number a float does not hold is told, as a `LossyConversion` information.
 #[test]
 fn a_float_that_narrows_is_told_as_lossy() {
     let (value, told) = read_as::<Float>(r#"{"x": 0.123456789012}"#, &[], true);

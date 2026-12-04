@@ -227,29 +227,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn one_token_defaults_to_the_minecraft_namespace() {
+    fn an_item_text_of_one_token_defaults_to_the_minecraft_namespace() {
         let (name, problems) = parse_item("stick");
         assert_eq!(name.id(), "minecraft:stick");
         assert!(problems.is_empty());
     }
 
     #[test]
-    fn a_numeric_second_token_is_the_aux_of_a_minecraft_item() {
+    fn a_numeric_second_token_is_the_aux_of_the_item() {
         let (name, problems) = parse_item("coal:1:junk");
         assert_eq!((name.id().as_str(), name.aux), ("minecraft:coal", Some(1)));
         assert!(problems.is_empty());
     }
 
     #[test]
-    fn potion_names_are_potions() {
+    fn a_known_potion_type_reads_as_a_potion_item() {
         let (name, _) = parse_item("minecraft:potion_type:awkward");
         assert_eq!(name.id(), "minecraft:potion");
         assert_eq!(name.potion.as_deref(), Some("minecraft:awkward"));
+    }
+
+    #[test]
+    fn an_unknown_potion_type_is_no_potion() {
         assert!(potion("minecraft:potion_type:nonsense").is_none());
     }
 
     #[test]
-    fn potion_names_ignore_case() {
+    fn a_potion_type_ignores_case() {
         // vanilla's `brew_water_glow_stone.json` names `minecraft:potion_type:Thick`
         assert_eq!(
             potion("minecraft:potion_type:Thick").as_deref(),
@@ -259,10 +263,19 @@ mod tests {
     }
 
     #[test]
-    fn truncation_saturates_and_maps_nan_to_zero() {
+    fn truncation_cuts_toward_zero() {
         assert_eq!(truncate(2.9), 2);
         assert_eq!(truncate(-2.9), -2);
-        assert_eq!(truncate(f32::NAN), 0);
+    }
+
+    #[test]
+    fn truncation_saturates_at_the_i32_range() {
         assert_eq!(truncate(1e20), i32::MAX);
+        assert_eq!(truncate(-1e20), i32::MIN);
+    }
+
+    #[test]
+    fn truncation_maps_nan_to_zero() {
+        assert_eq!(truncate(f32::NAN), 0);
     }
 }

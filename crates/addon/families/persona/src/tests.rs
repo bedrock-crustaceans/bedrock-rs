@@ -22,7 +22,7 @@ use bedrock_addon_core::test_cost::{assert_each_linear_timed_at, time_of};
 use bedrock_addon_core::version::SemVersion;
 
 #[test]
-fn a_lang_file_s_keys() {
+fn a_lang_files_keys_skip_comments_and_lines_without_an_equals_sign() {
     let entries = lang_entries(
         "\u{feff}## a comment\n## commented=out\n\nfirst=One\nsecond=Two\t## note\r\n  ## indented=comment\n \t## tabbed=comment\nno equals sign\nfirst=Again\nempty=\nwith=equals=inside\n"
             .as_bytes(),

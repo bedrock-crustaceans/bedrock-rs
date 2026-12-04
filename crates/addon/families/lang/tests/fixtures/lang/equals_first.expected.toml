@@ -1,0 +1,9 @@
+# `=` as the first non-blank byte is a key character;
+# ours: information.
+
+[entries]
+"=a" = "b"
+
+[[diagnostics]]
+code = "core/invalid_value"
+severity = "info"

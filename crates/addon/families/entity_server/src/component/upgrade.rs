@@ -249,7 +249,7 @@ mod tests {
     fn cases(name: &str) -> Vec<(String, Value, Value)> {
         let dir = concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../addon/tests/fixtures/entity/entity/component/"
+            "/tests/fixtures/component/upgrade/"
         );
         let read = |suffix: &str| {
             let text = std::fs::read_to_string(format!("{dir}{name}.{suffix}.json"))
@@ -293,9 +293,9 @@ mod tests {
     }
 
     #[test]
-    fn e00d_interact_moves_the_trigger_and_wraps_the_value() {
-        // e00d: "`interact` with and without `on_interact`".
-        let found = run("e00d_interact", interact_1_13_0);
+    fn the_1_13_0_interact_step_moves_the_trigger_and_wraps_the_value() {
+        // `interact` with and without `on_interact`.
+        let found = run("interact_1_13_0", interact_1_13_0);
         assert!(of(&found, "without_on_interact").is_empty());
         assert!(of(&found, "array").is_empty());
         let dropped = of(&found, "with_on_interact");
@@ -304,44 +304,50 @@ mod tests {
     }
 
     #[test]
-    fn e15_interact_integer_slots_become_strings() {
-        // e15: `2 → "2"`.
-        run("e15_interact_slots", |v, _| interact_slots_1_20_80(v));
+    fn integer_interact_slots_become_strings() {
+        // `2 → "2"`.
+        run("interact_slots_1_20_80", |v, _| interact_slots_1_20_80(v));
     }
 
     #[test]
-    fn e19_home_radius_without_a_type_gets_random_movement() {
-        // e19: `restriction_type`.
-        run("e19_home_restriction_type", |v, _| home_1_21_40(v));
+    fn a_home_radius_without_a_type_gets_random_movement() {
+        run("home_1_21_40", |v, _| home_1_21_40(v));
     }
 
     #[test]
-    fn e27_projectile_impact_damage_gets_blocking_knockback() {
-        // e27: `apply_knockback_to_blocking_targets`.
-        run("e27_projectile_blocking_knockback", |v, _| {
+    fn projectile_impact_damage_gets_blocking_knockback() {
+        // `apply_knockback_to_blocking_targets`.
+        run("projectile_1_21_120", |v, _| {
             projectile_1_21_120(v);
         });
     }
 
     #[test]
-    fn e29b_interact_swing_and_jump_skip_data() {
-        // e29b: `swing: false`, skip data overwrites author-written values.
-        run("e29b_interact_swing", |v, _| interact_swing_1_26_0(v));
-        run("e29b_jump_dynamic", |v, _| jump_dynamic_1_26_0(v));
+    fn the_1_26_0_interact_step_turns_swing_off() {
+        // `swing: false`.
+        run("interact_swing_1_26_0", |v, _| interact_swing_1_26_0(v));
     }
 
     #[test]
-    fn e33_projectile_should_bounce_and_impact_damage() {
-        // e33: `should_bounce` `true` → `"if_invulnerable"`, `false` → `"no"`,
-        // `"bogus"` → warning + `"no"`; `power_multiplier` 2.0 inserted (explicit value kept),
+    fn the_1_26_0_jump_step_writes_the_skip_data() {
+        // The skip data overwrites author-written values.
+        run("jump_dynamic_1_26_0", |v, _| jump_dynamic_1_26_0(v));
+    }
+
+    #[test]
+    fn the_1_26_40_projectile_step_converts_should_bounce_and_impact_damage() {
+        // `should_bounce` `true` → `"if_invulnerable"`, `false` → `"no"`,
+        // `"bogus"` → an error and `"no"`; `power_multiplier` 2.0 inserted (explicit value kept),
         // `semi_random_diff_damage` `true` / `false` → `additive` / `none`;
         // `impact_damage.should_bounce` left untouched.
-        let found = run("e33_projectile", projectile_1_26_40);
+        let found = run("projectile_1_26_40", projectile_1_26_40);
         let bogus = of(&found, "bogus");
         assert_eq!(bogus.len(), 1);
-        assert_eq!(
-            bogus.iter().next().map(|f| f.code.to_string()).as_deref(),
-            Some("'bogus' is not a valid 'should_bounce' value.")
+        assert!(
+            bogus
+                .iter()
+                .all(|f| f.is(&codes::NOT_A_VALID_VALUE) && f.severity == Severity::Error),
+            "{bogus:?}"
         );
         assert!(of(&found, "changelog_example").is_empty());
         let non_bool = of(&found, "non_bool_semi_random");

@@ -1,0 +1,9 @@
+# The findings of this server root, in the order they are given.
+
+[[diagnostic]]
+code = "core/syntax"
+severity = "info"
+phase = "parse"
+file = "config/a0000000-0000-4000-8000-000000000001/permissions.json"
+path = ""
+text = "content after the JSON value is ignored"

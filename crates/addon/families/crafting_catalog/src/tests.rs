@@ -186,9 +186,9 @@ fn item1() -> Defined {
     )
 }
 
-/// Row `merge/m10_category_group_warnings`.
+/// The placement of the merge fixture `merge/category_group_warnings`.
 #[test]
-fn m10_another_category_and_another_group_are_two_warnings_with_vanilla_s_texts() {
+fn another_category_and_another_group_are_two_warnings_with_vanilla_s_texts() {
     let catalog = merged(
         CategoryName::Construction,
         vec![group(Some("custom:my_name"), &["custom:item1"])],
@@ -213,7 +213,7 @@ fn m10_another_category_and_another_group_are_two_warnings_with_vanilla_s_texts(
 }
 
 #[test]
-fn m4_the_same_category_is_no_warning() {
+fn the_same_category_is_no_category_warning() {
     let catalog = merged(
         CategoryName::Nature,
         vec![group(Some("custom:my_name"), &["custom:item1"])],
@@ -229,7 +229,7 @@ fn m4_the_same_category_is_no_warning() {
 }
 
 #[test]
-fn m5_the_same_group_a_loose_target_and_an_empty_group_are_no_warning() {
+fn the_same_group_is_no_group_warning() {
     let same = merged(
         CategoryName::Construction,
         vec![group(Some("custom:other_group"), &["custom:item1"])],
@@ -242,6 +242,10 @@ fn m5_the_same_group_a_loose_target_and_an_empty_group_are_no_warning() {
             CATEGORY.to_owned()
         )]
     );
+}
+
+#[test]
+fn a_loose_target_is_no_group_warning() {
     let loose = merged(
         CategoryName::Construction,
         vec![group(None, &["custom:item1"])],
@@ -254,6 +258,10 @@ fn m5_the_same_group_a_loose_target_and_an_empty_group_are_no_warning() {
             CATEGORY.to_owned()
         )]
     );
+}
+
+#[test]
+fn a_definition_without_a_group_is_no_group_warning() {
     let named = merged(
         CategoryName::Nature,
         vec![group(Some("custom:my_name"), &["custom:item1"])],
@@ -269,10 +277,10 @@ fn m5_the_same_group_a_loose_target_and_an_empty_group_are_no_warning() {
     }
 }
 
-/// Row `merge/m11_minecraft_no_warning`: a catalogue string starting with `minecraft:` is
+/// As in the merge fixture `merge/minecraft_no_warning`: a catalogue string starting with `minecraft:` is
 /// exempt from both rules.
 #[test]
-fn m11_a_minecraft_item_is_exempt() {
+fn a_minecraft_item_is_exempt() {
     let catalog = merged(
         CategoryName::Construction,
         vec![group(
@@ -292,29 +300,38 @@ fn m11_a_minecraft_item_is_exempt() {
             Some("minecraft:g"),
         );
     assert_eq!(listed(&link_placements(&catalog, &definitions)), []);
-    // The prefix is the whole of `minecraft:`: `minecraftx:` and `Minecraft:` are not exempt.
+}
+
+/// The prefix is the whole of `minecraft:`: `minecraftx:` and `Minecraft:` are not exempt.
+#[test]
+fn only_the_whole_minecraft_prefix_is_exempt() {
     for name in ["minecraftx:stone", "Minecraft:stone", "minecraf:stone"] {
         let catalog = merged(CategoryName::Construction, vec![group(None, &[name])]);
         let definitions = Defined::default().with(name, Some(CreativeCategory::Nature), None);
-        assert_eq!(
-            listed(&link_placements(&catalog, &definitions)).len(),
-            1,
-            "{name}"
-        );
+        let codes: Vec<&str> = listed(&link_placements(&catalog, &definitions))
+            .into_iter()
+            .map(|(code, _, _)| code)
+            .collect();
+        assert_eq!(codes, ["crafting_catalog/category_mismatch"], "{name}");
     }
 }
 
-/// An item whose definition gave no `menu_category` (vanilla's `Undefined` category), and an
-/// item no pack defines, are exempt.
-#[test]
-fn m4_m5_an_item_without_a_category_or_without_a_definition_is_exempt() {
-    let catalog = merged(
+/// A catalogue that places `custom:item1` and `custom:item2` in the construction group
+/// `custom:my_name`.
+fn two_items_in_construction() -> Merged<CraftingCatalog> {
+    merged(
         CategoryName::Construction,
         vec![group(
             Some("custom:my_name"),
             &["custom:item1", "custom:item2"],
         )],
-    );
+    )
+}
+
+/// An item whose definition gave no `menu_category` (vanilla's `Undefined` category) is exempt.
+#[test]
+fn an_item_whose_definition_has_no_category_is_exempt() {
+    let catalog = two_items_in_construction();
     for category in [Some(CreativeCategory::Undefined), None] {
         let definitions =
             Defined::default().with("custom:item1", category, Some("custom:other_group"));
@@ -324,11 +341,16 @@ fn m4_m5_an_item_without_a_category_or_without_a_definition_is_exempt() {
             "{category:?}"
         );
     }
+}
+
+#[test]
+fn an_item_no_pack_defines_is_exempt() {
+    let catalog = two_items_in_construction();
     assert_eq!(listed(&link_placements(&catalog, &Defined::default())), []);
 }
 
 #[test]
-fn m4_the_definition_is_found_whatever_the_aux_value_and_the_text_has_the_catalogue_string() {
+fn the_definition_is_found_whatever_the_aux_value_and_the_text_has_the_catalogue_string() {
     let catalog = merged(CategoryName::Items, vec![group(None, &["custom:item1:3"])]);
     let found = link_placements(&catalog, &item1());
     assert_eq!(
@@ -343,7 +365,7 @@ fn m4_the_definition_is_found_whatever_the_aux_value_and_the_text_has_the_catalo
 }
 
 #[test]
-fn m4_every_category_is_named_as_item_definitions_spell_it() {
+fn every_category_is_named_as_item_definitions_spell_it() {
     for (placed, name) in [
         (CategoryName::Construction, "construction"),
         (CategoryName::Nature, "nature"),
@@ -376,7 +398,7 @@ fn m4_every_category_is_named_as_item_definitions_spell_it() {
 /// means: exempt, like vanilla's `Undefined`. A `none` the author wrote is not exempt (see
 /// the next test).
 #[test]
-fn m4_m5_a_definition_whose_category_is_unwritten_none_is_exempt() {
+fn a_definition_whose_category_is_an_unwritten_none_is_exempt() {
     let catalog = merged(
         CategoryName::Construction,
         vec![group(Some("custom:my_name"), &["custom:item1"])],
@@ -387,9 +409,9 @@ fn m4_m5_a_definition_whose_category_is_unwritten_none_is_exempt() {
 }
 
 /// An author who wrote `"category": "none"` asked for no creative tab: a catalogue that places
-/// the item is warned (M4), as for any other written category.
+/// the item is warned, as for any other written category.
 #[test]
-fn m4_a_definition_whose_author_wrote_none_is_warned() {
+fn a_definition_whose_author_wrote_none_is_warned() {
     let catalog = merged(
         CategoryName::Construction,
         vec![group(None, &["custom:item1"])],
@@ -410,16 +432,21 @@ fn m4_a_definition_whose_author_wrote_none_is_warned() {
     );
 }
 
-/// A link finding is at the placement in the file that made it.
-#[test]
-fn link_findings_carry_the_path_of_the_placement_in_its_file() {
-    let catalog = merged(
+/// A catalogue whose second construction group places `custom:item1:4` second.
+fn item1_placed_second() -> Merged<CraftingCatalog> {
+    merged(
         CategoryName::Construction,
         vec![
             group(Some("custom:first"), &["custom:item2"]),
             group(Some("custom:my_name"), &["custom:item3", "custom:item1:4"]),
         ],
-    );
+    )
+}
+
+/// A placement finding is at the placement in the file that made it.
+#[test]
+fn placement_findings_carry_the_path_of_the_placement_in_its_file() {
+    let catalog = item1_placed_second();
     let found = link_placements(&catalog, &item1());
     assert_eq!(
         paths(&found),
@@ -428,6 +455,12 @@ fn link_findings_carry_the_path_of_the_placement_in_its_file() {
             "minecraft:crafting_items_catalog/categories/1/groups/1/items/1",
         ]
     );
+}
+
+/// A group-name finding is at the group's name in the file that made it.
+#[test]
+fn group_name_findings_carry_the_path_of_the_group_in_its_file() {
+    let catalog = item1_placed_second();
     let lints = link_group_names(&catalog, &|key| key == "custom:first");
     assert_eq!(
         paths(&lints),
@@ -449,11 +482,10 @@ fn located(found: &Diagnostics) -> Vec<(String, String)> {
         .collect()
 }
 
-/// With several layers the path is read from the layer of the entry's origin, not from the
-/// first layer: a higher pack's file that names the same group and item elsewhere (its
-/// placements lost to the lower pack's) does not give the path.
-#[test]
-fn link_findings_are_read_from_the_layer_that_placed_the_entry() {
+/// Two layers: the lower pack placed `custom:my_name` and `custom:item1` (group 0, item 0); the
+/// top pack names them again, at group 2 and item 1, and placed `custom:other` and
+/// `custom:item9`.
+fn placed_by_two_layers() -> Merged<CraftingCatalog> {
     let origin_of = |index: usize, name: &str| {
         Origin::file(
             PackRef::new(
@@ -517,7 +549,15 @@ fn link_findings_are_read_from_the_layer_that_placed_the_entry() {
         Document::new(top_file, top, version(), Diagnostics::default()),
         Document::new(lower_file, lower, version(), Diagnostics::default()),
     ];
-    let catalog = Merged::new(value, origins, layers, Diagnostics::default());
+    Merged::new(value, origins, layers, Diagnostics::default())
+}
+
+/// With several layers the path is read from the layer of the entry's origin, not from the
+/// first layer: a higher pack's file that names the same group and item elsewhere (its
+/// placements lost to the lower pack's) does not give the path.
+#[test]
+fn placement_findings_are_read_from_the_layer_that_placed_the_item() {
+    let catalog = placed_by_two_layers();
     let item_at = "minecraft:crafting_items_catalog/categories/0/groups/0/items/0";
     assert_eq!(
         located(&link_placements(&catalog, &item1())),
@@ -526,6 +566,12 @@ fn link_findings_are_read_from_the_layer_that_placed_the_entry() {
             ("lower".to_owned(), item_at.to_owned()),
         ]
     );
+}
+
+/// The same for a group-name finding: each group's path is read from the layer that placed it.
+#[test]
+fn group_name_findings_are_read_from_the_layer_that_placed_the_group() {
+    let catalog = placed_by_two_layers();
     assert_eq!(
         located(&link_group_names(&catalog, &|_| false)),
         [
@@ -543,7 +589,7 @@ fn link_findings_are_read_from_the_layer_that_placed_the_entry() {
     );
 }
 
-/// The group-name lint (20 M2).
+/// The group-name lint.
 #[test]
 fn a_new_group_name_without_a_lang_entry_is_an_info() {
     let catalog = merged(
@@ -573,13 +619,10 @@ fn a_new_group_name_without_a_lang_entry_is_an_info() {
     assert!(link_group_names(&catalog, &|_| true).is_empty());
 }
 
-/// The chain is two structs, the floor's and the newest, read under the unstrict and the
-/// strict mask, from a whole document.
+/// The chain is two structs, the floor's and the newest, with no beta.
 #[test]
 fn the_chain_is_two_structs_from_the_floor() {
-    use bedrock_addon_core::versioning::{
-        Family, RangeModel, VersionChain, Versioned, check_chain,
-    };
+    use bedrock_addon_core::versioning::{Family, VersionChain, Versioned, check_chain};
     type Chain = <crate::CatalogFamily as Family>::History;
     assert!(check_chain::<crate::CatalogFamily>().is_ok());
     assert_eq!(
@@ -589,26 +632,35 @@ fn the_chain_is_two_structs_from_the_floor() {
     let has_beta = <Chain as VersionChain<crate::CatalogFamily>>::HAS_BETA;
     assert!(!has_beta);
     assert_eq!(<CraftingCatalog as Versioned>::VERSION, super::V1_26_50);
-    {
-        use bedrock_addon_core::diagnostic::Severity;
-        use bedrock_addon_core::load::DocumentSource;
-        use bedrock_addon_core::read::NullRule;
-        use bedrock_addon_core::versioning::{InputKind, StructIndex};
-        type F = crate::CatalogFamily;
-        assert_eq!(F::ENVELOPE.input, InputKind::Document);
-        assert_eq!(
-            F::reading(StructIndex::Stable(0), DocumentSource::Json).unknown,
-            Severity::Warning
-        );
-        assert_eq!(
-            F::reading(StructIndex::Stable(1), DocumentSource::Json).unknown,
-            Severity::Error
-        );
-        assert_eq!(
-            F::reading(StructIndex::Stable(1), DocumentSource::Json).null_rule(),
-            Some(NullRule::Rejected)
-        );
-    }
+}
+
+/// The two structs are read from a whole document, under the unstrict and the strict mask.
+#[test]
+fn the_floor_s_struct_warns_of_an_unknown_member_and_the_newest_refuses_it() {
+    use bedrock_addon_core::diagnostic::Severity;
+    use bedrock_addon_core::load::DocumentSource;
+    use bedrock_addon_core::read::NullRule;
+    use bedrock_addon_core::versioning::{Family, InputKind, StructIndex};
+    type F = crate::CatalogFamily;
+    assert_eq!(F::ENVELOPE.input, InputKind::Document);
+    assert_eq!(
+        F::reading(StructIndex::Stable(0), DocumentSource::Json).unknown,
+        Severity::Warning
+    );
+    assert_eq!(
+        F::reading(StructIndex::Stable(1), DocumentSource::Json).unknown,
+        Severity::Error
+    );
+    assert_eq!(
+        F::reading(StructIndex::Stable(1), DocumentSource::Json).null_rule(),
+        Some(NullRule::Rejected)
+    );
+}
+
+/// The floor, the range model, the payload key and the folder the loader walks.
+#[test]
+fn the_family_reads_its_one_folder_from_1_21_60_to_the_engine() {
+    use bedrock_addon_core::versioning::{Family, RangeModel};
     assert_eq!(crate::CatalogFamily::FLOOR, super::V1_21_60);
     assert_eq!(
         crate::CatalogFamily::RANGE_MODEL,

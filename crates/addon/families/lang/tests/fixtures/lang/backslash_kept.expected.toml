@@ -1,0 +1,4 @@
+# a backslash before any other byte is kept.
+
+[entries]
+"a" = "C:\\path"

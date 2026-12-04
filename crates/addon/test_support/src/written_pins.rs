@@ -1,5 +1,5 @@
-//! The characterization of a sound document's write-back (phase 3 step 8, the sound files
-//! writing their typed value): every fixture of the crate the family reads, and probes that
+//! The pinned write-back of a sound document (the sound files writing their typed value):
+//! every fixture of the crate the family reads, and probes that
 //! reach each member, read and written with `Content::to_json`, and some of them written
 //! again after an edit of the typed value. The written texts are pinned in a file beside the
 //! family's tests; `BEDROCK_ADDON_SOUND_PIN=write` writes the file instead of comparing. The

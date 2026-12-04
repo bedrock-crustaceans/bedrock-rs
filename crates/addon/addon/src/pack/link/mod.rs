@@ -81,7 +81,6 @@ mod finding;
 /// A unit test of the frame written where a rule group's own unit tests are: one level
 /// below `link`, beside the six groups.
 #[cfg(test)]
-#[path = "tests_group_shape.rs"]
 mod group_shape;
 mod lookup;
 mod options;

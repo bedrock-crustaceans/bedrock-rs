@@ -1,0 +1,7 @@
+# The two fly literals: both are present in both.json.
+
+[[diagnostic]]
+kind = "core/literal_ignored"
+severity = "info"
+file = "behavior_trees/both.json"
+path = "minecraft:behavior_tree/minecraft:root/minecraft:fly/should_be_flying_bool"

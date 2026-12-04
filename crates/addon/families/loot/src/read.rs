@@ -669,13 +669,25 @@ mod root_tests {
     use super::{PrepareError, RootError, read_root};
 
     #[test]
-    fn read_root_reports_bad_input_as_typed_errors() {
+    fn read_root_reports_invalid_utf8_as_a_text_error() {
         assert!(matches!(
             read_root(&[0xff, b'{']),
             Err(RootError::Text(PrepareError::NotUtf8(_)))
         ));
+    }
+
+    #[test]
+    fn read_root_reports_bad_json_as_a_json_error() {
         assert!(matches!(read_root(b"{\"a\":"), Err(RootError::Json(_))));
+    }
+
+    #[test]
+    fn read_root_reports_a_root_that_is_no_object() {
         assert!(matches!(read_root(b"[1]"), Err(RootError::NotObject)));
+    }
+
+    #[test]
+    fn read_root_reports_nesting_past_the_limit_as_too_deep() {
         let deep = "[".repeat(2000);
         assert!(matches!(
             read_root(deep.as_bytes()),

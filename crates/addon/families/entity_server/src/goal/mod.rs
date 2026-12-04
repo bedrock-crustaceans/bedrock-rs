@@ -128,10 +128,18 @@ mod tests {
         assert_eq!(visited, listed, "each goal once");
     }
 
-    /// The keys `versioned` knows: every goal row, the Brain memory goals and sensors, and the
-    /// suffixed generic memory goal; not a component or a dynamic goal key.
+    /// Every key of the two tables.
+    fn listed() -> impl Iterator<Item = &'static str> {
+        table::VERSIONED
+            .iter()
+            .chain(EntityComponent::VERSIONED)
+            .map(|(key, _)| *key)
+    }
+
+    /// `versioned` knows a goal, a memory sensor and the suffixed generic memory goal; not a
+    /// component or a dynamic goal key.
     #[test]
-    fn versioned_knows_every_goal_and_the_suffixed_memory_goal() {
+    fn versioned_knows_a_goal_a_sensor_and_the_suffixed_memory_goal() {
         assert!(versioned("minecraft:behavior.float").is_some());
         assert!(versioned("minecraft:memory_sensor.game_event").is_some());
         assert!(versioned("minecraft:memory_behavior.move_to_position.gold").is_some());
@@ -140,16 +148,27 @@ mod tests {
             versioned("minecraft:behavior.vex_random_move").is_none(),
             "a dynamic key"
         );
-        let listed = || table::VERSIONED.iter().chain(EntityComponent::VERSIONED);
-        for (key, _) in listed() {
+    }
+
+    /// `versioned` finds every key of its two tables (each table is sorted), and each has a
+    /// row of the component table.
+    #[test]
+    fn versioned_finds_every_listed_goal_and_each_has_a_row() {
+        for key in listed() {
             assert!(
                 versioned(key).is_some(),
                 "{key} is found (the table is sorted)"
             );
             assert!(EntityComponent::TABLE.get(key).is_some(), "{key} has a row");
         }
+    }
+
+    /// The tables list 176 `minecraft:behavior.*` goals: every goal of the table, and the four
+    /// typed at 1.26.60.
+    #[test]
+    fn the_tables_list_176_behavior_goals() {
         let goals = listed()
-            .filter(|(key, _)| key.starts_with("minecraft:behavior."))
+            .filter(|key| key.starts_with("minecraft:behavior."))
             .count();
         assert_eq!(
             goals, 176,

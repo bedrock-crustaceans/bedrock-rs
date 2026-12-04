@@ -4,7 +4,7 @@ use super::FeatureRuleFamily;
 use bedrock_addon_core::versioning::check_chain;
 
 #[test]
-fn the_chain_is_one_struct_from_the_floor_to_the_engine() {
+fn the_version_chain_is_well_formed() {
     assert_eq!(check_chain::<FeatureRuleFamily>(), Ok(()));
 }
 

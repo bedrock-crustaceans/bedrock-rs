@@ -90,14 +90,17 @@ mod tests {
         bytes
     }
 
+    /// `PK\x03\x04` alone, cut before the rest of the local header (the fixture
+    /// `synthetic/truncated_4bytes.bin`).
     #[test]
-    fn zip_local_header_is_a_zip_at_any_length() {
+    fn a_zip_local_header_alone_is_a_zip() {
         assert_eq!(detect(b"PK\x03\x04"), FileType::Zip);
     }
 
     #[test]
-    fn end_of_central_directory_first_is_not_a_zip() {
-        // the game tests only the local-header magic at offset 0
+    fn a_file_that_starts_with_the_end_record_is_not_a_zip() {
+        // the game tests only the local-header magic at offset 0; these are the 22 bytes of an
+        // empty archive (the fixture `synthetic/empty_zip_zero_entries.zip`)
         assert_eq!(
             detect(b"PK\x05\x06\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"),
             FileType::Plain
@@ -145,18 +148,18 @@ mod tests {
     }
 
     #[test]
-    fn brarchive_magic() {
+    fn a_brarchive_is_told_by_its_magic() {
         let bytes = brarchive::serialize([("a.json", "{}")]).unwrap();
         assert_eq!(detect(&bytes), FileType::Brarchive);
     }
 
     #[test]
-    fn mcb_magic() {
+    fn an_mcb_document_is_told_by_its_magic() {
         assert_eq!(detect(b"\x7fMCB\x01\x00\x1a\x00"), FileType::Mcb);
     }
 
     #[test]
-    fn json_text_is_plain() {
+    fn json_text_and_no_bytes_are_plain() {
         assert_eq!(detect(br#"{"format_version": 2}"#), FileType::Plain);
         assert_eq!(detect(b""), FileType::Plain);
     }

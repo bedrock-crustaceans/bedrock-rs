@@ -19,3 +19,8 @@ molang = ["bedrock_addon_shared_spawn/molang"]
 bedrock_addon_core = { path = "../../core" }
 bedrock_addon_json = { path = "../../json" }
 bedrock_addon_shared_spawn = { path = "../../shared/spawn" }
+
+[dev-dependencies]
+bedrock_addon_shared_shapes = { path = "../../shared/shapes" }
+bedrock_addon_test_support = { path = "../../test_support" }
+uuid = { workspace = true }

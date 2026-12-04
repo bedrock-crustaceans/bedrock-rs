@@ -209,7 +209,7 @@ mod reading_table {
     use bedrock_addon_core::versioning::testing::{assert_reading_table, reading_table};
 
     #[test]
-    fn dimension_reads_as_pinned() {
+    fn the_reading_table_is_as_pinned() {
         assert_reading_table(
             "DimensionFamily",
             &reading_table::<super::DimensionFamily>(),

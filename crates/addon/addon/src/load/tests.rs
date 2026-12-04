@@ -707,7 +707,7 @@ fn a_failed_read_carries_the_walk_s_text_for_the_file() {
 }
 
 #[test]
-fn a_panicked_parse_rejects_its_file_and_a_panicked_combine_installs_it_empty() {
+fn a_panicked_parse_rejects_its_file() {
     let (toy, ..) = load(
         &two_packs(),
         &StackOptions::default(),
@@ -722,8 +722,11 @@ fn a_panicked_parse_rejects_its_file_and_a_panicked_combine_installs_it_empty() 
             .iter()
             .all(|d| d.code == Code::from(&core_codes::INTERNAL_ERROR))
     );
+}
 
-    // The first `Combine` panics; the replacement over no files installs the empty collection.
+/// The first `Combine` panics; the replacement over no files installs the empty collection.
+#[test]
+fn a_panicked_combine_installs_the_collection_empty() {
     let toy = Toy::leak(PackSide::Behavior);
     let tree = two_packs();
     let set = stack_set(vec![tree.open(1), tree.open(2)]);

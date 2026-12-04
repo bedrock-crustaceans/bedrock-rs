@@ -1,4 +1,5 @@
-//! Unit tests of the module's private parts: the texts' arity.
+//! Unit tests beside the family: the hinted texts of the unknown command, and the location of
+//! every finding of a single file.
 
 use super::codes;
 

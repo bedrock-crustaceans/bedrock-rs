@@ -587,7 +587,7 @@ mod tests {
     use bedrock_addon_json::parse::parse;
 
     #[test]
-    fn the_geometry_pattern_is_searched_and_its_range_runs_from_quote_to_colon() {
+    fn the_geometry_pattern_is_searched_for_anywhere_in_a_name() {
         assert!(has_geometry_name("geometry.pig"));
         assert!(has_geometry_name("foo.geometry.bar"));
         assert!(has_geometry_name("geometry.a:geometry.b"));
@@ -644,7 +644,7 @@ mod tests {
         (value, told)
     }
 
-    /// W1: the members of an object are read in the file's order.
+    /// The members of an object are read in the file's order.
     #[test]
     fn members_are_read_in_document_order() {
         let (_, told) = read_three(r#"{"x": true, "b": 1, "a": 2}"#, STRICT_FROM);
@@ -652,7 +652,7 @@ mod tests {
         assert_eq!(paths, ["x", "b", "a"]);
     }
 
-    /// W2: a member whose read fails without an error fails nothing: the object is judged by
+    /// A member whose read fails without an error fails nothing: the object is judged by
     /// the errors raised, and the required check is made.
     #[test]
     fn a_member_failed_without_an_error_fails_nothing_and_the_required_check_is_made() {
@@ -678,7 +678,7 @@ mod tests {
         );
     }
 
-    /// W3: a number a float does not hold is read with a `LossyConversion` information.
+    /// A number a float does not hold is read with a `LossyConversion` information.
     #[test]
     fn a_float_that_narrows_is_told_as_lossy() {
         let (value, told) = read_three(r#"{"b": true, "x": 0.123456789012}"#, STRICT_FROM);

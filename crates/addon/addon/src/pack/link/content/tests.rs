@@ -156,7 +156,7 @@ fn n_group_names_no_language_defines_cost_n() {
 }
 
 /// The placement rule over `n` items the catalogue places outside their own category.
-#[cfg(feature = "item")]
+#[cfg(all(feature = "item", feature = "crafting_catalog"))]
 #[test]
 fn n_items_placed_outside_their_category_cost_n() {
     fn input(n: usize) -> StackSet {

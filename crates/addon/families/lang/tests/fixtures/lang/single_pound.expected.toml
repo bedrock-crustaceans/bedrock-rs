@@ -1,0 +1,4 @@
+# a lone `#` is not a comment.
+
+[entries]
+"key.pound_value" = "Value with single # is valid"

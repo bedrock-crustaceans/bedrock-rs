@@ -1,0 +1,15 @@
+# The findings of this server root, in the order they are given.
+
+[[diagnostic]]
+code = "core/invalid_enum_value"
+severity = "info"
+phase = "parse"
+file = "config/l_bogus/permissions.json"
+path = "commands_permission_level"
+
+[[diagnostic]]
+code = "core/invalid_enum_value"
+severity = "info"
+phase = "parse"
+file = "config/l_num/permissions.json"
+path = "commands_permission_level"

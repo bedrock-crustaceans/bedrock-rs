@@ -14,15 +14,9 @@ fn load(bytes: &[u8]) -> super::Structure {
 #[test]
 fn a_file_in_vanillas_layout_keeps_no_tree() {
     for bytes in [
-        &include_bytes!(
-            "../../../addon/tests/fixtures/structure/structure/capture_sulfur_spring_small_1.mcstructure"
-        )[..],
-        &include_bytes!(
-            "../../../addon/tests/fixtures/structure/structure/capture_processors_test.mcstructure"
-        )[..],
-        &include_bytes!(
-            "../../../addon/tests/fixtures/structure/structure/capture_hoglin.mcstructure"
-        )[..],
+        &include_bytes!("../tests/fixtures/capture_sulfur_spring_small_1.mcstructure")[..],
+        &include_bytes!("../tests/fixtures/capture_processors_test.mcstructure")[..],
+        &include_bytes!("../tests/fixtures/capture_hoglin.mcstructure")[..],
     ] {
         let structure = load(bytes);
         assert!(structure.layout.source.is_none());
@@ -34,7 +28,7 @@ fn a_file_in_vanillas_layout_keeps_no_tree() {
 fn a_file_in_another_layout_keeps_its_tree() {
     // Tags out of `std::map` order and an empty entity list of Compound tags.
     let structure = load(include_bytes!(
-        "../../../addon/tests/fixtures/structure/structure/capture_tick_block_structure.mcstructure"
+        "../tests/fixtures/capture_tick_block_structure.mcstructure"
     ));
     assert!(structure.layout.source.is_some());
 }

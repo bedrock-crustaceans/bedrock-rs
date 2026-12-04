@@ -1,8 +1,6 @@
 //! Every scalar member of a client biome, in the newest slice (1.21.130), an older one
 //! (1.21.110) and the beta document, read from every JSON type: each line pins what the load says
-//! (code, severity, path, span) and, when the document loads, the document written back. The
-//! members were strict wrappers; this table is what they read, and the oracle of the change
-//! that makes them plain.
+//! (code, severity, path, span) and, when the document loads, the document written back.
 
 use std::fmt::Write as _;
 
@@ -89,7 +87,7 @@ fn every_scalar_member_reads_as_pinned() {
     assert_scalar_table(&scalar_table(PLACES, load), EXPECTED);
 }
 
-/// The table as the strict wrappers read it.
+/// What each scalar member reads as.
 const EXPECTED: &str = r#"1.21.130 grass_appearance.grass_is_shaded "x" => rejected [core/invalid_type Error minecraft:client_biome/components/minecraft:grass_appearance/grass_is_shaded 164+3; biome_client/invalid_file Error minecraft:client_biome -; biome_client/failed_to_load Error  -]
 1.21.130 grass_appearance.grass_is_shaded "5" => rejected [core/invalid_type Error minecraft:client_biome/components/minecraft:grass_appearance/grass_is_shaded 164+3; biome_client/invalid_file Error minecraft:client_biome -; biome_client/failed_to_load Error  -]
 1.21.130 grass_appearance.grass_is_shaded 5 => rejected [core/invalid_type Error minecraft:client_biome/components/minecraft:grass_appearance/grass_is_shaded 164+1; biome_client/invalid_file Error minecraft:client_biome -; biome_client/failed_to_load Error  -]
@@ -216,7 +214,7 @@ beta float_attr.value {} => rejected [core/invalid_type Error minecraft:client_b
 /// Documents with a struct member written `null`: what the slice's null rule makes of it,
 /// told once (rejected where the input rejects nulls, read as its defaults elsewhere).
 ///
-/// The first two null a whole component, which the row's read refuses as a wrong type at the
+/// The first two null a whole component, which the read refuses as a wrong type at the
 /// component. The third nulls a struct member inside a component, which the family's strict
 /// reading refuses at the member.
 const NULL_STRUCTS: &[&str] = &[

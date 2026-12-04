@@ -283,7 +283,7 @@ mod reading_table {
     use bedrock_addon_core::versioning::testing::{assert_reading_table, reading_table};
 
     #[test]
-    fn feature_rules_reads_as_pinned() {
+    fn the_reading_table_is_as_pinned() {
         assert_reading_table(
             "FeatureRuleFamily",
             &reading_table::<super::FeatureRuleFamily>(),

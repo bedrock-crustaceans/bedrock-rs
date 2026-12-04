@@ -22,12 +22,16 @@ fn the_chain_is_one_struct_from_1_21_110_to_the_engine() {
     assert_eq!(VoxelShapeFamily::FLOOR, FLOOR);
     assert_eq!(VoxelShapeFamily::RANGE_MODEL, RangeModel::ClosedToEngine);
     assert_eq!(VoxelShapeFamily::PAYLOAD_KEY, "minecraft:voxel_shape");
-    assert_eq!(super::LOADER.walk.directories, ["shapes"]);
     assert!(matches!(
         VoxelShapeFamily::ENVELOPE.missing,
         MissingVersion::Reject { .. }
     ));
     assert_eq!(VoxelShapeFamily::ENVELOPE.check, EnvelopeCheck::From(FLOOR));
+}
+
+#[test]
+fn the_loader_walks_the_shapes_folder() {
+    assert_eq!(super::LOADER.walk.directories, ["shapes"]);
 }
 
 #[test]

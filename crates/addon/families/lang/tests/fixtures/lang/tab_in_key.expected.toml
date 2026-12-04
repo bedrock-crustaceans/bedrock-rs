@@ -1,0 +1,4 @@
+# a tab has no meaning in a key.
+
+[entries]
+"a\tb" = "c"

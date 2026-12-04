@@ -1,5 +1,6 @@
-//! Unit tests of what only the crate can reach: the pack-keyword rules (L5, L6) over every
-//! combination of header name and description, and the walk.
+//! Unit tests of what only the crate can reach: the pack-keyword rules (a keyword the manifest
+//! does not use, a keyword no file defines) over every combination of header name and
+//! description, and the walk.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::pack_identity::{PackIdVersion, PackPath, PackRef, PackType};
@@ -14,7 +15,7 @@ fn lang(code: &str) -> Language {
     Language::new(code)
 }
 
-// ---- L5 and L6 -----------------------------------------------------------------------------
+// ---- the pack-keyword rules -----------------------------------------------------------------------------
 
 fn pack() -> PackRef {
     let id = PackIdVersion::new(
@@ -103,7 +104,7 @@ fn the_findings_carry_no_vanilla_text() {
 
 #[test]
 fn a_keyword_the_manifest_does_not_use_is_never_used() {
-    // L5, first half
+    // the keyword is unused: no header field names it
     assert_eq!(
         findings(
             "My Pack",
@@ -174,7 +175,7 @@ fn without_the_description_an_unused_keyword_is_not_judged() {
 
 #[test]
 fn a_keyword_in_a_file_of_a_code_the_pack_does_not_list_is_never_loaded() {
-    // L5, second half: also when the manifest uses the keyword, and without the description
+    // a file of a code the pack does not list: unused also when the manifest uses the keyword, and without the description
     for description in [Some("pack.description"), None] {
         assert_eq!(
             findings(
@@ -208,7 +209,7 @@ fn a_file_without_keywords_is_never_reported() {
 
 #[test]
 fn a_used_keyword_no_listed_file_defines_is_unresolved() {
-    // L6
+    // unresolved: the manifest uses the keyword and no listed file defines it
     assert_eq!(
         findings(
             "pack.name",

@@ -45,7 +45,7 @@ mod tests {
     /// `hash` over more than one MD5 block, recorded from the hand MD5 the `md-5` crate replaced and
     /// checked against Python's `hashlib`: 57 bytes (the length crosses the 56-byte pad edge) and 70 (a full
     /// block and part of a second). `salvage` is pinned end to end in
-    /// `tests/characterize_manifest.txt` ("legacy uuid malformed v0 pad edge", "... two blocks").
+    /// `tests/it/parse/readers.txt` ("legacy uuid malformed v0 pad edge", "... two blocks").
     #[test]
     fn hash_over_more_than_one_block_is_pinned() {
         let pad_edge = format!("{}0123456", "not-a-uuid".repeat(5));

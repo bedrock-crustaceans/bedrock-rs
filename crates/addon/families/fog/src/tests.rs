@@ -1,5 +1,5 @@
 //! Unit tests of the fog internals the integration tests cannot name: the chain's parameters,
-//! the unreachable rule V14, and the field-gate table against the readers.
+//! the format-version rule no file reaches, and the field-gate table against the readers.
 
 use super::{FLOOR, FOG_FIELD_GATES, LATEST, codes, rules};
 use crate::history::FogFamily;
@@ -31,19 +31,22 @@ fn the_chain_is_1_16_100_to_1_26_20_closed_at_its_newest_struct() {
     assert_eq!(has_beta, std::hint::black_box(false));
 }
 
-/// `invalid_format_version_rule`: V14 cannot be reached from a file, whose
-/// version was read before the cereal parser ran.
+/// The 1.26.20 parser's own format-version rule cannot be reached from a file, whose version
+/// was read before that parser ran; called directly, it refuses text that is no version.
 #[test]
-fn invalid_format_version_rule() {
+fn the_format_version_rule_refuses_text_that_is_not_a_version() {
     let mut d = Diagnostics::default();
     rules::format_version("not a version", &JsonPath::new(), &mut d);
-    let finding = d.iter().next().expect("V14 reports");
+    let finding = d.iter().next().expect("the rule reports");
     assert_eq!(finding.severity, Severity::Error);
     assert_eq!(finding.code.id(), "fog/bad_format_version");
     assert!(finding.is(&codes::BAD_FORMAT_VERSION));
     assert_eq!(finding.code.to_string(), "Invalid format version.");
     assert_eq!(finding.location.json_path.to_string(), "format_version");
+}
 
+#[test]
+fn the_format_version_rule_passes_a_version() {
     let mut d = Diagnostics::default();
     rules::format_version("1.26.20", &JsonPath::new(), &mut d);
     assert!(d.is_empty());
@@ -85,33 +88,45 @@ fn the_gate_table_names_the_chain_s_versions_and_the_keyframe_engine() {
     );
 }
 
-/// A file of an older format that breaks V15 is refused, as the game refuses it: the strict
-/// schema's typed nodes carry V15 and V17–V20 at level 3 and fail the validation, and
-/// `registerFogFromJson` logs "Failed to validate fog schema" and registers nothing
-/// (the file is refused). A file within the rule loads and
-/// is written at 1.26.20.
+/// A 1.16.100 file whose air setting starts at `start` and ends at 1.
+fn older_file_starting_at(start: &str) -> String {
+    format!(
+        r#"{{"format_version": "1.16.100", "minecraft:fog_settings": {{"description": {{"identifier": "demo:x"}}, "distance": {{"air": {{"fog_start": {start}, "fog_end": 1, "fog_color": [1, 1, 1], "render_distance_type": "fixed"}}}}}}}}"#
+    )
+}
+
+/// A file of an older format within the rules of the schema loads with nothing to tell and is
+/// written at the newest format.
 #[test]
-fn an_older_file_that_breaks_a_rule_of_the_schema_is_refused() {
+fn an_older_file_within_the_rules_loads_and_is_written_at_1_26_20() {
     use bedrock_addon_core::document::Content;
     use bedrock_addon_core::load::LoadContext;
     use bedrock_addon_core::pack_identity::PackPath;
-    let fog = |start: &str| {
-        format!(
-            r#"{{"format_version": "1.16.100", "minecraft:fog_settings": {{"description": {{"identifier": "demo:x"}}, "distance": {{"air": {{"fog_start": {start}, "fog_end": 1, "fog_color": [1, 1, 1], "render_distance_type": "fixed"}}}}}}}}"#
-        )
-    };
     let path = PackPath::from_static("fogs/x.json");
     let cx = LoadContext::detached();
-    // Within the rule: nothing to tell, and written at the newest format.
-    let document = super::FogSettings::parse(&path, fog("1").as_bytes(), &cx).expect("loads");
+    let document = super::FogSettings::parse(&path, older_file_starting_at("1").as_bytes(), &cx)
+        .expect("loads");
     assert!(document.diagnostics().is_empty());
     let written = document.to_json().expect("written");
     assert!(
         written.contains(r#""format_version": "1.26.20""#),
         "{written}"
     );
-    // Above `fog_end`: refused at the entry, with the game's closing line.
-    let rejected = super::FogSettings::parse(&path, fog("7").as_bytes(), &cx)
+}
+
+/// A file of an older format whose `fog_end` is below its `fog_start` is refused, as the game
+/// refuses it: the strict schema's typed nodes carry the rules of the distance and density
+/// settings at level 3 and fail the validation, and `registerFogFromJson` logs "Failed to
+/// validate fog schema" and registers nothing. The refusal is at the setting, with the game's
+/// closing line.
+#[test]
+fn an_older_file_that_breaks_a_rule_of_the_schema_is_refused() {
+    use bedrock_addon_core::document::Content;
+    use bedrock_addon_core::load::LoadContext;
+    use bedrock_addon_core::pack_identity::PackPath;
+    let path = PackPath::from_static("fogs/x.json");
+    let cx = LoadContext::detached();
+    let rejected = super::FogSettings::parse(&path, older_file_starting_at("7").as_bytes(), &cx)
         .map(|_| ())
         .expect_err("refused");
     let told: Vec<_> = rejected
@@ -286,7 +301,7 @@ struct Two {
     b: bool,
 }
 
-/// W2: under the family's rules a member that failed fails its object, and the required check
+/// Under the family's rules a member that failed fails its object, and the required check
 /// is then not made (as geometry, the object is judged by the errors raised below it).
 #[test]
 fn a_failed_member_fails_the_object_and_the_required_check_is_not_made() {

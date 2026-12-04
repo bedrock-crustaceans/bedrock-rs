@@ -2179,9 +2179,10 @@ mod tests {
     use crate::history::BlockFamily;
     use bedrock_addon_core::versioning::Family;
 
-    /// The rows the family gates itself carry no generic gate: no `released`, no `requires`.
+    /// The components the family gates itself carry no generic gate in their registry rows: no
+    /// `released`, no `requires`.
     #[test]
-    fn the_rows_the_family_gates_have_no_generic_gate() {
+    fn the_components_the_family_gates_have_no_generic_gate() {
         for name in [
             "minecraft:instrument_sound",
             "minecraft:sound",

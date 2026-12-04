@@ -15,3 +15,11 @@ rustdoc-args = ["--cfg", "docsrs"]
 bedrock_addon_core = { path = "../../core" }
 bedrock_addon_json = { path = "../../json" }
 indexmap = { workspace = true }
+
+[dev-dependencies]
+# The cost tests (`test_cost`).
+bedrock_addon_core = { path = "../../core", features = ["test-cost"] }
+# The helpers the tests of the addon crates share.
+bedrock_addon_test_support = { path = "../../test_support" }
+# The bytes of a pack's files, as the loader hands them to `parse`.
+bytes = { workspace = true }

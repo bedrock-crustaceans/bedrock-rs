@@ -1,0 +1,8 @@
+# nothing is trimmed; ours: information.
+
+[entries]
+"key " = " v"
+
+[[diagnostics]]
+code = "core/lang_key_trailing_space"
+severity = "info"

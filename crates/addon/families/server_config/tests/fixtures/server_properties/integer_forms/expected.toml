@@ -1,0 +1,22 @@
+# The findings of this server root, in the order they are given.
+
+[[diagnostic]]
+code = "core/invalid_value"
+severity = "info"
+phase = "validate"
+file = "server.properties"
+path = "script-watchdog-spike-threshold"
+
+[[diagnostic]]
+code = "core/invalid_value"
+severity = "info"
+phase = "validate"
+file = "server.properties"
+path = "script-watchdog-spike-threshold"
+
+[[diagnostic]]
+code = "core/invalid_value"
+severity = "info"
+phase = "validate"
+file = "server.properties"
+path = "script-watchdog-spike-threshold"

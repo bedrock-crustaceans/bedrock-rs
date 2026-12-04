@@ -23,7 +23,7 @@ fn site(kind: ImportKind, raw: &str) -> (ImportKind, String) {
 use ImportKind::{Dynamic, DynamicNonLiteral, ReExport, SideEffect, Static};
 
 #[test]
-fn rule_1_comments_strings_and_a_hashbang_hide_their_text() {
+fn comments_strings_and_a_hashbang_hide_their_text() {
     let source = "#!/usr/bin/env node import \"./hash.js\"\n\
         // import \"./line.js\"\n\
         /* import \"./block.js\" */\n\
@@ -33,7 +33,7 @@ fn rule_1_comments_strings_and_a_hashbang_hide_their_text() {
 }
 
 #[test]
-fn rule_1_html_like_comments_are_code_in_a_module() {
+fn html_like_comments_are_code_in_a_module() {
     // `<!--` hides nothing: the import after it is one.
     assert_eq!(
         sites("x <!-- y\nimport \"./a.js\";"),
@@ -42,7 +42,7 @@ fn rule_1_html_like_comments_are_code_in_a_module() {
 }
 
 #[test]
-fn rule_2_template_text_is_skipped_and_substitutions_are_code() {
+fn template_text_is_skipped_and_substitutions_are_code() {
     let source = "const t = `import \"./text.js\" ${ import(\"./in.js\") } tail ${ `n ${ import('./deep.js') }` }`;\n\
         import \"./after.js\";";
     assert_eq!(
@@ -56,7 +56,7 @@ fn rule_2_template_text_is_skipped_and_substitutions_are_code() {
 }
 
 #[test]
-fn rule_3_a_slash_after_an_expression_divides() {
+fn a_slash_after_an_expression_divides() {
     // Were the first `/` a regular expression, it would swallow the import up to the second.
     let source = "const a = b / c; import \"./x.js\"; const d = e / 2;\n\
         const f = g[0] / h(1) / `t` / 'str'.length;\n\
@@ -68,7 +68,7 @@ fn rule_3_a_slash_after_an_expression_divides() {
 }
 
 #[test]
-fn rule_3_a_slash_where_an_expression_starts_is_a_regular_expression() {
+fn a_slash_where_an_expression_starts_is_a_regular_expression() {
     // Each literal holds a quote or an `import(` that would derail a lexer taking it as code.
     let source = "const a = /\"/; const b = x.replace(/'/g, '');\n\
         if (a) /import(\"no\")/.test(b);\n\
@@ -79,7 +79,7 @@ fn rule_3_a_slash_where_an_expression_starts_is_a_regular_expression() {
 }
 
 #[test]
-fn rule_3_a_slash_after_a_keyword_that_an_expression_follows_is_a_regular_expression() {
+fn a_slash_after_a_keyword_that_an_expression_follows_is_a_regular_expression() {
     // Each line is valid, and its regular expression holds a quote. Read
     // as a division, the quote would open a string that the line does not close.
     let rows = [
@@ -120,7 +120,7 @@ fn rule_3_a_slash_after_a_keyword_that_an_expression_follows_is_a_regular_expres
 }
 
 #[test]
-fn rule_3_a_slash_on_the_line_after_a_declaration_or_an_import_is_a_regular_expression() {
+fn a_slash_on_the_line_after_a_declaration_or_an_import_is_a_regular_expression() {
     // Nothing can follow a declared name or an import's specifier but `=`, `,` or the end of
     // the statement: on the next line a `/` starts a statement, and a regular expression.
     for (line, before) in [
@@ -149,7 +149,7 @@ fn rule_3_a_slash_on_the_line_after_a_declaration_or_an_import_is_a_regular_expr
 }
 
 #[test]
-fn rule_3_the_brace_before_a_slash_decides() {
+fn the_brace_before_a_slash_decides_how_it_is_read() {
     // A block's `}` starts a statement (a regular expression follows); an object's ends an
     // expression (a division follows).
     let block = "function f() {}\n/\"/.test(s); import \"./a.js\";";
@@ -159,7 +159,7 @@ fn rule_3_the_brace_before_a_slash_decides() {
 }
 
 #[test]
-fn rule_4_static_imports_in_every_clause_form() {
+fn a_static_import_is_found_in_every_clause_form() {
     let source = "import d from \"./default.js\";\n\
         import * as ns from './ns.js';\n\
         import { a, b as c, \"string name\" as e } from \"./named.js\";\n\
@@ -182,7 +182,7 @@ fn rule_4_static_imports_in_every_clause_form() {
 }
 
 #[test]
-fn rule_5_re_exports_with_from_and_none_without() {
+fn an_export_with_from_is_a_re_export_and_one_without_is_none() {
     let source = "export * from \"./all.js\";\n\
         export * as ns from \"./ns.js\";\n\
         export { a, b as c } from \"./named.js\";\n\
@@ -202,7 +202,7 @@ fn rule_5_re_exports_with_from_and_none_without() {
 }
 
 #[test]
-fn rule_6_dynamic_imports_literal_and_not() {
+fn a_dynamic_import_is_found_with_a_literal_or_without() {
     let source = "import(\"./a.js\"); await import('./b.js', { with: {} });\n\
         import(`./c.js`); import(`./${d}.js`); import(e); import(\"./f\" + g);\n\
         import((h)); import();";
@@ -222,7 +222,7 @@ fn rule_6_dynamic_imports_literal_and_not() {
 }
 
 #[test]
-fn rule_7_import_meta_is_no_import_and_a_member_read_is_noted() {
+fn import_meta_is_no_import_and_a_member_read_is_noted() {
     let lexed =
         lex("const m = import.meta;\nconst u = import.meta.url; const k = import.meta[\"k\"];");
     assert_eq!(lexed.imports, []);
@@ -233,7 +233,7 @@ fn rule_7_import_meta_is_no_import_and_a_member_read_is_noted() {
 }
 
 #[test]
-fn rule_8_attributes_after_a_specifier() {
+fn attributes_after_a_specifier_are_noted() {
     let lexed = lex("import d from \"./d.json\" with { type: \"json\" };\n\
         import \"./s.js\" assert { type: \"json\" };\n\
         export * from \"./e.js\" with { type: \"json\" };\n\
@@ -255,7 +255,7 @@ fn rule_8_attributes_after_a_specifier() {
 }
 
 #[test]
-fn rule_9_the_specifier_is_the_cooked_value_at_its_opening_quote() {
+fn the_specifier_is_the_cooked_value_at_its_opening_quote() {
     let lexed = lex(
         "\n  import \"./\\u{61}\\x62\\u0063\\\n.js\";\nimport('\u{fc}') ; import(\"./q\\\"uote.js\");",
     );
@@ -284,14 +284,14 @@ fn rule_9_the_specifier_is_the_cooked_value_at_its_opening_quote() {
 }
 
 #[test]
-fn rule_9_columns_count_characters_and_a_byte_order_mark_is_none() {
+fn columns_count_characters_and_a_byte_order_mark_is_none() {
     let lexed = lex("\u{feff}/* \u{fc}\u{fc} */ import \"./a.js\";");
     let at = lexed.imports[0].at;
     assert_eq!((at.line, at.column, at.offset), (1, 17, 21));
 }
 
 #[test]
-fn rule_10_property_names_and_import_phases_are_no_imports() {
+fn property_names_and_import_phases_are_no_imports() {
     let source = "a.import(\"./p.js\"); b?.import(\"./q.js\"); const o = { import: \"./k.js\", export: 1 };\n\
         class C { import(x) { return x; } }\n\
         import defer * as ns from \"./defer.js\";\n\
@@ -308,7 +308,7 @@ fn rule_10_property_names_and_import_phases_are_no_imports() {
 }
 
 #[test]
-fn rule_10_a_dynamic_import_before_a_block_on_the_next_line_is_an_import() {
+fn a_dynamic_import_before_a_block_on_the_next_line_is_an_import() {
     // A line ends between the `)` and the `{`, so the import is a statement
     // of its own (a semicolon is inserted) and the braces are a block.
     for (source, expected) in [
@@ -338,7 +338,7 @@ fn rule_10_a_dynamic_import_before_a_block_on_the_next_line_is_an_import() {
 }
 
 #[test]
-fn rule_11_eval_and_function_calls() {
+fn eval_calls_and_the_function_constructor_are_found_and_nothing_else() {
     let lexed = lex(
         "eval(\"1\");\nnew Function(\"return 1\")();\nx.eval(\"2\"); function eval2() {}\nconst e = eval; Function.prototype;",
     );
@@ -942,8 +942,8 @@ fn the_lexer_finds_the_static_imports_the_parser_finds() {
     use super::bound::STACK_BUDGET;
     use super::syntax::requested_modules;
     let mut files = Vec::new();
-    let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../addon/tests/fixtures/script/script_bundle/packs");
+    let fixtures =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/script_bundle/packs");
     js_files(&fixtures, &mut files);
     let in_fixtures = files.len();
     assert!(in_fixtures >= 60, "{in_fixtures} fixture scripts");
@@ -1142,7 +1142,7 @@ fn a_plugin_whose_script_files_the_walk_left_unread_is_told_once() {
 }
 
 #[test]
-fn m9_on_an_engine_before_1_26_30_the_relaxed_form_refuses_the_manifest_and_no_script_runs() {
+fn on_an_engine_before_1_26_30_the_relaxed_form_refuses_the_manifest_and_no_script_runs() {
     use bedrock_addon_core::diagnostic::{Code, Severity};
     use bedrock_addon_core::version::FormatVersion;
     let manifest = r#"{

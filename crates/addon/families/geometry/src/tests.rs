@@ -40,33 +40,49 @@ fn a_bone_is_found_on_the_geometry_before_its_parents_and_nearest_parent_first()
     assert!(geometry.bone("wing").is_none());
 }
 
+/// The length of the chains the recursion tests build: deep enough that a recursive compare,
+/// print or drop would overflow the stack.
+const DEPTH: usize = 100_000;
+
 #[test]
-fn a_chain_of_a_hundred_thousand_parents_is_compared_printed_and_dropped_without_recursion() {
-    const DEPTH: usize = 100_000;
+fn a_chain_of_a_hundred_thousand_parents_is_compared_without_recursion() {
     let a = chain(DEPTH);
     let b = chain(DEPTH);
     assert_eq!(a.chain().count(), DEPTH);
     assert_eq!(*a, *b, "two equal chains built apart");
     let shorter = chain(DEPTH - 1);
     assert_ne!(*a, *shorter);
-    // A link prints itself, not the links above it.
-    let printed = format!("{a:?}");
+}
+
+/// A link prints itself, not the links above it.
+#[test]
+fn a_chain_of_a_hundred_thousand_parents_is_printed_as_its_first_link() {
+    let a = chain(DEPTH);
     assert_eq!(
-        printed,
+        format!("{a:?}"),
         r#"Inherited { identifier: "geometry.p0", bones: 1, chain: 100000 }"#
     );
+}
+
+#[test]
+fn a_bone_at_the_far_end_of_a_chain_of_a_hundred_thousand_parents_is_found() {
     let geometry = Geometry {
-        inherited: Some(a.clone()),
+        inherited: Some(chain(DEPTH)),
         ..Geometry::new("geometry.child")
     };
     assert_eq!(
         geometry.bone("bone99999").map(|b| b.name.as_str()),
         Some("bone99999")
     );
+}
+
+#[test]
+fn a_chain_of_a_hundred_thousand_parents_is_dropped_without_recursion() {
+    let geometry = Geometry {
+        inherited: Some(chain(DEPTH)),
+        ..Geometry::new("geometry.child")
+    };
     drop(geometry);
-    drop(a);
-    drop(b);
-    drop(shorter);
 }
 
 #[test]
@@ -133,6 +149,16 @@ fn two_chains_are_equal_when_they_name_the_same_geometries() {
             Some(link("geometry.a", "tail", None))
         )
     );
+}
+
+#[test]
+fn a_chain_counts_its_links_as_its_depth() {
+    let base = Arc::new(Inherited::new("geometry.a", vec![Bone::new("head")], None));
+    let longer = Arc::new(Inherited::new(
+        "geometry.child",
+        vec![Bone::new("hat")],
+        Some(base.clone()),
+    ));
     assert_eq!(longer.chain().count(), 2);
     assert_eq!(longer.depth(), 2);
     assert_eq!(base.depth(), 1);

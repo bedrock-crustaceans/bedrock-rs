@@ -20,3 +20,5 @@ uuid = { workspace = true }
 
 [dev-dependencies]
 bedrock_addon_core = { path = "../core", features = ["test-cost"] }
+# The fixture folder the tests read (`fixture::root`).
+bedrock_addon_test_support = { path = "../test_support" }

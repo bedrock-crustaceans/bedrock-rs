@@ -1,0 +1,8 @@
+# The findings of this server root, in the order they are given.
+
+[[diagnostic]]
+code = "core/unrecognized_field"
+severity = "info"
+phase = "parse"
+file = "server.properties"
+path = ""

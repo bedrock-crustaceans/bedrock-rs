@@ -2,7 +2,7 @@
 //! A package is built from its own files alone (`cargo package`, a registry download), so a
 //! test that includes a neighbour crate's file builds in the workspace and nowhere else. Each
 //! package keeps its own list of the includes it knows of and its own check, in
-//! `tests/package_includes.rs`; this module is the text function and the walk they share.
+//! `tests/it/package_includes.rs`; this module is the text function and the walk they share.
 
 /// The files of the package a test file includes from outside it: every `#[path = "…"]`
 /// attribute and every `include!`, `include_str!` or `include_bytes!` of `source` whose path

@@ -535,7 +535,7 @@ mod tests {
         assert_eq!(registry.len(), identifiers);
         assert_eq!(registry.diagnostics().count(), identifiers / 2);
         // Both packs are one `PackRef` here, so no contributor is recorded: the stack test
-        // (`tests/entity_client/stack.rs`) holds that part.
+        // (`bedrock_addon`'s `tests/it/entity_client/stack.rs`) holds that part.
         let texture = |i: usize| {
             let entity = registry
                 .get(&EntityId::parse(format!("demo:e{i}")))

@@ -10,8 +10,11 @@
 //! - [`packs`]: the packs of a stack, as the tests name them.
 //! - [`package`]: what a package's test files include from outside the package.
 //! - [`scalars`]: the scalar tables, a document place read from every JSON type.
+//! - [`snapshot`]: one load of a world as text, and what two loads differ in.
+//! - [`unprinted`](mod@unprinted): what the `Debug` of a loaded set leaves out (a macro).
 //! - [`value`]: a shared-type value read from JSON text, written back and compared.
 //! - [`write_back`]: a document written back as the JSON value it was read from.
+//! - [`writer_rows`](mod@writer_rows): the table of the writer suites (a macro).
 //! - [`written_pins`]: the pinned write-back of the sound documents.
 //!
 //! The crate is for tests alone: a crate names it in `[dev-dependencies]` and nowhere else.
@@ -40,8 +43,11 @@ pub mod located;
 pub mod package;
 pub mod packs;
 pub mod scalars;
+pub mod snapshot;
+pub mod unprinted;
 pub mod value;
 pub mod write_back;
+pub mod writer_rows;
 pub mod written_pins;
 
 pub use diagnostics::{clean, errors, line, lines, none_of_kind, with_code};

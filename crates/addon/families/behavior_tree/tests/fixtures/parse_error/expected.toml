@@ -1,0 +1,7 @@
+# A syntax error. The message is "parse error:\n" and the reader's text, which the family's parse test checks.
+
+[[diagnostic]]
+kind = "behavior_tree/parse_error"
+severity = "error"
+file = "behavior_trees/truncated.json"
+path = ""

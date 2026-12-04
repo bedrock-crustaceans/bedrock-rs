@@ -399,17 +399,20 @@ mod tests {
         int(Some(&value)).0
     }
 
-    /// A real is truncated and clamped to an `int` whatever its size: the reals at −2^63,
-    /// which fit an `i64` exactly, are no exception.
     #[test]
-    fn a_real_beyond_an_int_is_clamped_whatever_its_size() {
+    fn a_number_in_range_reads_as_its_truncation() {
         for (text, expected) in [("7", 7), ("-3", -3), ("2.9", 2), ("-2.9", -2), ("4e0", 4)] {
             assert_eq!(read(text), expected, "{text}");
         }
+    }
+
+    /// The reals at -2^63, which fit an `i64` exactly, are no exception.
+    #[test]
+    fn a_real_below_an_int_is_clamped_whatever_its_size() {
         for text in [
             "-9223372036854775808.0",
             "-9.223372036854775808e18",
-            // An integer token beyond 64 bits is the double it spells: −2^63.
+            // An integer token beyond 64 bits is the double it spells: -2^63.
             "-9223372036854775809",
             "-18446744073709551616",
             "-1e10",
@@ -417,6 +420,10 @@ mod tests {
         ] {
             assert_eq!(read(text), i64::from(i32::MIN), "{text}");
         }
+    }
+
+    #[test]
+    fn a_real_above_an_int_is_clamped_whatever_its_size() {
         for text in [
             "1e10",
             "9223372036854775808.0",
@@ -425,9 +432,16 @@ mod tests {
         ] {
             assert_eq!(read(text), i64::from(i32::MAX), "{text}");
         }
-        // An integer token that fits 64 bits is itself.
+    }
+
+    #[test]
+    fn an_integer_token_that_fits_64_bits_is_itself() {
         assert_eq!(read("5000000000"), 5_000_000_000);
         assert_eq!(read("-9223372036854775808"), i64::MIN);
+    }
+
+    #[test]
+    fn an_absent_or_non_number_value_reads_zero() {
         assert_eq!(int(None), (0, false));
         assert_eq!(read("\"7\""), 0);
     }

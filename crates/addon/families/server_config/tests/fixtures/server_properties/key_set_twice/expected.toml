@@ -1,0 +1,9 @@
+# The findings of this server root, in the order they are given.
+
+[[diagnostic]]
+code = "server_config/bad_auto_attach"
+severity = "error"
+phase = "validate"
+file = "server.properties"
+path = "script-debugger-auto-attach"
+text = "Unkown script debugger auto attach mode bogusD, expected one of [ 'connect', 'listen', 'disabled' ]"

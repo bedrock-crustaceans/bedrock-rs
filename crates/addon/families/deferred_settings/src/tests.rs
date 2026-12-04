@@ -85,7 +85,7 @@ const LOCAL: &str = r#"{"format_version": "1.21.120", "minecraft:local_light_set
 }}"#;
 
 #[test]
-fn t04_a_local_light_of_no_block_is_an_unresolved_reference() {
+fn a_local_light_of_no_block_is_an_unresolved_reference() {
     let settings = group(&[("local_lighting/local_lighting.json", LOCAL)]);
     let world = World {
         blocks: &["demo:lamp", "minecraft:torch"],
@@ -121,7 +121,7 @@ fn t04_a_local_light_of_no_block_is_an_unresolved_reference() {
 }
 
 #[test]
-fn t05_a_local_light_of_a_block_of_the_stack_resolves() {
+fn a_local_light_of_a_block_of_the_stack_resolves() {
     let settings = group(&[("local_lighting/local_lighting.json", LOCAL)]);
     let world = World {
         blocks: &[
@@ -148,7 +148,7 @@ fn water(identifier: &str, texture: Option<&str>) -> String {
 }
 
 #[test]
-fn w06_a_caustics_texture_must_be_an_image_of_whole_frames() {
+fn a_caustics_texture_must_be_an_image_of_whole_frames() {
     const AT: &str = "minecraft:water_settings/caustics/texture";
     let files = [
         (
@@ -253,7 +253,7 @@ fn a_caustics_image_without_width_is_no_frame() {
 /// Each payload's default identifier that its map lacks is told with the noun of its own
 /// message.
 #[test]
-fn r50_each_payload_has_the_noun_of_its_own_message() {
+fn an_unresolved_default_of_each_payload_has_the_noun_of_its_own_message() {
     use super::{AtmosphereSettings, ColorGradingSettings};
     use bedrock_addon_core::id::{AtmosphereSettingsId, ColorGradingSettingsId, WaterSettingsId};
     fn empty<T: bedrock_addon_core::document::Definition>(options: &LoadOptions) -> Registry<T> {
@@ -343,7 +343,7 @@ fn r50_each_payload_has_the_noun_of_its_own_message() {
 }
 
 #[test]
-fn r50_a_default_identifier_the_map_lacks_is_the_games_could_not_find() {
+fn a_default_identifier_the_map_lacks_is_the_game_s_could_not_find() {
     let options = LoadOptions::default();
     let empty: Registry<LightingSettings> =
         RegistryBuilder::new(CombineRule::top_wins(), CombineRule::top_wins(), &options).finish();
@@ -385,7 +385,7 @@ fn r50_a_default_identifier_the_map_lacks_is_the_games_could_not_find() {
 }
 
 #[test]
-fn e11_the_walk_reads_only_what_the_game_reads() {
+fn the_walk_reads_only_what_the_game_reads() {
     let read = |path: &str| is_read(&PackPath::new(path).unwrap());
     for path in [
         "lighting/global.json",
@@ -424,14 +424,33 @@ fn e11_the_walk_reads_only_what_the_game_reads() {
 }
 
 #[test]
-fn the_group_types_are_send_and_sync_with_a_stable_debug() {
+fn the_group_types_are_send_and_sync() {
     fn shared<T: Send + Sync>() {}
     shared::<DeferredSettings>();
     shared::<LightingSettings>();
     shared::<WaterSettings>();
     shared::<LocalLightSettings>();
-    let settings = group(&[("local_lighting/local_lighting.json", LOCAL)]);
-    assert_eq!(format!("{settings:?}"), format!("{settings:?}"));
+}
+
+/// Two groups combined from the same files print the same: the `Debug` of a group does not
+/// depend on the order of a hash map.
+#[test]
+fn a_group_s_debug_is_stable() {
+    let files = [
+        ("local_lighting/local_lighting.json", LOCAL),
+        (
+            "lighting/a.json",
+            r#"{"format_version": "1.26.0", "minecraft:lighting_settings": {"description": {"identifier": "demo:a"}}}"#,
+        ),
+        (
+            "lighting/b.json",
+            r#"{"format_version": "1.26.0", "minecraft:lighting_settings": {"description": {"identifier": "demo:b"}}}"#,
+        ),
+    ];
+    let first = format!("{:?}", group(&files));
+    for _ in 0..8 {
+        assert_eq!(format!("{:?}", group(&files)), first);
+    }
 }
 
 /// `strtof` reads what C99's does: `(text, value)`; `None` when no character is a number.

@@ -196,14 +196,22 @@ mod tests {
     }
 
     #[test]
-    fn a_file_without_a_repeated_member_reads_as_before() {
+    fn a_file_without_a_repeated_member_reads_as_written() {
         let text = br#"{ "version": 1, "content": [ { "path": "a.json" } ] }"#;
         let contents = ContentsJson::parse(text).unwrap();
         assert_eq!(contents.content.len(), 1);
+    }
+
+    #[test]
+    fn a_content_member_that_is_no_array_is_not_a_contents_table() {
         assert!(matches!(
             ContentsJson::parse(b"{ \"content\": 5 }"),
             Err(ContentsError::Json(_))
         ));
+    }
+
+    #[test]
+    fn bytes_that_are_no_text_are_not_a_contents_table() {
         assert!(matches!(
             ContentsJson::parse(b"\xff\xfe"),
             Err(ContentsError::Json(_))

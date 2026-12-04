@@ -323,12 +323,15 @@ mod tests {
         out
     }
 
-    /// The payloads of the crate's fog fixtures, as JSON texts.
+    /// The payloads of the fog fixtures, the crate's own and those of `bedrock_addon`'s stack
+    /// fixtures, as JSON texts.
     fn fixture_payloads() -> Vec<String> {
-        let root =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../addon/tests/fixtures");
+        let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut files = Vec::new();
-        let mut dirs = vec![root];
+        let mut dirs = vec![
+            manifest.join("tests/fixtures"),
+            manifest.join("../../addon/tests/fixtures"),
+        ];
         while let Some(dir) = dirs.pop() {
             for entry in std::fs::read_dir(dir).expect("fixtures") {
                 let path = entry.expect("entry").path();

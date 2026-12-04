@@ -1,0 +1,9 @@
+# The findings of this server root, in the order they are given.
+
+[[diagnostic]]
+code = "server_config/commands_malformed_malformed_input"
+severity = "error"
+phase = "parse"
+file = "config/commands.json"
+path = ""
+text = "Failed to parse JSON in file 'config/commands.json'\n:  malformed input"

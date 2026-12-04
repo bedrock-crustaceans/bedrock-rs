@@ -20,3 +20,5 @@ thiserror = { workspace = true }
 [dev-dependencies]
 bedrock_addon_core = { path = "../../core", features = ["test-cost"] }
 bedrock_addon_test_support = { path = "../../test_support" }
+# The bytes of a walked file, for the tests that read a pack's file through the loader.
+bytes = { workspace = true }

@@ -209,7 +209,7 @@ impl TypeFn<(InputKind, Option<NullRule>)> for Input {
 
 #[test]
 fn every_feature_type_is_read_from_a_jsoncpp_input() {
-    // The client reads a feature through a jsoncpp input: rule N1, a member written as `null`
+    // The client reads a feature through a jsoncpp input: a member written as `null`
     // is absent.
     for key in KEYS {
         assert_eq!(
@@ -476,7 +476,7 @@ mod reading_table {
         ";
 
     #[test]
-    fn feature_reads_as_pinned() {
+    fn every_feature_type_reads_by_its_pinned_table() {
         let tables: String = KEYS
             .iter()
             .map(|key| with_type(key, Table).expect("a registered key"))

@@ -439,7 +439,7 @@ mod tests {
 
     #[test]
     fn every_type_has_the_components_of_the_factory_table() {
-        // The 24 rows of metadata "Type → component table", without the three every type has
+        // The 24 rows of the game's type → component table, without the three every type has
         // (Control, Layout) or that read no key of their own (DataBinding, Scrollbar, …).
         assert_eq!(ControlType::ALL.len(), 24);
         assert!(components(ControlType::Panel).is_empty());

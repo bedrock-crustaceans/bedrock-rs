@@ -1,0 +1,4 @@
+# `##` ends the value; the space before it is kept.
+
+[entries]
+"a" = "b "

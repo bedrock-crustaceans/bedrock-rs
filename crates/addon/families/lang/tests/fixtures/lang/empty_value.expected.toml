@@ -1,0 +1,4 @@
+# an empty value is dropped silently.
+
+[entries]
+"b" = "c"

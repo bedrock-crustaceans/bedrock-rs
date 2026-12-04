@@ -627,7 +627,11 @@ mod tests {
         let node = Node::new(&root, JsonPath::new());
         assert!(read_document::<FontAliasRef>(&node, &mut reader).is_none());
         drop(reader);
-        assert_eq!(diagnostics.len(), 1);
+        let found: Vec<(&str, String)> = diagnostics
+            .iter()
+            .map(|d| (d.code.id(), d.location.json_path.to_string()))
+            .collect();
+        assert_eq!(found, [("font/no_reference", "font_reference".to_owned())]);
     }
 
     /// The names of a font list are resolved in time linear in its entries: every alias

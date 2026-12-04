@@ -447,7 +447,7 @@ impl StackSet {
 #[cfg(test)]
 mod tests {
     //! The repository and `PackStack::of` over packs built in-crate (the public-API twins in
-    //! `tests/pack_repository.rs` build their packs through `Pack::from_files`).
+    //! `tests/it/pack/repository.rs` build their packs through `Pack::from_files`).
 
     use bedrock_addon_core::pack_identity::PackType;
 

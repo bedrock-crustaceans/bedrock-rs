@@ -120,14 +120,19 @@ fn misses(group: &AimAssist) -> Vec<(String, String)> {
         .collect()
 }
 
+/// The game looks an item up lower-cased and without its data part (an item of three or more
+/// parts loses the last one).
 #[test]
-fn the_lookup_keys_are_vanillas_registered_names_deviation() {
-    // vanilla = "linked-asset key normalisation": lower-cased; an item of three or more parts
-    // without its last one; an entity without its `<event>`.
+fn an_item_is_looked_up_lower_cased_without_its_data_part() {
     assert_eq!(item_key("minecraft:WOOL:3"), "minecraft:wool");
     assert_eq!(item_key("minecraft:Wool"), "minecraft:wool");
     assert_eq!(item_key("Wool"), "wool");
     assert_eq!(item_key("a:b:c:d"), "a:b:c");
+}
+
+/// The game looks an entity up lower-cased and without its `<event>`.
+#[test]
+fn an_entity_is_looked_up_lower_cased_without_its_event() {
     assert_eq!(
         entity_key("minecraft:Pig<minecraft:entity_born>"),
         "minecraft:pig"
@@ -137,9 +142,9 @@ fn the_lookup_keys_are_vanillas_registered_names_deviation() {
 }
 
 #[test]
-fn unknown_references_are_link_warnings_deviation() {
-    // vanilla = "linked-asset validator only" / "no diagnostic": each miss is an information of the
-    // link pass, at its member, with the name as written.
+fn an_unknown_reference_is_an_info_at_its_member_with_the_name_as_written() {
+    // The game's linked-asset validator reports a miss in the content log only or not at all;
+    // we report each as an information of the link pass.
     let group = group(
         "1.21.120",
         r#""item_settings": {"minecraft:WOOL:3": "test:known", "test:Nothing:1": "test:unknown"},
@@ -200,9 +205,10 @@ fn the_runtime_default_categories_are_not_references_of_the_document() {
 }
 
 #[test]
-fn an_upgraded_exclusion_list_is_checked_as_block_or_entity_deviation() {
-    // The step copies each entry of the 1.21.50 list into both lists, so a block is also looked up as an entity
-    // and an entity as a block: vanilla registers the entry once, as block-or-entity.
+fn an_upgraded_exclusion_list_entry_is_looked_up_as_both_block_and_entity() {
+    // The step copies each entry of the 1.21.50 list into both lists, so a block is also looked
+    // up as an entity and an entity as a block. The game registers the entry once, as
+    // block-or-entity; we do not tell the two apart.
     let group = group(
         "1.21.50",
         r#""exclusion_list": ["minecraft:stone", "minecraft:pig", "test:neither"]"#,

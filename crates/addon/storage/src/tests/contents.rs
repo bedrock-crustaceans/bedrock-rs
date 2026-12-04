@@ -1,11 +1,11 @@
 //! `contents.json` read as a contents table: the plain fixtures and the per-asset cipher rows.
 
 use super::{fixture, fixture_names};
-use crate::contents::{AssetCipher, ContentsJson, ContentsTable};
+use crate::contents::{AssetCipher, ContentsError, ContentsJson, ContentsJsonError, ContentsTable};
 use crate::{ContentKey, PackPath};
 
 #[test]
-fn every_plain_fixture_parses() {
+fn every_plain_fixture_parses_with_entries_and_no_key() {
     let names = fixture_names("contents_json");
     assert_eq!(names.len(), 6);
     for name in names {
@@ -16,6 +16,13 @@ fn every_plain_fixture_parses() {
             contents.content.iter().all(|entry| entry.key.is_none()),
             "{name}"
         );
+    }
+}
+
+#[test]
+fn a_fixture_with_version_1_is_current_and_one_without_a_version_is_not() {
+    for name in fixture_names("contents_json") {
+        let contents = ContentsJson::parse(&fixture(&format!("contents_json/{name}"))).unwrap();
         if name.starts_with("withversion") {
             assert_eq!(contents.version, Some(1), "{name}");
             assert!(contents.is_current(), "{name}");
@@ -27,7 +34,7 @@ fn every_plain_fixture_parses() {
 }
 
 #[test]
-fn golden_small_fixture() {
+fn a_small_fixture_reads_its_paths_in_order() {
     let contents = ContentsJson::parse(&fixture("contents_json/noversion_1.json")).unwrap();
     let paths: Vec<&str> = contents
         .content
@@ -38,7 +45,7 @@ fn golden_small_fixture() {
 }
 
 #[test]
-fn bom_and_comments_are_accepted() {
+fn a_bom_and_comments_are_accepted() {
     let text = b"\xEF\xBB\xBF{ // keys\n \"version\": 1, \"content\": [] }";
     assert_eq!(ContentsJson::parse(text).unwrap().version, Some(1));
 }
@@ -49,17 +56,26 @@ fn nesting_deeper_than_128_is_refused() {
     text.extend(std::iter::repeat_n(b'[', 200));
     text.extend(std::iter::repeat_n(b']', 200));
     text.extend_from_slice(b"}]}");
-    assert!(ContentsJson::parse(&text).is_err());
+    assert!(matches!(
+        ContentsJson::parse(&text),
+        Err(ContentsError::TooDeep(_))
+    ));
 }
 
 #[test]
-fn syntax_errors_are_refused() {
-    assert!(ContentsJson::parse(b"{\"content\": [").is_err());
-    assert!(ContentsJson::parse(b"\x00\x13garbage").is_err());
+fn a_syntax_error_is_refused() {
+    for text in [&b"{\"content\": ["[..], b"\x00\x13garbage"] {
+        let refused = ContentsJson::parse(text);
+        assert!(
+            matches!(&refused, Err(ContentsError::Json(error)) if matches!(**error, ContentsJsonError::Syntax(_))),
+            "{}: {refused:?}",
+            text.escape_ascii()
+        );
+    }
 }
 
 #[test]
-fn version_other_than_one_is_not_current() {
+fn a_version_other_than_1_is_not_current() {
     let contents = ContentsJson::parse(br#"{"version": 0, "content": []}"#).unwrap();
     assert!(!contents.is_current());
 }
@@ -90,9 +106,9 @@ mod table {
     }
 
     #[test]
-    fn mode_selects_the_cipher() {
+    fn the_mode_selects_the_cipher() {
         let table = table(&format!(
-            r#"{{"content":[{{"path":"cfb.json","key":"{KEY}","mode":"cfb"}},{{"path":"ctr.json","key":"{KEY}","mode":"ctr"}},{{"path":"odd.json","key":"{KEY}","mode":"ecb"}}]}}"#
+            r#"{{"content":[{{"path":"cfb.json","key":"{KEY}","mode":"cfb"}},{{"path":"ctr.json","key":"{KEY}","mode":"ctr"}}]}}"#
         ));
         assert_eq!(
             table.get(&PackPath::from_static("cfb.json")),
@@ -102,6 +118,13 @@ mod table {
             table.get(&PackPath::from_static("ctr.json")),
             Some(&AssetCipher::Ctr(key()))
         );
+    }
+
+    #[test]
+    fn an_unknown_mode_is_unusable() {
+        let table = table(&format!(
+            r#"{{"content":[{{"path":"odd.json","key":"{KEY}","mode":"ecb"}}]}}"#
+        ));
         assert_eq!(
             table.get(&PackPath::from_static("odd.json")),
             Some(&AssetCipher::Unusable)
@@ -118,15 +141,22 @@ mod table {
     }
 
     #[test]
-    fn paths_normalise_and_rejected_paths_are_left_out() {
+    fn a_path_written_with_backslashes_is_normalised() {
         let table = table(&format!(
-            r#"{{"content":[{{"path":"textures\\a.png","key":"{KEY}"}},{{"path":"../b.json","key":"{KEY}"}}]}}"#
+            r#"{{"content":[{{"path":"textures\\a.png","key":"{KEY}"}}]}}"#
         ));
         assert!(
             table
                 .get(&PackPath::from_static("textures/a.png"))
                 .is_some()
         );
+    }
+
+    #[test]
+    fn a_rejected_path_is_left_out() {
+        let table = table(&format!(
+            r#"{{"content":[{{"path":"a.json","key":"{KEY}"}},{{"path":"../b.json","key":"{KEY}"}}]}}"#
+        ));
         assert_eq!(table.len(), 1);
     }
 }

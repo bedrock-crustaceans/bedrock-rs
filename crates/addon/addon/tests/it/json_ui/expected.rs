@@ -1,0 +1,280 @@
+//! A fixture case of the JSON UI family and its `expected.json`: a case is a folder
+//! `tests/fixtures/<case>/pack_<n>/ui/…` of `bedrock_addon_family_json_ui` (`pack_0` is the
+//! lowest priority) with an `expected.json` that says what the merge must give. The findings of
+//! a loaded UI, as the tests compare them. The family's own tests hold their one-pack cases to
+//! the same expectation with their copy of this checker.
+
+#![allow(dead_code, reason = "each test binary uses part of the helpers")]
+
+use std::fmt::Write as _;
+use std::path::PathBuf;
+
+use bedrock_addon_core::diagnostic::{Diagnostic, Severity};
+use bedrock_addon_core::document::{Content as _, Merged, RawLayer};
+use bedrock_addon_family_json_ui::{Control, UiDefinitions, UiFile};
+use bedrock_addon_json::{Object, Value};
+
+#[allow(unused_imports, reason = "each test file uses part of the helpers")]
+pub use bedrock_addon_test_support::json;
+
+/// The JSON UI of a stack, as the loader combines it.
+pub type Ui = Merged<UiDefinitions, RawLayer>;
+
+/// Something that holds a loaded JSON UI: a stack of packs, or the one pack the family's own
+/// tests load.
+pub trait HasUi {
+    /// The loaded JSON UI.
+    fn ui(&self) -> &Ui;
+}
+
+/// The fixture directory of the family.
+pub fn fixtures() -> PathBuf {
+    bedrock_addon_test_support::fixture::of("families/json_ui")
+}
+
+/// The `pack_<n>` folders of fixture case `case`, lowest priority first.
+pub fn case_packs(case: &str) -> Vec<PathBuf> {
+    let dir = fixtures().join(case);
+    let mut folders: Vec<String> = std::fs::read_dir(&dir)
+        .unwrap_or_else(|e| panic!("{case}: {e}"))
+        .filter_map(|entry| entry.unwrap().file_name().into_string().ok())
+        .filter(|name| name.starts_with("pack_"))
+        .collect();
+    folders.sort();
+    folders
+        .iter()
+        .enumerate()
+        .map(|(n, folder)| {
+            assert_eq!(
+                *folder,
+                format!("pack_{n}"),
+                "{case}: packs are numbered from 0"
+            );
+            dir.join(folder)
+        })
+        .collect()
+}
+
+/// A merged file as the JSON it writes back to.
+pub fn file_json(file: &UiFile) -> Value {
+    json(&file.to_json().expect("a ui file writes"))
+}
+
+/// `namespace.name` of a definition.
+pub fn def_name(control: &Control) -> String {
+    format!("{}.{}", control.namespace, control.key.name)
+}
+
+fn severity_name(severity: Severity) -> &'static str {
+    match severity {
+        Severity::Debug => "debug",
+        Severity::Info => "info",
+        Severity::Warning => "warning",
+        Severity::Error => "error",
+    }
+}
+
+/// The fixture number of the pack a finding is about (`pack_<n>`).
+fn pack_number(diagnostic: &Diagnostic, count: usize) -> Option<usize> {
+    let index = diagnostic.location.pack.as_ref()?.index()?;
+    Some(count - 1 - index)
+}
+
+fn text_of(value: &Value, key: &str) -> Option<String> {
+    value.as_object()?.get(key)?.as_str().map(str::to_owned)
+}
+
+/// Every `uiPackError` of the stack, in order, as the expectation file spells it.
+fn pack_errors_of(ui: &Ui, count: usize) -> Vec<Value> {
+    let mut actual_errors = Vec::new();
+    let mut reports: Vec<_> = ui.reports.iter().collect();
+    reports.sort_by_key(|report| count - 1 - report.pack.index().unwrap());
+    for report in reports {
+        for error in &report.errors {
+            let mut entry = Object::new();
+            entry.insert(
+                "pack",
+                i64::try_from(count - 1 - report.pack.index().unwrap()).unwrap(),
+            );
+            entry.insert(
+                "type",
+                error.kind.key().strip_prefix("uiPackError.").unwrap(),
+            );
+            let mut args = Vec::new();
+            for arg in &error.args {
+                args.push(Value::from(arg.as_str()));
+            }
+            entry.insert("args", args);
+            entry.insert("severity", severity_name(error.severity));
+            actual_errors.push(Value::from(entry));
+        }
+    }
+    actual_errors
+}
+
+/// Holds every finding of the stack to the `wanted` entries, in any order, and none left over.
+fn check_diagnostics(case: &str, ui: &Ui, wanted: &Value, count: usize) {
+    let mut actual: Vec<&Diagnostic> = ui.diagnostics().collect();
+    for want in wanted.as_array().expect("an array").as_slice() {
+        let code = text_of(want, "code").expect("a code");
+        let severity = text_of(want, "severity").expect("a severity");
+        let text = text_of(want, "text");
+        let at = text_of(want, "at");
+        let pack = want
+            .as_object()
+            .and_then(|object| object.get("pack"))
+            .and_then(Value::as_u64);
+        let found = actual.iter().position(|diagnostic| {
+            diagnostic.code.id() == code
+                && severity_name(diagnostic.severity) == severity
+                && text
+                    .as_ref()
+                    .is_none_or(|text| diagnostic.code.to_string() == *text)
+                && at
+                    .as_ref()
+                    .is_none_or(|at| diagnostic.location.json_path.to_string() == *at)
+                && pack.is_none_or(|pack| {
+                    usize::try_from(pack)
+                        .is_ok_and(|pack| pack_number(diagnostic, count) == Some(pack))
+                })
+        });
+        match found {
+            Some(index) => {
+                actual.remove(index);
+            }
+            None => panic!(
+                "{case}: no finding {code} ({severity}) {text:?} at {at:?}; left:\n{}",
+                show(&actual)
+            ),
+        }
+    }
+    assert!(
+        actual.is_empty(),
+        "{case}: unexpected findings:\n{}",
+        show(&actual)
+    );
+}
+
+/// Holds `ui`, the load of case `case` from its `count` packs, to the case's `expected.json`:
+/// - `files`: the merged JSON of every listed file, exactly;
+/// - `defs`: the flattened body of every definition, by `namespace.name`, exactly;
+/// - `globals`: the merged global variables, exactly;
+/// - `pack_errors` (none when absent): every `uiPackError`, in order, with its pack, type,
+///   arguments and severity;
+/// - `diagnostics` (none when absent): every finding of the stack, in any order, by code and
+///   severity, and by text, pack and breadcrumb where the entry gives them.
+pub fn hold_to_expected(case: &str, ui: &Ui, count: usize) {
+    let expected = json(
+        &std::fs::read_to_string(fixtures().join(case).join("expected.json"))
+            .unwrap_or_else(|e| panic!("{case}/expected.json: {e}")),
+    );
+    let expected = expected.as_object().expect("an object");
+    for key in expected.keys() {
+        assert!(
+            ["files", "defs", "globals", "pack_errors", "diagnostics"].contains(&key.as_str()),
+            "{case}: unknown expectation `{key}`"
+        );
+    }
+
+    if let Some(files) = expected.get("files") {
+        let mut actual = Object::new();
+        for (path, file) in &ui.files {
+            actual.insert(path.as_str(), file_json(file));
+        }
+        assert_eq!(&Value::Object(actual), files, "{case}: merged files");
+    }
+    if let Some(defs) = expected.get("defs") {
+        let mut actual = Object::new();
+        for control in ui.controls() {
+            actual.insert(def_name(control), control.body());
+        }
+        assert_eq!(
+            &Value::Object(actual),
+            defs,
+            "{case}: flattened definitions"
+        );
+    }
+    if let Some(globals) = expected.get("globals") {
+        let mut actual = Object::new();
+        for (name, value) in &ui.global_variables.variables {
+            actual.insert(name.as_str(), value.clone());
+        }
+        assert_eq!(&Value::Object(actual), globals, "{case}: global variables");
+    }
+
+    let actual_errors = pack_errors_of(ui, count);
+    let empty = Value::Array(Vec::new());
+    // An argument written `"*"` stands for any text (the reader's message of a parse error).
+    let mut actual_errors = Value::Array(actual_errors);
+    let wanted_errors = expected.get("pack_errors").unwrap_or(&empty);
+    let wanted_list = wanted_errors.as_array().expect("an array").as_slice();
+    if let Some(actual_list) = actual_errors.as_array_mut() {
+        for (actual, wanted) in actual_list.as_mut_slice().iter_mut().zip(wanted_list) {
+            let wanted_args = wanted.as_object().and_then(|o| o.get("args")?.as_array());
+            let actual_args = actual
+                .as_object_mut()
+                .and_then(|o| o.get_mut("args")?.as_array_mut());
+            if let (Some(actual_args), Some(wanted_args)) = (actual_args, wanted_args) {
+                for (actual, wanted) in actual_args
+                    .as_mut_slice()
+                    .iter_mut()
+                    .zip(wanted_args.as_slice())
+                {
+                    if wanted.as_str().is_some_and(|text| text == "*") {
+                        *actual = Value::from("*");
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(&actual_errors, wanted_errors, "{case}: uiPackErrors");
+
+    check_diagnostics(
+        case,
+        ui,
+        expected.get("diagnostics").unwrap_or(&empty),
+        count,
+    );
+}
+
+/// The findings one per line, for a failure message.
+pub fn show(diagnostics: &[&Diagnostic]) -> String {
+    diagnostics.iter().fold(String::new(), |mut out, d| {
+        writeln!(
+            out,
+            "  {} ({}) at `{}`: {:?}",
+            d.code.id(),
+            severity_name(d.severity),
+            d.location.json_path,
+            d.code.to_string()
+        )
+        .unwrap();
+        out
+    })
+}
+
+/// The findings of a loaded UI as `(code name, severity, text)`.
+pub fn findings(stack: &impl HasUi) -> Vec<(&'static str, Severity, String)> {
+    stack
+        .ui()
+        .diagnostics()
+        .map(|d| (d.code.id(), d.severity, d.code.to_string()))
+        .collect()
+}
+
+/// The texts of the findings named `code`.
+pub fn texts(stack: &impl HasUi, code: &str) -> Vec<String> {
+    findings(stack)
+        .into_iter()
+        .filter(|(name, _, _)| *name == code)
+        .map(|(_, _, text)| text)
+        .collect()
+}
+
+/// The definition `namespace.name` of a loaded UI.
+pub fn control<'a>(stack: &'a impl HasUi, namespace: &str, name: &str) -> &'a Control {
+    stack
+        .ui()
+        .get(namespace, name)
+        .unwrap_or_else(|| panic!("no definition {namespace}.{name}"))
+}

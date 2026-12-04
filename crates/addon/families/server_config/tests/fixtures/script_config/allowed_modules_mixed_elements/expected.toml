@@ -1,0 +1,15 @@
+# The findings of this server root, in the order they are given.
+
+[[diagnostic]]
+code = "core/invalid_type"
+severity = "info"
+phase = "parse"
+file = "config/default/permissions.json"
+path = "allowed_modules/1"
+
+[[diagnostic]]
+code = "core/invalid_type"
+severity = "info"
+phase = "parse"
+file = "config/default/permissions.json"
+path = "allowed_modules/2"

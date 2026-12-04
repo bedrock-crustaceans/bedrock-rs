@@ -16,3 +16,9 @@ bedrock_addon_core = { path = "../../core" }
 bedrock_addon_json = { path = "../../json" }
 bedrock_addon_shared_texture = { path = "../../shared/texture" }
 indexmap = { workspace = true }
+
+[dev-dependencies]
+# The helpers the tests of the addon crates share.
+bedrock_addon_test_support = { path = "../../test_support" }
+# The bytes of a walked file, for the tests that read a pack's files through the loader.
+bytes = { workspace = true }

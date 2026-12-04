@@ -101,7 +101,7 @@ fn an_item_between_1_26_51_and_the_engine_version_loads() {
 }
 
 #[test]
-fn a_version_above_the_engine_is_unsupported_and_beta_is_the_literal() {
+fn a_version_above_the_engine_is_unsupported() {
     let above = format!(
         r#"{{"format_version": "{}.{}.{}", "minecraft:item": {{"description": {{"identifier": "demo:x"}}, "components": {{"minecraft:max_stack_size": 2}}}}}}"#,
         ENGINE_VERSION.major,
@@ -115,7 +115,11 @@ fn a_version_above_the_engine_is_unsupported_and_beta_is_the_literal() {
             .iter()
             .any(|f| f.code.id() == "item/version_out_of_range")
     );
-    // a pre-release selects the struct below its release and needs no toggle
+}
+
+/// A pre-release selects the struct below its release, with a note, and needs no toggle.
+#[test]
+fn a_prerelease_selects_the_struct_below_its_release() {
     let pre = r#"{"format_version": "1.21.60-beta.3", "minecraft:item": {"description": {"identifier": "demo:x", "menu_category": {"group": "bundles"}}, "components": {"minecraft:max_stack_size": 2}}}"#;
     let document = load(pre, &LoadContext::detached()).expect("1.21.50 has no namespace rule");
     assert_eq!(document.version().parsed_as, v(1, 21, 50));
@@ -125,6 +129,10 @@ fn a_version_above_the_engine_is_unsupported_and_beta_is_the_literal() {
             .iter()
             .any(|f| f.code.id() == "core/prerelease_format_version")
     );
+}
+
+#[test]
+fn a_packed_version_unpacks_to_itself() {
     assert_eq!(
         super::history::unpack(super::history::pack(1, 21, 110)),
         v(1, 21, 110)
@@ -143,7 +151,7 @@ fn lowered(name: &str) -> Option<GateRow> {
 }
 
 #[test]
-fn v12_the_item_level_threshold_is_computed_from_the_table() {
+fn the_item_level_threshold_is_the_earliest_release_of_the_table() {
     let rows = [Some(v(1, 20, 10)), Some(v(1, 21, 0)), None];
     assert_eq!(release_threshold(rows.into_iter()), Some(v(1, 20, 10)));
     let mut components = IndexMap::new();
@@ -235,8 +243,10 @@ fn doc(version: &str, id: &str, components: &str) -> String {
     )
 }
 
-#[test]
-fn v15_the_vanilla_override_gates() {
+/// The vanilla pack (a base-game pack) and an add-on above it, with the registry of: two
+/// vanilla items (a legacy camera, a 1.26.30 apple), and the add-on's legacy apple, component
+/// camera and component `minecraft:` item vanilla has not.
+fn vanilla_overrides() -> (bedrock_addon_core::document::Registry<Item>, PackRef) {
     let vanilla = pack(1, "vanilla");
     let addon = pack(0, "addon");
     let parsed = vec![
@@ -294,22 +304,49 @@ fn v15_the_vanilla_override_gates() {
     let options = LoadOptions::default();
     let packs = stack(&[(&vanilla, true), (&addon, false)]);
     let registry = (LOADER.combine)(parsed, &StackCx::new(&options, &packs));
-    let texts: Vec<String> = registry
+    (registry, vanilla)
+}
+
+/// The codes and texts of the findings of the rejected files of `registry`.
+fn rejected_texts(
+    registry: &bedrock_addon_core::document::Registry<Item>,
+) -> Vec<(&'static str, String)> {
+    registry
         .rejected()
         .iter()
         .flat_map(|r| r.diagnostics.iter())
-        .map(|f| f.code.to_string())
-        .collect();
-    assert!(texts.iter().any(|t| t == "Item 'minecraft:apple' (format_version: 1.10.0) cannot be registered because the Vanilla item only exists as a 1.16.100+ format version!"), "{texts:#?}");
-    assert!(texts.iter().any(|t| t == "Item 'minecraft:camera' (format_version: 1.21.0) cannot be registered because no 1.16.100+ Vanilla format version exists!"), "{texts:#?}");
-    // A component-format `minecraft:` item without a vanilla entry gets the "no 1.16.100+
-    // Vanilla format version exists" text; the game writes no other text for it.
-    assert!(texts.iter().any(|t| t == "Item 'minecraft:not_an_item' (format_version: 1.21.0) cannot be registered because no 1.16.100+ Vanilla format version exists!"), "{texts:#?}");
-    // the vanilla definitions stay registered; none of the overrides is
-    let apple = registry
-        .get(&bedrock_addon_core::id::ItemId::parse("minecraft:apple"))
-        .unwrap();
-    assert_eq!(apple.origin().pack, vanilla);
+        .map(|f| (f.code.id(), f.code.to_string()))
+        .collect()
+}
+
+#[test]
+fn a_legacy_override_of_a_component_vanilla_item_is_refused() {
+    let texts = rejected_texts(&vanilla_overrides().0);
+    assert!(
+        texts.iter().any(|(code, t)| *code == "item/vanilla_is_component_based" && t == "Item 'minecraft:apple' (format_version: 1.10.0) cannot be registered because the Vanilla item only exists as a 1.16.100+ format version!"),
+        "{texts:#?}"
+    );
+}
+
+#[test]
+fn a_component_override_of_a_legacy_vanilla_item_is_refused() {
+    let texts = rejected_texts(&vanilla_overrides().0);
+    assert!(
+        texts.iter().any(|(code, t)| *code == "item/vanilla_is_legacy" && t == "Item 'minecraft:camera' (format_version: 1.21.0) cannot be registered because no 1.16.100+ Vanilla format version exists!"),
+        "{texts:#?}"
+    );
+}
+
+/// A component-format `minecraft:` item without a vanilla entry gets the "no 1.16.100+ Vanilla
+/// format version exists" text; the game writes no other text for it, and registers nothing.
+#[test]
+fn a_minecraft_item_vanilla_has_not_is_refused() {
+    let (registry, _) = vanilla_overrides();
+    let texts = rejected_texts(&registry);
+    assert!(
+        texts.iter().any(|(code, t)| *code == "item/vanilla_is_legacy" && t == "Item 'minecraft:not_an_item' (format_version: 1.21.0) cannot be registered because no 1.16.100+ Vanilla format version exists!"),
+        "{texts:#?}"
+    );
     assert!(
         registry
             .get(&bedrock_addon_core::id::ItemId::parse(
@@ -319,8 +356,18 @@ fn v15_the_vanilla_override_gates() {
     );
 }
 
+/// The vanilla definitions stay registered; none of the overrides is.
 #[test]
-fn v15_the_override_gates_compare_the_version_not_the_format() {
+fn a_refused_override_leaves_the_vanilla_item_registered() {
+    let (registry, vanilla) = vanilla_overrides();
+    let apple = registry
+        .get(&bedrock_addon_core::id::ItemId::parse("minecraft:apple"))
+        .unwrap();
+    assert_eq!(apple.origin().pack, vanilla);
+}
+
+#[test]
+fn the_override_gates_compare_the_version_not_the_format() {
     // a 1.21.0 document whose components name no registered component is the legacy format,
     // but at 1.16.100 or later: refused against a legacy vanilla item, and refused without one
     let vanilla = pack(1, "vanilla");
@@ -355,18 +402,18 @@ fn v15_the_override_gates_compare_the_version_not_the_format() {
     let options = LoadOptions::default();
     let packs = stack(&[(&vanilla, true), (&addon, false)]);
     let registry = (LOADER.combine)(parsed, &StackCx::new(&options, &packs));
-    let texts: Vec<String> = registry
+    let texts: Vec<(&str, String)> = registry
         .rejected()
         .iter()
         .flat_map(|r| r.diagnostics.iter())
         .filter(|f| f.severity == bedrock_addon_core::diagnostic::Severity::Error)
-        .map(|f| f.code.to_string())
+        .map(|f| (f.code.id(), f.code.to_string()))
         .collect();
     assert_eq!(
         texts,
         [
-            "Item 'minecraft:camera' (format_version: 1.21.0) cannot be registered because no 1.16.100+ Vanilla format version exists!",
-            "Item 'minecraft:odd' (format_version: 1.21.0) cannot be registered because no 1.16.100+ Vanilla format version exists!",
+            ("item/vanilla_is_legacy", "Item 'minecraft:camera' (format_version: 1.21.0) cannot be registered because no 1.16.100+ Vanilla format version exists!".to_owned()),
+            ("item/vanilla_is_legacy", "Item 'minecraft:odd' (format_version: 1.21.0) cannot be registered because no 1.16.100+ Vanilla format version exists!".to_owned()),
         ]
     );
     let camera = registry
@@ -379,7 +426,7 @@ fn v15_the_override_gates_compare_the_version_not_the_format() {
 /// warning, unless its pack is a base-game pack (inferred from the pack's base-game flag);
 /// the higher definition is the one registered.
 #[test]
-fn v1_an_item_a_higher_pack_overrides_is_told() {
+fn an_item_a_higher_pack_defines_is_skipped_with_a_warning() {
     let low = pack(2, "low");
     let base = pack(1, "base");
     let high = pack(0, "high");
@@ -399,7 +446,7 @@ fn v1_an_item_a_higher_pack_overrides_is_told() {
         String,
     )> = registry
         .diagnostics()
-        .filter(|f| f.code.to_string().contains("overridden"))
+        .filter(|f| f.code.id() == "item/overridden_by_a_higher_pack")
         .map(|f| {
             (
                 f.code.to_string(),
@@ -427,7 +474,7 @@ fn v1_an_item_a_higher_pack_overrides_is_told() {
 
 /// The `tag:` deprecation carries the game's full text.
 #[test]
-fn v12_the_tag_deprecation_has_the_vanilla_text() {
+fn the_tag_deprecation_has_the_game_s_text() {
     assert_eq!(
         super::codes::TAG_DEPRECATED.template(),
         "tag: has been deprecated in format versions 1.20.50 and above. Use the minecraft:tags component to store all tags instead."
