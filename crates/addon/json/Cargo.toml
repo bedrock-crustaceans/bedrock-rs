@@ -31,11 +31,3 @@ bedrock_addon_derive = { path = "../derive", optional = true }
 # to size (`MAX_JSON_DEPTH`).
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 stacker = { workspace = true } # the recursive walks (a typed read, a write) get the stack the depth can take, on the thread that walks (no `Send` bound, no thread)
-
-[[test]]
-name = "derive"
-required-features = ["derive"]
-
-[[test]]
-name = "json_schema"
-required-features = ["derive"]

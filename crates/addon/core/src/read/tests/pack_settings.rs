@@ -139,8 +139,8 @@ fn pack_settings_reader_reads_as_the_kit() {
     });
 }
 
-/// Settings payloads after `addon/tests/pack_settings/members.rs` (`ps09`, `ps10`, `d6`) and
-/// the reader's own types.
+/// Settings payloads after the pack settings tests of `bedrock_addon` and the reader's own
+/// types.
 const FIXTURES: &[&str] = &[
     r#"{"settings": []}"#,
     r#"{"settings": [], "comment": "x"}"#,

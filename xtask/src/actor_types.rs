@@ -4,9 +4,8 @@
 //! Mojang's `bedrock-samples` repository at a release tag) joined with
 //! `crates/addon/core/data/actor_types.toml`.
 //!
-//! Plain `std`, no dependencies: `bedrock_addon_core`'s test `vanilla.rs` compiles this file
-//! with `#[path]` and runs [`generate`] in-process to check the committed output. The output is
-//! already in `rustfmt` form, so `cargo fmt` leaves it unchanged.
+//! The tests at the bottom run [`generate`] in-process to check the committed output. The output
+//! is already in `rustfmt` form, so `cargo fmt` leaves it unchanged.
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -437,5 +436,75 @@ impl JsonParser<'_> {
             }
         }
         String::from_utf8(out).map_err(|_| self.fail("a string is not UTF-8"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    //! The generator against the committed join table and the committed `ActorType` it wrote.
+
+    use std::path::Path;
+
+    use bedrock_addon_core::vanilla::ActorType;
+    use bedrock_addon_test_support::corpus;
+
+    use super::{ENTITIES, JOIN_TABLE, OUTPUT, generate, parse_join_table};
+
+    /// A committed file of the workspace (`path` from the workspace root).
+    fn committed(path: &str) -> String {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        std::fs::read_to_string(root.join(path)).unwrap_or_else(|error| panic!("{path}: {error}"))
+    }
+
+    #[test]
+    fn every_join_table_row_resolves_to_its_id() {
+        let table = parse_join_table(&committed(JOIN_TABLE)).unwrap();
+        assert_eq!(
+            table.types.len(),
+            129,
+            "one row per mojang-entities.json entry"
+        );
+        for (identifier, id) in &table.types {
+            let actor_type = ActorType::from_identifier(identifier)
+                .unwrap_or_else(|| panic!("{identifier} has a type"));
+            assert_eq!(actor_type.id(), *id, "{identifier}");
+            assert_eq!(actor_type.identifier(), Some(identifier.as_str()));
+        }
+        assert_eq!(table.default, ("Mob".to_owned(), ActorType::Mob.id()));
+    }
+
+    /// Against the game's metadata: `cargo xtask actor-types` leaves the committed file
+    /// unchanged. Skipped when the checkout of `bedrock-samples` is absent.
+    #[test]
+    fn the_generator_reproduces_the_committed_file() {
+        let Ok(root) = std::env::var("BEDROCK_ADDON_CORPUS") else {
+            corpus::skipped("the actor type generator", corpus::not_set(corpus::CORPUS));
+            return;
+        };
+        let samples = Path::new(&root).join("bedrock-samples");
+        let entities = std::fs::read_to_string(samples.join(ENTITIES)).unwrap();
+        let generated = generate(&entities, &committed(JOIN_TABLE)).unwrap();
+        assert!(
+            generated == committed(OUTPUT),
+            "{OUTPUT} is stale: run `cargo xtask actor-types --samples <dir>`"
+        );
+    }
+
+    #[test]
+    fn the_generator_rejects_an_identifier_without_a_row() {
+        let entities = r#"{ "data_items": [ { "name": "minecraft:pig" }, { "name": "minecraft:new_mob" } ],
+            "module_type": "vanilla_data", "name": "mojang-entity", "vanilla_data_type": "entity" }"#;
+        let join = "[types]\n\"minecraft:pig\" = 0x130c\n[default]\n\"Mob\" = 0x100\n";
+        assert!(generate(entities, join).is_err());
+        let entities = entities.replace(r#", { "name": "minecraft:new_mob" }"#, "");
+        assert!(generate(&entities, join).is_ok());
+    }
+
+    #[test]
+    fn the_generator_rejects_a_row_without_an_identifier() {
+        let entities = r#"{ "data_items": [ { "name": "minecraft:pig" } ], "module_type": "vanilla_data",
+            "name": "mojang-entity", "vanilla_data_type": "entity" }"#;
+        let join = "[types]\n\"minecraft:pig\" = 0x130c\n\"minecraft:gone\" = 0x1\n[default]\n\"Mob\" = 0x100\n";
+        assert!(generate(entities, join).is_err());
     }
 }

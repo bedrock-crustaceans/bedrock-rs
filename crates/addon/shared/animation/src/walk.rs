@@ -127,7 +127,7 @@ mod tests {
         (value, told)
     }
 
-    /// W1: the members of an object are read in the file's order.
+    /// The members of an object are read in the file's order.
     #[test]
     fn members_are_read_in_document_order() {
         let (value, told) = read_as::<Three>(r#"{"c": true, "a": "x", "b": 1}"#);
@@ -143,7 +143,7 @@ mod tests {
         b: bool,
     }
 
-    /// W2: a member whose read fails fails the object, and the required check is then not made.
+    /// A member whose read fails fails the object, and the required check is then not made.
     #[test]
     fn a_failed_member_fails_the_object_and_skips_the_required_check() {
         let (value, told) = read_as::<Two>(r#"{"a": 1}"#);
@@ -152,9 +152,9 @@ mod tests {
         assert_eq!(paths, ["a"], "{told:?}");
     }
 
-    /// W3: a number a float does not hold is read without a `LossyConversion` information.
+    /// A number a float does not hold is read without a `LossyConversion` information.
     #[test]
-    fn a_float_that_narrows_is_not_told_as_lossy() {
+    fn a_float_that_narrows_has_no_lossy_conversion_info() {
         let (value, told) = read_as::<Three>(r#"{"a": 0.123456789012}"#);
         assert_eq!(value.and_then(|t| t.a), Some(0.123_456_79));
         assert!(told.is_empty(), "{told:?}");

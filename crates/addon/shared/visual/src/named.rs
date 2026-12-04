@@ -254,6 +254,10 @@ mod tests {
         assert_eq!(named.name(), Some("Zed"));
         assert_eq!(named.first().map(|(name, _)| name), Some("Zed"));
         assert_eq!(named.ignored().collect::<Vec<_>>(), ["walk", "run"]);
+    }
+
+    #[test]
+    fn the_string_form_names_its_entry_without_a_condition() {
         let always: ControllerUse = entry(r#""controller.render.a""#);
         assert_eq!(always.name(), Some("controller.render.a"));
         assert_eq!(always.condition(), None);
@@ -264,14 +268,8 @@ mod tests {
     }
 
     #[test]
-    fn an_empty_object_names_nothing_and_a_number_is_no_entry() {
+    fn an_empty_object_names_nothing() {
         let empty: AnimateEntry = entry("{}");
         assert_eq!(empty.name(), None);
-        assert!(
-            bedrock_addon_core::schema::read_value::<AnimateEntry>(
-                &bedrock_addon_json::Value::from(1)
-            )
-            .is_none()
-        );
     }
 }

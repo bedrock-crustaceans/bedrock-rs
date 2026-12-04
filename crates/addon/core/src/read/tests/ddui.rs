@@ -285,8 +285,7 @@ fn ddui_s_style_reader_reads_as_the_kit() {
     });
 }
 
-/// Style payloads after `addon/tests/ddui/style.rs` (`s01`, `s04` to `s07` and the
-/// conversions).
+/// Style payloads after the style tests of the ddui family and the conversions.
 const FIXTURES: &[&str] = &[
     r#"{ "description": { "identifier": "demo:style" }, "components": { } }"#,
     r#"{ "description": { "identifier": "demo:style" }, "parts": { "minecraft:form_label": {} } }"#,

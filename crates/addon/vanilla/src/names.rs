@@ -37,8 +37,8 @@
 /// [`ENTITY_FILE_ONLY_ITEMS`].
 // `tests::lookups::every_item_name_of_the_vanilla_loot_tables_is_an_item`,
 // `tests::lookups::every_legacy_item_name_is_one_a_vanilla_file_writes`,
-// `tests/link/content/vanilla.rs` and `tests/link/entity/audit.rs` hold the list against the
-// game's files.
+// and the link tests of `bedrock_addon` (`tests/it/link/content/corpus.rs`) hold the list
+// against the game's files.
 pub const LEGACY_ITEM_NAMES: [&str; 71] = [
     "minecraft:appleenchanted",
     "minecraft:carpet",

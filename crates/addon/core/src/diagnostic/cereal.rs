@@ -366,7 +366,7 @@ mod tests {
     }
 
     #[test]
-    fn e2_lists_three_names_then_the_count_of_the_others_then_the_value() {
+    fn an_enum_mismatch_lists_three_names_then_the_count_of_the_others_then_the_value() {
         let facing = ["down", "up", "north", "south", "west", "east"];
         assert_eq!(
             shown(&enum_expects("Facing", &facing, "sideways")),
@@ -383,6 +383,10 @@ mod tests {
             enum_expects("One", &["a"], "x").to_string(),
             "This value is bound to 'One' and expects one of the following strings: 'a'. Found: 'x'"
         );
+    }
+
+    #[test]
+    fn an_enum_value_of_another_type_and_an_invalid_one_render_the_game_s_lines() {
         assert_eq!(
             shown(&enum_expects_string("Facing")),
             (
@@ -398,12 +402,16 @@ mod tests {
     }
 
     #[test]
-    fn f2_writes_range_texts_and_numbers_as_cereal_does() {
+    fn a_number_is_written_as_cereal_writes_it() {
         assert_eq!(number(0.0), "0");
         assert_eq!(number(15.0), "15");
         assert_eq!(number(-8.0), "-8");
         assert_eq!(number(0.9), "0.900000");
         assert_eq!(number(0.25), "0.250000");
+    }
+
+    #[test]
+    fn a_range_is_written_with_its_bounds_open_or_closed() {
         assert_eq!(
             shown(&NumericRange::inclusive(0.0, 0.9).code()),
             (
@@ -438,9 +446,21 @@ mod tests {
             ..NumericRange::at_most(1.0)
         };
         assert_eq!(below.text(), "the input must be a number < 1");
+    }
+
+    #[test]
+    fn a_range_holds_a_closed_bound_and_not_an_open_one() {
+        let above = NumericRange {
+            exclusive_min: true,
+            ..NumericRange::at_least(0.0)
+        };
         assert!(NumericRange::inclusive(0.0, 0.9).contains(0.9));
         assert!(!NumericRange::inclusive(0.0, 0.9).contains(0.91));
         assert!(!above.contains(0.0));
+    }
+
+    #[test]
+    fn not_a_multiple_names_the_value_and_the_step() {
         assert_eq!(
             shown(&not_multiple_of(45.0, 90.0)),
             (
@@ -451,7 +471,7 @@ mod tests {
     }
 
     #[test]
-    fn f3_to_f8_and_d8_d11_name_their_bound() {
+    fn the_bounded_schema_findings_name_their_bound() {
         let cases = [
             (
                 string_mismatch("^\\S+$"),
@@ -505,7 +525,7 @@ mod tests {
     }
 
     #[test]
-    fn d_f_g_fixed_texts_and_codes() {
+    fn the_fixed_schema_findings_render_the_game_s_lines() {
         let cases = [
             (
                 member_not_in_schema(),
@@ -539,7 +559,7 @@ mod tests {
     }
 
     #[test]
-    fn a10_a11_and_the_schema_tree_texts() {
+    fn the_payload_and_schema_tree_findings_render_the_game_s_lines() {
         let cases = [
             (
                 payload_missing(),

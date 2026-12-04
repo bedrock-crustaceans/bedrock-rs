@@ -31,11 +31,11 @@ fn same(left: &Diagnostic, right: &Diagnostic) {
     assert_eq!(left.detail, right.detail, "detail");
 }
 
+/// A definition of the test's own: a closing line is a family's.
+static CLOSING: CodeDef<0> = CodeDef::new("spawn/closing", Kind::Closing, Class::Error, "closing");
+
 #[test]
-fn the_closing_line_and_the_load_error() {
-    // A definition of the test's own: a closing line is a family's.
-    static CLOSING: CodeDef<0> =
-        CodeDef::new("spawn/closing", Kind::Closing, Class::Error, "closing");
+fn the_closing_line_is_an_error_of_the_validate_phase_without_a_location() {
     same(
         &crate::load::closing(&CLOSING),
         &Diagnostic::new(
@@ -45,6 +45,10 @@ fn the_closing_line_and_the_load_error() {
             Location::default(),
         ),
     );
+}
+
+#[test]
+fn the_load_error_is_an_error_of_the_parse_phase_without_a_location() {
     same(
         &crate::load::error(code()),
         &long(Severity::Error, Phase::Parse, Location::default()),

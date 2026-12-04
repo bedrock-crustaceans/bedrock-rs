@@ -45,12 +45,8 @@ filter = '''
         | test(=spawn_groups::corpus::every_vanilla_raid_group_registers_without_a_finding)
         | test(=spawn_groups::corpus::every_raid_wave_of_every_difficulty_has_a_registered_group)
     ))
-    | (binary_id(=bedrock_addon_core::molang_versions) & (
-          test(=every_molang_string_gets_vanillas_version)
-    ))
-    | (binary_id(=bedrock_addon_core::vanilla) & (
-          test(=actor_type::the_generator_reproduces_the_committed_file)
-        | test(=tables::every_block_the_game_registers_is_in_the_block_list)
+    | (binary_id(=bedrock_addon_core::it) & (
+          test(=molang::corpus::every_molang_string_gets_vanillas_version)
     ))
     | (binary_id(=bedrock_addon_family_animation::it) & (
           test(=corpus::every_vanilla_resource_pack_animation_loads_without_an_error)
@@ -85,11 +81,15 @@ filter = '''
           test(=tests::brarchive::every_vanilla_archive_reads_what_the_brarchive_crate_reads)
         | test(=tests::brarchive::every_vanilla_archive_round_trips)
     ))
+    | (binary_id(=bedrock_addon_vanilla::it) & (
+          test(=corpus::every_block_the_game_registers_is_in_the_block_list)
+    ))
     | (binary_id(=bedrock_addon_storage::it) & (
           test(=mcb::corpus::every_vanilla_document_decodes_to_what_its_twin_has)
     ))
     | (binary_id(=xtask::bin/xtask) & (
-          test(=script_meta::tests::regenerate::the_generator_reproduces_the_committed_files)
+          test(=actor_types::tests::the_generator_reproduces_the_committed_file)
+        | test(=script_meta::tests::regenerate::the_generator_reproduces_the_committed_files)
         | test(=script_meta::tests::regenerate::the_samples_tag_has_no_warning)
     ))
 '''

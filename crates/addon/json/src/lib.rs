@@ -58,14 +58,14 @@
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
-#[cfg(test)]
-mod characterize_lex;
 mod coerce;
 mod depth;
 pub mod descriptor;
 mod duplicates;
 mod error;
 mod extra;
+#[cfg(test)]
+mod scanner_pins;
 // hidden: the lexer the readers beside the parser share, outside SemVer
 pub mod jsoncpp;
 #[doc(hidden)]

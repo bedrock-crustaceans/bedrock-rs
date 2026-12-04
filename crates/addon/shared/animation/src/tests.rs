@@ -1,5 +1,5 @@
-//! Unit tests of the crate-private parts; the fixture rows are in `tests/animation.rs` and
-//! `tests/animation_controller.rs`.
+//! Unit tests of the crate-private parts; the documents of the two families are tested in the
+//! families' crates.
 
 use super::read::text_of;
 use bedrock_addon_json::{Object, Value};
