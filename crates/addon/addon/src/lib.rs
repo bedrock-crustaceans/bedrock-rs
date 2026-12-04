@@ -95,11 +95,9 @@
 //!
 //! # Examples
 //!
-//! The README has a quick start and one compiled block per topic (packs and stacks,
-//! diagnostics, versions, linking, writing), and its examples table lists the runnable
-//! examples under `examples/`: `in_memory_pack`, `entity_components`, `client_visuals` and
-//! `diagnostics_gate` here, `load_stacks`, `rayon_driver` and `ruby_pack` in
-//! `bedrock_addon_std`.
+//! The runnable examples are under `examples/`: `in_memory_pack`, `entity_components`,
+//! `client_visuals` and `diagnostics_gate` here, `load_stacks`, `rayon_driver` and `ruby_pack`
+//! in `bedrock_addon_std`.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
@@ -116,11 +114,6 @@
 /// ```
 #[cfg(doctest)]
 struct NoItemAtTheRoot;
-
-/// Compiles the README's code blocks as doctests; they read blocks, so they need `block_server`.
-#[cfg(all(doctest, feature = "block_server"))]
-#[doc = include_str!("../README.md")]
-struct ReadmeDoctests;
 
 // The shared vocabulary, defined in core and documented at these paths.
 #[doc(inline)]

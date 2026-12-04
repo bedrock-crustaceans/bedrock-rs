@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 use super::common::*;
 
-/// The identity README F.8 gives as its example: the vanilla resource pack at 0.0.1.
+/// The example identity: the vanilla resource pack at 0.0.1.
 fn vanilla_pack() -> PackIdVersion {
     PackIdVersion::new(
         Uuid::parse_str("ee649bcf-256c-4013-9068-6a802b89d756").unwrap(),

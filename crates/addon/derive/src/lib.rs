@@ -17,8 +17,6 @@
 //! Modules: none are public. Each derive reads its input once into one model (`ir`, built by
 //! `parse`), holds it to the derive's rules in one pass (`validate`), and emits from it
 //! (`emit`). Features: none.
-//!
-//! The README lists the attributes and has a compiled example of a family's component enum.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
@@ -32,11 +30,6 @@
 /// ```
 #[cfg(doctest)]
 struct NoItemAtTheRoot;
-
-/// Compiles the README's code blocks as doctests.
-#[cfg(doctest)]
-#[doc = include_str!("../README.md")]
-struct ReadmeDoctests;
 
 mod emit;
 mod ir;

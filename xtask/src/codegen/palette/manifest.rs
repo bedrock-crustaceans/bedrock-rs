@@ -18,9 +18,8 @@ use super::GeneratorError;
 #[derive(Debug, Deserialize)]
 pub struct Manifest {
     pub entries: Vec<ManifestEntry>,
-    /// Vendored biome dumps, surveyed and pinned separately from `entries` above -- see
-    /// `xtask/dumps/bedrock-samples/COVERAGE.md`'s biome section for why coverage differs
-    /// (no biome dump at all on the earliest pinned tag, no numeric id on the next two).
+    /// Vendored biome dumps, surveyed and pinned separately from `entries` above; coverage
+    /// differs (no biome dump at all on the earliest pinned tag, no numeric id on the next two).
     /// Defaults to empty so a manifest predating the biome survey still parses.
     #[serde(default)]
     pub biome_entries: Vec<BiomeManifestEntry>,

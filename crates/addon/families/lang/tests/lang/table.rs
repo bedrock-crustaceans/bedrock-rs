@@ -1,5 +1,5 @@
 //! `Translations`: the case-insensitive lookup, the base-language copy
-//! (README "Load order", step 3), and the `~` identifiers a chosen language expands.
+//! (load order step 3), and the `~` identifiers a chosen language expands.
 
 use std::collections::BTreeMap;
 

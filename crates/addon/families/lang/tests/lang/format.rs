@@ -1,4 +1,4 @@
-//! Lookup-time formatting (README "Lookup and formatting"): the `format/` fixtures,
+//! Lookup-time formatting: the `format/` fixtures,
 //! each a list of cases (an id looked up in the file's `[keys]`, or a value given to
 //! `replace_tokens`), and the edges the folder leaves to the implementation.
 

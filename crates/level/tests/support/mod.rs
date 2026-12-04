@@ -1,7 +1,6 @@
 //! Shared support for selecting imported test-world fixtures by capability
-//! instead of hardcoding a single world. Parses `tests/fixtures/index.json`;
-//! see `tests/fixtures/README.md` for what each fixture is and where it
-//! came from.
+//! instead of hardcoding a single world. Parses `tests/fixtures/index.json`,
+//! which says what each fixture is and where it came from.
 //!
 //! Every test file declares this module `pub mod support;`: no binary uses
 //! all of it, and a public module keeps the helpers one binary leaves unused

@@ -4,8 +4,7 @@
 //! `codegen::palette::input`, for the same reason: a field this generator does not
 //! recognize must fail parsing loudly, not vanish silently.
 //!
-//! Only the three pinned tags whose dump carries a numeric `id` are vendored (see
-//! `xtask/dumps/bedrock-samples/COVERAGE.md`'s biome section), so unlike the block dump's
+//! Only the three pinned tags whose dump carries a numeric `id` are vendored, so unlike the block dump's
 //! `raw_id`/`serialization_id` (present on some tags, absent on others, modelled as
 //! optional), `id` here is required -- every vendored biome dump has one on every entry.
 

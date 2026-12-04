@@ -44,9 +44,8 @@
 //!
 //! # Examples
 //!
-//! The README has a compiled quick start and its examples table lists `load_stacks`,
-//! `rayon_driver` and `ruby_pack` under `examples/`; each runs with no argument on packs it
-//! writes into a temporary directory.
+//! `load_stacks`, `rayon_driver` and `ruby_pack` under `examples/` each run with no argument
+//! on packs they write into a temporary directory.
 // docs build with every feature set.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
@@ -61,11 +60,6 @@
 /// ```
 #[cfg(doctest)]
 struct NoItemAtTheRoot;
-
-/// Compiles the README's code blocks as doctests.
-#[cfg(doctest)]
-#[doc = include_str!("../README.md")]
-struct ReadmeDoctests;
 
 mod driver;
 mod error;

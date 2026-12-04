@@ -1,6 +1,5 @@
 //! Pins `VanillaContent::biome_name` against the real generated biome tables -- see
-//! `biome.rs`'s module doc comment for why coverage only begins at `v1.21.130.3`
-//! (`xtask/dumps/bedrock-samples/COVERAGE.md`'s biome section has the survey).
+//! `biome.rs`'s module doc comment for why coverage only begins at `v1.21.130.3`.
 #![cfg(feature = "generated-palettes")]
 
 use bedrock_level::provider::ContentProvider;

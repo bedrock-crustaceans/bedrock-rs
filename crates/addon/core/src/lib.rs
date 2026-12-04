@@ -70,9 +70,8 @@
 //!
 //! # Examples
 //!
-//! The crate has no example program of its own: the README of `bedrock_addon` has the
-//! compiled quick start and the examples table, and the examples there name these types by
-//! their `bedrock_addon` path. The doctests of this crate name its own paths.
+//! The crate has no example program of its own: the examples of `bedrock_addon` name these
+//! types by their `bedrock_addon` path. The doctests of this crate name its own paths.
 
 // Names such as `FormatVersion` in `version` stay descriptive.
 #![cfg_attr(docsrs, feature(doc_cfg))]
@@ -90,11 +89,6 @@
 /// ```
 #[cfg(doctest)]
 struct NoItemAtTheRoot;
-
-/// Compiles the README's code blocks as doctests.
-#[cfg(doctest)]
-#[doc = include_str!("../README.md")]
-struct ReadmeDoctests;
 
 // The paths the derives emit, `::bedrock_addon_core::schema::…`, resolve inside this crate too.
 extern crate self as bedrock_addon_core;

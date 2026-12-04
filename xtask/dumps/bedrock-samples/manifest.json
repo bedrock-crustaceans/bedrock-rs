@@ -8,7 +8,7 @@
       "game_version": [1, 20, 10],
       "file": "v1.20.10.1/mojang-blocks.json",
       "sha256": "868465c8c2acf4ed5dbc3296090134d12157bf5f0b0b0db2cd9239673b4b13b0",
-      "note": "Earliest tag that carries metadata/vanilladata_modules at all -- see COVERAGE.md."
+      "note": "Earliest tag that carries metadata/vanilladata_modules at all."
     },
     {
       "tag": "v1.21.0.3",

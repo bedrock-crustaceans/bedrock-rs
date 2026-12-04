@@ -55,7 +55,7 @@ fn generate_palette() -> io::Result<()> {
 }
 
 /// Dumps a fixture world through `bedrock_level` and diffs it against whichever
-/// reference-implementation oracles are available; see `crates/level/tests/support/oracle.md`.
+/// reference-implementation oracles are available.
 fn run_diff_oracle(args: Vec<String>) {
     let mut world_dir: Option<PathBuf> = None;
     let mut work_dir: Option<PathBuf> = None;

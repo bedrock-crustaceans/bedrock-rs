@@ -265,7 +265,7 @@ impl FormatProfile {
     /// This is exactly the four [`FACT_BOUNDARIES`] entries, so it has four distinct
     /// families for the whole `u8` range: `0..=2`, `3..=7`, `8..=24`, and `25..=255`. The
     /// last one covers both the "paletted 3D" and "paletted 3D, negative-Y" chunk-version
-    /// ranges the write-target task and `COVERAGE.md` describe separately (25-38 and
+    /// ranges the write-target task describes separately (25-38 and
     /// 39-42): negative-Y support is a height-range consequence, not a container-format
     /// change -- no fact boundary exists at 39, and the subchunk key-index offset window
     /// (25-28 only, [`subchunk_key_index_is_offset`]) is a target-dependent detail *within*
@@ -530,7 +530,7 @@ mod tests {
 
     #[test]
     fn version_family_25_38_and_39_42_are_one_family() {
-        // The write-target task and COVERAGE.md describe these as two chunk-version
+        // The write-target task describes these as two chunk-version
         // ranges, but both are paletted-3D at the container-format level (negative-Y is
         // a height-range fact, not a format-family split) -- see `version_family`'s doc
         // comment.

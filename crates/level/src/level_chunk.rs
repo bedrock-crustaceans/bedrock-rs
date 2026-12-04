@@ -189,8 +189,8 @@ pub enum StructuralShortfall {
     /// [`DepthUnrepresentableInOffsetWindow`](Self::DepthUnrepresentableInOffsetWindow) --
     /// there is no lower promotable target to fall back to, since the chunk has nothing to
     /// promote regardless of which 25+ version is asked for. Corpus-unexercised: 0 of the
-    /// 1,924 real 8-24-family chunks across every pure-2D fixture lack a `0x2d` record (see
-    /// `COVERAGE.md`'s "Cross-family promotion" section), so this variant is reachable only
+    /// 1,924 real 8-24-family chunks across every pure-2D fixture lack a `0x2d` record, so this
+    /// variant is reachable only
     /// through a synthetic [`Chunk`] built without one.
     MissingColumnBiomes,
 }

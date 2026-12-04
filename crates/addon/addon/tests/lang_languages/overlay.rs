@@ -1,4 +1,4 @@
-//! The locale overlay `texts/<code>/` (README "Locale overlay"): the `overlay/` rows of
+//! The locale overlay `texts/<code>/`: the `overlay/` rows of
 //! fixtures.md resolved with `locale_overlay_paths`, and the lints L15 and L16.
 
 use bedrock_addon::diagnostic::{Kind, Severity};

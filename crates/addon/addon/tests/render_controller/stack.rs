@@ -233,7 +233,7 @@ fn rc26_file_selection_deviation() {
 }
 
 /// TOML `vanilla = "forEachIn enumeration order"`: within a pack the files are read in sorted
-/// path order, so of two files defining one name the later path wins. README RC.3: every
+/// path order, so of two files defining one name the later path wins. Every
 /// replacement is a `RenderControllerShadowed` info (the game is silent), inside a pack too.
 #[test]
 fn files_of_one_pack_are_read_in_sorted_path_order_deviation() {

@@ -3,7 +3,6 @@ name = "bedrock_addon_json"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"
-readme = "README.md"
 
 [lints]
 workspace = true

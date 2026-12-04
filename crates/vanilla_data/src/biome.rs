@@ -7,8 +7,7 @@
 //! when the `generated-palettes` feature is enabled.
 //!
 //! Coverage is narrower than the block palette's: the pinned dumps only carry a numeric
-//! biome id from `v1.21.130.3` onward (`xtask/dumps/bedrock-samples/COVERAGE.md`'s biome
-//! section), so [`biomes_for_version`] answers `None` for any version outside that
+//! biome id from `v1.21.130.3` onward, so [`biomes_for_version`] answers `None` for any version outside that
 //! narrower set even where a block palette exists for it.
 
 /// One biome id and the name it resolves to, at one game version.

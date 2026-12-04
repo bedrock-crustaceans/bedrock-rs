@@ -7,7 +7,7 @@
         "project": "Chunker",
         "upstream_path": "cli/src/test/resources/integration/worlds/BEDROCK_R12.zip",
         "license": "MIT (Hive Games)",
-        "permission_note": "imported with explicit permission; see README.md"
+        "permission_note": "imported with explicit permission"
       },
       "game_version": {
         "last_opened_with": [
@@ -61,7 +61,7 @@
         "project": "Amulet-Core",
         "upstream_path": "tests/data/worlds_src/bedrock/vanilla/1_16",
         "license": "proprietary (Amulet-Team) -- test worlds only, by permission",
-        "permission_note": "imported with explicit permission; see README.md"
+        "permission_note": "imported with explicit permission"
       },
       "game_version": {
         "last_opened_with": [
@@ -159,7 +159,7 @@
         "project": "Amulet-Core",
         "upstream_path": "tests/data/worlds_src/bedrock/vanilla/1_17_20/vanilla",
         "license": "proprietary (Amulet-Team) -- test worlds only, by permission",
-        "permission_note": "imported with explicit permission; see README.md"
+        "permission_note": "imported with explicit permission"
       },
       "game_version": {
         "last_opened_with": [
@@ -257,7 +257,7 @@
         "project": "Amulet-Core",
         "upstream_path": "tests/data/worlds_src/bedrock/vanilla/1_17_20/caves_and_cliffs",
         "license": "proprietary (Amulet-Team) -- test worlds only, by permission",
-        "permission_note": "imported with explicit permission; see README.md"
+        "permission_note": "imported with explicit permission"
       },
       "game_version": {
         "last_opened_with": [
@@ -355,7 +355,7 @@
         "project": "Amulet-Core",
         "upstream_path": "tests/data/worlds_src/bedrock/vanilla/1_17_40/vanilla",
         "license": "proprietary (Amulet-Team) -- test worlds only, by permission",
-        "permission_note": "imported with explicit permission; see README.md"
+        "permission_note": "imported with explicit permission"
       },
       "game_version": {
         "last_opened_with": [
@@ -453,7 +453,7 @@
         "project": "Amulet-Core",
         "upstream_path": "tests/data/worlds_src/bedrock/vanilla/1_17_40/caves_and_cliffs",
         "license": "proprietary (Amulet-Team) -- test worlds only, by permission",
-        "permission_note": "imported with explicit permission; see README.md"
+        "permission_note": "imported with explicit permission"
       },
       "game_version": {
         "last_opened_with": [
@@ -551,7 +551,7 @@
         "project": "Amulet-Core",
         "upstream_path": "tests/data/worlds_src/bedrock/vanilla/1_17_40/superflat",
         "license": "proprietary (Amulet-Team) -- test worlds only, by permission",
-        "permission_note": "imported with explicit permission; see README.md"
+        "permission_note": "imported with explicit permission"
       },
       "game_version": {
         "last_opened_with": [
@@ -649,7 +649,7 @@
         "project": "Amulet-Core",
         "upstream_path": "tests/data/worlds_src/bedrock/vanilla/1_18/vanilla",
         "license": "proprietary (Amulet-Team) -- test worlds only, by permission",
-        "permission_note": "imported with explicit permission; see README.md"
+        "permission_note": "imported with explicit permission"
       },
       "game_version": {
         "last_opened_with": [
@@ -757,7 +757,7 @@
         "project": "Chunker",
         "upstream_path": "cli/src/test/resources/integration/worlds/BEDROCK_R18_30.zip",
         "license": "MIT (Hive Games)",
-        "permission_note": "imported with explicit permission; see README.md"
+        "permission_note": "imported with explicit permission"
       },
       "game_version": {
         "last_opened_with": [
@@ -811,7 +811,7 @@
         "project": "Amulet-Core",
         "upstream_path": "tests/data/worlds_src/bedrock/vanilla/1_18/superflat",
         "license": "proprietary (Amulet-Team) -- test worlds only, by permission",
-        "permission_note": "imported with explicit permission; see README.md"
+        "permission_note": "imported with explicit permission"
       },
       "game_version": {
         "last_opened_with": [
@@ -909,7 +909,7 @@
         "project": "Amulet-Core",
         "upstream_path": "tests/data/worlds_src/bedrock/vanilla/1_18/updated_superflat",
         "license": "proprietary (Amulet-Team) -- test worlds only, by permission",
-        "permission_note": "imported with explicit permission; see README.md"
+        "permission_note": "imported with explicit permission"
       },
       "game_version": {
         "last_opened_with": [
@@ -1007,7 +1007,7 @@
         "project": "Chunker",
         "upstream_path": "cli/src/test/resources/integration/worlds/BEDROCK_R19_30.zip",
         "license": "MIT (Hive Games)",
-        "permission_note": "imported with explicit permission; see README.md"
+        "permission_note": "imported with explicit permission"
       },
       "game_version": {
         "last_opened_with": [
@@ -1061,7 +1061,7 @@
         "project": "Chunker",
         "upstream_path": "cli/src/test/resources/integration/worlds/BEDROCK_R20_80.zip",
         "license": "MIT (Hive Games)",
-        "permission_note": "imported with explicit permission; see README.md"
+        "permission_note": "imported with explicit permission"
       },
       "game_version": {
         "last_opened_with": [

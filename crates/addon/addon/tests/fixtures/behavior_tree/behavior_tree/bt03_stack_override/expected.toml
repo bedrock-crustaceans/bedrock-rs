@@ -1,4 +1,4 @@
-# p1's tree is replaced by p0's (README "How several packs combine").
+# p1's tree is replaced by p0's.
 
 [[diagnostic]]
 kind = "core/shadowed_definition"

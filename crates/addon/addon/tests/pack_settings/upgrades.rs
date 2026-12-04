@@ -143,7 +143,7 @@ fn saved_value_findings() {
     runtime::a5_multiselect_values_need_every_entry_to_be_an_option();
 }
 
-/// README: `last_used` of global entries.
+/// `last_used` of global entries.
 #[test]
 fn global_last_used_not_stamped_deviation() {
     runtime::rt11_world_no_timestamp_and_the_global_file_keeps_its_own_deviation();

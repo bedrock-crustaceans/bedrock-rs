@@ -64,11 +64,11 @@ const VERIFIED_NEW_VERSION: i32 = 17_876_992;
 
 /// A message printed whenever the python oracle path is reachable at all
 /// (whether or not it actually runs), per review: this needs to be visible
-/// on every invocation that could have taken it, not only in `oracle.md`.
+/// on every invocation that could have taken it.
 const PYTHON_ORACLE_NOT_CONTENT_INFORMATIVE: &str = "note: even when it runs, the python oracle comparison is not content-informative today -- \
      it always translates a loaded chunk into its own cross-edition universal namespace before \
      handing it back, so a direct identifier diff against this crate (which never does that \
-     translation) differs by namespace prefix on nearly every line. See oracle.md.";
+     translation) differs by namespace prefix on nearly every line.";
 
 pub fn run(config: &OracleConfig) {
     if let Err(err) = fs::create_dir_all(&config.work_dir) {
