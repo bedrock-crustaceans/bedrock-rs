@@ -15,7 +15,6 @@ use bedrock_addon_json::Object;
 
 use crate::EnvironmentAttributes;
 use bedrock_addon_core::diagnostic::{Class, Diagnostic, Diagnostics, builders};
-use bedrock_addon_core::document::{ComponentMap, ComponentRef, ComponentSet};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::read::{Node, Profile, Read};
 use bedrock_addon_core::schema::{FromJson, read_document};
@@ -163,32 +162,8 @@ pub fn read_component<C>(
     value
 }
 
-/// A component map as a JSON object, in map order: a typed component as `write` writes it,
-/// custom, dynamic and unknown entries as they were read.
-///
-/// # Errors
-///
-/// The first error `write` returns.
-pub fn write_components<C: ComponentSet>(
-    map: &ComponentMap<C>,
-    write: impl Fn(&C) -> Result<Value, EncodeError>,
-) -> Result<Value, EncodeError> {
-    let mut object = Object::new();
-    for entry in map.iter() {
-        let (name, json) = match entry {
-            ComponentRef::Typed { name, value, .. } => (name.to_owned(), write(value)?),
-            ComponentRef::Custom(c) => (c.name.clone(), c.parameters.clone()),
-            ComponentRef::Dynamic { name, json } | ComponentRef::Unknown { name, json } => {
-                (name.to_owned(), json.clone())
-            }
-            _ => continue,
-        };
-        object.insert(name, json);
-    }
-    Ok(object.into())
-}
-
-/// The payload object: `description` and `components` (written by [`write_components`]); the
+/// The payload object: `description` and `components` (the map's
+/// [`ComponentMap::to_json_with`](bedrock_addon_core::document::ComponentMap::to_json_with)); the
 /// writer adds the document's unknown members after them.
 ///
 /// # Errors
@@ -228,6 +203,7 @@ mod tests {
     use crate::{BoolAttribute, BoolOperation};
     use bedrock_addon_core::diagnostic::codes as core_codes;
     use bedrock_addon_core::diagnostic::{Diagnostic, Severity};
+    use bedrock_addon_core::document::{ComponentMap, ComponentSet};
     use bedrock_addon_core::schema::Json;
     use bedrock_addon_json::to_text;
 
@@ -263,7 +239,7 @@ mod tests {
             identifier: "demo:marsh".to_owned(),
         };
         let write = |Set::Flag(flag): &Set| Ok(Value::from(*flag));
-        let components = write_components(&map, write).unwrap();
+        let components = map.to_json_with(write).unwrap();
         let written = beta_object(&description, components.clone(), Some(&attributes)).unwrap();
         assert_eq!(
             to_text(&written)

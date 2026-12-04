@@ -1,7 +1,6 @@
 //! Reading and writing [`Biome`] and [`Beta`] as version structs: the payload object (core's
 //! `write_envelope` puts it in its document).
 
-use super::component::write_components;
 use super::read::{BetaPayload, Payload, V1_26_30, read_as};
 use super::{Beta, Biome, Description};
 use bedrock_addon_core::diagnostic::Diagnostics;
@@ -19,7 +18,11 @@ pub(crate) fn object(
     description: &Description,
     components: &ComponentMap<BiomeComponent>,
 ) -> Result<Value, EncodeError> {
-    Ok(payload_object(description, write_components(components)?)?.into())
+    Ok(payload_object(
+        description,
+        components.to_json_with(bedrock_addon_core::schema::write_value)?,
+    )?
+    .into())
 }
 
 impl Versioned for Biome {
@@ -57,7 +60,8 @@ impl VersionStruct for Beta {
     fn write(&self) -> Result<Value, EncodeError> {
         beta_object(
             &self.description,
-            write_components(&self.components)?,
+            self.components
+                .to_json_with(bedrock_addon_core::schema::write_value)?,
             self.environment_attributes.as_ref(),
         )
     }

@@ -36,7 +36,6 @@ use bedrock_addon_json::JsonPath;
 use bedrock_addon_json::{JsonSlice, ToJson};
 
 use super::history::BiomeFamily;
-use bedrock_addon_core::document::ComponentMap;
 use bedrock_addon_core::molang::{
     Molang, MolangFieldSpec, MolangVersion, MolangVersionSource, MolangVisitor, ReaderKind,
 };
@@ -109,11 +108,6 @@ fn written<T: ToJson + bedrock_addon_json::Described>(component: &T) -> Result<V
     let mut json = write_payload(component)?;
     bedrock_addon_core::read::remove_null_members(T::DESCRIPTOR, &mut json);
     Ok(json)
-}
-
-/// A component map as a JSON object, in map order.
-pub(crate) fn write_components(map: &ComponentMap<BiomeComponent>) -> Result<Value, EncodeError> {
-    bedrock_addon_shared_biome::write_components(map, bedrock_addon_core::schema::write_value)
 }
 
 /// `surface_material_adjustments.adjustments[].height_range[0..1]`: a number, bool or string

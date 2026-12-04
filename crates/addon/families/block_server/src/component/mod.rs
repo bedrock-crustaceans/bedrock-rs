@@ -14,7 +14,6 @@ mod types;
 mod visual;
 
 use bedrock_addon_derive::Components;
-use bedrock_addon_json::Object;
 pub use collision::{CollisionBoundingBox, CollisionBox};
 pub(crate) use collision::{legacy_constraint, read_collision_box};
 pub use deprecated::{
@@ -44,7 +43,7 @@ pub use visual::{
 
 use super::history::BlockFamily;
 use bedrock_addon_core::diagnostic::{Diagnostics, Severity, codes as core_codes};
-use bedrock_addon_core::document::{ComponentMap, ComponentRef, CustomComponent};
+use bedrock_addon_core::document::CustomComponent;
 use bedrock_addon_core::load::{Experiment, LoadContext, LoadRequirement};
 use bedrock_addon_core::molang::{
     BLOCK_STATE_QUERIES, EmptyRule, MolangFieldSpec, MolangVersion, MolangVersionSource, OpsRule,
@@ -52,7 +51,7 @@ use bedrock_addon_core::molang::{
 };
 use bedrock_addon_core::versioning::{ConvertMode, NullHandling, read_component_with};
 use bedrock_addon_json::JsonPathSegment;
-use bedrock_addon_json::{EncodeError, JsonSlice, Value};
+use bedrock_addon_json::{JsonSlice, Value};
 
 /// The parser of a typed component's table row: the component from its slice, its unknown
 /// members kept ([`crate::typed_read`]).
@@ -271,26 +270,6 @@ impl From<OneCollisionBox> for BlockComponent {
     fn from(one: OneCollisionBox) -> Self {
         BlockComponent::CollisionBox(CollisionBox::Boxes(vec![one.0]))
     }
-}
-
-/// A component map as a JSON object, in map order.
-pub(crate) fn write_components(map: &ComponentMap<BlockComponent>) -> Result<Value, EncodeError> {
-    let mut object = Object::new();
-    for entry in map.iter() {
-        let (name, json) = match entry {
-            ComponentRef::Typed { name, value, .. } => (
-                name.to_owned(),
-                bedrock_addon_core::schema::write_value(value)?,
-            ),
-            ComponentRef::Custom(c) => (c.name.clone(), c.parameters.clone()),
-            ComponentRef::Dynamic { name, json } | ComponentRef::Unknown { name, json } => {
-                (name.to_owned(), json.clone())
-            }
-            _ => continue,
-        };
-        object.insert(name, json);
-    }
-    Ok(object.into())
 }
 
 // Molang field specs of block files (rule 19, the block rows). Pass 1 only runs on documents

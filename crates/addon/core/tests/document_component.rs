@@ -4,7 +4,7 @@
 use bedrock_addon_core::document::{
     Component, ComponentMap, ComponentRef, ComponentSet, CustomComponent,
 };
-use bedrock_addon_json::Value;
+use bedrock_addon_json::{EncodeError, JsonPath, Unrepresentable, Value};
 use bedrock_addon_test_support::json::strict as json;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -218,6 +218,49 @@ fn iter_yields_every_entry_kind_in_file_order() {
             synthesized: true,
             ..
         }
+    ));
+}
+
+/// A typed component's JSON in the toy family: its one number.
+fn write_toy(component: &ToyComponent) -> Value {
+    match component {
+        ToyComponent::Friction(Friction(value)) => Value::from(f64::from(*value)),
+        ToyComponent::LightEmission(LightEmission(level)) => Value::from(i64::from(*level)),
+        ToyComponent::Custom(_) | ToyComponent::Unknown(_) => Value::Null,
+    }
+}
+
+#[test]
+fn a_map_writes_every_entry_kind_as_one_object_in_file_order() {
+    let mut map = ComponentMap::new();
+    map.insert_typed(ToyComponent::from(LightEmission(15)), true);
+    map.insert_custom(CustomComponent {
+        name: "demo:glow".to_owned(),
+        parameters: json(r#"{"strength": 2}"#),
+        from_v1_list: false,
+    });
+    map.insert_dynamic("minecraft:health", json(r#"{"value": 20}"#));
+    map.insert_unknown("minecraft:not_a_component", json("true"));
+    map.insert_typed(ToyComponent::from(Friction(0.5)), false);
+    assert_eq!(
+        map.to_json_with(|c| Ok(write_toy(c))).unwrap(),
+        json(
+            r#"{"minecraft:light_emission": 15, "demo:glow": {"strength": 2}, "minecraft:health": {"value": 20}, "minecraft:not_a_component": true, "minecraft:friction": 0.5}"#
+        )
+    );
+}
+
+#[test]
+fn a_map_does_not_write_when_a_component_has_no_json() {
+    let mut map = ComponentMap::new();
+    map.insert_typed(ToyComponent::from(Friction(0.5)), false);
+    let refused = map.to_json_with(|_| Err(EncodeError::unsupported(JsonPath::new())));
+    assert!(matches!(
+        refused,
+        Err(EncodeError::NotRepresentable {
+            what: Unrepresentable::Unsupported,
+            ..
+        })
     ));
 }
 

@@ -7,7 +7,7 @@
 //!   with its three attribute kinds and their operations.
 //! - [`shell`]: the `{description, components}` payload object: one component's read re-rooted
 //!   at its key ([`read_component`]), and the writers of the payload ([`payload_object`],
-//!   [`beta_object`], [`write_components`]), generic over the family's description and
+//!   [`beta_object`]), generic over the family's description and
 //!   component set.
 //! - [`path`]: [`path::child`], the path of a member below another, a step of digits an array
 //!   index, as the findings of all three biome families (`biome_server`, `biome_client`,
@@ -27,5 +27,5 @@ pub use environment::{
 };
 pub use shell::{
     Whole, beta_object, malformed, payload_object, read_component, read_row_of_struct_with,
-    read_row_with, read_struct, write_components,
+    read_row_with, read_struct,
 };
