@@ -37,7 +37,7 @@ use bedrock_addon_core::id::{AnimationRef, GeometryId, MaterialId, TexturePath};
 pub use bedrock_addon_shared_shapes::{
     AnimateEntry, ControllerUse, NamedCondition, NamedConditionProxy, NotANamedCondition,
 };
-pub use description::{AttachableRoot, ClientEntityRoot, Description, NoOwn, Payload, Root};
+pub use description::{AttachableRoot, Description, EntityClientRoot, NoOwn, Payload, Root};
 pub use held_item_scale::HeldItemScale;
 pub use merge::{
     EngineVersionMerge, MergeStep, ShadowReason, SharedDescription, description_min_engine_version,
@@ -124,7 +124,7 @@ impl<'a> Visuals<'a> {
     }
 }
 
-/// Implemented by `ClientEntity`, `Attachable` and `AtomicClientEntity`.
+/// Implemented by `EntityClient`, `Attachable` and `EntityClientAtomic`.
 pub trait HasVisuals {
     /// The description slots a client draws from.
     fn visuals(&self) -> Visuals<'_>;

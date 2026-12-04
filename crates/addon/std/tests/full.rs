@@ -303,7 +303,7 @@ fn a_run_without_experiments_leaves_an_experimental_pack_off_the_stack_and_unrea
     };
     let ids = |set: &StackSet| -> Vec<String> {
         set.behavior
-            .entities()
+            .entities_server()
             .iter()
             .map(|(id, _)| id.to_string())
             .collect()

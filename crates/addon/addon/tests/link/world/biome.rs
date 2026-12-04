@@ -112,7 +112,11 @@ fn w12_a_biome_nothing_defines_is_an_error_at_each_member_with_vanillas_text() {
         "No biome found with name 'demo:gone'"
     );
     // The pass tells and prunes nothing: the biome is in the registry as it was loaded.
-    assert!(set.behavior.biomes().contains(&BiomeId::parse("demo:moor")));
+    assert!(
+        set.behavior
+            .biomes_server()
+            .contains(&BiomeId::parse("demo:moor"))
+    );
     // An error is no lint.
     assert_eq!(
         said(
@@ -213,7 +217,7 @@ fn w13_a_target_that_is_no_biome_of_the_game_is_an_error() {
         &[("biomes/deep.json", deep.as_str())],
         LoadOptions::default(),
     );
-    assert_eq!(set.behavior.biomes().len(), 4);
+    assert_eq!(set.behavior.biomes_server().len(), 4);
     let found = set.link();
     assert_eq!(
         said(&found, &["biome"]),
@@ -234,7 +238,7 @@ fn w13_a_target_that_is_no_biome_of_the_game_is_an_error() {
 
 /// Components that name `block` in a member of every component of the row, with the member's
 /// path below `components` and the label vanilla's text gives it.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 fn naming(block: &str) -> (String, Vec<(&'static str, &'static str)>) {
     let components = format!(
         r#""minecraft:mountain_parameters": {{"steep_material_adjustment": {{"material": "{block}"}}}}, "minecraft:surface_material_adjustments": {{"adjustments": [{{"materials": {{"top_material": "{block}", "sea_material": {{"name": "{block}"}}}}}}]}}, "minecraft:surface_builder": {{"builder": {{"type": "minecraft:capped", "floor_materials": ["minecraft:netherrack", "{block}"], "ceiling_materials": ["minecraft:netherrack"], "sea_material": "minecraft:lava", "foundation_material": "{block}"}}}}, "minecraft:subsurface_builder": {{"builder": {{"type": "minecraft:noise_gradient", "noise_descriptor": {{"name": "demo:gradient", "first_octave": -5, "amplitudes": [1.0]}}, "non_replaceable_blocks": ["{block}"], "noise_block_specifiers": [{{"range": {{"min": 0.0, "max": 0.4}}, "block": "{block}"}}]}}}}"#
@@ -272,7 +276,7 @@ fn naming(block: &str) -> (String, Vec<(&'static str, &'static str)>) {
     (components, members)
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn w14_a_block_a_pack_defines_or_the_game_has_resolves() {
     let lamp = super::block("demo:lamp");
@@ -284,10 +288,10 @@ fn w14_a_block_a_pack_defines_or_the_game_has_resolves() {
             LoadOptions::default(),
         );
         assert_eq!(
-            set.behavior.biomes().len(),
+            set.behavior.biomes_server().len(),
             1,
             "{:#?}",
-            set.behavior.biomes().rejected()
+            set.behavior.biomes_server().rejected()
         );
         assert_eq!(said(&set.link(), &["block"]), [], "{block}");
     }
@@ -305,7 +309,7 @@ fn w14_a_block_a_pack_defines_or_the_game_has_resolves() {
     assert_eq!(said(&found, &["block"]), []);
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn w14_a_block_nothing_defines_is_an_error_at_each_member_with_vanillas_text() {
     let (components, members) = naming("demo:lamp");
@@ -334,7 +338,7 @@ fn w14_a_block_nothing_defines_is_an_error_at_each_member_with_vanillas_text() {
 
 /// A state of a block of the stack that the block does not have fails the block as a name
 /// nothing defines does.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn w14_a_state_the_block_does_not_have_is_an_error() {
     let lamp = r#"{"format_version": "1.26.20", "minecraft:block": {"description": {"identifier": "demo:lamp", "states": {"demo:lit": [false, true]}}, "components": {}}}"#;
@@ -354,8 +358,8 @@ fn w14_a_state_the_block_does_not_have_is_an_error() {
     );
 }
 
-/// Without the `block` module nobody knows a pack's blocks.
-#[cfg(not(feature = "block"))]
+/// Without the `block_server` module nobody knows a pack's blocks.
+#[cfg(not(feature = "block_server"))]
 #[test]
 fn w14_without_the_block_module_no_block_of_a_biome_is_reported() {
     let moor = biome(

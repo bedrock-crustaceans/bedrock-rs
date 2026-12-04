@@ -13,7 +13,7 @@ const EAT: &str = r#""minecraft:behavior.eat_block": {"eat_and_replace_block_pai
     {"eat_block": "demo:lamp", "replace_block": "demo:nothing"},
     {"eat_block": "demo:none", "replace_block": "air"}]}"#;
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn e10_an_eat_block_pair_naming_a_block_nothing_defines_is_an_error_with_vanillas_text() {
     let found = link(
@@ -57,7 +57,7 @@ fn e10_an_eat_block_pair_naming_a_block_nothing_defines_is_an_error_with_vanilla
 
 /// Below the goal's typed version (1.26.40) the goal was read by the lenient conversion, and
 /// the same miss is a warning.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn e10_in_a_document_older_than_the_typed_goal_the_miss_is_a_warning() {
     let pairs = r#""minecraft:behavior.eat_block": {"eat_and_replace_block_pairs": [{"eat_block": "demo:none", "replace_block": "air"}]}"#;
@@ -76,7 +76,7 @@ fn e10_in_a_document_older_than_the_typed_goal_the_miss_is_a_warning() {
 
 /// A group's goal is checked like the entity's own, and one pair is told once however many of
 /// its two names miss.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn e10_a_pair_of_a_component_group_is_told_once_at_its_first_unknown_name() {
     let text = entity_with(
@@ -100,7 +100,7 @@ fn e10_a_pair_of_a_component_group_is_told_once_at_its_first_unknown_name() {
 
 /// With a host, the host's blocks are the game's: a vanilla name it does not list is missing,
 /// one it lists is not.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn e10_a_host_answers_for_the_games_blocks() {
     let pairs = r#""minecraft:behavior.eat_block": {"eat_and_replace_block_pairs": [{"eat_block": "grass_block", "replace_block": "minecraft:dirt"}]}"#;
@@ -122,8 +122,8 @@ fn e10_a_host_answers_for_the_games_blocks() {
     assert!(link_with(&files, &[], both, LinkOptions::default()).is_empty());
 }
 
-/// Without the `block` feature no block can be known, and nothing is told.
-#[cfg(not(feature = "block"))]
+/// Without the `block_server` feature no block can be known, and nothing is told.
+#[cfg(not(feature = "block_server"))]
 #[test]
 fn e10_e11_without_the_block_feature_no_block_reference_is_told() {
     let components = format!(
@@ -145,7 +145,7 @@ fn e10_e11_without_the_block_feature_no_block_reference_is_told() {
 /// kept error with that text. The two lists of plain names (`home.home_block_list`,
 /// `behavior.raid_garden.blocks`) are bound as names, not
 /// descriptors, and no line was found for them: informations.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn e11_a_block_list_naming_a_block_nothing_defines_is_a_kept_error_a_name_an_information() {
     let components = r#"
@@ -239,7 +239,7 @@ fn e11_a_block_list_naming_a_block_nothing_defines_is_a_kept_error_a_name_an_inf
 /// at the content log's error level, after which the entry is left out and the
 /// entity loads: a kept error with that text. In every other row a
 /// state is the crate's own check, an information.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn e11_a_state_the_block_does_not_have_is_the_notifiers_kept_error_and_another_rows_information() {
     let components = r#"
@@ -292,7 +292,7 @@ fn e11_a_state_the_block_does_not_have_is_the_notifiers_kept_error_and_another_r
 /// E11 in a document below the typed version of a component or a goal: the lenient
 /// conversion leaves a list element out that the typed member does not take. A name behind
 /// it is at the index the file has it at, at every level.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn e11_a_name_behind_an_element_the_lenient_conversion_leaves_out_is_at_the_index_of_the_file() {
     let components = r#"
@@ -334,7 +334,7 @@ fn e11_a_name_behind_an_element_the_lenient_conversion_leaves_out_is_at_the_inde
 /// name is linked as a block name. A block of the stack and a block of the game resolve; a
 /// name nothing defines is `UnresolvedReference`, an information at its element (the game
 /// binds them as names, not descriptors, and the game logs no line).
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn e11_a_name_of_a_list_of_block_names_is_linked_as_a_block_name() {
     for (component, member) in [
@@ -383,7 +383,7 @@ fn e11_a_name_of_a_list_of_block_names_is_linked_as_a_block_name() {
 
 /// The members of a component group are checked at the group's path, and a member the game
 /// reads as one block or a list is checked in either form.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn e11_a_group_and_a_single_block_where_a_list_may_stand() {
     let text = entity_with(
@@ -417,7 +417,7 @@ fn e11_a_group_and_a_single_block_where_a_list_may_stand() {
 
 /// The game's own blocks resolve without a host by the crate's list, bare or with the
 /// namespace; with a host only the host's do.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn e11_the_games_blocks_resolve_with_a_host_and_without_one() {
     let files = [(
@@ -444,7 +444,7 @@ fn e11_the_games_blocks_resolve_with_a_host_and_without_one() {
 /// A goal's blocks that the game reads as item descriptors (`avoid_block.target_blocks`,
 /// `move_to_block.target_blocks`, `jump_to_block`'s lists) name blocks all the same: a name
 /// that is a block or an item resolves, another is a missing block.
-#[cfg(all(feature = "block", feature = "item"))]
+#[cfg(all(feature = "block_server", feature = "item"))]
 #[test]
 fn e11_a_goals_target_blocks_are_blocks_or_the_items_of_blocks() {
     let components = r#"
@@ -491,7 +491,7 @@ fn e11_a_goals_target_blocks_are_blocks_or_the_items_of_blocks() {
 
 /// A tag expression is the game's to evaluate (`{tags}`: run), and a material name is no
 /// block (`lay_egg.target_materials_above_block`, `move_to_liquid.material_type`).
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn e11_tags_and_materials_are_not_block_names() {
     let components = r#"
@@ -507,7 +507,7 @@ fn e11_tags_and_materials_are_not_block_names() {
 /// `tallgrass`, `stonecutter`, `minecraft:item.soul_campfire`) that the list of the game's
 /// blocks lacks: each resolves as the files write it, with any host, in a block list and in
 /// an `eat_block` pair.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn e10_e11_a_legacy_block_name_of_the_games_own_files_resolves() {
     let components = r#"
@@ -538,7 +538,7 @@ fn e10_e11_a_legacy_block_name_of_the_games_own_files_resolves() {
 /// One rule of case for every name: a name is compared as written. A block of the game, a
 /// legacy name and a pack's block in another case are all told (with the pack's name as the
 /// hint where a pack defines it).
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn e11_a_name_in_another_case_is_told_whatever_would_have_resolved_it() {
     use bedrock_addon::diagnostic::{DiagnosticDetail, ReferenceHint};

@@ -78,7 +78,7 @@ fn a_stack_load_of_the_catalogue_alone_resolves_against_the_stack_s_items_and_bl
         let catalog = set.behavior.crafting_catalog();
         let mut placed = vec![item("custom:thing")];
         let mut dropped = vec!["custom:nothing".to_owned(), "custom:broken".to_owned()];
-        if cfg!(feature = "block") {
+        if cfg!(feature = "block_server") {
             placed.push(item("custom:ore"));
         } else {
             // With `item` alone every name that may be a pack's block is kept.
@@ -96,8 +96,8 @@ fn a_stack_load_of_the_catalogue_alone_resolves_against_the_stack_s_items_and_bl
         assert_eq!(unresolved(&set), dropped, "{order:?}");
         #[cfg(feature = "item")]
         assert_eq!(set.behavior.items().len(), 1, "{order:?}");
-        #[cfg(feature = "block")]
-        assert_eq!(set.behavior.blocks().len(), 1, "{order:?}");
+        #[cfg(feature = "block_server")]
+        assert_eq!(set.behavior.blocks_server().len(), 1, "{order:?}");
         // The files were on disk only: had the loader not read and installed the collections
         // the catalogue needs, the lazy accessors would report each file as not loaded.
         assert!(

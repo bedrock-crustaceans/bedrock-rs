@@ -8,7 +8,7 @@
 mod common;
 #[path = "music/definitions.rs"]
 mod definitions;
-#[cfg(feature = "sound_definitions")]
+#[cfg(feature = "sound_definitions_client")]
 #[path = "music/sound_definitions.rs"]
 mod sound_definitions;
 #[path = "music/write_back.rs"]

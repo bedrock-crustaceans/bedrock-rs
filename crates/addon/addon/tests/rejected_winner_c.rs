@@ -13,10 +13,10 @@
 //! refusal of its own, have both kinds pinned (client entities, sounds, `blocks.json`).
 
 use bedrock_addon::diagnostic::{Diagnostic, Severity};
-use bedrock_addon::families::server_sound_definitions::SoundDuration;
+use bedrock_addon::families::sound_definitions_server::SoundDuration;
 use bedrock_addon::families::texture_set::{LayerKind, Rgba};
 use bedrock_addon::id::{
-    AnimationRef, AtomicClientEntityId, BlockId, EntityId, FogId, RenderControllerId,
+    AnimationRef, BlockId, EntityClientAtomicId, EntityId, FogId, RenderControllerId,
     SoundEventName, TexturePath,
 };
 use bedrock_addon::load::LoadOptions;
@@ -290,7 +290,7 @@ fn fog_three_packs_a_refused_top_definition_leaves_the_middle_fog_effective() {
 // ---- client entities ----
 //
 // Two kinds. The stack's own refusal: a document whose engine version is below that of the
-// definition already held is ignored silently (ours adds the `ClientEntityShadowed` info). And
+// definition already held is ignored silently (ours adds the `EntityClientShadowed` info). And
 // a file the reader refuses: file-level, the file contributes nothing. Present behaviour for both: fallback; the two
 // lower documents have the same `min_engine_version`, so they merge and the definition is the
 // middle pack's with the low pack contributing.
@@ -321,13 +321,13 @@ fn refused_ghost() -> String {
 }
 
 #[test]
-fn client_entity_two_packs_a_top_document_above_the_stack_version_leaves_the_lower_entity_effective()
+fn entity_client_two_packs_a_top_document_above_the_stack_version_leaves_the_lower_entity_effective()
  {
     let stack = resource(
         ENTITIES,
         &[&ghost_above_the_stack(), &ghost_with_geometry("l")],
     );
-    let registry = stack.client_entities();
+    let registry = stack.entities_client();
     let ghost = registry.get(&EntityId::parse(GHOST)).unwrap();
     assert_eq!(ghost.origin().pack.index(), Some(1));
     assert!(ghost.description.slots.geometry.contains_key("l"));
@@ -337,7 +337,7 @@ fn client_entity_two_packs_a_top_document_above_the_stack_version_leaves_the_low
     assert!(registry.diagnostics().all(|f| f.severity < Severity::Error));
     reported(
         registry.diagnostics(),
-        "core/client_entity_shadowed_above_stack",
+        "core/entity_client_shadowed_above_stack",
         Severity::Info,
         0,
         ENTITIES,
@@ -345,7 +345,7 @@ fn client_entity_two_packs_a_top_document_above_the_stack_version_leaves_the_low
 }
 
 #[test]
-fn client_entity_three_packs_a_top_document_above_the_stack_version_leaves_the_middle_entity_effective()
+fn entity_client_three_packs_a_top_document_above_the_stack_version_leaves_the_middle_entity_effective()
  {
     let stack = resource(
         ENTITIES,
@@ -355,7 +355,7 @@ fn client_entity_three_packs_a_top_document_above_the_stack_version_leaves_the_m
             &ghost_with_geometry("l"),
         ],
     );
-    let registry = stack.client_entities();
+    let registry = stack.entities_client();
     let ghost = registry.get(&EntityId::parse(GHOST)).unwrap();
     assert_eq!(ghost.origin().pack.index(), Some(1));
     assert_eq!(ghost.origin().contributors.len(), 1);
@@ -366,7 +366,7 @@ fn client_entity_three_packs_a_top_document_above_the_stack_version_leaves_the_m
     assert!(registry.rejected().is_empty());
     reported(
         registry.diagnostics(),
-        "core/client_entity_shadowed_above_stack",
+        "core/entity_client_shadowed_above_stack",
         Severity::Info,
         0,
         ENTITIES,
@@ -374,9 +374,9 @@ fn client_entity_three_packs_a_top_document_above_the_stack_version_leaves_the_m
 }
 
 #[test]
-fn client_entity_two_packs_a_refused_top_file_leaves_the_lower_entity_effective() {
+fn entity_client_two_packs_a_refused_top_file_leaves_the_lower_entity_effective() {
     let stack = resource(ENTITIES, &[&refused_ghost(), &ghost_with_geometry("l")]);
-    let registry = stack.client_entities();
+    let registry = stack.entities_client();
     let ghost = registry.get(&EntityId::parse(GHOST)).unwrap();
     assert_eq!(ghost.origin().pack.index(), Some(1));
     assert!(ghost.description.slots.geometry.contains_key("l"));
@@ -392,7 +392,7 @@ fn client_entity_two_packs_a_refused_top_file_leaves_the_lower_entity_effective(
 }
 
 #[test]
-fn client_entity_three_packs_a_refused_top_file_leaves_the_middle_entity_effective() {
+fn entity_client_three_packs_a_refused_top_file_leaves_the_middle_entity_effective() {
     let stack = resource(
         ENTITIES,
         &[
@@ -401,7 +401,7 @@ fn client_entity_three_packs_a_refused_top_file_leaves_the_middle_entity_effecti
             &ghost_with_geometry("l"),
         ],
     );
-    let registry = stack.client_entities();
+    let registry = stack.entities_client();
     let ghost = registry.get(&EntityId::parse(GHOST)).unwrap();
     assert_eq!(ghost.origin().pack.index(), Some(1));
     assert_eq!(ghost.origin().contributors.len(), 1);
@@ -444,11 +444,11 @@ fn refused_wisp() -> String {
 }
 
 #[test]
-fn atomic_client_entity_two_packs_a_refused_top_document_leaves_the_lower_entity_effective() {
+fn entity_client_atomic_two_packs_a_refused_top_document_leaves_the_lower_entity_effective() {
     let stack = resource(ATOMIC, &[&refused_wisp(), &wisp("l", "")]);
-    let registry = stack.atomic_client_entities();
+    let registry = stack.entities_client_atomic();
     let wisp = registry
-        .get(&AtomicClientEntityId::parse("demo:wisp"))
+        .get(&EntityClientAtomicId::parse("demo:wisp"))
         .unwrap();
     assert_eq!(wisp.origin().pack.index(), Some(1));
     assert_eq!(
@@ -458,7 +458,7 @@ fn atomic_client_entity_two_packs_a_refused_top_document_leaves_the_lower_entity
     assert_eq!(registry.rejected().len(), 1);
     reported(
         registry.diagnostics(),
-        "atomic_client_entity/not_negative_text",
+        "entity_client_atomic/not_negative_text",
         Severity::Error,
         0,
         ATOMIC,
@@ -466,11 +466,11 @@ fn atomic_client_entity_two_packs_a_refused_top_document_leaves_the_lower_entity
 }
 
 #[test]
-fn atomic_client_entity_three_packs_a_refused_top_document_leaves_the_middle_entity_effective() {
+fn entity_client_atomic_three_packs_a_refused_top_document_leaves_the_middle_entity_effective() {
     let stack = resource(ATOMIC, &[&refused_wisp(), &wisp("m", ""), &wisp("l", "")]);
-    let registry = stack.atomic_client_entities();
+    let registry = stack.entities_client_atomic();
     let wisp = registry
-        .get(&AtomicClientEntityId::parse("demo:wisp"))
+        .get(&EntityClientAtomicId::parse("demo:wisp"))
         .unwrap();
     assert_eq!(wisp.origin().pack.index(), Some(1));
     assert!(wisp.origin().contributors.is_empty());
@@ -481,7 +481,7 @@ fn atomic_client_entity_three_packs_a_refused_top_document_leaves_the_middle_ent
     assert_eq!(registry.rejected().len(), 1);
     reported(
         registry.diagnostics(),
-        "atomic_client_entity/not_negative_text",
+        "entity_client_atomic/not_negative_text",
         Severity::Error,
         0,
         ATOMIC,
@@ -516,12 +516,12 @@ fn plays(name: &str) -> String {
 #[test]
 fn sounds_two_packs_a_top_definition_that_is_no_object_takes_the_name() {
     let stack = resource(DEFINITIONS, &[&sounds(r#""no object""#), &plays("l")]);
-    let sounds = stack.sound_definitions();
+    let sounds = stack.sound_definitions_client();
     assert!(sounds.get("x").is_none());
     assert!(sounds.sound_definitions.is_empty());
     let malformed: Vec<&Diagnostic> = sounds
         .diagnostics()
-        .filter(|f| f.code.id() == "sound_definitions/malformed_sound")
+        .filter(|f| f.code.id() == "sound_definitions_client/malformed_sound")
         .collect();
     assert_eq!(malformed.len(), 1, "{malformed:#?}");
     // at information in the merged read
@@ -529,7 +529,7 @@ fn sounds_two_packs_a_top_definition_that_is_no_object_takes_the_name() {
     // In the pack whose value is no object, at its file.
     reported(
         sounds.diagnostics(),
-        "sound_definitions/malformed_sound",
+        "sound_definitions_client/malformed_sound",
         Severity::Info,
         0,
         DEFINITIONS,
@@ -548,12 +548,12 @@ fn sounds_three_packs_a_top_definition_that_is_no_object_takes_the_name() {
         DEFINITIONS,
         &[&sounds(r#""no object""#), &plays("m"), &plays("l")],
     );
-    let sounds = stack.sound_definitions();
+    let sounds = stack.sound_definitions_client();
     assert!(sounds.get("x").is_none());
     assert!(sounds.sound_definitions.is_empty());
     let malformed: Vec<&Diagnostic> = sounds
         .diagnostics()
-        .filter(|f| f.code.id() == "sound_definitions/malformed_sound")
+        .filter(|f| f.code.id() == "sound_definitions_client/malformed_sound")
         .collect();
     assert_eq!(malformed.len(), 1, "{malformed:#?}");
     // at information in the merged read
@@ -561,7 +561,7 @@ fn sounds_three_packs_a_top_definition_that_is_no_object_takes_the_name() {
     // In the pack whose value is no object, at its file.
     reported(
         sounds.diagnostics(),
-        "sound_definitions/malformed_sound",
+        "sound_definitions_client/malformed_sound",
         Severity::Info,
         0,
         DEFINITIONS,
@@ -572,7 +572,7 @@ fn sounds_three_packs_a_top_definition_that_is_no_object_takes_the_name() {
 #[test]
 fn sounds_two_packs_a_top_copy_that_is_no_json_leaves_the_lower_definition_effective() {
     let stack = resource(DEFINITIONS, &["{ not json", &plays("l")]);
-    let sounds = stack.sound_definitions();
+    let sounds = stack.sound_definitions_client();
     let x = sounds.get("x").unwrap();
     assert_eq!(x.sounds.len(), 1);
     assert_eq!(x.sounds[0].name, "sounds/l");
@@ -589,7 +589,7 @@ fn sounds_two_packs_a_top_copy_that_is_no_json_leaves_the_lower_definition_effec
 #[test]
 fn sounds_three_packs_a_top_copy_that_is_no_json_leaves_the_middle_definition_effective() {
     let stack = resource(DEFINITIONS, &["{ not json", &plays("m"), &plays("l")]);
-    let sounds = stack.sound_definitions();
+    let sounds = stack.sound_definitions_client();
     let x = sounds.get("x").unwrap();
     // Arrays replace in the merge: the middle pack's list, whole.
     assert_eq!(x.sounds.len(), 1);
@@ -626,10 +626,10 @@ fn click(seconds: u32) -> String {
 const REFUSED_CLICK: &str = r#"{"format_version": "1.26.60", "minecraft:server_sound_definitions": [{"sound_event_name": "demo:click", "volume": 1.0}]}"#;
 
 #[test]
-fn server_sound_definitions_two_packs_a_refused_bottom_file_leaves_the_upper_definition_effective()
+fn sound_definitions_server_two_packs_a_refused_bottom_file_leaves_the_upper_definition_effective()
 {
     let stack = behavior(METADATA, &[&click(1), REFUSED_CLICK]);
-    let registry = stack.server_sound_definitions();
+    let registry = stack.sound_definitions_server();
     let click = registry.get(&SoundEventName::parse("demo:click")).unwrap();
     assert_eq!(click.origin().pack.index(), Some(0));
     assert_eq!(click.duration(), Some(SoundDuration::Ticks(20)));
@@ -644,10 +644,10 @@ fn server_sound_definitions_two_packs_a_refused_bottom_file_leaves_the_upper_def
 }
 
 #[test]
-fn server_sound_definitions_three_packs_a_refused_bottom_file_leaves_the_middle_definition_effective()
+fn sound_definitions_server_three_packs_a_refused_bottom_file_leaves_the_middle_definition_effective()
  {
     let stack = behavior(METADATA, &[&click(1), &click(2), REFUSED_CLICK]);
-    let registry = stack.server_sound_definitions();
+    let registry = stack.sound_definitions_server();
     let click = registry.get(&SoundEventName::parse("demo:click")).unwrap();
     assert_eq!(click.origin().pack.index(), Some(1));
     assert_eq!(click.duration(), Some(SoundDuration::Ticks(40)));
@@ -774,17 +774,17 @@ fn obsidian_id() -> BlockId {
 }
 
 #[test]
-fn blocks_json_two_packs_a_refused_top_copy_leaves_the_lower_entry_effective() {
+fn block_client_two_packs_a_refused_top_copy_leaves_the_lower_entry_effective() {
     let low = obsidian(r#""textures": "l", "sound": "l""#);
     let stack = resource(BLOCKS, &[r#"{"obsidian": }"#, &low]);
-    let registry = stack.client_blocks();
+    let registry = stack.blocks_client();
     let block = registry.get(&obsidian_id()).unwrap();
     assert_eq!(block.origin().pack.index(), Some(1));
     assert_eq!(block.face_textures(), ["l"; 6]);
     assert_eq!(block.sound(), "l");
     reported(
         registry.diagnostics(),
-        "blocks_json/not_json",
+        "block_client/not_json",
         Severity::Info, // L2, refused without a game line
         0,
         BLOCKS,
@@ -792,11 +792,11 @@ fn blocks_json_two_packs_a_refused_top_copy_leaves_the_lower_entry_effective() {
 }
 
 #[test]
-fn blocks_json_three_packs_a_refused_top_copy_leaves_the_middle_fields_over_the_low_ones() {
+fn block_client_three_packs_a_refused_top_copy_leaves_the_middle_fields_over_the_low_ones() {
     let middle = obsidian(r#""sound": "m""#);
     let low = obsidian(r#""textures": "l", "sound": "l""#);
     let stack = resource(BLOCKS, &[r#"{"obsidian": }"#, &middle, &low]);
-    let registry = stack.client_blocks();
+    let registry = stack.blocks_client();
     let block = registry.get(&obsidian_id()).unwrap();
     // The middle pack's field wins; the field it does not set is the low pack's.
     assert_eq!(block.sound(), "m");
@@ -806,7 +806,7 @@ fn blocks_json_three_packs_a_refused_top_copy_leaves_the_middle_fields_over_the_
     assert_eq!(block.origin().contributors[0].index(), Some(2));
     reported(
         registry.diagnostics(),
-        "blocks_json/not_json",
+        "block_client/not_json",
         Severity::Info, // L2, refused without a game line
         0,
         BLOCKS,
@@ -814,18 +814,18 @@ fn blocks_json_three_packs_a_refused_top_copy_leaves_the_middle_fields_over_the_
 }
 
 #[test]
-fn blocks_json_two_packs_a_refused_top_field_leaves_the_lower_value_effective() {
+fn block_client_two_packs_a_refused_top_field_leaves_the_lower_value_effective() {
     let top = obsidian(r#""textures": 5, "sound": "t""#);
     let low = obsidian(r#""textures": "l", "sound": "l""#);
     let stack = resource(BLOCKS, &[&top, &low]);
-    let registry = stack.client_blocks();
+    let registry = stack.blocks_client();
     let block = registry.get(&obsidian_id()).unwrap();
     // Only the refused field falls back; its valid neighbour is the top pack's.
     assert_eq!(block.face_textures(), ["l"; 6]);
     assert_eq!(block.sound(), "t");
     reported(
         registry.diagnostics(),
-        "blocks_json/bad_textures",
+        "block_client/bad_textures",
         Severity::Warning,
         0,
         BLOCKS,
@@ -833,18 +833,18 @@ fn blocks_json_two_packs_a_refused_top_field_leaves_the_lower_value_effective() 
 }
 
 #[test]
-fn blocks_json_three_packs_a_refused_top_field_leaves_the_middle_value_effective() {
+fn block_client_three_packs_a_refused_top_field_leaves_the_middle_value_effective() {
     let top = obsidian(r#""textures": 5"#);
     let middle = obsidian(r#""textures": "m""#);
     let low = obsidian(r#""textures": "l", "sound": "l""#);
     let stack = resource(BLOCKS, &[&top, &middle, &low]);
-    let registry = stack.client_blocks();
+    let registry = stack.blocks_client();
     let block = registry.get(&obsidian_id()).unwrap();
     assert_eq!(block.face_textures(), ["m"; 6]);
     assert_eq!(block.sound(), "l");
     reported(
         registry.diagnostics(),
-        "blocks_json/bad_textures",
+        "block_client/bad_textures",
         Severity::Warning,
         0,
         BLOCKS,

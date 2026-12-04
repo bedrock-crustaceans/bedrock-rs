@@ -465,12 +465,12 @@ fn in_an_editor_world_the_editor_packs_get_the_editor_module() {
         // No finding of a member that is dropped, under any of the definitions that drop one.
         assert!(
             !codes.keys().any(|code| [
-                "block/bone_visibility_boolean",
-                "block/members_thrown_away",
+                "block_server/bone_visibility_boolean",
+                "block_server/members_thrown_away",
                 "core/dropped_field",
                 "core/dropped_field_worded",
-                "entity/actor_properties_not_loaded",
-                "entity/member_removed_by_upgrade",
+                "entity_server/actor_properties_not_loaded",
+                "entity_server/member_removed_by_upgrade",
                 "function/failed_header_dropped",
                 "geometry/cape_dropped",
                 "script/plugin_not_editor_world",

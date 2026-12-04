@@ -112,7 +112,7 @@ const SUPPORT: &str = "bedrock_addon_support";
 /// path builder of the biome documents, whose deletion is behaviour-bearing and not yet
 /// landed. They may name `bedrock_addon_support::biome_json` and nothing else of it;
 /// `support_allowance_is_biome_json_s` goes red when `biome_json` goes and this list stays.
-const BIOME_JSON_ALLOWANCE: [&str; 3] = ["biome", "biomes_client", "client_biome"];
+const BIOME_JSON_ALLOWANCE: [&str; 3] = ["biome_client", "biome_client_legacy", "biome_server"];
 
 /// The one family that may depend on another family: `server_config` on script. The server's
 /// configuration is held against script modules: its dependency filter
@@ -407,7 +407,7 @@ fn the_lifted_scan_reads_manifests_and_paths() {
     let manifest = "[package]\nname = \"bedrock_addon_family_fog\"\n\n[dependencies]\n\
         bedrock_addon_core = { path = \"../../core\" }\nbedrock_addon = { path = \"x\" }\n\
         [target.'cfg(unix)'.dependencies]\nbedrock_addon_family_lang.workspace = true\n\
-        [dependencies.bedrock_addon_family_block]\npath = \"../block\"\n[features]\n\
+        [dependencies.bedrock_addon_family_block_server]\npath = \"../block_server\"\n[features]\n\
         bedrock_addon = []\n[dev-dependencies]\nbedrock_addon_support = { path = \"y\" }\n\
         bedrock_addon_shared_shapes = { path = \"z\" }\nbedrock_addon_derive = { path = \"w\" }\n";
     let sources = [(
@@ -423,7 +423,7 @@ fn the_lifted_scan_reads_manifests_and_paths() {
         [
             "fog/Cargo.toml:6 depends on bedrock_addon",
             "fog/Cargo.toml:8 depends on bedrock_addon_family_lang",
-            "fog/Cargo.toml:9 depends on bedrock_addon_family_block",
+            "fog/Cargo.toml:9 depends on bedrock_addon_family_block_server",
             "fog/Cargo.toml:14 depends on bedrock_addon_support",
             "fog/src/lib.rs:1 names bedrock_addon::",
             "fog/src/lib.rs:4 names bedrock_addon_family_item::",
@@ -432,7 +432,7 @@ fn the_lifted_scan_reads_manifests_and_paths() {
     );
     // A family of the biome_json allowance may depend on support and name its biome_json, and
     // nothing else of it.
-    let manifest = "[package]\nname = \"bedrock_addon_family_biome\"\n\n[dependencies]\n\
+    let manifest = "[package]\nname = \"bedrock_addon_family_biome_server\"\n\n[dependencies]\n\
         bedrock_addon_support = { path = \"../../support\" }\n";
     let sources = [(
         "lib.rs".to_owned(),
@@ -440,8 +440,8 @@ fn the_lifted_scan_reads_manifests_and_paths() {
             .to_owned(),
     )];
     assert_eq!(
-        lifted_violations("biome", manifest, &sources),
-        ["biome/src/lib.rs:2 names bedrock_addon_support::"]
+        lifted_violations("biome_server", manifest, &sources),
+        ["biome_server/src/lib.rs:2 names bedrock_addon_support::"]
     );
     // `server_config` may depend on script and name the items of `SCRIPT_ITEMS`, its tests
     // also those of `SCRIPT_TEST_ITEMS`: nothing else of script, and no other family.
@@ -560,7 +560,7 @@ const ON_SHARED_CRATES: [&str; 31] = [
     "camera",
     "credits",
     "dimension",
-    "entity",
+    "entity_server",
     "feature",
     "feature_rules",
     "flipbooks",
@@ -574,8 +574,8 @@ const ON_SHARED_CRATES: [&str; 31] = [
     "loading_messages",
     "music",
     "render_controller",
-    "sound_definitions",
-    "sounds_json",
+    "sound_bindings",
+    "sound_definitions_client",
     "spawn_groups",
     "spawn_rules",
     "splashes",
@@ -583,8 +583,8 @@ const ON_SHARED_CRATES: [&str; 31] = [
     "texture_file",
     "texture_list",
     "texture_set",
+    "texture_ui_info",
     "trade",
-    "ui_texture_info",
 ];
 
 /// Where a family of [`ON_SHARED_CRATES`] depends on or names `bedrock_addon_support`, in its
@@ -848,7 +848,7 @@ fn shared_crates_depend_on_core_and_no_family() {
 #[test]
 fn the_shared_scan_reads_manifests_and_paths() {
     let manifest = "[package]\nname = \"bedrock_addon_shared_shapes\"\n\n[dependencies]\n\
-        bedrock_addon_core = { path = \"../../core\" }\nbedrock_addon_family_block = { path = \"x\" }\n\
+        bedrock_addon_core = { path = \"../../core\" }\nbedrock_addon_family_block_server = { path = \"x\" }\n\
         bedrock_addon_shared_visual = { path = \"../visual\" }\nbedrock_addon_support.workspace = true\n\
         [dev-dependencies]\nbedrock_addon_derive = { path = \"../../derive\" }\nbedrock_addon = { path = \"y\" }\n";
     let sources = [(
@@ -861,7 +861,7 @@ fn the_shared_scan_reads_manifests_and_paths() {
     assert_eq!(
         shared_violations("shapes", manifest, &sources),
         [
-            "shapes/Cargo.toml:6 depends on bedrock_addon_family_block",
+            "shapes/Cargo.toml:6 depends on bedrock_addon_family_block_server",
             "shapes/Cargo.toml:8 depends on bedrock_addon_support",
             "shapes/Cargo.toml:11 depends on bedrock_addon",
             "shapes/src/lib.rs:3 names bedrock_addon_family_fog::",
@@ -1262,7 +1262,10 @@ fn no_family_remains_a_module_of_src() {
          src/families/ holds the directories {directories:?}"
     );
     let lifted = lifted_families();
-    assert!(lifted.iter().any(|name| name == "block"), "{lifted:?}");
+    assert!(
+        lifted.iter().any(|name| name == "block_server"),
+        "{lifted:?}"
+    );
     for not_a_family in ["load", "pack", "storage", "families", "support"] {
         assert!(
             !lifted.iter().any(|name| name == not_a_family),
@@ -1831,7 +1834,7 @@ fn the_scan_for_path_text_sees_a_path_in_a_format() {
 fn the_library_part_of_a_file_with_an_early_test_item_is_the_rest_of_it() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     for file in [
-        "src/pack/link/resource/blocks_json_block.rs",
+        "src/pack/link/resource/block_client_block.rs",
         "../families/material/src/patch.rs",
         "src/pack/link/mod.rs",
         "../families/feature/src/lib.rs",

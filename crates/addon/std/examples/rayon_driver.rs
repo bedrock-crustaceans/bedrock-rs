@@ -45,7 +45,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?;
 
     let lamp = BlockId::from_static("demo:ruby_lamp");
-    assert!(stacks.behavior.blocks().contains(&lamp), "{stacks:?}");
+    assert!(
+        stacks.behavior.blocks_server().contains(&lamp),
+        "{stacks:?}"
+    );
     assert_eq!(stacks.resource.packs().len(), 1);
 
     // The strategy says where the work runs, not what is loaded: one thread, in the order
@@ -63,8 +66,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         StackOptions::default(),
     )?;
     assert_eq!(
-        format!("{:?}", stacks.behavior.blocks()),
-        format!("{:?}", in_order.behavior.blocks())
+        format!("{:?}", stacks.behavior.blocks_server()),
+        format!("{:?}", in_order.behavior.blocks_server())
     );
     assert_eq!(
         stacks.load_all().to_string(),
@@ -72,7 +75,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     println!(
         "loaded {} block(s) from {} behaviour pack(s) with the rayon strategy, the same as in order",
-        stacks.behavior.blocks().len(),
+        stacks.behavior.blocks_server().len(),
         stacks.behavior.packs().len()
     );
     Ok(())

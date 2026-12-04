@@ -54,7 +54,7 @@ fn world(text: &str) -> StackSet {
 /// The reference findings of the load of the entity of `set`: the registry's and the
 /// document's own, each once.
 fn load_references(set: &StackSet) -> Vec<Told> {
-    let registry = set.behavior.entities();
+    let registry = set.behavior.entities_server();
     assert_eq!(
         registry.len(),
         1,
@@ -436,7 +436,7 @@ fn e9_an_unknown_filter_test_in_a_sensors_trigger_is_a_warning_at_load() {
             warning(&format!("{c}damage_sensor/triggers/1/on_damage/filters")),
         ]
     );
-    let registry = set.behavior.entities();
+    let registry = set.behavior.entities_server();
     let texts: Vec<String> = registry
         .diagnostics()
         .filter(|finding| finding.code.id() == "core/filter_test_not_found")
@@ -465,7 +465,7 @@ fn e9_a_legacy_filter_member_in_a_sensors_trigger_is_not_told() {
         r#""minecraft:damage_sensor": {"triggers": [{"on_damage": {"filters": {"other_with_families": "lightning"}}, "deals_damage": "no"}]}"#,
     );
     let set = world(&text);
-    let registry = set.behavior.entities();
+    let registry = set.behavior.entities_server();
     assert_eq!(registry.len(), 1);
     let told: Vec<Told> = registry
         .diagnostics()
@@ -494,18 +494,18 @@ fn e9_an_unknown_member_of_the_older_filter_form_in_a_sensors_trigger_is_a_warni
         r#", "events": {"demo:known": {}}"#,
     );
     let set = world(&text);
-    let registry = set.behavior.entities();
+    let registry = set.behavior.entities_server();
     assert_eq!(registry.len(), 1, "{:?}", registry.rejected());
     let unknown: Vec<(Told, String, bedrock_addon::diagnostic::Phase)> = registry
         .diagnostics()
-        .filter(|finding| finding.code.id() == "entity/invalid_filter_member")
+        .filter(|finding| finding.code.id() == "entity_server/invalid_filter_member")
         .filter(|finding| finding.location.json_path.to_string().contains("/filters/"))
         .map(|finding| (told(finding), finding.code.to_string(), finding.phase))
         .collect();
     let c = "minecraft:entity/components/minecraft:";
     let warning = |path: String, member: &str| {
         (
-            ("entity/invalid_filter_member", Severity::Error, path),
+            ("entity_server/invalid_filter_member", Severity::Error, path),
             format!("Invalid EntityFilterGroup member found: {member}"),
             bedrock_addon::diagnostic::Phase::Parse,
         )

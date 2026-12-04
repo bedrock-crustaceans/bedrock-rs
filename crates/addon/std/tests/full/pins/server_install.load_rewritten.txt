@@ -1,7 +1,7 @@
 # server_install: the findings of the load of the packs whose typed documents were written back through PackWriter::put
       1  E core/invalid_type @ entities
      48  E core/unrecognized_field @ entities
-      1  E entity/failed_to_load @ entities
+      1  E entity_server/failed_to_load @ entities
       2  E loot/entries_missing @ loot_tables
     207  I core/duplicate_identifier @ features
       2  I core/ignored_member @ blocks.json

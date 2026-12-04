@@ -16,11 +16,11 @@
 //! `materials/` are no view.
 
 #![cfg(all(
-    feature = "block",
-    feature = "blocks_json",
+    feature = "block_server",
+    feature = "block_client",
     feature = "item",
-    feature = "entity",
-    feature = "client_entity",
+    feature = "entity_server",
+    feature = "entity_client",
     feature = "particle",
     feature = "material",
     feature = "texture_atlas",
@@ -147,11 +147,11 @@ fn linked_over(own: bool, game: Pack, host: bool, lints: bool) -> Diagnostics {
         ],
         options,
     );
-    assert_eq!(set.behavior.blocks().len(), 1, "the block loads");
+    assert_eq!(set.behavior.blocks_server().len(), 1, "the block loads");
     assert_eq!(set.behavior.items().len(), 1, "the item loads");
     assert_eq!(set.resource.particles().len(), 1, "the effect loads");
     assert_eq!(
-        set.resource.client_entities().len(),
+        set.resource.entities_client().len(),
         1,
         "the client entity loads"
     );
@@ -227,7 +227,7 @@ fn r38_a_particle_material_is_judged_by_the_view_of_the_materials() {
 }
 
 #[test]
-fn r1_a_client_entity_material_is_judged_by_the_view_of_the_materials() {
+fn r1_an_entity_client_material_is_judged_by_the_view_of_the_materials() {
     // A whole view tells the game's level-3 line (a kept error).
     three_cases_at(CLIENT_ENTITY, "material", "no_material", Severity::Error);
 }
@@ -238,7 +238,7 @@ fn b9_a_block_tile_is_judged_by_the_view_of_the_terrain_atlas() {
 }
 
 #[test]
-fn r28_a_blocks_json_tile_is_judged_by_the_view_of_the_terrain_atlas() {
+fn r28_a_block_client_tile_is_judged_by_the_view_of_the_terrain_atlas() {
     // A tile the atlas lacks is the atlas's developer-log line, an information in every view
     // that judges at all.
     three_cases_at(BLOCKS_JSON, "atlas key", "no_tile", Severity::Info);

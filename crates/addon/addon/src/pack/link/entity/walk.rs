@@ -6,11 +6,11 @@ use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_json::JsonPath;
 use bedrock_addon_core::document::{ComponentMap, Origin};
 
-use crate::families::entity::Entity;
-use crate::families::entity::component::EntityComponent;
+use crate::families::entity_server::Entity;
+use crate::families::entity_server::component::EntityComponent;
 use bedrock_addon_core::versioning::Family;
 
-use crate::families::entity::links::{ReferenceKind, Referenced, References};
+use crate::families::entity_server::links::{ReferenceKind, Referenced, References};
 use crate::pack::link::prelude::*;
 
 /// The payload key of an entity document.
@@ -30,7 +30,7 @@ pub(super) struct Definition<'a> {
 
 /// Every effective entity definition of the behaviour stack, stable then beta, in load order.
 pub(super) fn definitions<'a>(cx: &LinkCx<'a>) -> Vec<Definition<'a>> {
-    let registry = cx.behavior().entities();
+    let registry = cx.behavior().entities_server();
     let mut all: Vec<Definition<'a>> = registry
         .iter()
         .map(|(_, document)| Definition {
@@ -52,7 +52,7 @@ pub(super) fn definitions<'a>(cx: &LinkCx<'a>) -> Vec<Definition<'a>> {
 /// The sections of an entity that hold components: `components` and each component group,
 /// with the JSON path of each.
 #[cfg_attr(
-    not(feature = "block"),
+    not(feature = "block_server"),
     allow(dead_code, reason = "the typed goal of the block rule reads them")
 )]
 pub(super) fn sections(

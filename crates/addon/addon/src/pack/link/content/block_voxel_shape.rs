@@ -6,8 +6,8 @@ use bedrock_addon_core::id::Id;
 
 use crate::pack::link::prelude::*;
 use super::block::{placed, sections};
-use crate::families::block::Block;
-use crate::families::block::component::Geometry;
+use crate::families::block_server::Block;
+use crate::families::block_server::component::Geometry;
 
 /// The voxel shapes the game has without a pack: every other `minecraft:` name is refused
 /// when the block loads.
@@ -17,7 +17,7 @@ const BUILT_IN_SHAPES: [&str; 2] = ["minecraft:empty", "minecraft:unit_cube"];
 const DEFAULT_SHAPE: &str = "minecraft:empty";
 
 pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
-    for (_, document) in cx.behavior().blocks() {
+    for (_, document) in cx.behavior().blocks_server() {
         culling_shapes(cx, out, document);
     }
 }

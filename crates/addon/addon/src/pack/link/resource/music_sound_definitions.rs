@@ -13,7 +13,7 @@ use crate::pack::link::prelude::*;
 
 /// The `event_name` of every music definition is a sound definition of category `music`.
 pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
-    let definitions = cx.resource().sound_definitions();
+    let definitions = cx.resource().sound_definitions_client();
     if definitions.layers().is_empty() {
         return;
     }

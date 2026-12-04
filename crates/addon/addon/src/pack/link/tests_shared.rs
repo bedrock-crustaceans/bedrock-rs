@@ -1,7 +1,7 @@
 //! The resolvers of the shared descriptor types: every arm of each.
 
 use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
-#[cfg(any(feature = "item", feature = "block"))]
+#[cfg(any(feature = "item", feature = "block_server"))]
 use bedrock_addon_core::schema::{FromJson, read_value};
 use bedrock_addon_json::JsonPath;
 
@@ -43,7 +43,7 @@ fn told(lints: bool, resolve: for<'a, 'b, 'c> fn(&'a LinkCx<'b>, &'c mut Finding
 }
 
 /// `text` read as a `T`.
-#[cfg(any(feature = "item", feature = "block"))]
+#[cfg(any(feature = "item", feature = "block_server"))]
 fn read<T: FromJson>(text: &str) -> Option<T> {
     read_value(&bedrock_addon_json::from_str_jsonc(text).ok()?)
 }
@@ -102,19 +102,19 @@ mod items {
         let vanilla = miss(Severity::Error, "/name", "minecraft:not_an_item");
         // Without the block family a name outside `minecraft` may be a pack's block and is not
         // judged.
-        #[cfg(feature = "block")]
+        #[cfg(feature = "block_server")]
         let expected = vec![
             miss(Severity::Warning, "", "demo:none"),
             miss(Severity::Info, "/item", "demo:none"),
             vanilla,
         ];
-        #[cfg(not(feature = "block"))]
+        #[cfg(not(feature = "block_server"))]
         let expected = vec![vanilla];
         assert_eq!(all_said(&told(true, rule)), expected);
     }
 
     /// With the block family in view a block of the stack has an item.
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     #[test]
     fn the_item_of_a_block_of_the_stack_resolves() {
         fn rule(cx: &LinkCx<'_>, out: &mut Findings) {
@@ -170,7 +170,7 @@ mod items {
     }
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 mod blocks {
     use bedrock_addon_shared_shapes::{BlockDescriptor, BlockSpecifier};
 

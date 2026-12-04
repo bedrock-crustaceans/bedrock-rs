@@ -399,11 +399,11 @@ fn a25_attachable_under_entity_dir() {
     assert!(attachables(&set).rejected().is_empty());
     assert!(found(&set, "core/ignored_payload").is_empty());
     assert!(found_by(&set, |code| code.kind() == Kind::MissingRequired).is_empty());
-    assert!(client_entities(&set).is_none_or(|n| n == 1));
+    assert!(entities_client(&set).is_none_or(|n| n == 1));
 }
 
 #[test]
-fn a25_an_entity_file_that_is_no_attachable_is_left_to_the_client_entities() {
+fn a25_an_entity_file_that_is_no_attachable_is_left_to_the_entities_client() {
     // No JSON, an empty root, no payload at all: under `entity/` they are the client entity
     // family's to report; under `attachables/` they are this family's.
     for text in ["{", "{}", r#"{"format_version": "1.10.0"}"#, "[]"] {
@@ -450,7 +450,7 @@ fn a26_both_payloads() {
     }
     // Under `entity/` the client entity loads.
     let set = stack(&[pack(&[("entity/both.json", BOTH)])]);
-    assert!(client_entities(&set).is_none_or(|n| n == 1));
+    assert!(entities_client(&set).is_none_or(|n| n == 1));
     // A `minecraft:client_entity` that is no object does not make the file a client entity.
     let text = BOTH.replace(r#"{"description": {"identifier": "example:ghost"}}"#, "3");
     let set = stack(&[pack(&[("entity/both.json", &text)])]);
@@ -475,21 +475,21 @@ fn a26_read_alone_a_file_with_both_payloads_is_refused() {
 }
 
 #[test]
-fn a26_a_client_entity_under_attachables_is_the_client_entities() {
+fn a26_an_entity_client_under_attachables_is_the_entities_client() {
     // Vanilla loads it as a client entity, whatever the directory, and
-    // so does `rp.client_entities()`. The file is no
+    // so does `rp.entities_client()`. The file is no
     // attachable and the attachables say nothing of it, as of an `entity/` file.
     let set = stack(&[pack(&[("attachables/ghost.json", ENTITY)])]);
     assert!(attachables(&set).is_empty());
     assert!(attachables(&set).rejected().is_empty());
     assert_eq!(found(&set, "core/ignored_payload"), Vec::<String>::new());
     assert_eq!(attachables(&set).diagnostics().count(), 0);
-    assert!(client_entities(&set).is_none_or(|n| n == 1));
+    assert!(entities_client(&set).is_none_or(|n| n == 1));
     // The app's own `definitions/attachables` is read the same way, before every pack.
     let set = stack_over(&[], &[("definitions/attachables/ghost.json", ENTITY)]);
     assert!(attachables(&set).is_empty());
     assert_eq!(attachables(&set).diagnostics().count(), 0);
-    assert!(client_entities(&set).is_none_or(|n| n == 1));
+    assert!(entities_client(&set).is_none_or(|n| n == 1));
     // Read alone as an attachable it is refused.
     let d = rejected(attachable(ENTITY, &cx()));
     expect_at(
@@ -850,19 +850,19 @@ fn a_binding_s_condition_takes_its_pack_s_molang_version() {
     assert_ne!(versions[0], versions[1]);
 }
 
-/// How many client entities the stack loaded; `None` without the `entity` feature.
-#[cfg(feature = "entity")]
+/// How many client entities the stack loaded; `None` without the `entity_server` feature.
+#[cfg(feature = "entity_server")]
 #[expect(
     clippy::unnecessary_wraps,
-    reason = "the same signature as the build without the `entity` feature, which counts nothing"
+    reason = "the same signature as the build without the `entity_server` feature, which counts nothing"
 )]
-fn client_entities(set: &StackSet) -> Option<usize> {
-    Some(set.resource.client_entities().len())
+fn entities_client(set: &StackSet) -> Option<usize> {
+    Some(set.resource.entities_client().len())
 }
 
-/// How many client entities the stack loaded; `None` without the `entity` feature.
-#[cfg(not(feature = "entity"))]
-fn client_entities(_: &StackSet) -> Option<usize> {
+/// How many client entities the stack loaded; `None` without the `entity_server` feature.
+#[cfg(not(feature = "entity_server"))]
+fn entities_client(_: &StackSet) -> Option<usize> {
     None
 }
 

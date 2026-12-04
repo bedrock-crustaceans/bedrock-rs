@@ -29,7 +29,7 @@ pub(super) struct Entry<'a> {
     pub(super) components: &'a ComponentMap<ItemComponent>,
     /// What the legacy reader took from the document.
     #[cfg_attr(
-        not(feature = "block"),
+        not(feature = "block_server"),
         allow(dead_code, reason = "read by the rules of `item` and `block`")
     )]
     pub(super) legacy: &'a LegacyItemData,

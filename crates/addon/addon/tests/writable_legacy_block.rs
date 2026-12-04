@@ -19,12 +19,12 @@ mod places;
 include!("writable_legacy/harness.rs");
 include!("writable_legacy/families.rs");
 
-use bedrock_addon::families::block::history;
+use bedrock_addon::families::block_server::history;
 
 legacy_families! {
-    block: ["block"], ["minecraft:block"], [
-        ("a pack", bedrock_addon::families::block::Block, "blocks/x.json", LoadContext::detached()),
-        ("an allow-listed pack", bedrock_addon::families::block::Block, "blocks/x.json", allow_listed()),
+    block: ["block_server", "block"], ["minecraft:block"], [
+        ("a pack", bedrock_addon::families::block_server::Block, "blocks/x.json", LoadContext::detached()),
+        ("an allow-listed pack", bedrock_addon::families::block_server::Block, "blocks/x.json", allow_listed()),
     ], steps![allow_listed;
         history::v1_16_0::Block,
         history::v1_16_100::Block,

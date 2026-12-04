@@ -123,7 +123,7 @@ mod tests {
             }
             let world = set(&behavior, &resource);
             // The collections are loaded before the clock starts: the rule is what is timed.
-            assert_eq!(world.behavior.blocks().iter().count(), n);
+            assert_eq!(world.behavior.blocks_server().iter().count(), n);
             assert_eq!(world.resource.block_culling().iter().count(), n);
             assert_eq!(world.resource.geometries().iter().count(), n);
             (world, n.div_ceil(2))

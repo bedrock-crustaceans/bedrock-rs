@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use bedrock_addon_core::document::Origin;
 
 /// Vanilla's text `template` with `args`: the block rules' (`sounds.json`'s has none).
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 pub(super) fn formatted(template: &'static str, args: &[&str]) -> String {
     bedrock_addon_core::diagnostic::sentence(template, args)
 }

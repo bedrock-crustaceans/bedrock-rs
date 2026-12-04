@@ -7,7 +7,7 @@
 //!
 //! The catalogue reads its one file and asks the stack for the rest (`StackCx::registered`): an
 //! item is registered exactly when `bp.items()` has it and a block exactly when
-//! `bp.blocks()` has it, stable or beta, so a definition its own family rejects registers
+//! `bp.blocks_server()` has it, stable or beta, so a definition its own family rejects registers
 //! nothing. No other content module is named: the loader declares the two identifier kinds it
 //! needs, and the stack combines the collections that register them first. Without the `block`
 //! feature no collection registers blocks: a name that is no item and could be a pack's block
@@ -58,7 +58,7 @@ impl Items for StackItems<'_> {
         let block = BlockId::parse(name.as_str());
         match self.stack.registered(&block) {
             Registration::By { .. } => return true,
-            // No block collection in view (the `block` feature is off): a pack's block cannot
+            // No block collection in view (the `block_server` feature is off): a pack's block cannot
             // be known, so a name that may be one is kept without a warning. A
             // `minecraft:` name cannot be a pack's block (the block family refuses it), so it
             // is judged by the built-in items below.

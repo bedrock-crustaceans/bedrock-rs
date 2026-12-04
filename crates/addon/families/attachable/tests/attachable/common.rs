@@ -14,7 +14,7 @@ use bedrock_addon_family_attachable::Attachable;
 #[allow(unused_imports, reason = "each test file uses part of the helpers")]
 pub use bedrock_addon_test_support::{clean, line, lines, loaded, rejected, round_trip};
 
-#[path = "../../../client_entity/tests/client_entity/diagnostics.rs"]
+#[path = "../../../entity_client/tests/entity_client/diagnostics.rs"]
 mod diagnostics;
 pub use diagnostics::*;
 

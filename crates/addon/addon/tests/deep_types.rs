@@ -9,9 +9,9 @@
 //! levels. The reader gives the read its stack.
 //! Its own binary: an overflow aborts the process.
 
-#![cfg(all(feature = "script", feature = "block"))]
+#![cfg(all(feature = "script", feature = "block_server"))]
 
-use bedrock_addon::families::block::component::DeprecatedDefinitionEvent;
+use bedrock_addon::families::block_server::component::DeprecatedDefinitionEvent;
 use bedrock_addon::families::script::meta::TypeDescriptor;
 use bedrock_addon::families::script::meta::model::script::RawTypeDesc;
 use bedrock_addon::json::{MAX_JSON_DEPTH, check_depth, from_str_jsonc, to_text};

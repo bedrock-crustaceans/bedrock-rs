@@ -128,7 +128,7 @@ pub enum CombineRule<T> {
     /// the identifier undefined and the lower definitions shadowed.
     ClaimBeforeValidate {
         /// Raised at a failing claim that shadows a lower definition
-        /// (`ClientBiomeShadowsLowerPacks` for client biomes).
+        /// (`BiomeClientShadowsLowerPacks` for client biomes).
         claimed: Option<Notice>,
     },
     /// `rule` between definitions of different packs; between two definitions of one pack,

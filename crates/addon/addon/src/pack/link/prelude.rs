@@ -14,7 +14,7 @@ pub(crate) use super::{
     At, Findings, LinkCx, Target, Validator, View, canonical, invalid, kinds, texture_not_found,
     unknown_sound, unresolved, unresolved_lang_key, validator_miss, validator_text,
 };
-#[cfg(any(feature = "block", feature = "item"))]
+#[cfg(any(feature = "block_server", feature = "item"))]
 pub(crate) use super::{Member, States};
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 pub(crate) use super::{block_descriptor, block_specifier};

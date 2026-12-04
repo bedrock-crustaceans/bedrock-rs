@@ -6,13 +6,13 @@
 //! component, in the order of the family's table for the kind.
 
 rules! {
-    mod spawn_rules needs ["spawn_rules", any["block", "entity"]];
-    mod spawn_rules_block needs ["spawn_rules", "block"];
-    mod spawn_rules_entity needs ["spawn_rules", "entity"];
+    mod spawn_rules needs ["spawn_rules", any["block_server", "entity_server"]];
+    mod spawn_rules_block needs ["spawn_rules", "block_server"];
+    mod spawn_rules_entity needs ["spawn_rules", "entity_server"];
 
-    with entities = walk::Entities::new(cx) needs ["entity"] {
+    with entities = walk::Entities::new(cx) needs ["entity_server"] {
         mod entity_animation needs ["animation", "animation_controller"];
-        mod entity_block needs ["block"];
+        mod entity_block needs ["block_server"];
         mod entity_entity needs [];
         mod entity_item needs ["item"];
         mod entity_loot needs ["loot"];
@@ -36,7 +36,7 @@ rules! {
     run spawns() = spawn_rules_block::run, spawn_rules_entity::run;
 }
 
-#[cfg(all(test, feature = "entity"))]
+#[cfg(all(test, feature = "entity_server"))]
 mod tests;
 
 pub(super) fn run(cx: &super::LinkCx<'_>, out: &mut super::Findings) {
@@ -45,7 +45,7 @@ pub(super) fn run(cx: &super::LinkCx<'_>, out: &mut super::Findings) {
 }
 
 /// Whether the paths [`unread`] gives are folded to lower case.
-#[cfg(all(feature = "entity", any(feature = "loot", feature = "trade")))]
+#[cfg(all(feature = "entity_server", any(feature = "loot", feature = "trade")))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Fold {
     /// The paths as the load has them.
@@ -63,7 +63,7 @@ enum Fold {
 /// for what it says is no definition, for the game either, and a reference to it is a miss
 /// like any other. In lower case when `fold` is [`Fold::Lower`]. Called after the lookup that loads the
 /// collection of `directory`.
-#[cfg(all(feature = "entity", any(feature = "loot", feature = "trade")))]
+#[cfg(all(feature = "entity_server", any(feature = "loot", feature = "trade")))]
 fn unread(
     cx: &super::LinkCx<'_>,
     directory: &str,

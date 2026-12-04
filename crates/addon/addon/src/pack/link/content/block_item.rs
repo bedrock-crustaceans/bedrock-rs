@@ -4,13 +4,13 @@
 use crate::pack::link::prelude::*;
 use super::block::{placed, sections};
 use super::item::descriptor_of;
-use crate::families::block::component::DestructibleByMining;
+use crate::families::block_server::component::DestructibleByMining;
 
 /// Each `item_specific_speeds[].item` of each section is an item of the stack or of the game;
 /// one that is none is an `UnresolvedReference` warning at the member with the validator's
 /// line (the game logs it and keeps the block).
 pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
-    for (_, document) in cx.behavior().blocks() {
+    for (_, document) in cx.behavior().blocks_server() {
         for (section, components) in sections(document) {
             let Some(DestructibleByMining::Params(params)) =
                 components.get::<DestructibleByMining>()

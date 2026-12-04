@@ -25,7 +25,7 @@ fn default_biome(biome: &str) -> String {
     ))
 }
 
-#[cfg(feature = "biome")]
+#[cfg(feature = "biome_server")]
 #[test]
 fn w15_a_default_biome_a_pack_defines_or_the_game_has_resolves() {
     let fen = r#"{"format_version": "1.26.30", "minecraft:biome": {"description": {"identifier": "demo:fen"}, "components": {}}}"#;
@@ -53,7 +53,7 @@ fn w15_a_default_biome_a_pack_defines_or_the_game_has_resolves() {
     assert_eq!(said(&found, &["biome"]), []);
 }
 
-#[cfg(feature = "biome")]
+#[cfg(feature = "biome_server")]
 #[test]
 fn w15_a_default_biome_nothing_defines_is_an_information_and_a_lint() {
     let text = default_biome("demo:nowhere");
@@ -82,8 +82,8 @@ fn w15_a_default_biome_nothing_defines_is_an_information_and_a_lint() {
     assert_eq!(said(&found, &["biome"]), []);
 }
 
-/// Without the `biome` module nobody knows a pack's biomes.
-#[cfg(not(feature = "biome"))]
+/// Without the `biome_server` module nobody knows a pack's biomes.
+#[cfg(not(feature = "biome_server"))]
 #[test]
 fn w15_without_the_biome_module_no_default_biome_is_reported() {
     let text = default_biome("demo:nowhere");

@@ -14,7 +14,7 @@ mod aim_assist;
 mod audit;
 #[cfg(feature = "behavior_tree")]
 mod behavior_tree;
-#[cfg(feature = "biome")]
+#[cfg(feature = "biome_server")]
 mod biome;
 #[cfg(feature = "dimension")]
 mod dimension;

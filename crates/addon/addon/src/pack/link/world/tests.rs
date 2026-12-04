@@ -75,7 +75,11 @@ fn the_subtree_rule_is_linear_in_the_nodes_and_in_the_edges() {
 
 /// `n` category files, each with a name nothing defines; and one old preset whose
 /// `exclusion_list` has `n` entries that are neither a block nor an entity.
-#[cfg(all(feature = "aim_assist", feature = "block", feature = "entity"))]
+#[cfg(all(
+    feature = "aim_assist",
+    feature = "block_server",
+    feature = "entity_server"
+))]
 #[test]
 fn the_aim_assist_rule_is_linear_in_the_files_and_in_the_entries() {
     let run = |set: &StackSet, expected: usize| {
@@ -157,7 +161,7 @@ fn the_feature_rule_rule_is_linear_in_the_rules() {
 
 /// One biome replacing `n` biomes a pack of the world adds (the biome, the game's
 /// list and the pack of the definition are looked up per target).
-#[cfg(feature = "biome")]
+#[cfg(feature = "biome_server")]
 #[test]
 fn the_replacement_rule_is_linear_in_the_targets() {
     assert_linear_at(
@@ -189,7 +193,7 @@ fn the_replacement_rule_is_linear_in_the_targets() {
                 ),
             ));
             let set = world(&files);
-            assert_eq!(set.behavior.biomes().len(), n + 1);
+            assert_eq!(set.behavior.biomes_server().len(), n + 1);
             (set, n)
         },
         |(set, n)| {

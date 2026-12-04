@@ -352,7 +352,7 @@ fn w1_a_feature_of_the_apps_definitions_resolves() {
 /// (string and object), a list of descriptors, one descriptor or a list under one name, a
 /// `[block, weight]` pair, a specifier, and members of nested parts. Each with the JSON paths
 /// of its members.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 fn naming_blocks(block: &str) -> Vec<(&'static str, String, Vec<&'static str>)> {
     vec![
         (
@@ -450,7 +450,7 @@ fn naming_blocks(block: &str) -> Vec<(&'static str, String, Vec<&'static str>)> 
 }
 
 /// The world of [`naming_blocks`] with `more` files.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 fn world_naming_blocks(
     block: &str,
     more: &[(&'static str, &str)],
@@ -468,7 +468,7 @@ fn world_naming_blocks(
     set
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn w3_every_member_that_names_a_block_nothing_defines_is_an_information() {
     let set = world_naming_blocks("demo:lamp", &[], LoadOptions::default());
@@ -487,7 +487,7 @@ fn w3_every_member_that_names_a_block_nothing_defines_is_an_information() {
     assert_eq!(found, expected);
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn w3_a_block_a_pack_defines_or_the_game_has_resolves() {
     let lamp = super::block("demo:lamp");
@@ -516,7 +516,7 @@ fn w3_a_block_a_pack_defines_or_the_game_has_resolves() {
 /// in `clay_with_dripleaves_feature.json`, `minecraft:planks` in `sculk_vein_feature.json`,
 /// `minecraft:tallgrass`) are blocks of the game in every member a feature names a block
 /// by, with a host or without one.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn w3_w4_a_legacy_block_name_of_the_games_own_features_resolves() {
     for name in ["minecraft:grass", "minecraft:planks", "minecraft:tallgrass"] {
@@ -533,7 +533,7 @@ fn w3_w4_a_legacy_block_name_of_the_games_own_features_resolves() {
 
 /// A state of a block of the stack must be one of the block's, and its value one the state
 /// can take; the states of the game's own blocks are not known and not checked.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn w3_a_state_the_block_does_not_have_and_a_value_it_cannot_take_are_informations() {
     let lamp = r#"{"format_version": "1.26.20", "minecraft:block": {"description": {"identifier": "demo:lamp", "states": {"demo:lit": [false, true]}}, "components": {}}}"#;
@@ -575,8 +575,8 @@ fn w3_a_state_the_block_does_not_have_and_a_value_it_cannot_take_are_information
     );
 }
 
-/// Without the `block` module nobody knows a pack's blocks.
-#[cfg(not(feature = "block"))]
+/// Without the `block_server` module nobody knows a pack's blocks.
+#[cfg(not(feature = "block_server"))]
 #[test]
 fn w3_without_the_block_module_no_block_of_a_feature_is_reported() {
     let ore = feature(
@@ -592,7 +592,7 @@ fn w3_without_the_block_module_no_block_of_a_feature_is_reported() {
 
 // ---- W4 --------------------------------------------------------------------------------------
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn w4_a_block_single_block_places_that_nothing_defines_is_a_kept_error_with_vanillas_text() {
     const TEXT: &str = "Failed to resolve block for 'places_block' property.";
@@ -655,7 +655,7 @@ fn w4_a_block_single_block_places_that_nothing_defines_is_a_kept_error_with_vani
 }
 
 /// A document below format 1.21.40 has a descriptor there, which the upgrade carries.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn w4_an_old_single_block_feature_is_held_to_the_same_rule() {
     let old = feature(
@@ -683,10 +683,10 @@ fn w4_an_old_single_block_feature_is_held_to_the_same_rule() {
 
 // ---- W5 --------------------------------------------------------------------------------------
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 const DOOR: &str = r#"{"format_version": "1.26.20", "minecraft:block": {"description": {"identifier": "demo:door", "traits": {"minecraft:multi_block": {"enabled_states": ["minecraft:multi_block_part"], "direction": "up"}}}, "components": {"minecraft:movable": {"movement_type": "popped"}}}}"#;
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 fn multi_block(places: &str) -> String {
     feature(
         "1.26.40",
@@ -697,7 +697,7 @@ fn multi_block(places: &str) -> String {
 }
 
 /// The W5 findings of a world with the door, a plain block and a feature placing `places`.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 fn multi_block_findings(places: &str, options: LoadOptions) -> (Vec<super::Said>, Vec<String>) {
     let (lamp, text) = (super::block("demo:lamp"), multi_block(places));
     let set = stacks(
@@ -714,10 +714,10 @@ fn multi_block_findings(places: &str, options: LoadOptions) -> (Vec<super::Said>
     );
     all_loaded(&set, 1);
     assert_eq!(
-        set.behavior.blocks().len(),
+        set.behavior.blocks_server().len(),
         2,
         "{:#?}",
-        set.behavior.blocks().rejected()
+        set.behavior.blocks_server().rejected()
     );
     let found = set.link();
     let said: Vec<_> = found
@@ -733,7 +733,7 @@ fn multi_block_findings(places: &str, options: LoadOptions) -> (Vec<super::Said>
     (said, texts)
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn w5_the_starting_part_of_a_multi_block_is_what_a_multi_block_feature_places() {
     for places in [
@@ -750,7 +750,7 @@ fn w5_the_starting_part_of_a_multi_block_is_what_a_multi_block_feature_places() 
     }
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn w5_a_block_that_is_no_multi_block_is_an_error_with_vanillas_text() {
     for (places, member) in [
@@ -777,7 +777,7 @@ fn w5_a_block_that_is_no_multi_block_is_an_error_with_vanillas_text() {
     }
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn w5_a_part_other_than_the_starting_one_is_an_error_with_vanillas_text() {
     let (found, texts) = multi_block_findings(

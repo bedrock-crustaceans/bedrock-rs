@@ -334,7 +334,7 @@ impl JsonDocument for Attachable {
     /// item bindings a stack gathers) apply to a stack, not to a single file.
     fn read(origin: Origin, bytes: &[u8], cx: &LoadContext) -> DocumentRead<AttachableFamily> {
         let root = root_of(bytes);
-        if let Err(rejected) = refuse_client_entity(root.as_ref(), &origin) {
+        if let Err(rejected) = refuse_entity_client(root.as_ref(), &origin) {
             return DocumentRead::Rejected(None, rejected);
         }
         match shared::parse_file::<AttachableFamily>(
@@ -366,7 +366,7 @@ impl JsonDocument for Attachable {
     ) -> Result<Document<AttachableHistory>, Rejected> {
         let bytes = &*bedrock_addon_json::blank_bom(bytes);
         let root = root_of(bytes);
-        refuse_client_entity(
+        refuse_entity_client(
             root.as_ref(),
             &shared::origin(PackRef::app_data(), PackSide::Resource, path),
         )?;
@@ -429,7 +429,7 @@ enum Payload {
     /// A `minecraft:attachable` object and no `minecraft:client_entity` object.
     Attachable,
     /// A `minecraft:client_entity` object alone: a client entity.
-    ClientEntity,
+    EntityClient,
     /// Both objects: a client entity, whose attachable part vanilla never reads.
     Both,
     /// Neither object.
@@ -446,7 +446,7 @@ fn payload_of(root: &Value) -> Payload {
     };
     match (object(CLIENT_ENTITY), object(PAYLOAD)) {
         (true, true) => Payload::Both,
-        (true, false) => Payload::ClientEntity,
+        (true, false) => Payload::EntityClient,
         (false, true) => Payload::Attachable,
         (false, false) => Payload::Neither,
     }
@@ -461,7 +461,7 @@ fn ignored_payload(
 ) -> Option<Diagnostic> {
     let key = match root.map(payload_of)? {
         Payload::Both => PAYLOAD,
-        Payload::ClientEntity => CLIENT_ENTITY,
+        Payload::EntityClient => CLIENT_ENTITY,
         Payload::Attachable | Payload::Neither => return None,
     };
     Some(
@@ -473,7 +473,7 @@ fn ignored_payload(
 }
 
 /// The rejection of a file read alone that is a client entity, not an attachable.
-fn refuse_client_entity(root: Option<&Value>, origin: &Origin) -> Result<(), Rejected> {
+fn refuse_entity_client(root: Option<&Value>, origin: &Origin) -> Result<(), Rejected> {
     match ignored_payload(root, origin, Severity::Error) {
         Some(found) => Err(Rejected::new(origin.clone(), [found].into_iter().collect())),
         None => Ok(()),
@@ -530,7 +530,7 @@ fn parse_walk_file(file: &WalkFile, cx: &LoadContext) -> FileOutcome {
         }
         // A client entity alone, in whatever folder, is the client entity family's file,
         // which loads it: nothing to say here.
-        if matches!(payload, Some(Payload::ClientEntity)) {
+        if matches!(payload, Some(Payload::EntityClient)) {
             return FileOutcome::NotOurs;
         }
         if matches!(payload, Some(Payload::Both)) {

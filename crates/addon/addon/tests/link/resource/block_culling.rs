@@ -244,7 +244,7 @@ fn r30_a_culling_an_unwrap_moved_is_named_at_the_member_the_file_has() {
             ..LoadOptions::default()
         },
     );
-    let blocks = set.behavior.blocks();
+    let blocks = set.behavior.blocks_server();
     let block = blocks
         .iter()
         .next()

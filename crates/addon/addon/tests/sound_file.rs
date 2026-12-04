@@ -10,15 +10,15 @@ mod assets;
 mod common;
 // What a load of the audio and of the three documents beside it asks the host for.
 #[cfg(all(
-    feature = "sound_definitions",
-    feature = "sounds_json",
+    feature = "sound_definitions_client",
+    feature = "sound_bindings",
     feature = "music"
 ))]
 #[path = "sound_file/requests.rs"]
 mod requests;
 #[cfg(all(
-    feature = "sound_definitions",
-    feature = "sounds_json",
+    feature = "sound_definitions_client",
+    feature = "sound_bindings",
     feature = "music"
 ))]
 #[path = "common/responder.rs"]

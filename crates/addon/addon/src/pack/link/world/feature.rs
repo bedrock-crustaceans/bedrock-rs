@@ -26,7 +26,7 @@ fn feature_references(cx: &LinkCx<'_>, out: &mut Findings) {
                 out.push(unresolved(at, kinds::FEATURE, id.as_str(), hint));
             }
         }
-        #[cfg(feature = "block")]
+        #[cfg(feature = "block_server")]
         super::feature_block::feature_blocks(cx, out, document, &references);
         #[cfg(feature = "structure")]
         super::feature_structure::feature_template(cx, out, document);

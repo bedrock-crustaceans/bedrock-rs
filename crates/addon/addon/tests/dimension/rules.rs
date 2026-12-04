@@ -1,7 +1,7 @@
 //! Rows dim18 and dim19 and the validation rules 2, 10 and 10a; the listed deviations; the
 //! round trip.
 
-#[cfg(feature = "biome")]
+#[cfg(feature = "biome_server")]
 use bedrock_addon::diagnostic::Severity;
 use bedrock_addon::families::dimension::Dimension;
 
@@ -60,7 +60,7 @@ fn rule_10_an_off_grid_min_y_and_a_top_above_512_reject() {
     assert!(above_info(loads(&overworld_height(-64, 384)).diagnostics()).is_empty());
 }
 
-#[cfg(feature = "biome")]
+#[cfg(feature = "biome_server")]
 #[test]
 fn rule_10_a_default_biome_no_biome_defines_is_an_info() {
     use bedrock_addon::load::LoadOptions;

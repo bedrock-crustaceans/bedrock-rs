@@ -91,12 +91,12 @@ unused_imports,
 pub fn rows() -> Vec<Row> {
     #[allow(unused_mut, reason = "each row is behind its feature")]
     let mut rows: Vec<Row> = Vec::new();
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     rows.push(Row::of(
-        "Blocks",
+        "BlocksServer",
         vec![kind!(
             "block",
-            ba::families::block::Block,
+            ba::families::block_server::Block,
             Value,
             Behavior,
             |k| below(k, "blocks", ".json"),
@@ -127,48 +127,48 @@ pub fn rows() -> Vec<Row> {
             chain
         )],
     ));
-    #[cfg(feature = "entity")]
+    #[cfg(feature = "entity_server")]
     rows.push(Row::of(
-        "Entities",
+        "EntitiesServer",
         vec![kind!(
             "entity",
-            ba::families::entity::Entity,
+            ba::families::entity_server::Entity,
             Value,
             Behavior,
             |k| below(k, "entities", ".json"),
             chain
         )],
     ));
-    #[cfg(feature = "biome")]
+    #[cfg(feature = "biome_server")]
     rows.push(Row::of(
-        "Biomes",
+        "BiomesServer",
         vec![kind!(
             "biome",
-            ba::families::biome::Biome,
+            ba::families::biome_server::Biome,
             Value,
             Behavior,
             |k| below(k, "biomes", ".json"),
             chain
         )],
     ));
-    #[cfg(feature = "client_biome")]
+    #[cfg(feature = "biome_client")]
     rows.push(Row::of(
-        "ClientBiomes",
+        "BiomesClient",
         vec![kind!(
-            "client_biome",
-            ba::families::client_biome::ClientBiome,
+            "biome_client",
+            ba::families::biome_client::BiomeClient,
             Value,
             Resource,
             |k| below(k, "biomes", ".json"),
             chain
         )],
     ));
-    #[cfg(feature = "biomes_client")]
+    #[cfg(feature = "biome_client_legacy")]
     rows.push(Row::of(
-        "LegacyClientBiomes",
+        "BiomesClientLegacy",
         vec![kind!(
-            "biomes_client",
-            ba::families::biomes_client::LegacyClientBiomes,
+            "biome_client_legacy",
+            ba::families::biome_client_legacy::BiomesClientLegacy,
             Value,
             Resource,
             |k| k == "biomes_client.json"
@@ -499,24 +499,24 @@ pub fn rows() -> Vec<Row> {
             ),
         ],
     ));
-    #[cfg(feature = "sound_definitions")]
+    #[cfg(feature = "sound_definitions_client")]
     rows.push(Row::of(
-        "SoundDefinitions",
+        "SoundDefinitionsClient",
         vec![kind!(
             "sound_definitions",
-            ba::families::sound_definitions::SoundDefinitions,
+            ba::families::sound_definitions_client::SoundDefinitions,
             Value,
             Resource,
             |k| k == "sounds/sound_definitions.json",
             chain
         )],
     ));
-    #[cfg(feature = "sounds_json")]
+    #[cfg(feature = "sound_bindings")]
     rows.push(Row::of(
-        "SoundsJson",
+        "SoundBindings",
         vec![kind!(
             "sounds",
-            ba::families::sounds_json::SoundBindings,
+            ba::families::sound_bindings::SoundBindings,
             ValueRaw,
             Resource,
             |k| k == "sounds.json"
@@ -536,12 +536,12 @@ pub fn rows() -> Vec<Row> {
     // Audio files have no document type: a copy keeps their bytes (`read_only`).
     #[cfg(feature = "sound_file")]
     rows.push(Row::of("SoundFiles", Vec::new()));
-    #[cfg(feature = "server_sound_definitions")]
+    #[cfg(feature = "sound_definitions_server")]
     rows.push(Row::of(
-        "ServerSoundDefinitions",
+        "SoundDefinitionsServer",
         vec![kind!(
-            "server_sound_definitions",
-            ba::families::server_sound_definitions::SoundMetadataFile,
+            "sound_definitions_server",
+            ba::families::sound_definitions_server::SoundMetadataFile,
             Value,
             Behavior,
             |k| k == "sounds/sound_definitions.json"
@@ -638,12 +638,12 @@ pub fn rows() -> Vec<Row> {
             ),
         ],
     ));
-    #[cfg(feature = "blocks_json")]
+    #[cfg(feature = "block_client")]
     rows.push(Row::of(
-        "ClientBlocks",
+        "BlocksClient",
         vec![kind!(
-            "blocks_json",
-            ba::families::blocks_json::BlocksJson,
+            "block_client",
+            ba::families::block_client::BlocksClient,
             ValueRaw,
             Resource,
             |k| k == "blocks.json"
@@ -788,12 +788,12 @@ pub fn rows() -> Vec<Row> {
             ),
         ],
     ));
-    #[cfg(feature = "ui_texture_info")]
+    #[cfg(feature = "texture_ui_info")]
     rows.push(Row::of(
-        "UiTextureInfos",
+        "TextureUiInfos",
         vec![kind!(
-            "ui_texture_info",
-            ba::families::ui_texture_info::UiTextureInfo,
+            "texture_ui_info",
+            ba::families::texture_ui_info::TextureUiInfo,
             Value,
             Resource,
             |k| below(k, "textures/ui", ".json")
@@ -822,24 +822,24 @@ pub fn rows() -> Vec<Row> {
             chain
         )],
     ));
-    #[cfg(feature = "client_entity")]
+    #[cfg(feature = "entity_client")]
     rows.push(Row::of(
-        "ClientEntities",
+        "EntitiesClient",
         vec![kind!(
-            "client_entity",
-            ba::families::client_entity::ClientEntity,
+            "entity_client",
+            ba::families::entity_client::EntityClient,
             Value,
             Resource,
             |k| below(k, "entity", ".json"),
             chain
         )],
     ));
-    #[cfg(feature = "atomic_client_entity")]
+    #[cfg(feature = "entity_client_atomic")]
     rows.push(Row::of(
-        "AtomicClientEntities",
+        "EntitiesClientAtomic",
         vec![kind!(
-            "atomic_client_entity",
-            ba::families::atomic_client_entity::AtomicClientEntity,
+            "entity_client_atomic",
+            ba::families::entity_client_atomic::EntityClientAtomic,
             Value,
             Resource,
             |k| below(k, "atomic_client_entities", ".json")

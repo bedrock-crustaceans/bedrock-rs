@@ -100,27 +100,27 @@ macro_rules! each_kind {
         use fixtures::below;
         vec![
             $m!(
-                "block",
-                f::block::Block,
+                "block_server",
+                f::block_server::Block,
                 |k| below(k, "blocks", ".json"),
                 chain
             ),
             $m!("item", f::item::Item, |k| below(k, "items", ".json"), chain),
             $m!(
-                "entity",
-                f::entity::Entity,
+                "entity_server",
+                f::entity_server::Entity,
                 |k| below(k, "entities", ".json"),
                 chain
             ),
             $m!(
-                "biome",
-                f::biome::Biome,
+                "biome_server",
+                f::biome_server::Biome,
                 |k| below(k, "biomes", ".json"),
                 chain
             ),
             $m!(
-                "client_biome",
-                f::client_biome::ClientBiome,
+                "biome_client",
+                f::biome_client::BiomeClient,
                 |k| below(k, "biomes", ".json"),
                 chain
             ),
@@ -173,8 +173,8 @@ macro_rules! each_kind {
                 ".json"
             )),
             $m!(
-                "server_sound_definitions",
-                f::server_sound_definitions::SoundMetadataFile,
+                "sound_definitions_server",
+                f::sound_definitions_server::SoundMetadataFile,
                 |k| k == "sounds/sound_definitions.json"
             ),
             $m!("recipe", f::recipe::Recipe, |k| below(
@@ -193,7 +193,7 @@ macro_rules! each_kind {
                 "behavior_trees",
                 ".json"
             )),
-            $m!("ui_texture_info", f::ui_texture_info::UiTextureInfo, |k| {
+            $m!("texture_ui_info", f::texture_ui_info::TextureUiInfo, |k| {
                 below(k, "textures/ui", ".json")
             }),
             $m!(

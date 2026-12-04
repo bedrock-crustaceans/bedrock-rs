@@ -41,18 +41,18 @@ fn slots(slot: &str) -> String {
     )
 }
 
-#[cfg(all(feature = "client_entity", feature = "atomic_client_entity"))]
-mod with_client_entities {
-    use super::super::{atomic, client_entity};
+#[cfg(all(feature = "entity_client", feature = "entity_client_atomic"))]
+mod with_entities_client {
+    use super::super::{atomic, entity_client};
     use super::*;
 
     const PIG: &str = "entity/pig.entity.json";
     const COW: &str = "entity/cow.entity.json";
 
     #[test]
-    fn r21_the_slots_of_a_using_client_entity_resolve_in_lower_case() {
+    fn r21_the_slots_of_a_using_entity_client_resolve_in_lower_case() {
         // Both sides are lower-cased: the file's text is folded, the slot names are too.
-        let pig = client_entity("minecraft:pig", &slots("Default"));
+        let pig = entity_client("minecraft:pig", &slots("Default"));
         assert_eq!(
             linked(&render_controller(KEY, ""), &[(PIG, &pig)], false),
             []
@@ -60,12 +60,12 @@ mod with_client_entities {
     }
 
     #[test]
-    fn r21_a_slot_the_using_client_entity_lacks_is_a_kept_error() {
+    fn r21_a_slot_the_using_entity_client_lacks_is_a_kept_error() {
         let controller = render_controller_of(
             KEY,
             r#""geometry": "Geometry.Body", "materials": [{"*": "Material.default"}, {"head": "Material.Skin"}], "textures": ["Texture.default", "Texture.Glow"]"#,
         );
-        let pig = client_entity("minecraft:pig", &slots("default"));
+        let pig = entity_client("minecraft:pig", &slots("default"));
         // The draw evaluates the slot to a value of another type, and
         // The game logs it at level 3: told
         // without the lints too.
@@ -99,7 +99,7 @@ mod with_client_entities {
             "geometry": "Geometry.Body",
             "materials": [{"*": "Material.default", "Head": "Material.Skin"}, {"Arm": "Material.Skin"}],
             "textures": ["Array.Skins[query.variant]", "Texture.Glow"]}}}"#;
-        let pig = client_entity("minecraft:pig", &slots("default"));
+        let pig = entity_client("minecraft:pig", &slots("default"));
         let at = |tail: &str| format!("render_controllers/Controller.Render.X/{tail}");
         assert_eq!(
             linked(controller, &[(PIG, &pig)], true),
@@ -137,7 +137,7 @@ mod with_client_entities {
             KEY,
             r#""arrays": {"geometries": {"Array.geos": ["Geometry.default", "Geometry.Baby"]}, "textures": {"Array.skins": ["Texture.default", "Texture.Other"]}, "materials": {"Array.mats": ["Material.Shiny", "Material.default"]}}, "geometry": "Array.geos[query.is_baby]", "materials": [{"*": "Array.mats[0]"}], "textures": ["Array.skins[query.variant]"]"#,
         );
-        let pig = client_entity("minecraft:pig", &slots("default"));
+        let pig = entity_client("minecraft:pig", &slots("default"));
         assert_eq!(
             linked(&controller, &[(PIG, &pig)], true),
             [
@@ -174,7 +174,7 @@ mod with_client_entities {
             KEY,
             r#""geometry": "query.is_baby ? Geometry.baby : Geometry.adult", "materials": [{"*": "query.is_baby ? Material.baby : Material.adult"}], "textures": ["query.is_baby ? Texture.baby : Texture.adult"]"#,
         );
-        let pig = client_entity("minecraft:pig", &slots("default"));
+        let pig = entity_client("minecraft:pig", &slots("default"));
         assert_eq!(linked(&controller, &[(PIG, &pig)], true), []);
     }
 
@@ -184,7 +184,7 @@ mod with_client_entities {
             KEY,
             r#""geometry": "Geometry.nope", "textures": ["Texture.nope"]"#,
         );
-        let pig = client_entity("minecraft:pig", "");
+        let pig = entity_client("minecraft:pig", "");
         assert_eq!(linked(&controller, &[(PIG, &pig)], true), []);
         // An atomic client entity's use is judged by R14, never by its slots.
         let wisp = atomic(
@@ -205,9 +205,9 @@ mod with_client_entities {
     #[test]
     fn r21_a_slot_one_of_two_users_lacks_is_told_once() {
         let controller = render_controller(KEY, "");
-        let pig = client_entity("minecraft:pig", &slots("default"));
-        let cow = client_entity("minecraft:cow", &slots("other"));
-        let none = client_entity("minecraft:sheep", &slots("another"));
+        let pig = entity_client("minecraft:pig", &slots("default"));
+        let cow = entity_client("minecraft:cow", &slots("other"));
+        let none = entity_client("minecraft:sheep", &slots("another"));
         let found = linked(
             &controller,
             &[
@@ -263,7 +263,7 @@ mod with_client_entities {
                 r#""geometry": "Geometry.default", "materials": [{{"*": "Material.default"}}], "textures": [{textures}]"#
             ),
         );
-        let pig = client_entity(
+        let pig = entity_client(
             "minecraft:pig",
             r#""materials": {"Default": "Tinted"}, "textures": {"default": "textures/entity/x"}, "geometry": {"default": "geometry.x"}, "render_controllers": ["controller.render.x"]"#,
         );
@@ -350,11 +350,11 @@ fn r21_a_slot_a_using_attachable_lacks_is_a_kept_error() {
 /// A controller whose key kept its capitals (an apostrophe before it stops the game's
 /// lower-casing) is registered under its folded name: a reference resolves, and nothing more
 /// is said than the load's own warning on the controller.
-#[cfg(feature = "client_entity")]
+#[cfg(feature = "entity_client")]
 #[test]
 fn r5_a_controller_registered_under_a_folded_name_whose_key_kept_capitals_resolves() {
     let text = "{\"format_version\": \"1.8.0\", \"render_controllers\": {\n// it's\n\"controller.render.Foo\": {\"geometry\": \"geometry.default\", \"textures\": [\"texture.default\"]}}}";
-    let pig = super::client_entity(
+    let pig = super::entity_client(
         "minecraft:pig",
         r#""textures": {"default": "textures/entity/x"}, "geometry": {"default": "geometry.x"}, "render_controllers": ["controller.render.foo", "Controller.Render.Foo"]"#,
     );

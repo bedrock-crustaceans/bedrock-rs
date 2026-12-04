@@ -154,16 +154,16 @@ macro_rules! readers {
 }
 
 readers! {
-    #[cfg(feature = "block")] "block" => bedrock_addon::families::block::Block, "blocks/x.json";
+    #[cfg(feature = "block_server")] "block" => bedrock_addon::families::block_server::Block, "blocks/x.json";
     #[cfg(feature = "voxel_shape")] "voxel shape" => bedrock_addon::families::voxel_shape::VoxelShape, "shapes/x.json";
     #[cfg(feature = "item")] "item" => bedrock_addon::families::item::Item, "items/x.json";
     #[cfg(feature = "crafting_catalog")] "crafting catalog" => bedrock_addon::families::crafting_catalog::CraftingCatalog, "item_catalog/crafting_item_catalog.json";
-    #[cfg(feature = "entity")] "entity" => bedrock_addon::families::entity::Entity, "entities/x.json";
+    #[cfg(feature = "entity_server")] "entity" => bedrock_addon::families::entity_server::Entity, "entities/x.json";
     #[cfg(all(feature = "spawn_rules", feature = "spawn_groups"))] "spawn rules" => bedrock_addon::families::spawn_rules::SpawnRules, "spawn_rules/x.json";
     #[cfg(all(feature = "spawn_rules", feature = "spawn_groups"))] "spawn group" => bedrock_addon::families::spawn_groups::SpawnGroup, "spawn_groups/x.json";
-    #[cfg(feature = "biome")] "biome" => bedrock_addon::families::biome::Biome, "biomes/x.json";
-    #[cfg(feature = "client_biome")] "client biome" => bedrock_addon::families::client_biome::ClientBiome, "biomes/x.client_biome.json";
-    #[cfg(feature = "biomes_client")] "biomes_client" => bedrock_addon::families::biomes_client::LegacyClientBiomes, "biomes_client.json";
+    #[cfg(feature = "biome_server")] "biome" => bedrock_addon::families::biome_server::Biome, "biomes/x.json";
+    #[cfg(feature = "biome_client")] "client biome" => bedrock_addon::families::biome_client::BiomeClient, "biomes/x.client_biome.json";
+    #[cfg(feature = "biome_client_legacy")] "biome_client_legacy" => bedrock_addon::families::biome_client_legacy::BiomesClientLegacy, "biomes_client.json";
     #[cfg(feature = "feature")] "feature" => bedrock_addon::families::feature::Feature, "features/x.json";
     #[cfg(feature = "feature_rules")] "feature rule" => bedrock_addon::families::feature_rules::FeatureRule, "feature_rules/x.json";
     #[cfg(feature = "dimension")] "dimension" => bedrock_addon::families::dimension::Dimension, "dimensions/overworld.json";
@@ -263,7 +263,7 @@ fn a_file_with_a_bad_escape_does_not_load() {
             if !outcome.loaded {
                 // A language list that is no JSON is refused with an information.
                 // The legacy client biome file's line is an information.
-                let least = if name.starts_with("language") || name == "biomes_client" {
+                let least = if name.starts_with("language") || name == "biome_client_legacy" {
                     Severity::Info
                 } else {
                     Severity::Warning
@@ -279,10 +279,10 @@ fn a_file_with_a_bad_escape_does_not_load() {
 
 /// The escapes JSON has read as they always did, here through a block's identifier and a UI
 /// file's text.
-#[cfg(all(feature = "block", feature = "json_ui"))]
+#[cfg(all(feature = "block_server", feature = "json_ui"))]
 #[test]
 fn the_escapes_of_json_still_decode_in_a_block_and_a_ui_file() {
-    let block = parse::<bedrock_addon::families::block::Block>(
+    let block = parse::<bedrock_addon::families::block_server::Block>(
         "blocks/x.json",
         r#"{"format_version": "1.21.60", "minecraft:block": {"description": {"identifier": "demo:\u0073t\u006Fne"}}}"#,
     );
@@ -299,13 +299,13 @@ fn the_escapes_of_json_still_decode_in_a_block_and_a_ui_file() {
 }
 
 /// A block file end to end: the finding is an error on the escape itself.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn a_block_file_with_a_bad_escape_is_rejected_at_the_escape() {
     let text = "{\n  \"format_version\": \"1.21.60\",\n  \"minecraft:block\": {\n    \
                 \"description\": { \"identifier\": \"demo:x\" },\n    \"components\": { \
                 \"minecraft:display_name\": \"caf\\é\" }\n  }\n}";
-    let outcome = parse::<bedrock_addon::families::block::Block>("blocks/x.json", text);
+    let outcome = parse::<bedrock_addon::families::block_server::Block>("blocks/x.json", text);
     assert!(!outcome.loaded);
     let errors: Vec<_> = outcome
         .findings
@@ -494,20 +494,20 @@ fn content_after_the_root_value_changes_nothing_that_is_loaded() {
     }
     assert!(checked >= 2);
     #[cfg(all(
-        feature = "block",
+        feature = "block_server",
         feature = "item",
-        feature = "entity",
+        feature = "entity_server",
         feature = "spawn_groups",
         feature = "spawn_rules",
-        feature = "biome",
+        feature = "biome_server",
         feature = "dimension",
         feature = "feature",
         feature = "feature_rules",
         feature = "jigsaw",
-        feature = "client_entity",
-        feature = "atomic_client_entity",
-        feature = "client_biome",
-        feature = "biomes_client",
+        feature = "entity_client",
+        feature = "entity_client_atomic",
+        feature = "biome_client",
+        feature = "biome_client_legacy",
         feature = "loot",
         feature = "recipe",
         feature = "trade",
@@ -531,7 +531,7 @@ fn content_after_the_root_value_changes_nothing_that_is_loaded() {
         feature = "splashes",
         feature = "loading_messages",
         feature = "credits",
-        feature = "ui_texture_info",
+        feature = "texture_ui_info",
         feature = "poi",
         feature = "behavior_tree"
     ))]

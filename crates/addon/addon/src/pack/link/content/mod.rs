@@ -83,24 +83,24 @@ macro_rules! at {
 }
 
 rules! {
-    mod block_geometry needs ["block", "geometry"];
-    mod block needs ["block"];
-    mod block_voxel_shape needs ["block", "voxel_shape"];
-    mod block_texture needs ["block", "texture_atlas"];
-    mod block_loot needs ["block", "loot"];
-    mod block_text needs ["block", "lang", "languages"];
-    mod block_item needs ["block", "item"];
+    mod block_geometry needs ["block_server", "geometry"];
+    mod block needs ["block_server"];
+    mod block_voxel_shape needs ["block_server", "voxel_shape"];
+    mod block_texture needs ["block_server", "texture_atlas"];
+    mod block_loot needs ["block_server", "loot"];
+    mod block_text needs ["block_server", "lang", "languages"];
+    mod block_item needs ["block_server", "item"];
     mod item needs ["item"];
-    mod item_entity needs ["item", "entity"];
-    mod item_block needs ["item", "block"];
-    mod item_sound needs ["item", "sound_definitions", "sounds_json"];
+    mod item_entity needs ["item", "entity_server"];
+    mod item_block needs ["item", "block_server"];
+    mod item_sound needs ["item", "sound_definitions_client", "sound_bindings"];
     mod crafting_catalog_text needs ["crafting_catalog", "lang", "languages"];
     mod loot_item needs ["loot", "item"];
     mod loot needs ["loot"];
-    mod loot_entity needs ["loot", "entity"];
+    mod loot_entity needs ["loot", "entity_server"];
     mod trade_item needs ["trade", "item"];
     mod recipe_item needs ["recipe", "item"];
-    mod recipe_block needs ["recipe", "block"];
+    mod recipe_block needs ["recipe", "block_server"];
 
     run pub(super) run() =
         block_geometry::run,

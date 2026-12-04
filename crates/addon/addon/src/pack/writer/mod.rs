@@ -55,9 +55,9 @@ static MANIFEST_PATH: LazyLock<PackPath> = LazyLock::new(|| PackPath::from_stati
 /// # Examples
 ///
 /// ```
-/// # #[cfg(feature = "block")]
+/// # #[cfg(feature = "block_server")]
 /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
-/// use bedrock_addon::families::block::Block;
+/// use bedrock_addon::families::block_server::Block;
 /// use bedrock_addon::id::BlockId;
 /// use bedrock_addon::manifest::Manifest;
 /// use bedrock_addon::pack::{PackOrigin, PackType, PackWriter};
@@ -69,7 +69,7 @@ static MANIFEST_PATH: LazyLock<PackPath> = LazyLock::new(|| PackPath::from_stati
 /// assert!(pack.read(&path).is_ok());
 /// # Ok(())
 /// # }
-/// # #[cfg(not(feature = "block"))]
+/// # #[cfg(not(feature = "block_server"))]
 /// # fn main() {}
 /// ```
 pub struct PackWriter {

@@ -3,7 +3,6 @@
       6  E ddui/failed_to_load @ ddui
       2  E loot/entries_missing @ loot_tables
     218  I core/animation_controller_shadowed @ animation_controllers
-     49  I core/client_entity_shadowed_older @ entity
       2  I core/distance_reset_by_legacy_overlay @ sounds
      14  I core/dropped_field @ entities
       4  I core/dropped_field @ items
@@ -15,6 +14,7 @@
     203  I core/duplicate_identifier @ texts
       6  I core/duplicate_identifier @ textures
       1  I core/duplicate_identifier @ ui
+     49  I core/entity_client_shadowed_older @ entity
       6  I core/field_until_engine @ ddui
     232  I core/identifier_namespaced @ biomes
       1  I core/ignored_file @ manifest_publish.json
@@ -57,8 +57,8 @@
     161  I core/value_rewritten @ entities
      30  I core/value_rewritten @ items
     202  I core/value_rewritten @ trading
-      6  I core/vanilla_biomes_client_skipped @ biomes_client.json
-      9  I entity/member_removed_by_upgrade @ entities
+      6  I core/vanilla_biome_client_legacy_skipped @ biomes_client.json
+      9  I entity_server/member_removed_by_upgrade @ entities
     985  I geometry/bone_lower_cased @ models
       1  I geometry/parent_is_self @ models
      14  I json_ui/child_not_created @ ui

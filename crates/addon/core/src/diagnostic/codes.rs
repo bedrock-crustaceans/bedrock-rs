@@ -349,33 +349,33 @@ pub static FORMAT_VERSION_ABOVE_ENGINE: CodeDef<2> = CodeDef::new(
     "format_version {} is above the engine version {}; parsed as the newest schema",
 );
 
-/// `ClientEntityShadowed`: a client entity document that defines nothing: superseded by a
+/// `EntityClientShadowed`: a client entity document that defines nothing: superseded by a
 /// higher-priority pack, or ignored by the shared identifier map for the `reason` given. This
 /// definition: without a reason.
-pub static CLIENT_ENTITY_SHADOWED: CodeDef<0> = CodeDef::new(
-    "core/client_entity_shadowed",
+pub static ENTITY_CLIENT_SHADOWED: CodeDef<0> = CodeDef::new(
+    "core/entity_client_shadowed",
     Kind::Shadowed,
     Class::Lint,
     "client entity superseded by another definition of its identifier",
 );
 
-/// `ClientEntityShadowed`: a client entity document that defines nothing: superseded by a
+/// `EntityClientShadowed`: a client entity document that defines nothing: superseded by a
 /// higher-priority pack, or ignored by the shared identifier map for the `reason` given. This
 /// definition: for `ShadowReason::OlderMinEngineVersion`; the reason rides as
 /// `DiagnosticDetail::Shadow`.
-pub static CLIENT_ENTITY_SHADOWED_OLDER: CodeDef<0> = CodeDef::new(
-    "core/client_entity_shadowed_older",
+pub static ENTITY_CLIENT_SHADOWED_OLDER: CodeDef<0> = CodeDef::new(
+    "core/entity_client_shadowed_older",
     Kind::Shadowed,
     Class::Lint,
     "client entity ignored: its min_engine_version is below the loaded definition's",
 );
 
-/// `ClientEntityShadowed`: a client entity document that defines nothing: superseded by a
+/// `EntityClientShadowed`: a client entity document that defines nothing: superseded by a
 /// higher-priority pack, or ignored by the shared identifier map for the `reason` given. This
 /// definition: for `ShadowReason::MinEngineVersionAboveStack`; the reason rides as
 /// `DiagnosticDetail::Shadow`.
-pub static CLIENT_ENTITY_SHADOWED_ABOVE_STACK: CodeDef<0> = CodeDef::new(
-    "core/client_entity_shadowed_above_stack",
+pub static ENTITY_CLIENT_SHADOWED_ABOVE_STACK: CodeDef<0> = CodeDef::new(
+    "core/entity_client_shadowed_above_stack",
     Kind::Shadowed,
     Class::Lint,
     "client entity ignored: its min_engine_version is above the stack's",
@@ -1251,9 +1251,9 @@ pub static DUPLICATE_BONE: CodeDef<0> = CodeDef::new(
     "two bones collide after lower-casing",
 );
 
-/// `AtomicClientEntityShadowed`: a lower-priority atomic client entity was superseded.
-pub static ATOMIC_CLIENT_ENTITY_SHADOWED: CodeDef<0> = CodeDef::new(
-    "core/atomic_client_entity_shadowed",
+/// `EntityClientAtomicShadowed`: a lower-priority atomic client entity was superseded.
+pub static ENTITY_CLIENT_ATOMIC_SHADOWED: CodeDef<0> = CodeDef::new(
+    "core/entity_client_atomic_shadowed",
     Kind::Shadowed,
     Class::Lint,
     "atomic client entity superseded by a higher-priority pack",
@@ -1293,28 +1293,28 @@ pub static REFERENCE_CYCLE_WORDED: CodeDef<1> = CodeDef::new(
 )
 .game("{}");
 
-/// `ClientBiomeShadowsLowerPacks`: a client biome that fails validation still claims its
+/// `BiomeClientShadowsLowerPacks`: a client biome that fails validation still claims its
 /// identifier from lower packs.
-pub static CLIENT_BIOME_SHADOWS_LOWER_PACKS: CodeDef<0> = CodeDef::new(
-    "core/client_biome_shadows_lower_packs",
+pub static BIOME_CLIENT_SHADOWS_LOWER_PACKS: CodeDef<0> = CodeDef::new(
+    "core/biome_client_shadows_lower_packs",
     Kind::Shadowed,
     Class::Lint,
     "invalid client biome still shadows lower packs",
 );
 
-/// `ClientBiomeOverriddenByBiomesClient`: `biomes_client.json` overrides a client biome's
+/// `BiomeClientOverriddenByBiomeClientLegacy`: `biomes_client.json` overrides a client biome's
 /// appearance.
-pub static CLIENT_BIOME_OVERRIDDEN_BY_BIOMES_CLIENT: CodeDef<0> = CodeDef::new(
-    "core/client_biome_overridden_by_biomes_client",
+pub static BIOME_CLIENT_OVERRIDDEN_BY_BIOME_CLIENT_LEGACY: CodeDef<0> = CodeDef::new(
+    "core/biome_client_overridden_by_biome_client_legacy",
     Kind::Overridden,
     Class::Lint,
     "biomes_client.json overrides this client biome",
 );
 
-/// `VanillaBiomesClientSkipped`: the base-game `biomes_client.json` is not loaded for this world
+/// `VanillaBiomeClientLegacySkipped`: the base-game `biomes_client.json` is not loaded for this world
 /// version.
-pub static VANILLA_BIOMES_CLIENT_SKIPPED: CodeDef<0> = CodeDef::new(
-    "core/vanilla_biomes_client_skipped",
+pub static VANILLA_BIOME_CLIENT_LEGACY_SKIPPED: CodeDef<0> = CodeDef::new(
+    "core/vanilla_biome_client_legacy_skipped",
     Kind::Overridden,
     Class::Lint,
     "base-game biomes_client.json not loaded for this world version",
@@ -1487,10 +1487,10 @@ pub static SOUND_DEFINITIONS_CLEARED: CodeDef<0> = CodeDef::new(
     "sound_definitions.json clears the lower packs' definitions",
 );
 
-/// `SoundsJsonTableCleared`: a `sounds.json` table absent from a pack clears the lower packs'
+/// `SoundBindingsTableCleared`: a `sounds.json` table absent from a pack clears the lower packs'
 /// entries.
-pub static SOUNDS_JSON_TABLE_CLEARED: CodeDef<0> = CodeDef::new(
-    "core/sounds_json_table_cleared",
+pub static SOUND_BINDINGS_TABLE_CLEARED: CodeDef<0> = CodeDef::new(
+    "core/sound_bindings_table_cleared",
     Kind::Overridden,
     Class::Lint,
     "absent sounds.json table clears the lower packs' entries",
@@ -2758,9 +2758,9 @@ pub static ALL: &[&CodeMeta] = &[
     SYNTAX.meta(),
     MALFORMED_INPUT_WORDED.meta(),
     FORMAT_VERSION_ABOVE_ENGINE.meta(),
-    CLIENT_ENTITY_SHADOWED.meta(),
-    CLIENT_ENTITY_SHADOWED_OLDER.meta(),
-    CLIENT_ENTITY_SHADOWED_ABOVE_STACK.meta(),
+    ENTITY_CLIENT_SHADOWED.meta(),
+    ENTITY_CLIENT_SHADOWED_OLDER.meta(),
+    ENTITY_CLIENT_SHADOWED_ABOVE_STACK.meta(),
     ATTACHABLE_SHADOWED.meta(),
     ATTACHABLE_SHADOWED_OLDER.meta(),
     ATTACHABLE_SHADOWED_ABOVE_STACK.meta(),
@@ -2859,14 +2859,14 @@ pub static ALL: &[&CodeMeta] = &[
     DUPLICATE_IDENTIFIER.meta(),
     DUPLICATE_IDENTIFIER_WORDED.meta(),
     DUPLICATE_BONE.meta(),
-    ATOMIC_CLIENT_ENTITY_SHADOWED.meta(),
+    ENTITY_CLIENT_ATOMIC_SHADOWED.meta(),
     ANIMATION_CONTROLLER_SHADOWED.meta(),
     SHADOWED_BY_BUILTIN.meta(),
     REFERENCE_CYCLE.meta(),
     REFERENCE_CYCLE_WORDED.meta(),
-    CLIENT_BIOME_SHADOWS_LOWER_PACKS.meta(),
-    CLIENT_BIOME_OVERRIDDEN_BY_BIOMES_CLIENT.meta(),
-    VANILLA_BIOMES_CLIENT_SKIPPED.meta(),
+    BIOME_CLIENT_SHADOWS_LOWER_PACKS.meta(),
+    BIOME_CLIENT_OVERRIDDEN_BY_BIOME_CLIENT_LEGACY.meta(),
+    VANILLA_BIOME_CLIENT_LEGACY_SKIPPED.meta(),
     LEGACY_FOG_IGNORED.meta(),
     BIOME_FORMAT_HINT_LEGACY.meta(),
     BIOME_FORMAT_HINT_EXPERIMENTAL.meta(),
@@ -2885,7 +2885,7 @@ pub static ALL: &[&CodeMeta] = &[
     POI_BLOCK_CLAIMED_TWICE.meta(),
     POI_NO_BLOCKS.meta(),
     SOUND_DEFINITIONS_CLEARED.meta(),
-    SOUNDS_JSON_TABLE_CLEARED.meta(),
+    SOUND_BINDINGS_TABLE_CLEARED.meta(),
     SOUNDS_CLEARED_BY_LEGACY_OVERLAY.meta(),
     DISTANCE_RESET_BY_LEGACY_OVERLAY.meta(),
     UNUSED_PROPERTY.meta(),

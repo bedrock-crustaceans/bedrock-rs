@@ -16,10 +16,10 @@ fn tables() -> Vec<(&'static str, &'static [&'static CodeMeta])> {
         ("pack_settings", bedrock_addon::pack::settings::codes::ALL),
         #[cfg(feature = "music")]
         ("music", bedrock_addon::families::music::codes::ALL),
-        #[cfg(feature = "ui_texture_info")]
+        #[cfg(feature = "texture_ui_info")]
         (
-            "ui_texture_info",
-            bedrock_addon::families::ui_texture_info::codes::ALL,
+            "texture_ui_info",
+            bedrock_addon::families::texture_ui_info::codes::ALL,
         ),
         #[cfg(feature = "loading_messages")]
         (
@@ -30,10 +30,10 @@ fn tables() -> Vec<(&'static str, &'static [&'static CodeMeta])> {
         ("credits", bedrock_addon::families::credits::codes::ALL),
         #[cfg(feature = "dimension")]
         ("dimension", bedrock_addon::families::dimension::codes::ALL),
-        #[cfg(feature = "server_sound_definitions")]
+        #[cfg(feature = "sound_definitions_server")]
         (
-            "server_sound_definitions",
-            bedrock_addon::families::server_sound_definitions::codes::ALL,
+            "sound_definitions_server",
+            bedrock_addon::families::sound_definitions_server::codes::ALL,
         ),
         #[cfg(feature = "flipbooks")]
         ("flipbooks", bedrock_addon::families::flipbooks::codes::ALL),
@@ -78,10 +78,10 @@ fn tables() -> Vec<(&'static str, &'static [&'static CodeMeta])> {
             "attachable",
             bedrock_addon::families::attachable::codes::ALL,
         ),
-        #[cfg(feature = "atomic_client_entity")]
+        #[cfg(feature = "entity_client_atomic")]
         (
-            "atomic_client_entity",
-            bedrock_addon::families::atomic_client_entity::codes::ALL,
+            "entity_client_atomic",
+            bedrock_addon::families::entity_client_atomic::codes::ALL,
         ),
         ("visual", bedrock_addon::visual::codes::ALL),
         ("shapes", bedrock_addon::shared::codes::ALL),
@@ -94,22 +94,28 @@ fn tables() -> Vec<(&'static str, &'static [&'static CodeMeta])> {
             "crafting_catalog",
             bedrock_addon::families::crafting_catalog::codes::ALL,
         ),
-        #[cfg(feature = "blocks_json")]
+        #[cfg(feature = "block_client")]
         (
-            "blocks_json",
-            bedrock_addon::families::blocks_json::codes::ALL,
+            "block_client",
+            bedrock_addon::families::block_client::codes::ALL,
         ),
         #[cfg(feature = "feature")]
         ("feature", bedrock_addon::families::feature::codes::ALL),
-        #[cfg(feature = "biome")]
-        ("biome", bedrock_addon::families::biome::codes::ALL),
-        #[cfg(feature = "client_biome")]
+        #[cfg(feature = "biome_server")]
         (
-            "client_biome",
-            bedrock_addon::families::client_biome::codes::ALL,
+            "biome_server",
+            bedrock_addon::families::biome_server::codes::ALL,
         ),
-        #[cfg(feature = "block")]
-        ("block", bedrock_addon::families::block::codes::ALL),
+        #[cfg(feature = "biome_client")]
+        (
+            "biome_client",
+            bedrock_addon::families::biome_client::codes::ALL,
+        ),
+        #[cfg(feature = "block_server")]
+        (
+            "block_server",
+            bedrock_addon::families::block_server::codes::ALL,
+        ),
         #[cfg(feature = "fog")]
         ("fog", bedrock_addon::families::fog::codes::ALL),
         #[cfg(feature = "dialogue")]
@@ -133,10 +139,10 @@ fn tables() -> Vec<(&'static str, &'static [&'static CodeMeta])> {
         ("camera", bedrock_addon::families::camera::codes::ALL),
         #[cfg(feature = "font")]
         ("font", bedrock_addon::families::font::codes::ALL),
-        #[cfg(feature = "sounds_json")]
+        #[cfg(feature = "sound_bindings")]
         (
-            "sounds_json",
-            bedrock_addon::families::sounds_json::codes::ALL,
+            "sound_bindings",
+            bedrock_addon::families::sound_bindings::codes::ALL,
         ),
         #[cfg(feature = "animation_controller")]
         (
@@ -155,10 +161,10 @@ fn tables() -> Vec<(&'static str, &'static [&'static CodeMeta])> {
             "behavior_tree",
             bedrock_addon::families::behavior_tree::codes::ALL,
         ),
-        #[cfg(feature = "sound_definitions")]
+        #[cfg(feature = "sound_definitions_client")]
         (
-            "sound_definitions",
-            bedrock_addon::families::sound_definitions::codes::ALL,
+            "sound_definitions_client",
+            bedrock_addon::families::sound_definitions_client::codes::ALL,
         ),
         #[cfg(feature = "lang")]
         ("lang", bedrock_addon::families::lang::codes::ALL),
@@ -194,8 +200,11 @@ fn tables() -> Vec<(&'static str, &'static [&'static CodeMeta])> {
         ("recipe", bedrock_addon::families::recipe::codes::ALL),
         #[cfg(feature = "json_ui")]
         ("json_ui", bedrock_addon::families::json_ui::codes::ALL),
-        #[cfg(feature = "entity")]
-        ("entity", bedrock_addon::families::entity::codes::ALL),
+        #[cfg(feature = "entity_server")]
+        (
+            "entity_server",
+            bedrock_addon::families::entity_server::codes::ALL,
+        ),
     ];
     tables
 }

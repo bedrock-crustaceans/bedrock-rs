@@ -33,7 +33,7 @@ pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
     if !cx.lints() {
         return;
     }
-    let definitions = cx.resource().sound_definitions();
+    let definitions = cx.resource().sound_definitions_client();
     let files = cx.resource().sound_files();
     let built_ins = cx.host_built_ins();
     let folded: IndexMap<String, &SoundAsset> = files

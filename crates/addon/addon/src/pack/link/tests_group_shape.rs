@@ -8,7 +8,7 @@ mod tests {
     use bedrock_addon_json::JsonPath;
 
     use crate::pack::link::prelude::*;
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     use crate::pack::link::tests::support::all_said;
     use crate::pack::link::tests::support::{block, hosted, origin, set, set_with};
     use crate::pack::link::{LinkOptions, link_with_rules};
@@ -24,12 +24,12 @@ mod tests {
         }
     }
 
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     fn missing(cx: &LinkCx<'_>, name: &str) -> bool {
         cx.block(&BlockId::parse(name)).is_missing()
     }
 
-    #[cfg(not(feature = "block"))]
+    #[cfg(not(feature = "block_server"))]
     fn missing(_: &LinkCx<'_>, name: &str) -> bool {
         let _ = BlockId::parse(name);
         false
@@ -40,7 +40,7 @@ mod tests {
         let lamp = block("demo:lamp", "{}");
         let files = [("blocks/lamp.json", lamp.as_str())];
         let found = link_with_rules(&set(&files, &[]), LinkOptions::default(), &[rule]);
-        #[cfg(feature = "block")]
+        #[cfg(feature = "block_server")]
         assert_eq!(
             all_said(&found),
             [(
@@ -51,12 +51,12 @@ mod tests {
                 "demo:none".to_owned()
             )]
         );
-        #[cfg(not(feature = "block"))]
+        #[cfg(not(feature = "block_server"))]
         assert!(found.is_empty());
         // The host of the fixtures answers for the rule too.
         let world = set_with(&files, &[], &hosted(&[("block", "demo:none")]));
         let found = link_with_rules(&world, LinkOptions::default(), &[rule]);
-        #[cfg(feature = "block")]
+        #[cfg(feature = "block_server")]
         assert_eq!(
             all_said(&found)
                 .iter()
@@ -64,7 +64,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["minecraft:stone"]
         );
-        #[cfg(not(feature = "block"))]
+        #[cfg(not(feature = "block_server"))]
         assert!(found.is_empty());
     }
 }

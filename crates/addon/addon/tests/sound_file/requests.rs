@@ -44,8 +44,8 @@ fn a_stack_with_listed_sound_files_requests_the_bytes_of_none_of_them() {
         let before = responder.log.requests.len();
         let options = StackOptions {
             collections: CollectionSet::only([
-                Collection::SoundDefinitions,
-                Collection::SoundsJson,
+                Collection::SoundDefinitionsClient,
+                Collection::SoundBindings,
                 Collection::Music,
                 Collection::SoundFiles,
             ]),

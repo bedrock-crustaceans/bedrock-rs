@@ -158,7 +158,7 @@ mod item {
         assert_eq!(told(&found), []);
     }
 
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     #[test]
     fn rc1_a_block_of_the_stack_is_an_item() {
         let lamp = ("blocks/lamp.json", &*super::super::block("demo:lamp", ""));
@@ -195,7 +195,7 @@ mod item {
     }
 
     // Without `block` a name outside `minecraft` may be a pack's block: not in view.
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     #[test]
     fn rc1_an_ingredient_nothing_defines_is_vanillas_error_and_the_sites() {
         let file = shaped(r#"{"item": "Demo:None"}"#, r#"{"item": "minecraft:torch"}"#);
@@ -238,7 +238,7 @@ mod item {
     }
 
     // Without `block` a name outside `minecraft` may be a pack's block: not in view.
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     #[test]
     fn rc1_a_result_that_is_no_item_is_an_invalid_result_once_per_entry() {
         let file = shaped(
@@ -268,7 +268,7 @@ mod item {
     }
 
     // Without `block` a name outside `minecraft` may be a pack's block: not in view.
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     #[test]
     fn rc1_a_shapeless_ingredient_nothing_defines_is_a_malformed_result() {
         let file = shapeless(
@@ -301,7 +301,7 @@ mod item {
     /// clears the requirement and returns; the
     /// recipe loads: a kept error.
     // Without `block` a name outside `minecraft` may be a pack's block: not in view.
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     #[test]
     fn rc1_an_unlock_item_nothing_defines_is_a_kept_error() {
         let file = recipe(
@@ -324,7 +324,7 @@ mod item {
     }
 
     // Without `block` a name outside `minecraft` may be a pack's block: not in view.
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     #[test]
     fn rc1_the_items_of_every_other_recipe_type_are_resolved_with_the_sites_text() {
         let item = "The Item: demo:none is missing or invalid, can't make the recipe";
@@ -738,7 +738,7 @@ fn rc1_rc2_rc3_without_the_item_feature_nothing_is_told() {
 
 // ---- RC4 -----------------------------------------------------------------------------------
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 mod station {
     use super::*;
 
@@ -848,7 +848,7 @@ mod station {
     }
 }
 
-#[cfg(not(feature = "block"))]
+#[cfg(not(feature = "block_server"))]
 #[test]
 fn rc4_without_the_block_feature_nothing_is_told() {
     let file = recipe(
@@ -869,7 +869,7 @@ fn rc4_without_the_block_feature_nothing_is_told() {
 
 /// RC4 behind entries of `tags` the reader leaves out (one that is no string): the index is
 /// the file's.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn rc4_a_tag_behind_entries_the_reader_leaves_out_is_at_the_index_of_the_file() {
     let file = recipe(

@@ -1,9 +1,9 @@
 //! `PackWriter::add`: a document at its default path, refused when the path is taken.
 
 use bedrock_addon::document::{Content, Placed};
-use bedrock_addon::families::block::Block;
-use bedrock_addon::families::block::component::DestructibleByMining;
 use bedrock_addon::families::block_culling::CullingRules;
+use bedrock_addon::families::block_server::Block;
+use bedrock_addon::families::block_server::component::DestructibleByMining;
 use bedrock_addon::id::{BlockId, CullingRulesId};
 use bedrock_addon::json::EncodeError;
 use bedrock_addon::pack::{PackWriter, WriteError};

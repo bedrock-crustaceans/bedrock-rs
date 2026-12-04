@@ -4,23 +4,23 @@
 
 use bedrock_addon::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, Phase, Severity};
 
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 mod audit;
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 mod entity_animation;
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 mod entity_block;
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 mod entity_entity;
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 mod entity_item;
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 mod entity_loot;
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 mod entity_particle;
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 mod entity_poi;
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 mod entity_trade;
 #[cfg(all(feature = "spawn_rules", feature = "spawn_groups"))]
 mod spawn;

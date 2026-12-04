@@ -150,7 +150,7 @@ pub(super) fn material_shaders(cx: &LinkCx<'_>, out: &mut Findings, user: &User<
 /// `texture.<name>` / `material.<name>`, or a `part_visibility` entry.
 // The mapping of the three features to the controller's members is inferred from the
 // game's text.
-#[cfg(any(feature = "client_entity", feature = "atomic_client_entity"))]
+#[cfg(any(feature = "entity_client", feature = "entity_client_atomic"))]
 pub(super) fn atomic_controllers(cx: &LinkCx<'_>, out: &mut Findings, user: &User<'_>) {
     use bedrock_addon_core::diagnostic::Code;
     use bedrock_addon_core::diagnostic::builders;
@@ -199,7 +199,7 @@ pub(super) fn atomic_controllers(cx: &LinkCx<'_>, out: &mut Findings, user: &Use
 }
 
 /// Whether `controller` uses none of the features an atomic client entity cannot.
-#[cfg(any(feature = "client_entity", feature = "atomic_client_entity"))]
+#[cfg(any(feature = "entity_client", feature = "entity_client_atomic"))]
 fn atomic_compatible(controller: &crate::families::render_controller::RenderController) -> bool {
     use bedrock_addon_core::molang::MolangSource;
 
@@ -222,7 +222,7 @@ fn atomic_compatible(controller: &crate::families::render_controller::RenderCont
 }
 
 /// Whether the expression `source` is a number: its text is one, or it compiles to one.
-#[cfg(any(feature = "client_entity", feature = "atomic_client_entity"))]
+#[cfg(any(feature = "entity_client", feature = "entity_client_atomic"))]
 fn is_constant(source: &bedrock_addon_core::molang::MolangSource) -> bool {
     if source.as_str().trim().parse::<f32>().is_ok() {
         return true;
@@ -232,7 +232,7 @@ fn is_constant(source: &bedrock_addon_core::molang::MolangSource) -> bool {
 
 #[cfg(all(
     feature = "molang",
-    any(feature = "client_entity", feature = "atomic_client_entity")
+    any(feature = "entity_client", feature = "entity_client_atomic")
 ))]
 fn folds_to_a_constant(source: &bedrock_addon_core::molang::MolangSource) -> bool {
     use bedrock_addon_core::molang::{CheckOptions, CompileOptions, Side, check};
@@ -249,7 +249,7 @@ fn folds_to_a_constant(source: &bedrock_addon_core::molang::MolangSource) -> boo
 
 #[cfg(all(
     not(feature = "molang"),
-    any(feature = "client_entity", feature = "atomic_client_entity")
+    any(feature = "entity_client", feature = "entity_client_atomic")
 ))]
 fn folds_to_a_constant(_: &bedrock_addon_core::molang::MolangSource) -> bool {
     false

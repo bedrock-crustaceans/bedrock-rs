@@ -432,7 +432,7 @@ pub mod kind {
         /// An attachable.
         Attachable = "attachable", Syntax::Free;
         /// An atomic client entity (its own identifier space, not the entity one).
-        AtomicClientEntity = "atomic client entity", NAMESPACED;
+        EntityClientAtomic = "atomic client entity", NAMESPACED;
         /// A raid spawn group (`minecraft:raid_group_1`).
         SpawnGroup = "spawn group", Syntax::Free;
         /// A data-driven UI root.
@@ -549,7 +549,7 @@ pub type CullingRulesId = Id<kind::CullingRules>;
 /// An attachable identifier.
 pub type AttachableId = Id<kind::Attachable>;
 /// An atomic client entity identifier.
-pub type AtomicClientEntityId = Id<kind::AtomicClientEntity>;
+pub type EntityClientAtomicId = Id<kind::EntityClientAtomic>;
 /// A raid spawn group identifier.
 pub type SpawnGroupId = Id<kind::SpawnGroup>;
 /// A data-driven UI root identifier.

@@ -288,7 +288,7 @@ fn only_the_one_path_is_a_catalogue() {
 // ---- the item registry  ---------------------------------------------
 
 /// An item definition file for `identifier`.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 fn item_file(identifier: &str) -> String {
     format!(
         r#"{{"format_version": "1.21.60", "minecraft:item": {{"description": {{"identifier": "{identifier}"}}, "components": {{"minecraft:max_stack_size": 64}}}}}}"#
@@ -323,7 +323,7 @@ fn unresolved(stack: &PackStack<Behavior>) -> Vec<(String, String)> {
 
 // With `item` alone a non-vanilla name that is no item is kept (it may be a
 // pack's block), so the drop this test needs takes the block registry in view.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn m1_an_item_any_pack_of_the_stack_defines_is_registered() {
     let stack = stack_of(
@@ -363,7 +363,7 @@ fn m1_an_item_any_pack_of_the_stack_defines_is_registered() {
 
 // With `item` alone a non-vanilla name that is no item is kept (it may be a
 // pack's block), so the drop this test needs takes the block registry in view.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn m1_an_item_whose_definition_fails_to_load_is_not_registered() {
     let stack = stack_of(
@@ -381,8 +381,8 @@ fn m1_an_item_whose_definition_fails_to_load_is_not_registered() {
 }
 
 /// A block has an item of its own name: the blocks the stack's packs define count as
-/// registered, as `bp.blocks()` has them.
-#[cfg(feature = "block")]
+/// registered, as `bp.blocks_server()` has them.
+#[cfg(feature = "block_server")]
 #[test]
 fn m1_a_block_of_the_stack_is_registered() {
     let block = r#"{"format_version": "1.21.60", "minecraft:block": {"description": {"identifier": "custom:ore"}, "components": {}}}"#;
@@ -406,7 +406,7 @@ fn m1_a_block_of_the_stack_is_registered() {
 
 /// The three block files the block family rejects: a `minecraft:` block of an add-on, a
 /// `format_version` below the block floor, and components that are no object.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 fn rejected_block_files() -> [(&'static str, String); 3] {
     let block = |version: &str, identifier: &str, components: &str| {
         format!(
@@ -424,7 +424,7 @@ fn rejected_block_files() -> [(&'static str, String); 3] {
 }
 
 /// A stack whose add-on defines the one block `file` and whose base catalogue places `name`.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 fn stack_with_block(name: &str, file: String) -> PackStack<Behavior> {
     // Without built-ins of its own the host knows no vanilla name either.
     struct NoBuiltIns;
@@ -445,17 +445,17 @@ fn stack_with_block(name: &str, file: String) -> PackStack<Behavior> {
     )
 }
 
-/// A block is registered exactly when the block family loads it (`bp.blocks()`): a block file
+/// A block is registered exactly when the block family loads it (`bp.blocks_server()`): a block file
 /// it rejects registers nothing, and the catalogue drops its name with the M1 warning. The
 /// catalogue's `combine` asks the stack's block registry (`StackCx::registered`).
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[track_caller]
 fn rejected_block_is_not_registered(index: usize) {
     let (name, file) = rejected_block_files().into_iter().nth(index).unwrap();
     let stack = stack_with_block(name, file);
     assert!(
         stack
-            .blocks()
+            .blocks_server()
             .get(&bedrock_addon::id::BlockId::parse(name))
             .is_none(),
         "{name} is not a block of the stack"
@@ -470,29 +470,29 @@ fn rejected_block_is_not_registered(index: usize) {
     );
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn m1_a_minecraft_block_of_an_add_on_is_not_registered() {
     rejected_block_is_not_registered(0);
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn m1_a_block_below_the_block_floor_is_not_registered() {
     rejected_block_is_not_registered(1);
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn m1_a_block_whose_components_are_no_object_is_not_registered() {
     rejected_block_is_not_registered(2);
 }
 
-/// Without the `block` feature no collection of the stack registers blocks, so the catalogue
+/// Without the `block_server` feature no collection of the stack registers blocks, so the catalogue
 /// cannot know a pack's blocks: a name that is no item and could be a pack's block is kept,
 /// with no warning. A `minecraft:` name
 /// can be no pack's block and is still judged by the built-in items.
-#[cfg(not(feature = "block"))]
+#[cfg(not(feature = "block_server"))]
 #[test]
 fn m1_without_the_block_feature_a_name_that_may_be_a_pack_s_block_is_kept() {
     let block = r#"{"format_version": "1.21.60", "minecraft:block": {"description": {"identifier": "custom:ore"}, "components": {}}}"#;
@@ -525,7 +525,7 @@ fn m1_without_the_block_feature_a_name_that_may_be_a_pack_s_block_is_kept() {
 
 /// Names resolve with case, as vanilla's lookup of a registered name does: a block file
 /// naming `custom:Mixed` registers that spelling only.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn m1_a_block_identifier_is_compared_with_case() {
     let block = r#"{"format_version": "1.21.60", "minecraft:block": {"description": {"identifier": "custom:Mixed"}, "components": {}}}"#;
@@ -550,7 +550,7 @@ fn m1_a_block_identifier_is_compared_with_case() {
 /// The same for the items of the stack and for the built-in items.
 // With `item` alone a non-vanilla name that is no item is kept (it may be a
 // pack's block), so the drop this test needs takes the block registry in view.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn m1_an_item_identifier_is_compared_with_case() {
     let stack = stack_of(
@@ -590,7 +590,7 @@ fn m1_an_item_identifier_is_compared_with_case() {
 
 // With `item` alone a non-vanilla name that is no item is kept (it may be a
 // pack's block), so the drop this test needs takes the block registry in view.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn m1_the_host_s_built_in_items_answer_for_vanilla() {
     struct Host;
@@ -648,7 +648,7 @@ fn m1_without_built_ins_the_crate_s_vanilla_identifiers_answer() {
 /// A beta item document (`"format_version": "beta"`) registers its item too.
 // With `item` alone a non-vanilla name that is no item is kept (it may be a
 // pack's block), so the drop this test needs takes the block registry in view.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn m1_a_beta_item_is_registered() {
     let beta = item_file("custom:beta_item").replace("\"1.21.60\"", "\"beta\"");
@@ -674,7 +674,7 @@ fn m1_a_beta_item_is_registered() {
 
 // With `item` alone a non-vanilla name that is no item is kept (it may be a
 // pack's block), so the drop this test needs takes the block registry in view.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn m1_an_unknown_item_is_not_placed_so_a_second_one_is_no_duplicate() {
     let stack = stack_of(
@@ -804,7 +804,7 @@ fn m3_a_duplicate_in_another_category_or_file_is_dropped_too() {
 
 // With `item` alone a non-vanilla name that is no item is kept (it may be a
 // pack's block), so the drop this test needs takes the block registry in view.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn m6_an_unknown_icon_is_a_warning_and_the_group_has_no_icon_deviation() {
     // vanilla = "silently dropped": an empty icon, no message.

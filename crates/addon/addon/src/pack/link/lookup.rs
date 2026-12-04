@@ -571,7 +571,7 @@ impl<'a> LinkCx<'a> {
     /// still use ([`LEGACY_ITEM_NAMES`](crate::vanilla::names::LEGACY_ITEM_NAMES): compared without
     /// ASCII case, with any host). An `:aux` suffix is not part of the name.
     ///
-    /// Without the `block` feature a pack's blocks cannot be known: a name outside the
+    /// Without the `block_server` feature a pack's blocks cannot be known: a name outside the
     /// `minecraft` namespace that is no item is [`Target::NotInView`].
     // The item of a block of the stack is an item of the block's name; the legacy names are the
     // ones the game's own files still use.
@@ -582,14 +582,18 @@ impl<'a> LinkCx<'a> {
             return Target::Defined(origin);
         }
         let name = canonical(id);
-        #[cfg(feature = "block")]
+        #[cfg(feature = "block_server")]
         if let Some(origin) = self.block_names().get(&Id::parse(name.as_ref())) {
             return Target::Defined(origin);
         }
         // spawnable actor (`is_spawnable`) a pack defines.
-        #[cfg(feature = "entity")]
+        #[cfg(feature = "entity_server")]
         if let Some(entity) = name.strip_suffix("_spawn_egg")
-            && let Some(document) = self.set().behavior.entities().get(&Id::parse(entity))
+            && let Some(document) = self
+                .set()
+                .behavior
+                .entities_server()
+                .get(&Id::parse(entity))
             && document.value().is_spawnable()
         {
             return Target::Defined(document.origin());
@@ -597,7 +601,7 @@ impl<'a> LinkCx<'a> {
         if self.built_in(names, id) || names::is_legacy_item_name(&name) {
             return Target::BuiltIn;
         }
-        #[cfg(not(feature = "block"))]
+        #[cfg(not(feature = "block_server"))]
         if !id.is_vanilla() {
             return Target::NotInView;
         }
@@ -635,12 +639,12 @@ impl<'a> LinkCx<'a> {
     /// The states of a block of the stack with the values each can take: its own
     /// `description.states` and the states its traits add. `None` for a block no pack defines
     /// (the states of the game's own blocks are not known here, and a rule checks none).
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     pub(crate) fn block_states(
         &self,
         id: &Id<kind::Block>,
-    ) -> Option<IndexMap<String, crate::families::block::StateValues>> {
-        let block = self.set().behavior.blocks().get(id)?;
+    ) -> Option<IndexMap<String, crate::families::block_server::StateValues>> {
+        let block = self.set().behavior.blocks_server().get(id)?;
         Some(block.value().states_with_traits())
     }
 
@@ -1070,9 +1074,9 @@ impl<'a> LinkCx<'a> {
 
     /// A block sound type: a key of `block_sounds` in the merged `sounds.json`, compared as
     /// written. The place is the pack whose `block_sounds` won.
-    #[cfg(feature = "sounds_json")]
+    #[cfg(feature = "sound_bindings")]
     pub(crate) fn block_sound(&self, name: &str) -> Target<'a> {
-        let bindings = self.set().resource.sounds_json();
+        let bindings = self.set().resource.sound_bindings();
         if !bindings.value().block_sounds.contains_key(name) {
             return Target::Missing(None);
         }
@@ -1083,9 +1087,9 @@ impl<'a> LinkCx<'a> {
 
     /// A sound played by name: a key of `individual_named_sounds` in the merged `sounds.json`,
     /// compared with case.
-    #[cfg(feature = "sounds_json")]
+    #[cfg(feature = "sound_bindings")]
     pub(crate) fn named_sound(&self, name: &str) -> Target<'a> {
-        let bindings = self.set().resource.sounds_json();
+        let bindings = self.set().resource.sound_bindings();
         if !bindings
             .value()
             .individual_named_sounds
@@ -1104,7 +1108,7 @@ impl<'a> LinkCx<'a> {
 
     /// A level sound event of the game (`LevelSoundEvent`), by its name as written in lower
     /// case: the host's answer, or without a host the game's tables.
-    #[cfg(any(feature = "sounds_json", feature = "entity"))]
+    #[cfg(any(feature = "sound_bindings", feature = "entity_server"))]
     pub(crate) fn level_sound_event(&self, name: &str) -> Target<'a> {
         let known = match self.host_built_ins() {
             Some(host) => host.contains(kinds::LEVEL_SOUND_EVENT, name),
@@ -1295,16 +1299,16 @@ mod tests {
                 "behavior_tree",
                 "biome",
                 "block",
+                "block_client",
                 "camera_preset",
                 "client_animation",
                 "client_animation_controller",
-                "client_block",
-                "client_entity",
                 "color_grading_settings",
                 "cubemap_settings",
                 "culling_rules",
                 "dimension",
                 "entity",
+                "entity_client",
                 "feature",
                 "fog",
                 "function",

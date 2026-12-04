@@ -2,7 +2,7 @@
 // versions. Included by the entity's test binaries (`writable_legacy_entity*.rs`): a test
 // binary runs under a limit of CPU seconds, and the entity's texts take more than one.
 
-use bedrock_addon::families::entity::history;
+use bedrock_addon::families::entity_server::history;
 
 /// The steps of the entity's chain, each run alone.
 fn runs() -> Vec<StepRun> {
@@ -56,9 +56,9 @@ macro_rules! entity_band {
     ($test:ident, $from:expr, $below:expr) => {
         legacy_families! {
             $test = "entity" in ($from, $below):
-                ["entity"], ["minecraft:entity"], [
-                ("a pack", bedrock_addon::families::entity::Entity, "entities/x.json", LoadContext::detached()),
-                ("the base game", bedrock_addon::families::entity::Entity, "entities/x.json", base_game()),
+                ["entity_server", "entity"], ["minecraft:entity"], [
+                ("a pack", bedrock_addon::families::entity_server::Entity, "entities/x.json", LoadContext::detached()),
+                ("the base game", bedrock_addon::families::entity_server::Entity, "entities/x.json", base_game()),
             ], runs();
         }
     };

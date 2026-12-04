@@ -104,12 +104,12 @@ fn a_clamped_scale_leaves_the_path_of_a_later_wrong_type_where_it_is() {
 
 /// The kind of an `animations` entry is one fact, so one type: a linker that asks a client
 /// entity and an attachable for it compares the answers without a conversion.
-#[cfg(feature = "client_entity")]
+#[cfg(feature = "entity_client")]
 #[test]
 fn the_kind_of_an_animations_entry_is_one_type_for_entities_and_attachables() {
     use std::any::TypeId;
     assert_eq!(
-        TypeId::of::<bedrock_addon::families::client_entity::AnimationKind>(),
+        TypeId::of::<bedrock_addon::families::entity_client::AnimationKind>(),
         TypeId::of::<AnimationKind>(),
         "the entity and attachable families share one AnimationKind"
     );

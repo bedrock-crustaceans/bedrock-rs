@@ -31,7 +31,7 @@
 //! - [`pack::Pack`] is one opened pack; [`pack::PackRepository`] every pack a host knows;
 //!   [`pack::PackRepository::stacks`] composes the two stacks of a world, a
 //!   [`pack::StackSet`] of a [`pack::PackStack`] per side.
-//! - An accessor of a stack (`blocks()`, `entities()`, …) parses its family on first call and
+//! - An accessor of a stack (`blocks_server()`, `entities_server()`, …) parses its family on first call and
 //!   caches the result; [`pack::StackSet::load_all`] parses everything. A content file does
 //!   not make loading fail: a problem is a [`diagnostic::Diagnostic`] in the report, and a
 //!   document of a family with a version history whose own load raises an error is in
@@ -69,7 +69,7 @@
 //! - `manifest`: `Manifest` and its parts.
 //! - `pack`: `Pack`, `PackRepository`, `PackStack<S>`, `StackSet`, `StackReport`,
 //!   `LinkOptions`, `PackWriter`, and the saved pack settings (`pack::settings`).
-//! - `families`: one module per game document family (`families::block`,
+//! - `families`: one module per game document family (`families::block_server`,
 //!   `families::attachable`, `families::fog`, …), each behind the feature of its name and each
 //!   described on its own page. A family imports the core vocabulary and nothing else of the
 //!   crate; what two families share that is no vocabulary lives in a `bedrock_addon_shared_*`
@@ -87,7 +87,7 @@
 //! - `encrypted`: marketplace content keys, with keys supplied by the caller (implies `zip`).
 //! - `molang`: the load-time Molang compile check.
 //! - `nbt`: the client-network NBT methods (`Block::to_network_nbt`, …).
-//! - one feature per family (`block`, `attachable`, …, `script`) and `full` for all of them.
+//! - one feature per family (`block_server`, `attachable`, …, `script`) and `full` for all of them.
 //!   A link rule between two families runs only with both features on. `server_config` (the
 //!   server's `config/` folder) implies `script`.
 //! - `script-syntax`: a full JavaScript syntax check of script files (implies `script`; outside
@@ -117,8 +117,8 @@
 #[cfg(doctest)]
 struct NoItemAtTheRoot;
 
-/// Compiles the README's code blocks as doctests; they read blocks, so they need `block`.
-#[cfg(all(doctest, feature = "block"))]
+/// Compiles the README's code blocks as doctests; they read blocks, so they need `block_server`.
+#[cfg(all(doctest, feature = "block_server"))]
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;
 
@@ -155,7 +155,7 @@ pub mod shared {
     /// What the biome and client-biome documents share: the beta document's environment
     /// attributes and the `{description, components}` payload frame
     /// (`bedrock_addon_shared_biome_env`).
-    #[cfg(any(feature = "biome", feature = "client_biome"))]
+    #[cfg(any(feature = "biome_server", feature = "biome_client"))]
     pub mod biome_env {
         #[doc(inline)]
         pub use bedrock_addon_shared_biome_env::*;

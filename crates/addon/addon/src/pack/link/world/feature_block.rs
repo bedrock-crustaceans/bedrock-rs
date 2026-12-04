@@ -145,7 +145,7 @@ fn multi_block(
 }
 
 /// The block of the stack a descriptor names, when a pack defines it.
-fn placed_block<'a>(cx: &LinkCx<'a>, name: &BlockId) -> Option<&'a crate::families::block::Block> {
+fn placed_block<'a>(cx: &LinkCx<'a>, name: &BlockId) -> Option<&'a crate::families::block_server::Block> {
     cx.block(name).origin()?;
-    Some(cx.behavior().blocks().get(name)?.value())
+    Some(cx.behavior().blocks_server().get(name)?.value())
 }

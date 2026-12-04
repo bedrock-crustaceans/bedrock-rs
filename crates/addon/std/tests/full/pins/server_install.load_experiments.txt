@@ -1,7 +1,7 @@
 # server_install: the findings of a load with every experiment on, by severity, code and folder
       1  E core/invalid_type @ entities
      48  E core/unrecognized_field @ entities
-      1  E entity/failed_to_load @ entities
+      1  E entity_server/failed_to_load @ entities
       2  E loot/entries_missing @ loot_tables
      14  I core/dropped_field @ entities
     207  I core/duplicate_identifier @ features
@@ -33,7 +33,7 @@
     163  I core/value_rewritten @ entities
      30  I core/value_rewritten @ items
     360  I core/value_rewritten @ trading
-      9  I entity/member_removed_by_upgrade @ entities
+      9  I entity_server/member_removed_by_upgrade @ entities
       1  I geometry/bone_lower_cased @ models
      77  I json_ui/child_not_created @ ui
       1  I json_ui/grid_item_template_not_created @ ui

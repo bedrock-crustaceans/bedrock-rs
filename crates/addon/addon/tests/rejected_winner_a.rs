@@ -109,7 +109,7 @@ fn blocks_two_packs_a_refused_top_block_leaves_the_lower_block_effective() {
         pack(1, "blocks/x.json", BLOCK_REFUSED),
         pack(2, "blocks/l.json", BLOCK),
     ]);
-    let blocks = stack.blocks();
+    let blocks = stack.blocks_server();
     assert_eq!(
         source(blocks.get(&Id::parse("demo:b"))),
         Some(from_pack(1, "blocks/l.json"))
@@ -131,7 +131,7 @@ fn blocks_three_packs_a_refused_top_block_leaves_the_middle_block_effective() {
         pack(2, "blocks/m.json", BLOCK),
         pack(3, "blocks/l.json", BLOCK),
     ]);
-    let blocks = stack.blocks();
+    let blocks = stack.blocks_server();
     assert_eq!(
         source(blocks.get(&Id::parse("demo:b"))),
         Some(from_pack(1, "blocks/m.json"))
@@ -273,7 +273,7 @@ fn entities_two_packs_a_refused_top_entity_leaves_the_lower_entity_effective() {
         pack(1, "entities/x.json", ENTITY_REFUSED),
         pack(2, "entities/l.json", ENTITY),
     ]);
-    let entities = stack.entities();
+    let entities = stack.entities_server();
     assert_eq!(
         source(entities.get(&Id::parse("demo:e"))),
         Some(from_pack(1, "entities/l.json"))
@@ -284,7 +284,7 @@ fn entities_two_packs_a_refused_top_entity_leaves_the_lower_entity_effective() {
     );
     assert_eq!(
         errors_at_top(entities.diagnostics(), "entities/x.json"),
-        ["core/invalid_type", "entity/failed_to_load"]
+        ["core/invalid_type", "entity_server/failed_to_load"]
     );
 }
 
@@ -295,7 +295,7 @@ fn entities_three_packs_a_refused_top_entity_leaves_the_middle_entity_effective(
         pack(2, "entities/m.json", ENTITY),
         pack(3, "entities/l.json", ENTITY),
     ]);
-    let entities = stack.entities();
+    let entities = stack.entities_server();
     assert_eq!(
         source(entities.get(&Id::parse("demo:e"))),
         Some(from_pack(1, "entities/m.json"))
@@ -306,7 +306,7 @@ fn entities_three_packs_a_refused_top_entity_leaves_the_middle_entity_effective(
     );
     assert_eq!(
         errors_at_top(entities.diagnostics(), "entities/x.json"),
-        ["core/invalid_type", "entity/failed_to_load"]
+        ["core/invalid_type", "entity_server/failed_to_load"]
     );
 }
 
@@ -537,7 +537,7 @@ fn biomes_two_packs_a_refused_top_biome_leaves_the_lower_biome_effective() {
         pack(1, "biomes/x.json", BIOME_REFUSED),
         pack(2, "biomes/l.json", BIOME),
     ]);
-    let biomes = stack.biomes();
+    let biomes = stack.biomes_server();
     assert_eq!(
         source(biomes.get(&Id::parse("test:biome"))),
         Some(from_pack(1, "biomes/l.json"))
@@ -559,7 +559,7 @@ fn biomes_three_packs_a_refused_top_biome_leaves_the_middle_biome_effective() {
         pack(2, "biomes/m.json", BIOME),
         pack(3, "biomes/l.json", BIOME),
     ]);
-    let biomes = stack.biomes();
+    let biomes = stack.biomes_server();
     assert_eq!(
         source(biomes.get(&Id::parse("test:biome"))),
         Some(from_pack(1, "biomes/m.json"))

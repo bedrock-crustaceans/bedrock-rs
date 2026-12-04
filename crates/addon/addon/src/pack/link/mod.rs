@@ -12,7 +12,8 @@
 //! nothing is reported. A rule relating the modules `a` and `b` is the file `<a>_<b>.rs`, `a`
 //! being the module that holds the reference (a pair inside one module is `<a>.rs`); every word
 //! of a rule file's name is one of its needs, with a few words standing for a set of families
-//! (`entity` for the entity and client entity families, `item` also for attachables, `user`,
+//! (`entity` for the entity and client entity families, `biome`, `block` and
+//! `sound_definitions` for one side of their pair, `item` also for attachables, `user`,
 //! `render`, `sound`, `text`, `texture`, `ui`: the table is `WORDS` in `rules.rs`, and the test
 //! `every_rule_needs_only_features_the_crate_has_and_its_name_says` enforces it).
 //!
@@ -100,9 +101,9 @@ pub(crate) use finding::{
 pub(crate) use lookup::{Target, View, canonical, kinds};
 #[cfg(feature = "item")]
 pub(crate) use shared::item_descriptor;
-#[cfg(any(feature = "block", feature = "item"))]
+#[cfg(any(feature = "block_server", feature = "item"))]
 pub(crate) use shared::{Member, States};
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 pub(crate) use shared::{block_descriptor, block_specifier};
 
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase, Severity};

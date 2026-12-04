@@ -15,7 +15,7 @@
 //! The first comes from the load, the other two from `StackSet::link()`. A `Warning` is the
 //! game's own level-2 line or a member it drops; no fault here is one.
 //!
-//! Run with `cargo run -p bedrock_addon --example diagnostics_gate --no-default-features --features block,entity,loot`.
+//! Run with `cargo run -p bedrock_addon --example diagnostics_gate --no-default-features --features block_server,entity_server,loot`.
 
 mod common;
 
@@ -65,7 +65,7 @@ fn ci_gate(stacks: &StackSet) -> Verdict {
     eprintln!("{deprecated} deprecated member(s) upgraded");
     let rejected: Vec<PackPath> = stacks
         .behavior
-        .blocks()
+        .blocks_server()
         .rejected()
         .iter()
         .map(|rejected| rejected.origin.path.clone())

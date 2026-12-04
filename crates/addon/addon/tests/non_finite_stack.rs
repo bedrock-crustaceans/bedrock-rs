@@ -525,8 +525,8 @@ fn ui_file() {
 fn sounds(lower: &[(&str, &str)], higher: &[(&str, &str)]) -> (Yielded, PackRef, PackRef) {
     let (stack, low, high) = resource_stack(lower, higher);
     let mut out = Yielded::default();
-    let definitions = stack.sound_definitions();
-    let bindings = stack.sounds_json();
+    let definitions = stack.sound_definitions_client();
+    let bindings = stack.sound_bindings();
     let music = stack.music();
     out.write(
         "sound definitions",
@@ -667,14 +667,14 @@ fn music_definitions() {
     });
 }
 
-/// `rp.legacy_client_biomes()`: the merged document and its layers.
-fn legacy_client_biomes(
+/// `rp.biomes_client_legacy()`: the merged document and its layers.
+fn biomes_client_legacy(
     lower: &[(&str, &str)],
     higher: &[(&str, &str)],
 ) -> (Yielded, PackRef, PackRef) {
     let (stack, low, high) = resource_stack(lower, higher);
     let mut out = Yielded::default();
-    let merged = stack.legacy_client_biomes();
+    let merged = stack.biomes_client_legacy();
     out.write("biomes_client.json", "biomes_client.json", merged.value());
     out.layers("biomes_client.json", merged);
     out.findings = findings(&stack);
@@ -682,9 +682,9 @@ fn legacy_client_biomes(
 }
 
 #[test]
-fn biomes_client() {
+fn biome_client_legacy() {
     audit(&Stack {
-        family: "biomes_client",
+        family: "biome_client_legacy",
         lower: Copy {
             path: "biomes_client.json",
             text: r##"{"biomes": {"plains": {"water_surface_color": "#44aff5"}, "default": {}}}"##,
@@ -718,7 +718,7 @@ fn biomes_client() {
             ],
         },
         beside: &[],
-        load: &legacy_client_biomes,
+        load: &biomes_client_legacy,
     });
 }
 
@@ -911,7 +911,7 @@ fn control_entities() {
     let load = |lower: &[(&str, &str)], higher: &[(&str, &str)]| {
         let (stack, low, high) = behavior_stack(lower, higher);
         let mut out = Yielded::default();
-        for (id, document) in stack.entities() {
+        for (id, document) in stack.entities_server() {
             out.write(&format!("{id:?}"), "entities/x.json", document.value());
         }
         out.findings = findings(&stack);
@@ -1024,11 +1024,11 @@ fn control_splashes() {
 }
 
 #[test]
-fn control_ui_texture_infos() {
+fn control_texture_ui_infos() {
     let load = |lower: &[(&str, &str)], higher: &[(&str, &str)]| {
         let (stack, low, high) = resource_stack(lower, higher);
         let mut out = Yielded::default();
-        for (path, document) in stack.ui_texture_infos() {
+        for (path, document) in stack.texture_ui_infos() {
             out.write(path.as_str(), path.as_str(), document.value());
         }
         out.findings = findings(&stack);
@@ -1036,7 +1036,7 @@ fn control_ui_texture_infos() {
     };
     let info = r#"{"nineslice_size": 1, "base_size": [4, 4]}"#;
     audit(&Stack {
-        family: "control: ui_texture_infos",
+        family: "control: texture_ui_infos",
         lower: Copy {
             path: "textures/ui/low.json",
             text: info,

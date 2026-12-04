@@ -32,11 +32,11 @@ impl World<'_, '_> {
 
 impl Targets for World<'_, '_> {
     fn block(&self, key: &str) -> bool {
-        #[cfg(feature = "block")]
+        #[cfg(feature = "block_server")]
         {
             super::aim_assist_block::resolves(self.0, key)
         }
-        #[cfg(not(feature = "block"))]
+        #[cfg(not(feature = "block_server"))]
         {
             // Nobody knows the blocks of a pack: none is told.
             let _ = key;
@@ -45,11 +45,11 @@ impl Targets for World<'_, '_> {
     }
 
     fn entity(&self, key: &str) -> bool {
-        #[cfg(feature = "entity")]
+        #[cfg(feature = "entity_server")]
         {
             super::aim_assist_entity::resolves(self.0, key)
         }
-        #[cfg(not(feature = "entity"))]
+        #[cfg(not(feature = "entity_server"))]
         {
             // Nobody knows the entitys of a pack: none is told.
             let _ = key;

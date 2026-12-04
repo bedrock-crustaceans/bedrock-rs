@@ -8,11 +8,9 @@
       1  biome rejected, kept as their bytes
     127  biome written
     127  biome written at a newer version than read
-      2  blocks_json written
+      2  block_client written
       7  camera_preset written
       7  camera_preset written at a newer version than read
-      2  client_entity written
-      2  client_entity written at a newer version than read
      23  crafting_catalog written
      23  crafting_catalog written at a newer version than read
      18  entity read back unequal and written as the same text, in {abort_navigation_on_stop}                                                                                            # the fixer that brings older documents to 1.26.50 writes `false` into every older `behavior.follow_mob` and the typed goal keeps it, while the 1.26.50 binding deprecates the name: no newest-format document can hold the value, so the reread holds `None` (parrot, happy_ghast)
@@ -20,6 +18,8 @@
      13  entity rejected, kept as their bytes
    1166  entity written
    1166  entity written at a newer version than read
+      2  entity_client written
+      2  entity_client written at a newer version than read
     389  feature written
      64  feature written at a newer version than read
     301  feature_rule written
@@ -53,10 +53,10 @@
       1  structure_set written
       7  template_pool written
       2  terrain_texture written
+      5  texture_ui_info written
       1  textures_list written
      73  trade_table written
      51  trade_table written at a newer version than read
       1  ui_defs written
       9  ui_file written
-      5  ui_texture_info written
      28  voxel_shape written

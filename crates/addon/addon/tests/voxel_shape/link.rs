@@ -91,7 +91,7 @@ fn the_blocks_of_the_link_test_load() {
         .file("blocks/cube.json", block("cube", "minecraft:unit_cube"))
         .file("shapes/slab.json", SLAB);
     let set = stacks(&pack);
-    let blocks = set.behavior.blocks();
+    let blocks = set.behavior.blocks_server();
     assert!(blocks.rejected().is_empty(), "{:#?}", blocks.rejected());
     for name in ["demo:missing", "demo:slab", "demo:cube"] {
         assert!(blocks.get(&BlockId::new(name).unwrap()).is_some(), "{name}");
@@ -144,7 +144,7 @@ fn block_with(name: &str, geometry: &str, culling_shape: &str, more: &str) -> &'
 /// each loaded.
 fn load_findings(pack: &Spec) -> (usize, usize, Vec<String>) {
     let set = stacks(pack);
-    let blocks = set.behavior.blocks();
+    let blocks = set.behavior.blocks_server();
     let shapes = set.behavior.voxel_shapes();
     let found = blocks
         .diagnostics()

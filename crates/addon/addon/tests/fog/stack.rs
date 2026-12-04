@@ -263,7 +263,7 @@ fn unresolved(d: &bedrock_addon::diagnostic::Diagnostics) -> Vec<String> {
 }
 
 #[test]
-fn b01_client_biome_unresolved() {
+fn b01_biome_client_unresolved() {
     // The biome is one of the game's: a client biome of a biome nothing names is an
     // unresolved reference of its own.
     let biome = CLIENT_BIOME
@@ -292,7 +292,7 @@ fn b01_client_biome_unresolved() {
 }
 
 #[test]
-fn b02_client_biome_resolved() {
+fn b02_biome_client_resolved() {
     // The biome is one of the game's.
     let biome = CLIENT_BIOME
         .replace("FOG", "demo:fog")

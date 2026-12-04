@@ -12,8 +12,8 @@ mod common;
 use std::sync::Arc;
 
 use bedrock_addon::diagnostic::Severity;
-use bedrock_addon::families::block::StateValues;
-use bedrock_addon::families::block::component::LightEmission;
+use bedrock_addon::families::block_server::StateValues;
+use bedrock_addon::families::block_server::component::LightEmission;
 use bedrock_addon::load::{LoadOptions, StackOptions};
 use bedrock_addon::molang::molang::compile::Expr;
 use bedrock_addon::molang::{
@@ -101,7 +101,7 @@ struct MolangRuntime {
 }
 
 fn register_blocks(stacks: &StackSet, registry: &mut Vec<BlockDefinition>, molang: &MolangRuntime) {
-    for (id, block) in stacks.behavior.blocks() {
+    for (id, block) in stacks.behavior.blocks_server() {
         if id.is_vanilla() {
             continue; // a server keeps the vanilla blocks in a layer of its own
         }

@@ -3,7 +3,7 @@
       1  E core/missing_required_field @ biomes
       4  E core/unrecognized_field @ biomes
      14  E core/unrecognized_field @ entities
-      5  E entity/failed_to_load @ entities
+      5  E entity_server/failed_to_load @ entities
       2  E loot/entries_missing @ loot_tables
       1  E script/plugin_missing_main_file @ manifest.json
      14  I core/dropped_field @ entities
@@ -37,7 +37,7 @@
     161  I core/value_rewritten @ entities
      30  I core/value_rewritten @ items
     359  I core/value_rewritten @ trading
-     10  I entity/member_removed_by_upgrade @ entities
+     10  I entity_server/member_removed_by_upgrade @ entities
       1  I geometry/bone_lower_cased @ models
      77  I json_ui/child_not_created @ ui
       1  I json_ui/grid_item_template_not_created @ ui

@@ -143,7 +143,7 @@ fn m06_duplicates_in_one_file_compare_the_identifier_and_the_aux_value() {
 
 // With `item` alone a non-vanilla name that is no item is kept (it may be a
 // pack's block), so the drop this test needs takes the block registry in view.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn m07_an_unknown_item_is_dropped_with_the_validators_error() {
     // The lookup drops it without a message; the game's link pass logs it at the content

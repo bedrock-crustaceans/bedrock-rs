@@ -40,7 +40,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for finding in stacks.load_all().at_least(Severity::Warning) {
         eprintln!("{finding}");
     }
-    println!("{} custom block(s)", stacks.behavior.blocks().len());
+    println!("{} custom block(s)", stacks.behavior.blocks_server().len());
     Ok(())
 }
 ```

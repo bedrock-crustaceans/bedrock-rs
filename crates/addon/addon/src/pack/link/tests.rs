@@ -10,7 +10,7 @@ mod entry;
 mod findings;
 #[path = "tests_lookups.rs"]
 mod lookups;
-#[cfg(any(feature = "block", feature = "item"))]
+#[cfg(any(feature = "block_server", feature = "item"))]
 #[path = "tests_shared.rs"]
 mod shared;
 #[path = "tests_wiring.rs"]

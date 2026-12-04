@@ -214,17 +214,17 @@ fn core_definitions() -> Vec<(Code, &'static str, Option<&'static str>)> {
             None,
         ),
         (
-            Code::from(&codes::CLIENT_ENTITY_SHADOWED),
+            Code::from(&codes::ENTITY_CLIENT_SHADOWED),
             "client entity superseded by another definition of its identifier",
             None,
         ),
         (
-            Code::from(&codes::CLIENT_ENTITY_SHADOWED_OLDER),
+            Code::from(&codes::ENTITY_CLIENT_SHADOWED_OLDER),
             "client entity ignored: its min_engine_version is below the loaded definition's",
             None,
         ),
         (
-            Code::from(&codes::CLIENT_ENTITY_SHADOWED_ABOVE_STACK),
+            Code::from(&codes::ENTITY_CLIENT_SHADOWED_ABOVE_STACK),
             "client entity ignored: its min_engine_version is above the stack's",
             None,
         ),
@@ -689,7 +689,7 @@ fn core_definitions() -> Vec<(Code, &'static str, Option<&'static str>)> {
             None,
         ),
         (
-            Code::from(&codes::ATOMIC_CLIENT_ENTITY_SHADOWED),
+            Code::from(&codes::ENTITY_CLIENT_ATOMIC_SHADOWED),
             "atomic client entity superseded by a higher-priority pack",
             None,
         ),
@@ -714,17 +714,17 @@ fn core_definitions() -> Vec<(Code, &'static str, Option<&'static str>)> {
             Some("a game line {}"),
         ),
         (
-            Code::from(&codes::CLIENT_BIOME_SHADOWS_LOWER_PACKS),
+            Code::from(&codes::BIOME_CLIENT_SHADOWS_LOWER_PACKS),
             "invalid client biome still shadows lower packs",
             None,
         ),
         (
-            Code::from(&codes::CLIENT_BIOME_OVERRIDDEN_BY_BIOMES_CLIENT),
+            Code::from(&codes::BIOME_CLIENT_OVERRIDDEN_BY_BIOME_CLIENT_LEGACY),
             "biomes_client.json overrides this client biome",
             None,
         ),
         (
-            Code::from(&codes::VANILLA_BIOMES_CLIENT_SKIPPED),
+            Code::from(&codes::VANILLA_BIOME_CLIENT_LEGACY_SKIPPED),
             "base-game biomes_client.json not loaded for this world version",
             None,
         ),
@@ -815,7 +815,7 @@ fn core_definitions() -> Vec<(Code, &'static str, Option<&'static str>)> {
             None,
         ),
         (
-            Code::from(&codes::SOUNDS_JSON_TABLE_CLEARED),
+            Code::from(&codes::SOUND_BINDINGS_TABLE_CLEARED),
             "absent sounds.json table clears the lower packs' entries",
             None,
         ),

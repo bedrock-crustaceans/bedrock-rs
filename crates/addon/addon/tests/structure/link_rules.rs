@@ -1,7 +1,7 @@
 //! The structure rows of the link pass, through `StackSet::link`.
 
 // (each rule of this file relates its module and `block`)
-#![cfg(feature = "block")]
+#![cfg(feature = "block_server")]
 
 use bedrock_addon::diagnostic::{DiagnosticDetail, Severity};
 use bedrock_addon::load::LoadOptions;

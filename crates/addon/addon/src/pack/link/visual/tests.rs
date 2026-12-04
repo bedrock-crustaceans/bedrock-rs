@@ -5,8 +5,8 @@
     feature = "render_controller",
     feature = "material",
     any(
-        feature = "client_entity",
-        feature = "atomic_client_entity",
+        feature = "entity_client",
+        feature = "entity_client_atomic",
         feature = "attachable"
     )
 ))]
@@ -41,10 +41,10 @@ fn a_plain_reference_is_the_prefix_and_a_name_and_nothing_else() {
 
 /// The cost of the group, on a world that every rule of it reads.
 #[cfg(all(
-    feature = "entity",
+    feature = "entity_server",
     feature = "attachable",
-    feature = "client_entity",
-    feature = "atomic_client_entity",
+    feature = "entity_client",
+    feature = "entity_client_atomic",
     feature = "item",
     feature = "render_controller",
     feature = "material",
@@ -57,8 +57,8 @@ fn a_plain_reference_is_the_prefix_and_a_name_and_nothing_else() {
     feature = "texture_list",
     feature = "texture_set",
     feature = "texture_file",
-    feature = "sound_definitions",
-    feature = "sounds_json"
+    feature = "sound_definitions_client",
+    feature = "sound_bindings"
 ))]
 mod cost {
     use bedrock_addon_core::load::LoadOptions;
@@ -209,7 +209,7 @@ mod cost {
             |set: &StackSet| {
                 let found = told(set);
                 // Each description has findings of several rules: the rules ran.
-                let descriptions = set.resource.client_entities().len();
+                let descriptions = set.resource.entities_client().len();
                 assert!(found > 4 * descriptions, "{found} for {descriptions}");
                 found
             },
@@ -223,7 +223,7 @@ mod cost {
         use std::collections::BTreeMap;
 
         let set = world(4);
-        assert_eq!(set.resource.client_entities().len(), 4);
+        assert_eq!(set.resource.entities_client().len(), 4);
         assert_eq!(set.resource.attachables().len(), 4);
         assert_eq!(set.resource.geometries().len(), 4);
         assert_eq!(set.resource.animations().len(), 6);
@@ -424,10 +424,10 @@ mod cost {
 /// entity in turn, the client entities' identifiers; then the same for the attachables and
 /// their items; then the rules from an animation and a render controller to their users.
 #[cfg(all(
-    feature = "entity",
+    feature = "entity_server",
     feature = "attachable",
-    feature = "client_entity",
-    feature = "atomic_client_entity",
+    feature = "entity_client",
+    feature = "entity_client_atomic",
     feature = "item",
     feature = "render_controller",
     feature = "material",
@@ -438,7 +438,7 @@ mod cost {
     feature = "texture_atlas",
     feature = "texture_file",
     feature = "texture_set",
-    feature = "sound_definitions"
+    feature = "sound_definitions_client"
 ))]
 mod order {
     use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail};

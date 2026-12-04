@@ -747,9 +747,9 @@ const PROOFS: &[(&str, &str, Proof)] = &[
         Proof::Value(r#"ImportSite { kind: Static, raw: "./lib/b.js""#),
     ),
     (
-        "LegacyClientBiomes",
+        "BiomesClientLegacy",
         "",
-        Proof::Value(r#"Id<biome>("minecraft:swampland"): LegacyClientBiome {"#),
+        Proof::Value(r#"Id<biome>("minecraft:swampland"): BiomeClientLegacy {"#),
     ),
     ("Ui", "", Proof::Value(r#""determinism_screen": Control {"#)),
     (
@@ -777,15 +777,15 @@ const PROOFS: &[(&str, &str, Proof)] = &[
         ),
     ),
     (
-        "UiTextureInfos",
+        "TextureUiInfos",
         "",
         Proof::Value("Nineslice(Nineslice { nineslice_size: Some(All(2.0))"),
     ),
     (
-        "ClientBlocks",
+        "BlocksClient",
         "",
         Proof::Value(
-            r#"Id<block>("determinism:lamp"): Document { value: ClientBlock { textures: Some(SixFaces { up: "lamp_top""#,
+            r#"Id<block>("determinism:lamp"): Document { value: BlockClient { textures: Some(SixFaces { up: "lamp_top""#,
         ),
     ),
     // The members of the groups that are no registry and no path map.
@@ -840,12 +840,12 @@ const PROOFS: &[(&str, &str, Proof)] = &[
         Proof::Value(r#"Spline { name: "determinism:path""#),
     ),
     (
-        "SoundDefinitions",
+        "SoundDefinitionsClient",
         "",
         Proof::Value(r#"Id<sound event>("determinism.click"): SoundDefinition {"#),
     ),
     (
-        "SoundsJson",
+        "SoundBindings",
         "",
         Proof::Value(r#""ambient.cave": SoundRef { sound: "determinism.click""#),
     ),
@@ -1905,10 +1905,10 @@ fn the_fixture_stack_holds_a_value_of_each_kind_whose_debug_leaves_a_part_out() 
     );
     // The beta documents, each in its registry's value as a document.
     for (registry, kind) in [
-        ("Entities of the behavior stack", "entity"),
+        ("EntitiesServer of the behavior stack", "entity"),
         ("Items of the behavior stack", "item"),
-        ("Biomes of the behavior stack", "biome"),
-        ("ClientBiomes of the resource stack", "biome"),
+        ("BiomesServer of the behavior stack", "biome"),
+        ("BiomesClient of the resource stack", "biome"),
     ] {
         let what = format!("{}{registry}", unprinted::LAYERS);
         let value = full
@@ -2093,8 +2093,8 @@ fn every_completion_order_gives_the_same_result_with_the_shadowed_copies_kept() 
                 })
         };
         for registry in [
-            "Blocks of the behavior stack",
-            "Entities of the behavior stack",
+            "BlocksServer of the behavior stack",
+            "EntitiesServer of the behavior stack",
             "Recipes.crafting of the behavior stack",
             "LootTables of the behavior stack",
             "Structures of the behavior stack",
@@ -2233,12 +2233,12 @@ fn assert_beta_documents_are_compared(
     );
 }
 
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
 fn two_beta_entities_that_differ_are_told_apart() {
     assert_beta_documents_are_compared(
         "behavior",
-        "Entities",
+        "EntitiesServer",
         "bp/entities/beta.json",
         &|spawnable| {
             format!(
@@ -2269,12 +2269,12 @@ fn two_beta_items_that_differ_are_told_apart() {
     );
 }
 
-#[cfg(feature = "biome")]
+#[cfg(feature = "biome_server")]
 #[test]
 fn two_beta_biomes_that_differ_are_told_apart() {
     assert_beta_documents_are_compared(
         "behavior",
-        "Biomes",
+        "BiomesServer",
         "bp/biomes/beta.json",
         &|downfall| {
             format!(
@@ -2287,12 +2287,12 @@ fn two_beta_biomes_that_differ_are_told_apart() {
     );
 }
 
-#[cfg(feature = "client_biome")]
+#[cfg(feature = "biome_client")]
 #[test]
 fn two_beta_client_biomes_that_differ_are_told_apart() {
     assert_beta_documents_are_compared(
         "resource",
-        "ClientBiomes",
+        "BiomesClient",
         "rp/biomes/beta.json",
         &|color| {
             format!(
@@ -2345,8 +2345,8 @@ fn loaded_over_lower_packs_keeping(files: &[(&str, &[u8])], keep_shadowed: bool)
 }
 
 /// A definition a higher pack shadows is kept with `keep_shadowed` and printed by no
-/// `Debug`: two loads whose lower pack's block differs have the same text of `Blocks`.
-#[cfg(feature = "block")]
+/// `Debug`: two loads whose lower pack's block differs have the same text of `BlocksServer`.
+#[cfg(feature = "block_server")]
 #[test]
 fn two_shadowed_definitions_that_differ_are_told_apart() {
     let block = |seconds: &str| {
@@ -2364,11 +2364,15 @@ fn two_shadowed_definitions_that_differ_are_told_apart() {
     };
     let (one, other) = (load("2"), load("3"));
     assert_eq!(
-        text_of(&one, "behavior", "Blocks"),
-        text_of(&other, "behavior", "Blocks"),
+        text_of(&one, "behavior", "BlocksServer"),
+        text_of(&other, "behavior", "BlocksServer"),
         "the Debug does not show the shadowed copy"
     );
-    assert_told_apart_at("the layers of Blocks of the behavior stack", &one, &other);
+    assert_told_apart_at(
+        "the layers of BlocksServer of the behavior stack",
+        &one,
+        &other,
+    );
 }
 
 /// The same for a path map: the lower pack's copy of a loot table.
@@ -2420,7 +2424,7 @@ fn assert_same_text_and_told_apart(side: &str, name: &str, one: &Snapshot, other
 
 /// A beta definition under a higher pack's stable one of the same identifier stays in the
 /// beta registry, effective nowhere, whatever `keep_shadowed` says.
-#[cfg(feature = "biome")]
+#[cfg(feature = "biome_server")]
 #[test]
 fn two_beta_documents_under_a_stable_definition_that_differ_are_told_apart() {
     let biome = |version: &str, downfall: &str| {
@@ -2445,10 +2449,10 @@ fn two_beta_documents_under_a_stable_definition_that_differ_are_told_apart() {
         };
         let (one, other) = (load("0.6"), load("0.5"));
         assert!(
-            text_of(&one, "behavior", "Biomes").contains("beta: Some([])"),
+            text_of(&one, "behavior", "BiomesServer").contains("beta: Some([])"),
             "the beta definition is effective nowhere"
         );
-        assert_same_text_and_told_apart("behavior", "Biomes", &one, &other);
+        assert_same_text_and_told_apart("behavior", "BiomesServer", &one, &other);
     }
 }
 
@@ -2497,7 +2501,7 @@ fn two_definitions_under_a_refused_claim_that_differ_are_told_apart() {
 
 /// A client entity whose `min_engine_version` is above the stack's is ignored, also as the
 /// first of its identifier; with `keep_shadowed` it is kept in its slot.
-#[cfg(feature = "client_entity")]
+#[cfg(feature = "entity_client")]
 #[test]
 fn two_ignored_first_definitions_that_differ_are_told_apart() {
     let entity = |texture: &str| {
@@ -2512,10 +2516,10 @@ fn two_ignored_first_definitions_that_differ_are_told_apart() {
     };
     let (one, other) = (load("one"), load("other"));
     assert!(
-        text_of(&one, "resource", "ClientEntities").starts_with("Registry { entries: {}, "),
+        text_of(&one, "resource", "EntitiesClient").starts_with("Registry { entries: {}, "),
         "the definition is ignored"
     );
-    assert_same_text_and_told_apart("resource", "ClientEntities", &one, &other);
+    assert_same_text_and_told_apart("resource", "EntitiesClient", &one, &other);
 }
 
 // ---- Coverage by origin, and entries that hold nothing -----------------------
@@ -2541,7 +2545,7 @@ fn uncovered_with_folders(folders: &[&str], document: &[u8]) -> Vec<String> {
 #[cfg(all(
     feature = "feature",
     feature = "item",
-    feature = "block",
+    feature = "block_server",
     feature = "attachable"
 ))]
 #[test]
@@ -2567,9 +2571,9 @@ fn a_document_of_the_app_data_is_no_coverage_of_a_pack_fragment() {
 /// only their fragment gives.
 #[cfg(all(
     feature = "loot",
-    feature = "ui_texture_info",
-    feature = "block",
-    feature = "blocks_json"
+    feature = "texture_ui_info",
+    feature = "block_server",
+    feature = "block_client"
 ))]
 #[test]
 fn an_entry_that_holds_nothing_is_no_content() {
@@ -2578,7 +2582,7 @@ fn an_entry_that_holds_nothing_is_no_content() {
     assert_eq!(
         uncovered_with_folders(&["resource_pack/blocks.json"], BLOCK),
         [
-            "Collection::ClientBlocks of the resource stack: no determinism fragment reaches its accessor"
+            "Collection::BlocksClient of the resource stack: no determinism fragment reaches its accessor"
         ]
     );
 }
@@ -2634,7 +2638,7 @@ fn the_app_data_fragments_are_required_beside_the_packs() {
     assert_eq!(
         uncovered_with_folders(&["resource_pack/textures/ui/"], b"{}"),
         [
-            "Collection::UiTextureInfos of the resource stack: no determinism fragment reaches its accessor"
+            "Collection::TextureUiInfos of the resource stack: no determinism fragment reaches its accessor"
         ]
     );
     // A block document where `blocks.json` is read: its one key becomes a block's name.

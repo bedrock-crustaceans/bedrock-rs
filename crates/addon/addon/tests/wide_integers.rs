@@ -102,11 +102,11 @@ macro_rules! readers {
 }
 
 readers! {
-    #[cfg(feature = "block")] "block" => bedrock_addon::families::block::Block, "blocks/x.json";
+    #[cfg(feature = "block_server")] "block" => bedrock_addon::families::block_server::Block, "blocks/x.json";
     #[cfg(feature = "item")] "item" => bedrock_addon::families::item::Item, "items/x.json";
     #[cfg(feature = "crafting_catalog")] "crafting catalog" => bedrock_addon::families::crafting_catalog::CraftingCatalog, "item_catalog/crafting_item_catalog.json";
-    #[cfg(feature = "entity")] "entity" => bedrock_addon::families::entity::Entity, "entities/x.json";
-    #[cfg(feature = "biome")] "biome" => bedrock_addon::families::biome::Biome, "biomes/x.json";
+    #[cfg(feature = "entity_server")] "entity" => bedrock_addon::families::entity_server::Entity, "entities/x.json";
+    #[cfg(feature = "biome_server")] "biome" => bedrock_addon::families::biome_server::Biome, "biomes/x.json";
     #[cfg(feature = "loot")] "loot table" => bedrock_addon::families::loot::LootTable, "loot_tables/x.json";
     #[cfg(feature = "recipe")] "recipe" => bedrock_addon::families::recipe::Recipe, "recipes/x.json";
     #[cfg(feature = "dialogue")] "dialogue" => bedrock_addon::families::dialogue::DialogueFile, "dialogue/x.json";
@@ -310,9 +310,9 @@ fn a_wide_integer_is_in_every_family_the_real_number_it_spells() {
     );
     // With every content feature on, every family of the list was read.
     if cfg!(all(
-        feature = "block",
+        feature = "block_server",
         feature = "item",
-        feature = "entity",
+        feature = "entity_server",
         feature = "loot",
         feature = "recipe",
         feature = "dialogue",
@@ -329,7 +329,7 @@ fn a_wide_integer_is_in_every_family_the_real_number_it_spells() {
         feature = "splashes",
         feature = "loading_messages",
         feature = "credits",
-        feature = "ui_texture_info",
+        feature = "texture_ui_info",
         feature = "texture_atlas",
         feature = "flipbooks"
     )) {
@@ -343,18 +343,18 @@ fn a_wide_integer_is_in_every_family_the_real_number_it_spells() {
 
 /// The reviewers' cases. A member the block does not read keeps its number: written back as
 /// the shortest decimal of the double, not as a string.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn a_block_keeps_a_wide_integer_in_an_unread_member_as_a_number() {
     let text = r#"{"format_version": "1.21.60", "minecraft:block": {"description": {"identifier": "demo:x"}, "unread": [123456789012345678901234567890], "huge": 1234567890123456789012345678901234567890123}}"#;
-    let block = parse::<bedrock_addon::families::block::Block>("blocks/x.json", text);
+    let block = parse::<bedrock_addon::families::block_server::Block>("blocks/x.json", text);
     assert!(block.loaded, "{:?}", block.findings);
     assert!(block.errors().is_empty(), "{:?}", block.findings);
     let written = block.written.expect("the block is written");
     assert!(written.contains("1.2345678901234568e29"), "{written}");
     assert!(written.contains("1.2345678901234567e42"), "{written}");
     assert!(!written.contains("\"1234"), "{written}");
-    let again = parse::<bedrock_addon::families::block::Block>("blocks/x.json", &written);
+    let again = parse::<bedrock_addon::families::block_server::Block>("blocks/x.json", &written);
     // The written text is read again to the same numbers and written the same.
     assert!(again.loaded);
     assert!(again.errors().is_empty(), "{:?}", again.findings);

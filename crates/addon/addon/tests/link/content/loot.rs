@@ -185,7 +185,7 @@ mod item {
     }
 
     /// Every block has an item of its name.
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     #[test]
     fn l1_a_block_of_the_stack_is_an_item() {
         let lamp = ("blocks/lamp.json", &*super::super::block("demo:lamp", ""));
@@ -194,7 +194,7 @@ mod item {
     }
 
     // Without `block` a name outside `minecraft` may be a pack's block: not in view.
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     /// The game logs the line at level 3
     /// and falls through to the entry's `functions`: the entry is
     /// kept, a kept error.
@@ -243,10 +243,10 @@ mod item {
         );
     }
 
-    /// Without the `block` feature a pack's blocks cannot be known: a name outside the
+    /// Without the `block_server` feature a pack's blocks cannot be known: a name outside the
     /// `minecraft` namespace that is no item may be a block's and is not told; a
     /// `minecraft:` name that is no item is.
-    #[cfg(not(feature = "block"))]
+    #[cfg(not(feature = "block_server"))]
     #[test]
     fn l1_without_the_block_feature_only_a_minecraft_name_can_be_missing() {
         let found = link(&[(FILE, &giving("demo:no_item"))]);
@@ -336,7 +336,7 @@ mod item {
 
     /// The conditions of a pool, of an entry and of a function are all read.
     // Without `block` a name outside `minecraft` may be a pack's block: not in view.
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     #[test]
     fn l5_a_tool_nothing_defines_is_an_information_wherever_the_condition_is() {
         let found = link(&[(FILE, &matching("demo:no_tool"))]);
@@ -596,7 +596,7 @@ fn l1_l5_and_the_trim_rules_without_the_item_feature_tell_nothing() {
 
 // ---- L5: entities --------------------------------------------------------------------------
 
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 mod entity {
     use super::*;
 
@@ -684,7 +684,7 @@ mod entity {
     }
 }
 
-#[cfg(not(feature = "entity"))]
+#[cfg(not(feature = "entity_server"))]
 #[test]
 fn l5_without_the_entity_feature_no_entity_is_told() {
     let file = table(
@@ -764,7 +764,7 @@ fn l2_a_reference_behind_elements_the_reader_leaves_out_is_at_the_indices_of_the
 }
 
 /// L5 the same: the conditions of a pool, of an entry and of a function.
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
 fn l5_a_condition_behind_elements_the_reader_leaves_out_is_at_the_indices_of_the_file() {
     let found = link(&[(FILE, LEFT_OUT)]);

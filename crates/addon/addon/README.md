@@ -13,11 +13,11 @@ The crate uses edition 2024 and needs Rust 1.98 or newer:
 bedrock_addon = { git = "https://github.com/bedrock-crustaceans/bedrock-rs.git" }
 ```
 
-The default features enable every content module, zip and encrypted containers, the Molang compile check and the network NBT methods. A tool that reads one family writes `default-features = false, features = ["zip", "block"]`; the flags are listed under [Features](#features).
+The default features enable every content module, zip and encrypted containers, the Molang compile check and the network NBT methods. A tool that reads one family writes `default-features = false, features = ["zip", "block_server"]`; the flags are listed under [Features](#features).
 
 ## Quick start
 
-`Pack::from_files` opens a pack from files already in memory, `PackStack::of` puts packs on a stack, top first, and an accessor of the stack (`blocks()`) parses its family on first call and caches the result. A content file never makes these calls fail: a problem in one is a finding in the stack's report. A document of a family with a version history (a block, an entity, an item: the families of [Versions and upgrades](#versions-and-upgrades)) whose own load raises an error has no value and is listed under `rejected()` of its `Registry` or `Files` (a block without a `description`, below). What does fail is opening something that is no pack (`OpenError`: no `manifest.json`, an unreadable archive) and stacking a pack on the wrong side (`WrongPackType`).
+`Pack::from_files` opens a pack from files already in memory, `PackStack::of` puts packs on a stack, top first, and an accessor of the stack (`blocks_server()`) parses its family on first call and caches the result. A content file never makes these calls fail: a problem in one is a finding in the stack's report. A document of a family with a version history (a block, an entity, an item: the families of [Versions and upgrades](#versions-and-upgrades)) whose own load raises an error has no value and is listed under `rejected()` of its `Registry` or `Files` (a block without a `description`, below). What does fail is opening something that is no pack (`OpenError`: no `manifest.json`, an unreadable archive) and stacking a pack on the wrong side (`WrongPackType`).
 
 ```rust
 use bedrock_addon::id::BlockId;
@@ -55,7 +55,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     let stack = PackStack::<Behavior>::of([pack], LoadOptions::default())?;
 
-    let lamp = stack.blocks().get(&BlockId::from_static("demo:ruby_lamp")).expect("loaded");
+    let lamp = stack.blocks_server().get(&BlockId::from_static("demo:ruby_lamp")).expect("loaded");
     assert_eq!(lamp.origin().path, PackPath::from_static("blocks/ruby_lamp.json"));
     assert_eq!(lamp.permutations.len(), 1);
     assert!(!stack.report().has_errors(), "{}", stack.report());
@@ -137,21 +137,21 @@ A `Registry` and a `Files` answer for the effective copy of each definition (`ge
 
 | Family and feature | What | Accessors |
 | --- | --- | --- |
-| `block` | custom block definitions | `bp.blocks()` |
+| `block_server` | custom block definitions | `bp.blocks_server()` |
 | `voxel_shape` | voxel shapes | `bp.voxel_shapes()` |
-| `blocks_json` | the client's `blocks.json` | `rp.client_blocks()` |
+| `block_client` | the client's `blocks.json` | `rp.blocks_client()` |
 | `block_culling` | block culling rules | `rp.block_culling()` |
 | `item` | items; the armour trims compiled into the game (`families::item::trim::TrimData::vanilla()`) | `bp.items()` |
 | `crafting_catalog` | the crafting item catalogue | `bp.crafting_catalog()` |
 | `attachable` | attachables | `rp.attachables()` |
-| `entity` | entities with their components and AI goals | `bp.entities()` |
-| `client_entity` | client entities | `rp.client_entities()` |
-| `atomic_client_entity` | atomic client entities | `rp.atomic_client_entities()` |
+| `entity_server` | entities with their components and AI goals | `bp.entities_server()` |
+| `entity_client` | client entities | `rp.entities_client()` |
+| `entity_client_atomic` | atomic client entities | `rp.entities_client_atomic()` |
 | `spawn_rules` | spawn rules | `bp.spawn_rules()` |
 | `spawn_groups` | the spawn groups of the app data | `bp.spawn_groups()` |
-| `biome` | biomes | `bp.biomes()` |
-| `client_biome` | client biomes | `rp.client_biomes()` |
-| `biomes_client` | the legacy `biomes_client.json` | `rp.legacy_client_biomes()` |
+| `biome_server` | biomes | `bp.biomes_server()` |
+| `biome_client` | client biomes | `rp.biomes_client()` |
+| `biome_client_legacy` | the legacy `biomes_client.json` | `rp.biomes_client_legacy()` |
 | `feature` | features | `bp.features()` |
 | `feature_rules` | feature rules | `bp.feature_rules()` |
 | `jigsaw` | jigsaw structures with their pools, sets and processors | `bp.jigsaw()` |
@@ -177,11 +177,11 @@ A `Registry` and a `Files` answer for the effective copy of each definition (`ge
 | `texture_set` | texture sets | `rp.texture_sets()` |
 | `legacy_path_mapping` | `texture_backwards_compatibility_mapping.json`, which the game reads from its app package only | none |
 | `particle` | particle effects | `rp.particles()` |
-| `sound_definitions` | `sound_definitions.json` | `rp.sound_definitions()` |
-| `sounds_json` | `sounds.json` | `rp.sounds_json()` |
+| `sound_definitions_client` | `sound_definitions.json` | `rp.sound_definitions_client()` |
+| `sound_bindings` | `sounds.json` | `rp.sound_bindings()` |
 | `music` | music definitions | `rp.music()` |
 | `sound_file` | the audio files | `rp.sound_files()` |
-| `server_sound_definitions` | the server's sound definitions of a behaviour pack | `bp.server_sound_definitions()` |
+| `sound_definitions_server` | the server's sound definitions of a behaviour pack | `bp.sound_definitions_server()` |
 | `languages` | `languages.json` and `language_names.json` | `both.languages()` |
 | `lang` | the `.lang` files | `both.translations(&Language)` |
 | `function` | `.mcfunction` files and `tick.json` | `bp.functions()`, `bp.tick_functions()` |
@@ -191,7 +191,7 @@ A `Registry` and a `Files` answer for the effective copy of each definition (`ge
 | `loading_messages` | `loading_messages.json` | `rp.loading_messages()` |
 | `credits` | `credits.json` | `rp.credits()` |
 | `font` | fonts | `rp.fonts()` |
-| `ui_texture_info` | the side files of UI images | `rp.ui_texture_infos()` |
+| `texture_ui_info` | the side files of UI images | `rp.texture_ui_infos()` |
 | `skin` | skin packs, which are never on a world's stack | none |
 | `persona` | persona pieces (`families::persona::PersonaPiece::load_all(&pack)`) | none |
 | `poi` | point-of-interest types and tags | `bp.poi()` |
@@ -237,7 +237,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     let stack = PackStack::<Behavior>::of([pack], LoadOptions::default())?;
 
-    let blocks = stack.blocks();
+    let blocks = stack.blocks_server();
     assert!(blocks.is_empty());
     let [rejected] = blocks.rejected() else { panic!("one rejected document") };
     assert_eq!(rejected.origin.path, PackPath::from_static("blocks/broken.json"));
@@ -258,7 +258,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Versions and upgrades
 
-The type at a module's root is the document at the newest format the crate reads (`families::block::Block`). A file written at an older `format_version` is parsed by the struct of its own version (the module's `history`) and upgraded step by step, the way the game upgrades it, so a caller sees one shape whatever the pack's age. A `Registry<T>` holds its entries as `Document<T>`, which dereferences to the value and keeps where it came from (`origin()`) and what was done to it (`version()`): the version as `written`, the struct it was `parsed_as`, and whether it was `upgraded`.
+The type at a module's root is the document at the newest format the crate reads (`families::block_server::Block`). A file written at an older `format_version` is parsed by the struct of its own version (the module's `history`) and upgraded step by step, the way the game upgrades it, so a caller sees one shape whatever the pack's age. A `Registry<T>` holds its entries as `Document<T>`, which dereferences to the value and keeps where it came from (`origin()`) and what was done to it (`version()`): the version as `written`, the struct it was `parsed_as`, and whether it was `upgraded`.
 
 ```rust
 use bedrock_addon::id::BlockId;
@@ -293,7 +293,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         &OpenOptions::default(),
     )?;
     let stack = PackStack::<Behavior>::of([pack], LoadOptions::default())?;
-    let lamp = stack.blocks().get(&BlockId::from_static("demo:old_lamp")).expect("loaded");
+    let lamp = stack.blocks_server().get(&BlockId::from_static("demo:old_lamp")).expect("loaded");
 
     let version = lamp.version();
     assert_eq!(version.written, Some(FormatVersion { major: 1, minor: 20, patch: 80 }));
@@ -309,7 +309,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 `StackSet::link()` resolves the references between definitions, after the load. Most go from one family to another: the block an entity's trail names, the loot table of a block, the geometry and textures of a client entity, the atlas key of a `blocks.json` entry. Some stay inside one family: the blocks of a block's placement filter, the features a feature names, the loot tables a loot table names, the subtree of a behaviour tree, the entities an entity's components name. The pass reads the collections through the stacks' accessors (loading, from bytes already there, what is not loaded yet), issues no request and performs no I/O (all it consults of the host is the `BuiltIns` of the `LoadOptions`, below), never fails, and returns its findings as `Diagnostics`, each of `Phase::Link`. It changes no registry: a definition with a reference that does not resolve stays where the load put it.
 
-The rules are in five groups: entities and spawn rules; blocks, items, loot, trades, recipes and the item catalogue; world generation, cameras and the small behaviour-pack families; client entities, attachables and render controllers; and the resource data (`blocks.json`, atlases, flipbooks, particles, client biomes, sounds, UI). (A sixth group module, for scripts, holds no rule: the script rules are told by the load or are functions of their own, below.) Rules are compiled by feature: the one between entities and blocks, for example, exists only with both `entity` and `block`.
+The rules are in five groups: entities and spawn rules; blocks, items, loot, trades, recipes and the item catalogue; world generation, cameras and the small behaviour-pack families; client entities, attachables and render controllers; and the resource data (`blocks.json`, atlases, flipbooks, particles, client biomes, sounds, UI). (A sixth group module, for scripts, holds no rule: the script rules are told by the load or are functions of their own, below.) Rules are compiled by feature: the one between entities and blocks, for example, exists only with both `entity_server` and `block_server`.
 
 A name carried as the argument of a Molang query is left to the game: a component group or a property that an entity names in a query, for example, is not resolved. The rules of the client visuals do read Molang text, in two ways. A render controller's expression that is exactly `geometry.<name>`, `texture.<name>` or `material.<name>` is taken as the slot it names; and for an atomic client entity, a controller's `light_color_multiplier` is asked whether it is a constant, by its text and, with the `molang` feature, by compiling it.
 
@@ -447,8 +447,8 @@ The [`diagnostics_gate`](examples/diagnostics_gate.rs) example is a CI gate over
 The writer gives the pack three ways: `files()` (every file, `manifest.json` first, then in bytewise path order; a manifest its format cannot hold is left out, and `to_archive` and `into_pack` then fail), `to_archive()` with the `zip` feature (deflated zip bytes that are the same for the same files, on any host) and `into_pack(origin)` (a `Pack` with every file resident, to put on a stack). A writer reads and writes no file: `bedrock_addon_std::write_dir` and `write_archive` put the files on disk.
 
 ```rust
-use bedrock_addon::families::block::component::LightEmission;
-use bedrock_addon::families::block::{Block, Permutation, StateValues};
+use bedrock_addon::families::block_server::component::LightEmission;
+use bedrock_addon::families::block_server::{Block, Permutation, StateValues};
 use bedrock_addon::id::BlockId;
 use bedrock_addon::load::{LoadContext, LoadOptions};
 use bedrock_addon::manifest::Manifest;
@@ -471,7 +471,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // The written pack loads back, and the block is the one that was added.
     let stack = PackStack::<Behavior>::of([writer.into_pack(PackOrigin::World)?], LoadOptions::default())?;
-    let loaded = stack.blocks().get(&BlockId::from_static("demo:ruby_lamp")).expect("loaded");
+    let loaded = stack.blocks_server().get(&BlockId::from_static("demo:ruby_lamp")).expect("loaded");
     assert_eq!(loaded.value(), &lamp);
     Ok(())
 }
@@ -504,7 +504,7 @@ What is outside those levels:
 
 ## Features
 
-Every public item has one path, the module this table names (`bedrock_addon::families::block::Block`); no item is re-exported at the crate root.
+Every public item has one path, the module this table names (`bedrock_addon::families::block_server::Block`); no item is re-exported at the crate root.
 
 | Feature | Contents | Implies |
 | --- | --- | --- |
@@ -513,7 +513,7 @@ Every public item has one path, the module this table names (`bedrock_addon::fam
 | `encrypted` | marketplace content keys: the encrypted-zip header and `contents.json` decryption, with keys the caller supplies | `zip` |
 | `molang` | the load-time Molang compile check (`molang::MolangCheck`, `LoadOptions::molang`) and the compiler types it uses | |
 | `nbt` | the client-network NBT methods (`Block::to_network_nbt`, `Item::network_properties`) | |
-| `aim_assist`, `animation`, `animation_controller`, `atomic_client_entity`, `attachable`, `behavior_tree`, `biome`, `biomes_client`, `block`, `block_culling`, `blocks_json`, `camera`, `client_biome`, `client_entity`, `crafting_catalog`, `credits`, `ddui`, `deferred_settings`, `dialogue`, `dimension`, `entity`, `feature`, `feature_rules`, `flipbooks`, `fog`, `font`, `function`, `geometry`, `item`, `jigsaw`, `json_ui`, `lang`, `languages`, `legacy_path_mapping`, `loading_messages`, `loot`, `material`, `music`, `particle`, `persona`, `poi`, `recipe`, `render_controller`, `script`, `server_sound_definitions`, `skin`, `sound_definitions`, `sound_file`, `sounds_json`, `spawn_groups`, `spawn_rules`, `splashes`, `structure`, `texture_atlas`, `texture_file`, `texture_list`, `texture_set`, `trade`, `ui_texture_info`, `voxel_shape` | one family module each, with its stack accessors | |
+| `aim_assist`, `animation`, `animation_controller`, `attachable`, `behavior_tree`, `biome_client`, `biome_client_legacy`, `biome_server`, `block_client`, `block_culling`, `block_server`, `camera`, `crafting_catalog`, `credits`, `ddui`, `deferred_settings`, `dialogue`, `dimension`, `entity_client`, `entity_client_atomic`, `entity_server`, `feature`, `feature_rules`, `flipbooks`, `fog`, `font`, `function`, `geometry`, `item`, `jigsaw`, `json_ui`, `lang`, `languages`, `legacy_path_mapping`, `loading_messages`, `loot`, `material`, `music`, `particle`, `persona`, `poi`, `recipe`, `render_controller`, `script`, `skin`, `sound_bindings`, `sound_definitions_client`, `sound_definitions_server`, `sound_file`, `spawn_groups`, `spawn_rules`, `splashes`, `structure`, `texture_atlas`, `texture_file`, `texture_list`, `texture_set`, `texture_ui_info`, `trade`, `voxel_shape` | one family module each, with its stack accessors | |
 | `full` | every content module | the 25 module features |
 | `script-syntax` | a full JavaScript syntax check of script files; off by default and outside `full` | `script` |
 
@@ -523,10 +523,10 @@ Seven examples ship with the two crates. Each runs with no argument and exits 0:
 
 | Example | Crate | What it covers | Features |
 | --- | --- | --- | --- |
-| [`in_memory_pack`](examples/in_memory_pack.rs) | `bedrock_addon` | open a pack from bytes, build a `PackStack<Behavior>`, look up a block | `block` |
-| [`entity_components`](examples/entity_components.rs) | `bedrock_addon` | an entity's components: typed access, and the JSON of a component kept as written | `entity` |
-| [`client_visuals`](examples/client_visuals.rs) | `bedrock_addon` | client entities and their geometry and texture references through `HasVisuals` | `client_entity`, `entity`, `geometry`, `texture_file`, `texture_set` |
-| [`diagnostics_gate`](examples/diagnostics_gate.rs) | `bedrock_addon` | a CI gate over `Severity` and the findings' codes: `load_all()`, `link()`, two errors (one the load's, one the link pass's) and one lint, and `LinkOptions { lints: false, ..Default::default() }` | `block`, `entity`, `loot` |
+| [`in_memory_pack`](examples/in_memory_pack.rs) | `bedrock_addon` | open a pack from bytes, build a `PackStack<Behavior>`, look up a block | `block_server` |
+| [`entity_components`](examples/entity_components.rs) | `bedrock_addon` | an entity's components: typed access, and the JSON of a component kept as written | `entity_server` |
+| [`client_visuals`](examples/client_visuals.rs) | `bedrock_addon` | client entities and their geometry and texture references through `HasVisuals` | `entity_client`, `entity_server`, `geometry`, `texture_file`, `texture_set` |
+| [`diagnostics_gate`](examples/diagnostics_gate.rs) | `bedrock_addon` | a CI gate over `Severity` and the findings' codes: `load_all()`, `link()`, two errors (one the load's, one the link pass's) and one lint, and `LinkOptions { lints: false, ..Default::default() }` | `block_server`, `entity_server`, `loot` |
 | [`load_stacks`](../std/examples/load_stacks.rs) | `bedrock_addon_std` | the `Driver` loads a world's stacks, then the custom blocks are registered with their Molang permutation conditions compiled | |
 | [`rayon_driver`](../std/examples/rayon_driver.rs) | `bedrock_addon_std` | the driver with its default rayon strategy, in three lines, and the same load in order | `rayon` |
 | [`ruby_pack`](../std/examples/ruby_pack.rs) | `bedrock_addon_std` | build a block in code, `PackWriter::add`, `write_dir`, and load the directory back | |

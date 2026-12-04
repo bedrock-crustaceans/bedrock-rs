@@ -953,7 +953,7 @@ fn rule_19a_legacy_components_must_be_an_object() {
 }
 
 // The link reads the crop against the block registry: with `item` alone there is none.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn rule_19d_an_unknown_crop_result_is_an_information() {
     // A legacy seed's `crop_result` names a block of the block registry

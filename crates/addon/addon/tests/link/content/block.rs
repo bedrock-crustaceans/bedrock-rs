@@ -45,7 +45,7 @@ fn linked(
     // The terrain atlas of these worlds is a pack the game ships: B9 is tested at
     // its own severity. `tests/link/view.rs` has the other views.
     let set = super::super::common::game_stacks(behavior, resource, load);
-    let loaded = set.behavior.blocks();
+    let loaded = set.behavior.blocks_server();
     assert_eq!(
         loaded.len(),
         blocks,
@@ -880,7 +880,7 @@ fn b12_the_blocks_a_corner_placement_connects_with_are_resolved() {
 /// The findings of the load of the one block `file`, as (code, severity, JSON path, name).
 fn load_references(file: &str) -> Vec<(&'static str, Severity, String, String)> {
     let set = super::super::common::stacks(&[(FILE, file)], &[], LoadOptions::default());
-    let blocks = set.behavior.blocks();
+    let blocks = set.behavior.blocks_server();
     assert_eq!(
         blocks.len(),
         1,
@@ -976,7 +976,7 @@ fn b13_a_deprecated_trigger_that_names_no_event_of_the_block_is_a_load_informati
 fn allow_listed_load_references(file: &str) -> Vec<(&'static str, Severity, String, String)> {
     let pack = super::super::common::behavior_pack(LEGACY_ALLOWED, &[(FILE, file)]);
     let set = super::super::common::stacks_of(vec![pack], Vec::new(), LoadOptions::default());
-    let blocks = set.behavior.blocks();
+    let blocks = set.behavior.blocks_server();
     assert_eq!(
         blocks.len(),
         1,
@@ -1075,7 +1075,7 @@ fn a_finding_in_a_permutation_behind_a_skipped_one_is_at_the_index_of_the_file()
                 "minecraft:placement_filter": {"conditions": [{"allowed_faces": ["up"], "block_filter": ["demo:nothing"]}]}}}
         ]}}"#;
     let set = super::super::common::game_stacks(&[(FILE, file)], &[], LoadOptions::default());
-    let blocks = set.behavior.blocks();
+    let blocks = set.behavior.blocks_server();
     let block = blocks
         .iter()
         .next()
@@ -1127,7 +1127,7 @@ fn a_finding_in_a_permutation_of_an_older_file_behind_a_skipped_one_is_at_the_in
             ]}}}}"#
         );
         let set = super::super::common::game_stacks(&[(FILE, &file)], &[], LoadOptions::default());
-        let blocks = set.behavior.blocks();
+        let blocks = set.behavior.blocks_server();
         let block = blocks
             .iter()
             .next()
@@ -1179,7 +1179,7 @@ fn a_finding_behind_permutations_a_step_and_a_rule_skip_is_at_the_index_of_the_f
                 "minecraft:placement_filter": {"conditions": [{"allowed_faces": ["up"], "block_filter": ["demo:nothing"]}]}}}
         ]}}"#;
     let set = super::super::common::game_stacks(&[(FILE, file)], &[], LoadOptions::default());
-    let blocks = set.behavior.blocks();
+    let blocks = set.behavior.blocks_server();
     let block = blocks
         .iter()
         .next()
@@ -1218,7 +1218,7 @@ fn a_number_no_double_holds_refuses_the_block_before_any_permutation_is_checked(
                 "minecraft:placement_filter": {"conditions": [{"allowed_faces": ["up"], "block_filter": ["demo:none"]}]}}}
         ]}}"#;
     let set = super::super::common::game_stacks(&[(FILE, file)], &[], LoadOptions::default());
-    let blocks = set.behavior.blocks();
+    let blocks = set.behavior.blocks_server();
     assert!(blocks.iter().next().is_none(), "the block is refused");
     let found = set.link_with(&NO_LINTS);
     assert_eq!(paths(&found, &BLOCK_KINDS), Vec::<String>::new());
@@ -1238,7 +1238,7 @@ fn a_finding_behind_a_permutation_left_out_and_inside_one_a_step_rebuilds_is_at_
     const FILTER: &str = "components/minecraft:placement_filter/conditions/0/block_filter/0";
 
     use bedrock_addon::document::{Content, JsonDocument};
-    use bedrock_addon::families::block::{Block, history};
+    use bedrock_addon::families::block_server::{Block, history};
     use bedrock_addon::load::LoadContext;
     use bedrock_addon::pack::PackType;
     use bedrock_addon::storage::PackPath;
@@ -1359,7 +1359,7 @@ fn a_loot_table_an_unwrap_moved_is_named_at_the_member_the_file_has() {
             {"condition": "q.block_property('demo:lit') == true", "components": {"minecraft:loot": {"loot_table": "loot_tables/blocks/nothing.json"}}}
         ]}}"#;
     let set = super::super::common::game_stacks(&[(FILE, file)], &[], molang_options());
-    let blocks = set.behavior.blocks();
+    let blocks = set.behavior.blocks_server();
     let block = blocks
         .iter()
         .next()
@@ -1409,7 +1409,7 @@ const LEGACY_ALLOWED: u128 = 0xda09_e399_6f5e_4287_a013_4cf1_3de3_2166;
 fn linked_allow_listed(file: &str) -> bedrock_addon::diagnostic::Diagnostics {
     let pack = super::super::common::behavior_pack(LEGACY_ALLOWED, &[(FILE, file)]);
     let set = super::super::common::stacks_of(vec![pack], Vec::new(), molang_options());
-    let blocks = set.behavior.blocks();
+    let blocks = set.behavior.blocks_server();
     let block = blocks
         .iter()
         .next()

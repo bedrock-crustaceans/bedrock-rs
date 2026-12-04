@@ -106,8 +106,8 @@ legacy_families! {
     attachable: ["attachable"], ["minecraft:attachable"], [
         ("a pack", bedrock_addon::families::attachable::Attachable, "attachables/x.json", client((1, 21, 0))),
     ], Vec::new();
-    client_entity: ["client_entity"], ["minecraft:client_entity"], [
-        ("a pack", bedrock_addon::families::client_entity::ClientEntity, "entity/x.entity.json", client((1, 21, 0))),
+    entity_client: ["entity_client"], ["minecraft:client_entity"], [
+        ("a pack", bedrock_addon::families::entity_client::EntityClient, "entity/x.entity.json", client((1, 21, 0))),
     ], Vec::new();
     spawn_rules: ["spawn"], ["minecraft:spawn_rules"], [
         ("a pack", bedrock_addon::families::spawn_rules::SpawnRules, "spawn_rules/x.json", LoadContext::detached()),
@@ -118,23 +118,23 @@ legacy_families! {
     spawn_group: ["spawn_groups"], ["minecraft:spawn_groups"], [
         ("a pack", bedrock_addon::families::spawn_groups::SpawnGroup, "spawn_groups/x.json", LoadContext::detached()),
     ], Vec::new();
-    biome: ["biome"], ["minecraft:biome"], [
-        ("a pack", bedrock_addon::families::biome::Biome, "biomes/x.json", LoadContext::detached()),
+    biome: ["biome_server", "biome"], ["minecraft:biome"], [
+        ("a pack", bedrock_addon::families::biome_server::Biome, "biomes/x.json", LoadContext::detached()),
     ], steps![LoadContext::detached;
-        bedrock_addon::families::biome::history::v1_21_110::Biome,
-        bedrock_addon::families::biome::history::v1_21_120::Biome,
-        bedrock_addon::families::biome::history::v1_26_0::Biome,
+        bedrock_addon::families::biome_server::history::v1_21_110::Biome,
+        bedrock_addon::families::biome_server::history::v1_21_120::Biome,
+        bedrock_addon::families::biome_server::history::v1_26_0::Biome,
     ];
-    client_biome: ["biomes_client"], ["minecraft:client_biome"], [
-        ("a pack", bedrock_addon::families::client_biome::ClientBiome, "biomes/demo.client_biome.json", pack(PackType::Resource, (1, 26, 30))),
-        ("the legacy file", bedrock_addon::families::biomes_client::LegacyClientBiomes, "biomes_client.json", pack(PackType::Resource, (1, 26, 30))),
+    biome_client: ["biome_client_legacy"], ["minecraft:client_biome"], [
+        ("a pack", bedrock_addon::families::biome_client::BiomeClient, "biomes/demo.client_biome.json", pack(PackType::Resource, (1, 26, 30))),
+        ("the legacy file", bedrock_addon::families::biome_client_legacy::BiomesClientLegacy, "biomes_client.json", pack(PackType::Resource, (1, 26, 30))),
     ], steps![LoadContext::detached;
-        bedrock_addon::families::client_biome::history::v1_21_40::ClientBiome,
-        bedrock_addon::families::client_biome::history::v1_21_70::ClientBiome,
-        bedrock_addon::families::client_biome::history::v1_21_90::ClientBiome,
-        bedrock_addon::families::client_biome::history::v1_21_100::ClientBiome,
-        bedrock_addon::families::client_biome::history::v1_21_110::ClientBiome,
-        bedrock_addon::families::client_biome::history::v1_21_120::ClientBiome,
+        bedrock_addon::families::biome_client::history::v1_21_40::BiomeClient,
+        bedrock_addon::families::biome_client::history::v1_21_70::BiomeClient,
+        bedrock_addon::families::biome_client::history::v1_21_90::BiomeClient,
+        bedrock_addon::families::biome_client::history::v1_21_100::BiomeClient,
+        bedrock_addon::families::biome_client::history::v1_21_110::BiomeClient,
+        bedrock_addon::families::biome_client::history::v1_21_120::BiomeClient,
     ];
     feature: ["feature"], [
         "minecraft:scatter_feature", "minecraft:single_block_feature", "minecraft:snap_to_surface_feature"
@@ -195,12 +195,12 @@ legacy_families! {
     texture_set: ["texture_set"], ["minecraft:texture_set"], [
         ("a pack", bedrock_addon::families::texture_set::TextureSet, "textures/blocks/x.texture_set.json", LoadContext::detached()),
     ], Vec::new();
-    sound_definitions: ["sound_definitions"], ["sound_definitions"], [
-        ("a pack", bedrock_addon::families::sound_definitions::SoundDefinitions, "sounds/sound_definitions.json", LoadContext::detached()),
+    sound_definitions: ["sound_definitions_client"], ["sound_definitions"], [
+        ("a pack", bedrock_addon::families::sound_definitions_client::SoundDefinitions, "sounds/sound_definitions.json", LoadContext::detached()),
     ], steps![LoadContext::detached;
-        bedrock_addon::families::sound_definitions::history::v1_0_0::SoundDefinitions,
-        bedrock_addon::families::sound_definitions::history::v1_14_0::SoundDefinitions,
-        bedrock_addon::families::sound_definitions::history::v1_20_20::SoundDefinitions,
+        bedrock_addon::families::sound_definitions_client::history::v1_0_0::SoundDefinitions,
+        bedrock_addon::families::sound_definitions_client::history::v1_14_0::SoundDefinitions,
+        bedrock_addon::families::sound_definitions_client::history::v1_20_20::SoundDefinitions,
     ];
 }
 

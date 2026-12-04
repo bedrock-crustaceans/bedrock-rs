@@ -4,7 +4,7 @@
 //!
 //! The stacks are built from bytes in memory, as in `in_memory_pack`.
 //!
-//! Run with `cargo run -p bedrock_addon --example client_visuals --no-default-features --features entity,geometry,texture_file,texture_set`.
+//! Run with `cargo run -p bedrock_addon --example client_visuals --no-default-features --features entity_client,entity_server,geometry,texture_file,texture_set`.
 
 mod common;
 
@@ -15,13 +15,13 @@ use bedrock_addon::visual::HasVisuals;
 fn check_visuals(stacks: &StackSet) -> Vec<String> {
     let mut lines = Vec::new();
     let rp = &stacks.resource;
-    for (id, client_entity) in rp.client_entities() {
-        if !stacks.behavior.entities().contains(id) && !id.is_vanilla() {
+    for (id, entity_client) in rp.entities_client() {
+        if !stacks.behavior.entities_server().contains(id) && !id.is_vanilla() {
             lines.push(format!(
                 "! {id}: client entity without a behaviour definition"
             ));
         }
-        let visuals = client_entity.visuals();
+        let visuals = entity_client.visuals();
         // A slot map is `None` when the document has no such member.
         for (slot, geometry) in visuals.geometry.into_iter().flatten() {
             if rp.geometries().get(geometry).is_none() {

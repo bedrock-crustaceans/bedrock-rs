@@ -151,9 +151,9 @@ fn a18_item_unknown() {
 const ENTITY: &str = r#"{"format_version": "1.10.0", "minecraft:client_entity": {"description": {"identifier": "Example:Wand", "textures": {"default": "textures/entity"}}}}"#;
 
 // The rule is compiled with its target's feature.
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
-fn a24_identifier_collides_with_client_entity_deviation() {
+fn a24_identifier_collides_with_entity_client_deviation() {
     // Ours: the game says nothing here, an information.
     // Vanilla keeps one shared identifier map: the attachable merges
     // into / replaces / is ignored against the client entity by min_engine_version"`.
@@ -177,7 +177,7 @@ fn a24_identifier_collides_with_client_entity_deviation() {
 }
 
 #[test]
-fn a24_the_attachable_and_the_client_entity_load_in_their_own_namespaces() {
+fn a24_the_attachable_and_the_entity_client_load_in_their_own_namespaces() {
     // What loading does today, with or without the link pass: neither merges into the other.
     let wand = wand(r#""textures": {"other": "textures/attachable"}"#);
     let files = [("entity/wand.entity.json", ENTITY), (WAND, wand.as_str())];
@@ -197,9 +197,9 @@ fn a24_the_attachable_and_the_client_entity_load_in_their_own_namespaces() {
             .diagnostics()
             .all(|f| f.severity < Severity::Warning)
     );
-    #[cfg(feature = "entity")]
+    #[cfg(feature = "entity_server")]
     {
-        let entities = set.resource.client_entities();
+        let entities = set.resource.entities_client();
         let entity = entities
             .get(&bedrock_addon::id::EntityId::parse("example:wand"))
             .unwrap();

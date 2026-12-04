@@ -146,7 +146,7 @@ const BEHAVIOR_FILES: &[File] = &[
     // A block of the last format with events, its event a `sequence` in a `sequence`.
     File {
         path: "blocks/deep.json",
-        collection: "blocks",
+        collection: "blocks_server",
         text: |levels| {
             nested(
                 levels,
@@ -159,7 +159,7 @@ const BEHAVIOR_FILES: &[File] = &[
     // An entity whose sensor has a filter of `all_of` in `all_of`.
     File {
         path: "entities/filter.json",
-        collection: "entities",
+        collection: "entities_server",
         text: |levels| {
             nested(
                 levels,
@@ -174,7 +174,7 @@ const BEHAVIOR_FILES: &[File] = &[
     // as text and reads it again.
     File {
         path: "entities/goal.json",
-        collection: "entities",
+        collection: "entities_server",
         text: |levels| {
             nested(
                 levels,
@@ -188,7 +188,7 @@ const BEHAVIOR_FILES: &[File] = &[
     // The same goal in the oldest format.
     File {
         path: "entities/goal_old.json",
-        collection: "entities",
+        collection: "entities_server",
         text: |levels| {
             nested(
                 levels,
@@ -202,7 +202,7 @@ const BEHAVIOR_FILES: &[File] = &[
     // A goal whose target has a filter of `all_of` in `all_of`.
     File {
         path: "entities/goal_filter.json",
-        collection: "entities",
+        collection: "entities_server",
         text: |levels| {
             nested(
                 levels,
@@ -216,7 +216,7 @@ const BEHAVIOR_FILES: &[File] = &[
     // A component of an old format with an unknown member: read by the lenient conversion.
     File {
         path: "entities/health_old.json",
-        collection: "entities",
+        collection: "entities_server",
         text: |levels| {
             nested(
                 levels,
@@ -351,7 +351,7 @@ const RESOURCE_FILES: &[File] = &[
     // The sounds of a block, with an object in an object beside them.
     File {
         path: "sounds.json",
-        collection: "sounds_json",
+        collection: "sound_bindings",
         text: |levels| {
             nested(
                 levels,
@@ -363,7 +363,7 @@ const RESOURCE_FILES: &[File] = &[
     },
     File {
         path: "sounds/sound_definitions.json",
-        collection: "sound_definitions",
+        collection: "sound_definitions_client",
         text: |levels| {
             nested(
                 levels,
@@ -387,7 +387,7 @@ const RESOURCE_FILES: &[File] = &[
     },
     File {
         path: "biomes_client.json",
-        collection: "legacy_client_biomes",
+        collection: "biomes_client_legacy",
         text: |levels| {
             nested(
                 levels,
@@ -469,8 +469,8 @@ fn malformed<'a>(findings: impl Iterator<Item = &'a Diagnostic>) -> usize {
 /// The collections that merge the two packs' copies tell it once for each copy or once for
 /// the name, as each does for any file that is no JSON.
 const REFUSED: &[(&str, Made)] = &[
-    ("blocks", (Some(1), 1)),
-    ("entities", (Some(5), 5)),
+    ("blocks_server", (Some(1), 1)),
+    ("entities_server", (Some(5), 5)),
     ("items", (Some(1), 1)),
     ("loot_tables", (Some(1), 1)),
     ("behavior_trees", (Some(1), 1)),
@@ -479,10 +479,10 @@ const REFUSED: &[(&str, Made)] = &[
     ("materials", (None, 2)),
     ("ui", (None, 2)),
     ("data_driven_ui", (None, 2)),
-    ("sounds_json", (None, 1)),
-    ("sound_definitions", (None, 1)),
+    ("sound_bindings", (None, 1)),
+    ("sound_definitions_client", (None, 1)),
     ("flipbooks", (None, 2)),
-    ("legacy_client_biomes", (None, 2)),
+    ("biomes_client_legacy", (None, 2)),
 ];
 
 /// What a load must make of the files: nothing refused, or every one.
@@ -507,17 +507,17 @@ fn made_of(set: &StackSet) -> Loaded {
     let ui = resource.data_driven_ui();
     Loaded::from([
         (
-            "blocks",
+            "blocks_server",
             (
-                Some(behavior.blocks().rejected().len()),
-                malformed(behavior.blocks().diagnostics()),
+                Some(behavior.blocks_server().rejected().len()),
+                malformed(behavior.blocks_server().diagnostics()),
             ),
         ),
         (
-            "entities",
+            "entities_server",
             (
-                Some(behavior.entities().rejected().len()),
-                malformed(behavior.entities().diagnostics()),
+                Some(behavior.entities_server().rejected().len()),
+                malformed(behavior.entities_server().diagnostics()),
             ),
         ),
         (
@@ -562,22 +562,25 @@ fn made_of(set: &StackSet) -> Loaded {
         ("ui", (None, malformed(resource.ui().diagnostics()))),
         ("data_driven_ui", (None, malformed(ui.diagnostics()))),
         (
-            "sounds_json",
-            (None, malformed(resource.sounds_json().diagnostics())),
+            "sound_bindings",
+            (None, malformed(resource.sound_bindings().diagnostics())),
         ),
         (
-            "sound_definitions",
-            (None, malformed(resource.sound_definitions().diagnostics())),
+            "sound_definitions_client",
+            (
+                None,
+                malformed(resource.sound_definitions_client().diagnostics()),
+            ),
         ),
         (
             "flipbooks",
             (None, malformed(resource.flipbooks().diagnostics())),
         ),
         (
-            "legacy_client_biomes",
+            "biomes_client_legacy",
             (
                 None,
-                malformed(resource.legacy_client_biomes().diagnostics()),
+                malformed(resource.biomes_client_legacy().diagnostics()),
             ),
         ),
     ])
@@ -610,8 +613,8 @@ fn loaded_with_entities(
             let set = load(&root, strategy);
             let (behavior, resource) = (&set.behavior, &set.resource);
             let held = [
-                behavior.blocks().len(),
-                behavior.entities().len(),
+                behavior.blocks_server().len(),
+                behavior.entities_server().len(),
                 behavior.items().len(),
                 resource.particles().iter().count(),
             ];
@@ -622,7 +625,7 @@ fn loaded_with_entities(
                 .map(|file| format!("{file:?}").len())
                 .sum();
             let entities = behavior
-                .entities()
+                .entities_server()
                 .iter()
                 .map(|(id, document)| {
                     let name = id.as_str().trim_start_matches("demo:").to_owned();
@@ -712,7 +715,7 @@ fn an_entity_nested_to_the_limit_keeps_the_component_that_nests() {
             let (.., entities) = loaded_with_entities(levels, strategy.clone());
             for file in BEHAVIOR_FILES
                 .iter()
-                .filter(|file| file.collection == "entities")
+                .filter(|file| file.collection == "entities_server")
             {
                 let stem = file
                     .path

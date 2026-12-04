@@ -6,8 +6,8 @@ use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::{ComponentMap, Document, Origin};
 
 use crate::pack::link::prelude::*;
-use crate::families::block::Block;
-use crate::families::block::component::{BlockComponent, Geometry, PlacementFilter};
+use crate::families::block_server::Block;
+use crate::families::block_server::component::{BlockComponent, Geometry, PlacementFilter};
 
 /// Every component section of the block of `document` with the path the block holds its
 /// `components` object at: the block's own, then each permutation's. A rule names a member
@@ -42,7 +42,7 @@ pub(super) fn placed(document: &Document<Block>, held: &JsonPath) -> JsonPath {
     allow(dead_code, reason = "the geometry rules are compiled with `geometry`")
 )]
 pub(super) fn geometries(document: &Document<Block>) -> Vec<(JsonPath, &Geometry)> {
-    use crate::families::block::component::{EmbeddedVisual, ItemVisual};
+    use crate::families::block_server::component::{EmbeddedVisual, ItemVisual};
     let mut all = Vec::new();
     for (section, components) in sections(document) {
         if let Some(geometry) = components.get::<Geometry>() {
@@ -61,7 +61,7 @@ pub(super) fn geometries(document: &Document<Block>) -> Vec<(JsonPath, &Geometry
 }
 
 pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
-    for (_, document) in cx.behavior().blocks() {
+    for (_, document) in cx.behavior().blocks_server() {
         descriptors(cx, out, document);
     }
 }

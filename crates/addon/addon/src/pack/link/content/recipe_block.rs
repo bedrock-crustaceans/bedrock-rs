@@ -6,7 +6,7 @@ use bedrock_addon_core::diagnostic::Severity;
 
 use crate::pack::link::prelude::*;
 use super::block::sections;
-use crate::families::block::component::CraftingTable;
+use crate::families::block_server::component::CraftingTable;
 use crate::families::recipe::{Recipe, Tags};
 
 /// A crafting tag: what a recipe's `tags` and a block's `crafting_table.crafting_tags` name.
@@ -24,7 +24,7 @@ pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
         return;
     }
     let mut offered: HashSet<&str> = HashSet::new();
-    for (_, block) in cx.behavior().blocks() {
+    for (_, block) in cx.behavior().blocks_server() {
         for (_, components) in sections(block) {
             if let Some(table) = components.get::<CraftingTable>() {
                 offered.extend(table.crafting_tags.iter().map(String::as_str));

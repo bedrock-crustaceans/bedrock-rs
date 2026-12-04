@@ -538,7 +538,7 @@ mod kinds {
             (syntax(None::<PoiTagId>), NAMESPACED),
             (syntax(None::<CullingRulesId>), NAMESPACED),
             (syntax(None::<AttachableId>), Syntax::Free),
-            (syntax(None::<AtomicClientEntityId>), NAMESPACED),
+            (syntax(None::<EntityClientAtomicId>), NAMESPACED),
             (syntax(None::<SpawnGroupId>), Syntax::Free),
             (syntax(None::<UiRootId>), NAMESPACED),
             (syntax(None::<UiCompositionId>), NAMESPACED),

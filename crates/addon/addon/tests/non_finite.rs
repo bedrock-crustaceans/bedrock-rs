@@ -275,7 +275,7 @@ const NAME_CODES: &[&str] = &[
     "core/unrecognized_component",
     "core/unknown_sound",
     "core/unknown_sound_worded",
-    "sounds_json/not_an_event",
+    "sound_bindings/not_an_event",
 ];
 
 /// The objects whose unknown member the family does not keep, and the one outcome of the
@@ -295,7 +295,7 @@ const EXACT: &[(&str, &str, &str)] = &[
     ("biome_beta", "minecraft:biome/components", "refused"),
     // A `MinecraftDocumentInput` refuses a number no double holds.
     ("block", "(root)", "refused"),
-    ("client_biome", "(root)", "refused"),
+    ("biome_client", "(root)", "refused"),
     (
         "dimension",
         "minecraft:dimension/components/minecraft:dimension_bounds",
@@ -317,7 +317,7 @@ const EXACT: &[(&str, &str, &str)] = &[
     (
         "sound_definitions",
         "sound_definitions",
-        "clamped (core/invalid_value) / told by the member (sound_definitions/malformed_sound)",
+        "clamped (core/invalid_value) / told by the member (sound_definitions_client/malformed_sound)",
     ),
 ];
 

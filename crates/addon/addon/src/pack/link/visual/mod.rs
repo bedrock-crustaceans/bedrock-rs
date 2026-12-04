@@ -12,53 +12,53 @@
 //! the documents.
 
 rules! {
-    mod user needs any["client_entity", "atomic_client_entity", "attachable"];
+    mod user needs any["entity_client", "entity_client_atomic", "attachable"];
 
     mod user_animation needs [
         "animation",
         "animation_controller",
-        any["client_entity", "atomic_client_entity", "attachable"],
+        any["entity_client", "entity_client_atomic", "attachable"],
     ];
     mod user_geometry needs [
         "geometry",
-        any["client_entity", "atomic_client_entity", "attachable"],
+        any["entity_client", "entity_client_atomic", "attachable"],
     ];
     mod user_particle needs [
         "particle",
-        any["client_entity", "atomic_client_entity", "attachable"],
+        any["entity_client", "entity_client_atomic", "attachable"],
     ];
     mod user_render needs [
         "render_controller",
         "material",
-        any["client_entity", "atomic_client_entity", "attachable"],
+        any["entity_client", "entity_client_atomic", "attachable"],
     ];
-    mod user_sound needs ["sound_definitions", any["client_entity", "atomic_client_entity"]];
+    mod user_sound needs ["sound_definitions_client", any["entity_client", "entity_client_atomic"]];
     mod user_texture needs [
         "texture_atlas",
         "texture_file",
         "texture_set",
-        any["client_entity", "atomic_client_entity", "attachable"],
+        any["entity_client", "entity_client_atomic", "attachable"],
     ];
 
-    mod entity needs ["client_entity", "entity"];
+    mod entity needs ["entity_client", "entity_server"];
 
-    mod attachable_client_entity needs ["attachable", "client_entity"];
+    mod attachable_entity_client needs ["attachable", "entity_client"];
     mod attachable_item needs ["attachable", "item"];
 
     mod animation_entity needs [
         "animation",
         "animation_controller",
-        any["client_entity", "atomic_client_entity"],
+        any["entity_client", "entity_client_atomic"],
     ];
     mod render_user needs [
         "render_controller",
         "material",
-        any["client_entity", "atomic_client_entity", "attachable"],
+        any["entity_client", "entity_client_atomic", "attachable"],
     ];
 
     /// The checks of a client entity and of an atomic client entity, check by check over
     /// every one of `users`.
-    #[cfg(any(feature = "client_entity", feature = "atomic_client_entity"))]
+    #[cfg(any(feature = "entity_client", feature = "entity_client_atomic"))]
     run entity_checks(users: &[user::User<'_>]) for user in users =
         user_render::materials,
         user_render::material_shaders,
@@ -92,13 +92,13 @@ mod tests;
     reason = "without a client entity family and the `attachable` feature no rule of the group is compiled"
 )]
 pub(super) fn run(cx: &super::LinkCx<'_>, out: &mut super::Findings) {
-    #[cfg(any(feature = "client_entity", feature = "atomic_client_entity"))]
+    #[cfg(any(feature = "entity_client", feature = "entity_client_atomic"))]
     let entities = entities(cx);
     #[cfg(feature = "attachable")]
     let attachables = attachables(cx);
 
     // The references of a client entity and of an atomic client entity.
-    #[cfg(any(feature = "client_entity", feature = "atomic_client_entity"))]
+    #[cfg(any(feature = "entity_client", feature = "entity_client_atomic"))]
     entity_checks(cx, out, &entities);
     entity! { entity::run(cx, out); }
 
@@ -106,7 +106,7 @@ pub(super) fn run(cx: &super::LinkCx<'_>, out: &mut super::Findings) {
     #[cfg(feature = "attachable")]
     attachable_checks(cx, out, &attachables);
     attachable_item! { attachable_item::run(cx, out); }
-    attachable_client_entity! { attachable_client_entity::run(cx, out); }
+    attachable_entity_client! { attachable_entity_client::run(cx, out); }
 
     // From an animation and from a render controller to the descriptions that use it.
     animation_entity! { animation_entity::run(cx, out, &entities); }
@@ -115,10 +115,10 @@ pub(super) fn run(cx: &super::LinkCx<'_>, out: &mut super::Findings) {
         // A client entity is a user of each render controller it names; an atomic client
         // entity is not: its controllers are judged by what the game says when it draws the
         // entity (`user_render::atomic_controllers`).
-        #[cfg(any(feature = "client_entity", feature = "atomic_client_entity"))]
+        #[cfg(any(feature = "entity_client", feature = "entity_client_atomic"))]
         for user in entities
             .iter()
-            .filter(|user| user.family == user::Family::ClientEntity)
+            .filter(|user| user.family == user::Family::EntityClient)
         {
             uses.add(user);
         }
@@ -131,10 +131,10 @@ pub(super) fn run(cx: &super::LinkCx<'_>, out: &mut super::Findings) {
 }
 
 /// The descriptions of the stack's client entities, then of its atomic client entities.
-#[cfg(any(feature = "client_entity", feature = "atomic_client_entity"))]
+#[cfg(any(feature = "entity_client", feature = "entity_client_atomic"))]
 fn entities<'a>(cx: &super::LinkCx<'a>) -> Vec<user::User<'a>> {
     #[cfg_attr(
-        not(all(feature = "client_entity", feature = "atomic_client_entity")),
+        not(all(feature = "entity_client", feature = "entity_client_atomic")),
         allow(
             unused_imports,
             unused_mut,
@@ -144,8 +144,8 @@ fn entities<'a>(cx: &super::LinkCx<'a>) -> Vec<user::User<'a>> {
     use user::{Family, User};
     #[allow(unused_mut, reason = "only one of the two documents is compiled")]
     let mut users = Vec::new();
-    #[cfg(feature = "client_entity")]
-    for (_, document) in cx.resource().client_entities() {
+    #[cfg(feature = "entity_client")]
+    for (_, document) in cx.resource().entities_client() {
         let description = &document.value().description.slots;
         // The `animation_controllers` list of a document older than 1.10.0 became
         // `scripts.animate`; a merged definition has other documents' entries in it.
@@ -159,7 +159,7 @@ fn entities<'a>(cx: &super::LinkCx<'a>) -> Vec<user::User<'a>> {
             .and_then(|scripts| scripts.animate.as_deref());
         users.push(User {
             origin: document.origin(),
-            family: Family::ClientEntity,
+            family: Family::EntityClient,
             materials: Some(&description.materials),
             textures: Some(&description.textures),
             geometry: Some(&description.geometry),
@@ -173,8 +173,8 @@ fn entities<'a>(cx: &super::LinkCx<'a>) -> Vec<user::User<'a>> {
             made_controllers,
         });
     }
-    #[cfg(feature = "atomic_client_entity")]
-    for (_, document) in cx.resource().atomic_client_entities() {
+    #[cfg(feature = "entity_client_atomic")]
+    for (_, document) in cx.resource().entities_client_atomic() {
         let description = &document.value().description;
         users.push(User {
             origin: document.origin(),
@@ -236,8 +236,8 @@ fn attachables<'a>(cx: &super::LinkCx<'a>) -> Vec<user::User<'a>> {
     feature = "render_controller",
     feature = "material",
     any(
-        feature = "client_entity",
-        feature = "atomic_client_entity",
+        feature = "entity_client",
+        feature = "entity_client_atomic",
         feature = "attachable"
     )
 ))]

@@ -54,13 +54,13 @@ ScriptModule
 ScriptBundle
 
 # resource packs
-ClientBlock
+BlockClient
 CullingRules
 Attachable
-ClientEntity
-AtomicClientEntity
-ClientBiome
-LegacyClientBiomes
+EntityClient
+EntityClientAtomic
+BiomeClient
+BiomesClientLegacy
 Geometry
 GeometryFile
 RenderController
@@ -95,7 +95,7 @@ Credits
 Font
 FontMetadata
 EmoticonList
-UiTextureInfo
+TextureUiInfo
 LegacyPathMapping
 SkinPack
 PersonaPiece
@@ -115,7 +115,7 @@ EntityHistory
 BlockHistory
 ItemHistory
 BiomeHistory
-ClientBiomeHistory
+BiomeClientHistory
 FeatureHistory
 FogHistory
 DimensionHistory
@@ -123,7 +123,7 @@ TradeHistory
 TextureSetHistory
 ParticleHistory
 AttachableHistory
-ClientEntityHistory
+EntityClientHistory
 PresetHistory
 CullingHistory
 CatalogHistory

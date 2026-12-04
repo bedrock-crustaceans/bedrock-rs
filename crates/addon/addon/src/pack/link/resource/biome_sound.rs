@@ -7,11 +7,11 @@
 
 use bedrock_addon_core::document::ComponentRef;
 
-use super::client_biome_biome::{Claim, claims, path};
+use super::biome_client_biome::{Claim, claims, path};
 use crate::diagnostic::Severity;
 #[cfg(feature = "music")]
-use crate::families::client_biome::component::BiomeMusic;
-use crate::families::client_biome::component::{AmbientSounds, ClientBiomeComponent};
+use crate::families::biome_client::component::BiomeMusic;
+use crate::families::biome_client::component::{AmbientSounds, BiomeClientComponent};
 use crate::pack::link::prelude::*;
 use crate::version::FormatVersion;
 
@@ -29,7 +29,7 @@ fn names<'s>(sounds: &'s AmbientSounds, old: bool) -> Vec<(&'static [&'static st
     let asset = |addition: &'s Option<_>| {
         addition.as_ref().map_or(
             "",
-            |addition: &'s crate::families::client_biome::component::SoundAddition| {
+            |addition: &'s crate::families::biome_client::component::SoundAddition| {
                 addition.asset.as_str()
             },
         )
@@ -93,14 +93,14 @@ pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
         for entry in claim.components.iter() {
             match entry {
                 ComponentRef::Typed {
-                    value: ClientBiomeComponent::AmbientSounds(sounds),
+                    value: BiomeClientComponent::AmbientSounds(sounds),
                     synthesized: false,
                     ..
                 } => ambient(cx, out, &claim, sounds),
                 // The music definitions are the `music` family's.
                 #[cfg(feature = "music")]
                 ComponentRef::Typed {
-                    value: ClientBiomeComponent::BiomeMusic(music),
+                    value: BiomeClientComponent::BiomeMusic(music),
                     synthesized: false,
                     ..
                 } => music_definition(cx, out, &claim, music),

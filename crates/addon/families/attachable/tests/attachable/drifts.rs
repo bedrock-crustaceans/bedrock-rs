@@ -35,7 +35,7 @@ fn a_list_entry_condition_of_the_wrong_type_allows_molang() {
 
 /// D4: below 1.18.20 the loader lower-cases a named script's whole text, quoted literals
 /// included. The client entity notes a literal whose case that changes
-/// (`client_entity/steps.rs`); the attachable folds it and says nothing.
+/// (`entity_client/steps.rs`); the attachable folds it and says nothing.
 #[test]
 fn a_script_literal_the_lower_casing_changes_is_folded_silently() {
     let members = r#""scripts": {"pre_animation": ["Variable.Foo = 1;", "Variable.Title = 'Big Boss';", "Variable.Tag = 'small';"], "scale": "Query.Get_Name == 'Steve' ? 2 : 1", "parent_setup": "Variable.Hidden = 0.0;"}"#;
