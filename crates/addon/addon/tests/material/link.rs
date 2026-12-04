@@ -106,7 +106,7 @@ fn found(d: &Diagnostics, file: &str) -> Vec<(&'static str, Severity, String)> {
 }
 
 // The rule is compiled with its target's feature.
-#[cfg(feature = "entity_server")]
+#[cfg(all(feature = "entity_client", feature = "render_controller"))]
 #[test]
 fn x01_an_entity_client_naming_an_undefined_material_is_reported() {
     let entity = entity_client("no_such_material");
@@ -133,7 +133,7 @@ fn x01_an_entity_client_naming_an_undefined_material_is_reported() {
 }
 
 // The rule is compiled with its target's feature.
-#[cfg(feature = "entity_server")]
+#[cfg(all(feature = "entity_client", feature = "render_controller"))]
 #[test]
 fn x01_a_material_of_either_switchable_group_or_a_variant_is_defined() {
     // MG.3: a name the common group, the fancy group or the sad group has is defined; the
@@ -160,7 +160,7 @@ fn x01_a_material_of_either_switchable_group_or_a_variant_is_defined() {
 }
 
 // The rule is compiled with its target's feature.
-#[cfg(feature = "entity_server")]
+#[cfg(all(feature = "entity_client", feature = "render_controller"))]
 #[test]
 fn x02_a_material_with_a_custom_shader_stem_cannot_be_drawn_for_an_entity_deviation() {
     let materials = wrapped(r#""my_mat": {"vertexShader": "shaders/my.vertex"}"#);
@@ -192,7 +192,7 @@ fn x02_a_material_with_a_custom_shader_stem_cannot_be_drawn_for_an_entity_deviat
 }
 
 // The rule is compiled with its target's feature.
-#[cfg(feature = "entity_server")]
+#[cfg(all(feature = "entity_client", feature = "render_controller"))]
 #[test]
 fn x03_a_custom_material_that_inherits_a_vanilla_one_is_accepted() {
     // The supported way to make a custom material: a child of a vanilla material, in the
@@ -213,7 +213,7 @@ fn x03_a_custom_material_that_inherits_a_vanilla_one_is_accepted() {
 }
 
 // The rule is compiled with its target's feature.
-#[cfg(feature = "entity_server")]
+#[cfg(all(feature = "entity_client", feature = "render_controller"))]
 #[test]
 fn v16_a_glint_and_multiplicative_tint_material_needs_three_textures() {
     // `USE_MULTITEXTURE`, `MULTIPLICATIVE_TINT` and `MASKED_MULTITEXTURE` set the number of

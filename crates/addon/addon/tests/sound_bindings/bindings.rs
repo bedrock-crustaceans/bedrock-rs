@@ -434,9 +434,9 @@ fn sj10_a_legacy_ambient_event_is_also_a_named_sound() {
     );
 }
 
-// The client biome is read only with the `biome_server` feature; without it the link pass has no
-// ambient sound to ask about.
-#[cfg(feature = "biome_server")]
+// The rule over a client biome's sounds runs only with both biome families: without them the
+// link pass has no ambient sound to ask about.
+#[cfg(all(feature = "biome_server", feature = "biome_client"))]
 #[test]
 fn sj10b_a_biome_client_ambient_sound_that_is_no_named_sound_is_an_unknown_sound() {
     use bedrock_addon::pack::{PackRepository, PackSelection, WorldPacks};
