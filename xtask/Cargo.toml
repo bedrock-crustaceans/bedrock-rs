@@ -13,7 +13,7 @@ workspace = true
 proc-macro2 = { workspace = true, features = ["span-locations"] }
 quote.workspace = true
 syn = { workspace = true, features = ["full"] }
-prettyplease = "0.3.0"
+prettyplease = "0.3"
 # `addon-features` reads the family crates' manifests and the composing crate's.
 toml = { version = "1.2", default-features = false, features = ["std", "parse", "serde"] }
 # `script-meta` parses the game's metadata files with the strict model of the script family.

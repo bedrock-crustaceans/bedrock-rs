@@ -21,7 +21,7 @@ p384.workspace = true
 sha2.workspace = true
 md-5.workspace = true
 uuid.workspace = true
-ureq = { version = "3", optional = true }
+ureq = { version = "3.5", optional = true }
 reqwest = { workspace = true, optional = true }
 
 # TODO: update this once 0.10 is released

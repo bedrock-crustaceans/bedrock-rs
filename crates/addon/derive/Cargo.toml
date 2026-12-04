@@ -28,4 +28,4 @@ bedrock_addon_shared_visual = { path = "../shared/visual" }
 bedrock_addon_json = { path = "../json" }
 indexmap = { workspace = true }
 # `compile_fail` cases with their expected compiler errors (tests/ui).
-trybuild = "1"
+trybuild = "1.0"
