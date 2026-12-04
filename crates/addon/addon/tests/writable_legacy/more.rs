@@ -268,7 +268,7 @@ fn more(family: &str) -> &'static [(&'static str, &'static str)] {
                 r#"{"format_version": "1.19.30", "minecraft:geometry": [{"description": {"identifier": "geometry.x"}, "bones": [{"name": "body"}]}]}"#,
             ),
         ],
-        "client_biome" => &[
+        "biome_client" => &[
             (
                 "1.21.70",
                 r#"{"format_version": "1.21.70", "minecraft:client_biome": {"description": {"identifier": "minecraft:cherry_grove"}, "components": {}}}"#,

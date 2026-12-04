@@ -203,7 +203,7 @@ fn lights(blocks: &[&str]) -> String {
     )
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 mod local_lights {
     use bedrock_addon::pack::LinkOptions;
 
@@ -261,7 +261,7 @@ mod local_lights {
     }
 }
 
-#[cfg(not(feature = "block"))]
+#[cfg(not(feature = "block_server"))]
 #[test]
 fn render_without_the_block_feature_a_local_light_is_not_asked() {
     let found = link(&[], &[(LIGHTS, &lights(&["demo:nothing"]))]);

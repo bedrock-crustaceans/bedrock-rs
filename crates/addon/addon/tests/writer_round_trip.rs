@@ -64,25 +64,25 @@ use bytes::Bytes;
 /// Whether every content feature is compiled in: the checks over the whole fixture stack
 /// (every file claimed, every level met) need every family's document types.
 const EVERY_FAMILY: bool = cfg!(all(
-    feature = "block",
+    feature = "block_server",
     feature = "voxel_shape",
-    feature = "blocks_json",
+    feature = "block_client",
     feature = "block_culling",
     feature = "item",
     feature = "crafting_catalog",
     feature = "attachable",
-    feature = "entity",
+    feature = "entity_server",
     feature = "spawn_groups",
     feature = "spawn_rules",
-    feature = "biome",
+    feature = "biome_server",
     feature = "dimension",
     feature = "feature",
     feature = "feature_rules",
     feature = "jigsaw",
-    feature = "client_entity",
-    feature = "atomic_client_entity",
-    feature = "client_biome",
-    feature = "biomes_client",
+    feature = "entity_client",
+    feature = "entity_client_atomic",
+    feature = "biome_client",
+    feature = "biome_client_legacy",
     feature = "loot",
     feature = "recipe",
     feature = "trade",
@@ -104,10 +104,10 @@ const EVERY_FAMILY: bool = cfg!(all(
     feature = "texture_file",
     feature = "sound_file",
     feature = "particle",
-    feature = "sound_definitions",
-    feature = "sounds_json",
+    feature = "sound_definitions_client",
+    feature = "sound_bindings",
     feature = "music",
-    feature = "server_sound_definitions",
+    feature = "sound_definitions_server",
     feature = "lang",
     feature = "languages",
     feature = "function",
@@ -117,7 +117,7 @@ const EVERY_FAMILY: bool = cfg!(all(
     feature = "splashes",
     feature = "loading_messages",
     feature = "credits",
-    feature = "ui_texture_info",
+    feature = "texture_ui_info",
     feature = "poi",
     feature = "behavior_tree",
     feature = "structure",
@@ -1540,7 +1540,7 @@ const NOT_ON_A_ROW: &[(&str, &str)] = &[
         "a beta document: no fragment of the stack has one",
     ),
     (
-        "client_biome_beta",
+        "biome_client_beta",
         "a beta document: no fragment of the stack has one",
     ),
     (
@@ -1686,7 +1686,7 @@ fn read_only_a_brarchive_layer_is_written_as_loose_files() {
 /// the stack gave; one of no known layout has no text: the copy keeps its bytes, and the
 /// written pack says of it what the read one did (`UnsupportedFileFormat`).
 // The baked shape is decoded and written again by the voxel shape family.
-#[cfg(all(feature = "block", feature = "voxel_shape"))]
+#[cfg(all(feature = "block_server", feature = "voxel_shape"))]
 #[test]
 fn read_only_an_mcb_document_is_written_as_json_text_where_its_body_is_decoded() {
     let archive = std::fs::read(

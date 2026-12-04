@@ -1,15 +1,19 @@
 //! The link tests of the resource data (20 rows R27 to R57, B8, I6).
 #[cfg(any(
     feature = "deferred_settings",
-    all(feature = "biome", feature = "client_biome", feature = "biomes_client")
+    all(
+        feature = "biome_server",
+        feature = "biome_client",
+        feature = "biome_client_legacy"
+    )
 ))]
 use bedrock_addon::diagnostic::{Diagnostic, DiagnosticDetail, Phase, Severity};
 
 // The client block data.
-#[cfg(all(feature = "block", feature = "block_culling"))]
+#[cfg(all(feature = "block_server", feature = "block_client"))]
+mod block_client;
+#[cfg(all(feature = "block_server", feature = "block_culling"))]
 mod block_culling;
-#[cfg(all(feature = "block", feature = "blocks_json"))]
-mod blocks_json;
 
 // The atlases and textures.
 #[cfg(all(
@@ -32,13 +36,17 @@ mod texture_audit;
 mod texture_set;
 
 // The client biomes and the render settings.
-#[cfg(all(feature = "biome", feature = "client_biome", feature = "biomes_client"))]
-mod biomes_client;
+#[cfg(all(
+    feature = "biome_server",
+    feature = "biome_client",
+    feature = "biome_client_legacy"
+))]
+mod biome_client_legacy;
 #[cfg(feature = "deferred_settings")]
 mod deferred_settings;
 
 // The effects and the texts.
-#[cfg(feature = "sounds_json")]
+#[cfg(feature = "sound_bindings")]
 mod audit_sound;
 #[cfg(feature = "font")]
 mod font;
@@ -46,14 +54,21 @@ mod font;
 mod loading_messages;
 #[cfg(feature = "particle")]
 mod particle;
-#[cfg(all(feature = "server_sound_definitions", feature = "sound_definitions"))]
+#[cfg(all(
+    feature = "sound_definitions_server",
+    feature = "sound_definitions_client"
+))]
 mod sound;
 
 /// What a finding says: its code, severity, phase, pack, file, JSON path and the kind and
 /// name of its detail.
 #[cfg(any(
     feature = "deferred_settings",
-    all(feature = "biome", feature = "client_biome", feature = "biomes_client")
+    all(
+        feature = "biome_server",
+        feature = "biome_client",
+        feature = "biome_client_legacy"
+    )
 ))]
 type Told = (
     &'static str,
@@ -68,7 +83,11 @@ type Told = (
 
 #[cfg(any(
     feature = "deferred_settings",
-    all(feature = "biome", feature = "client_biome", feature = "biomes_client")
+    all(
+        feature = "biome_server",
+        feature = "biome_client",
+        feature = "biome_client_legacy"
+    )
 ))]
 fn told(finding: &Diagnostic) -> Told {
     let (kind, id) = match finding.detail.as_deref() {

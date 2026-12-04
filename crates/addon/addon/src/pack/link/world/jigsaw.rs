@@ -16,11 +16,11 @@ struct World<'c, 'a>(&'c LinkCx<'a>);
 
 impl jigsaw::Targets for World<'_, '_> {
     fn block(&self, id: &BlockId) -> bool {
-        #[cfg(feature = "block")]
+        #[cfg(feature = "block_server")]
         {
             super::jigsaw_block::jigsaw_block(self.0, id)
         }
-        #[cfg(not(feature = "block"))]
+        #[cfg(not(feature = "block_server"))]
         {
             let _ = id;
             true

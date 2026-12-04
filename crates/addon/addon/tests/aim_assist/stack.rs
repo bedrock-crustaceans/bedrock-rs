@@ -234,7 +234,7 @@ fn unresolved(d: &Diagnostics) -> Vec<String> {
         .collect()
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn aa04b_the_lookup_uses_the_normalised_item_and_entity_names() {
     // `minecraft:WOOL:3` is looked up as `minecraft:wool`, the entity without its event: both

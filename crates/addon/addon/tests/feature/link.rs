@@ -1,7 +1,7 @@
 //! Rules that need another family's definitions and run in the link pass, through
 //! `StackSet::link`.
 
-#![cfg(feature = "block")]
+#![cfg(feature = "block_server")]
 
 use bedrock_addon::diagnostic::{Diagnostics, Kind, Severity};
 use bedrock_addon::load::LoadOptions;

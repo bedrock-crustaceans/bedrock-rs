@@ -238,7 +238,7 @@ fn an_unloaded_pack_lists_its_files_without_their_bytes() {
         .map(|finding| finding.code.id())
         .collect();
     // The file is a block: without the block collection nothing asks for it at the load.
-    if cfg!(feature = "block") {
+    if cfg!(feature = "block_server") {
         assert_eq!(loaded, ["core/file_not_loaded"]);
     } else {
         assert_eq!(loaded, [""; 0]);

@@ -143,7 +143,7 @@ fn i2_a_resource_pack_item_no_behaviour_pack_defines_is_vanillas_kept_error() {
 
 /// A block of the stack is no behaviour-pack item definition: the rule asks for the item
 /// definition itself.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn i2_a_block_of_the_same_name_is_no_item_definition() {
     let found = link(
@@ -199,7 +199,7 @@ fn i2_of_two_resource_packs_with_the_file_the_upper_one_is_read() {
 
 // ---- I3: entities --------------------------------------------------------------------------
 
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 mod entity {
     use super::*;
 
@@ -312,7 +312,7 @@ mod entity {
     }
 }
 
-#[cfg(not(feature = "entity"))]
+#[cfg(not(feature = "entity_server"))]
 #[test]
 fn i3_without_the_entity_feature_nothing_is_told() {
     let file = wand(r#""minecraft:entity_placer": {"entity": "demo:nobody"}"#);
@@ -322,7 +322,7 @@ fn i3_without_the_entity_feature_nothing_is_told() {
 
 // ---- I4, I5: blocks ------------------------------------------------------------------------
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 mod block {
     use super::*;
 
@@ -491,7 +491,7 @@ mod block {
     }
 }
 
-#[cfg(not(feature = "block"))]
+#[cfg(not(feature = "block_server"))]
 #[test]
 fn i4_i5_without_the_block_feature_no_block_is_told() {
     let file = wand(
@@ -511,7 +511,7 @@ const DESCRIBED: &str = r#""minecraft:durability": {"max_durability": 10}, "mine
     "minecraft:storage_item": {"max_slots": 4, "allowed_items": ["minecraft:stick", "demo:none_d"], "banned_items": ["demo:none_e", "demo:gem"]}"#;
 
 // Without `block` a name outside `minecraft` may be a pack's block: not in view.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn i5_the_item_descriptors_of_an_item_are_resolved() {
     let gem = ("items/gem.json", &*item("demo:gem", ""));
@@ -581,7 +581,7 @@ fn i5_an_item_the_host_says_the_game_has_is_no_finding() {
 
 // ---- I7: sounds ----------------------------------------------------------------------------
 
-#[cfg(all(feature = "sound_definitions", feature = "sounds_json"))]
+#[cfg(all(feature = "sound_definitions_client", feature = "sound_bindings"))]
 mod sound {
     use super::*;
 
@@ -712,7 +712,7 @@ mod sound {
     }
 }
 
-#[cfg(not(all(feature = "sound_definitions", feature = "sounds_json")))]
+#[cfg(not(all(feature = "sound_definitions_client", feature = "sound_bindings")))]
 #[test]
 fn i7_without_the_sound_feature_the_load_refuses_the_record() {
     let file = wand(r#""minecraft:record": {"sound_event": "demo.none", "duration": 5.0}"#);
@@ -867,7 +867,7 @@ fn i10_a_custom_component_a_cooldown_category_a_name_and_a_tag_are_not_checked()
 /// I5 behind entries of a legacy `repair_items` list that the upgrade cannot read: the game
 /// refuses the item for each (its " Error Parsing Item"), so the entries are not left out of a loaded item, and the
 /// index each refusal is told at is still the file's.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn i5_a_repair_item_the_upgrade_cannot_read_refuses_the_item_at_the_index_of_the_file() {
     const ALLOW_LISTED: u128 = 0xda09_e399_6f5e_4287_a013_4cf1_3de3_2166;
@@ -901,7 +901,7 @@ fn i5_a_repair_item_the_upgrade_cannot_read_refuses_the_item_at_the_index_of_the
 
 /// I5 of a legacy `repair_items` list whose entries all read: the link pass tells the
 /// names no item has at the file's own index of the entry and of the name.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn i5_a_repair_item_of_a_legacy_list_is_at_the_index_of_the_file() {
     const ALLOW_LISTED: u128 = 0xda09_e399_6f5e_4287_a013_4cf1_3de3_2166;
@@ -944,7 +944,7 @@ fn i5_a_repair_item_of_a_legacy_list_is_at_the_index_of_the_file() {
 }
 
 // a pack defines (`is_spawnable`), so an item reference to it resolves.
-#[cfg(all(feature = "entity", feature = "block"))]
+#[cfg(all(feature = "entity_server", feature = "block_server"))]
 #[test]
 fn i5_the_spawn_egg_of_a_spawnable_entity_of_the_stack_is_an_item() {
     let entity = |spawnable: bool| {

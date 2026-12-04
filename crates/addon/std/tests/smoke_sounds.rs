@@ -26,9 +26,9 @@ use std::sync::Arc;
 use bedrock_addon::diagnostic::{Diagnostic, DiagnosticDetail, Phase, Severity};
 use bedrock_addon::document::{Content, Merged, RawLayer};
 use bedrock_addon::families::music::MusicDefinitions;
-use bedrock_addon::families::sound_definitions::SoundDefinitions;
+use bedrock_addon::families::sound_bindings::SoundBindings;
+use bedrock_addon::families::sound_definitions_client::SoundDefinitions;
 use bedrock_addon::families::sound_file::{AudioExt, SOUND_FILE_KIND, SoundFiles};
-use bedrock_addon::families::sounds_json::SoundBindings;
 use bedrock_addon::load::{BuiltIns, Collection, CollectionSet, LoadOptions, StackOptions};
 use bedrock_addon::pack::{PackOrigin, PackStack, StackSet};
 use bedrock_addon_std::{DirSource, Driver, Options};
@@ -74,8 +74,8 @@ impl<'a> Sounds<'a> {
             .cloned()
             .collect();
         Self {
-            definitions: set.resource.sound_definitions(),
-            bindings: set.resource.sounds_json(),
+            definitions: set.resource.sound_definitions_client(),
+            bindings: set.resource.sound_bindings(),
             music: set.resource.music(),
             files: set.resource.sound_files(),
             links,
@@ -164,8 +164,8 @@ fn load_install(root: &Path, built_ins: Option<Arc<dyn BuiltIns>>) -> StackSet {
             repository.stacks(&base_game_world(&repository, &options), options),
             StackOptions {
                 collections: CollectionSet::only([
-                    Collection::SoundDefinitions,
-                    Collection::SoundsJson,
+                    Collection::SoundDefinitionsClient,
+                    Collection::SoundBindings,
                     Collection::Music,
                     Collection::SoundFiles,
                 ]),
@@ -316,7 +316,7 @@ fn client_install_b_sounds_load_and_every_name_resolves() {
     let cleared = sounds
         .bindings
         .diagnostics()
-        .filter(|d| d.code.id() == "core/sounds_json_table_cleared")
+        .filter(|d| d.code.id() == "core/sound_bindings_table_cleared")
         .count();
     let entities = &sounds.bindings.entity_sounds.entities;
     let keyed = entities
@@ -395,7 +395,7 @@ fn client_install_a_sounds_load_and_the_dangling_names_are_reported() {
     let cleared = sounds
         .bindings
         .diagnostics()
-        .filter(|d| d.code.id() == "core/sounds_json_table_cleared")
+        .filter(|d| d.code.id() == "core/sound_bindings_table_cleared")
         .count();
     assert_eq!(
         (cleared, sounds.bindings.entity_sounds.entities.len()),
@@ -414,7 +414,7 @@ fn client_install_a_sounds_load_and_the_dangling_names_are_reported() {
         sounds
             .files
             .findings()
-            .filter(|d| d.code.id() == "entity/eat_block_invalid_block")
+            .filter(|d| d.code.id() == "entity_server/eat_block_invalid_block")
             .all(|d| d.severity == Severity::Info)
     );
 }
@@ -439,8 +439,8 @@ fn sample_packs_sounds_load_without_diagnostics() {
             set,
             StackOptions {
                 collections: CollectionSet::only([
-                    Collection::SoundDefinitions,
-                    Collection::SoundsJson,
+                    Collection::SoundDefinitionsClient,
+                    Collection::SoundBindings,
                     Collection::Music,
                     Collection::SoundFiles,
                 ]),
@@ -543,7 +543,7 @@ fn event_keys(value: &bedrock_addon::json::Value, out: &mut BTreeSet<String>) {
 }
 
 #[test]
-fn every_event_key_of_vanillas_sounds_json_files_is_a_known_level_sound_event() {
+fn every_event_key_of_vanillas_sound_bindings_files_is_a_known_level_sound_event() {
     // The crate's list is the 570 names of the public level-sound-event schema, not the game's
     // internal table (601 ids in 1.26.20): approximate, so pinned against every file vanilla
     // ships.
@@ -587,7 +587,7 @@ fn every_event_key_of_vanillas_sounds_json_files_is_a_known_level_sound_event() 
                         d.code.id(),
                         "core/unknown_sound"
                             | "core/unknown_sound_worded"
-                            | "sounds_json/not_an_event"
+                            | "sound_bindings/not_an_event"
                     )
                 })
                 .map(|d| format!("{}: {d}", file.display())),

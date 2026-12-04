@@ -7,22 +7,22 @@
     reason = "the frame of the rule packages: each calls the resolvers its rows need"
 )]
 
-#[cfg(any(feature = "block", feature = "item"))]
+#[cfg(any(feature = "block_server", feature = "item"))]
 use bedrock_addon_core::diagnostic::Severity;
-#[cfg(any(feature = "block", feature = "item"))]
+#[cfg(any(feature = "block_server", feature = "item"))]
 use bedrock_addon_core::document::Origin;
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 use bedrock_addon_core::id::BlockId;
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 use bedrock_addon_shared_shapes::{BlockDescriptor, BlockSpecifier, StateValue};
 #[cfg(feature = "item")]
 use bedrock_addon_shared_shapes::{ItemDescriptor, ItemDescriptorForm};
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 use indexmap::IndexMap;
 
-#[cfg(any(feature = "block", feature = "item"))]
+#[cfg(any(feature = "block_server", feature = "item"))]
 use super::{At, Findings, LinkCx, Target, kinds, unresolved};
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 use bedrock_addon_core::diagnostic::sentence;
 
 /// How a rule's row grades the states of a block descriptor that names a block of the stack:
@@ -31,7 +31,7 @@ use bedrock_addon_core::diagnostic::sentence;
 /// The game resolves a deferred descriptor's states without writing a content-log line for a
 /// state the block lacks or a value it cannot take, so the check is the crate's own and an
 /// information, unless the row's reader has a line of its own.
-#[cfg(any(feature = "block", feature = "item"))]
+#[cfg(any(feature = "block_server", feature = "item"))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum States {
     /// The crate's own check: an information.
@@ -49,7 +49,7 @@ pub(crate) enum States {
 /// Where a descriptor is and how bad a miss in it is: the document that holds it, its own JSON
 /// path as the file has it, the severity of the calling rule's row and the grading of its
 /// states.
-#[cfg(any(feature = "block", feature = "item"))]
+#[cfg(any(feature = "block_server", feature = "item"))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Member<'r> {
     /// The document that holds the descriptor.
@@ -67,7 +67,7 @@ pub(crate) struct Member<'r> {
     pub(crate) states: States,
 }
 
-#[cfg(any(feature = "block", feature = "item"))]
+#[cfg(any(feature = "block_server", feature = "item"))]
 impl<'r> Member<'r> {
     /// The finding's place: the descriptor itself, or its member `keys` below it.
     fn at(&self, keys: &[&str]) -> At<'r> {
@@ -141,7 +141,7 @@ pub(crate) fn item_descriptor(
 /// both at `states/<name>`, graded by the row's [`States`]. A tag expression, a descriptor
 /// with both a name and tags (the game uses the tags) and a shape the load refused resolve to
 /// nothing here.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 pub(crate) fn block_descriptor(
     cx: &LinkCx<'_>,
     out: &mut Findings,
@@ -161,7 +161,7 @@ pub(crate) fn block_descriptor(
 
 /// A block specifier (`"ns:name"` or `{"name": …, "states"?: …}`), by the rules of the block
 /// arm of [`block_descriptor`].
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 pub(crate) fn block_specifier(
     cx: &LinkCx<'_>,
     out: &mut Findings,
@@ -179,7 +179,7 @@ pub(crate) fn block_specifier(
 }
 
 /// The block `name` with the required `states`, written as an object or as a string.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 fn block(
     cx: &LinkCx<'_>,
     out: &mut Findings,

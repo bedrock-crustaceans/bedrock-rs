@@ -5,7 +5,7 @@ use bedrock_addon_core::diagnostic::Severity;
 
 use crate::pack::link::prelude::*;
 use super::block::{placed, sections};
-use crate::families::block::component::{CraftingTable, DisplayName};
+use crate::families::block_server::component::{CraftingTable, DisplayName};
 
 /// `minecraft:display_name` and `minecraft:crafting_table.table_name` are
 /// localisation keys. Vanilla shows a text no `.lang` file defines as written: a lint.
@@ -13,7 +13,7 @@ pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
     if !cx.lints() {
         return;
     }
-    for (_, document) in cx.behavior().blocks() {
+    for (_, document) in cx.behavior().blocks_server() {
         for (section, components) in sections(document) {
             if let Some(DisplayName(name)) = components.get::<DisplayName>()
                 && cx.lang_key(name).is_missing()

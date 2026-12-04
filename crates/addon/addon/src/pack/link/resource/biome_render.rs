@@ -12,11 +12,11 @@ use std::collections::HashSet;
 
 use bedrock_addon_core::document::{ComponentRef, Merged, Origin, RawLayer};
 
-use super::client_biome_biome::{Claim, Shadowed, claims, is_unknown, path};
-use super::client_biome_biome::{overridden, own_entry};
+use super::biome_client_biome::{Claim, Shadowed, claims, is_unknown, path};
+use super::biome_client_biome::{overridden, own_entry};
 use crate::{diagnostic::{Diagnostic, Severity, sentence}, json::JsonPath};
-use crate::families::biomes_client::{LegacyClientBiome, LegacyClientBiomes};
-use crate::families::client_biome::component::{ClientBiomeComponent, FogAppearance};
+use crate::families::biome_client_legacy::{BiomeClientLegacy, BiomesClientLegacy};
+use crate::families::biome_client::component::{BiomeClientComponent, FogAppearance};
 use crate::id::{BiomeId, FogId};
 use crate::json::Value;
 use crate::pack::link::prelude::*;
@@ -98,7 +98,7 @@ fn refused(
 fn component(
     cx: &LinkCx<'_>,
     claim: &Claim<'_>,
-    component: &ClientBiomeComponent,
+    component: &BiomeClientComponent,
 ) -> Option<[Diagnostic; 2]> {
     /// A settings identifier: the empty name is accepted.
     macro_rules! setting {
@@ -112,29 +112,29 @@ fn component(
     }
     match component {
         // Compared as written.
-        ClientBiomeComponent::FogAppearance(fog) => refused(
+        BiomeClientComponent::FogAppearance(fog) => refused(
             claim,
             &FOG,
             fog.fog_identifier.as_str(),
             cx.fog(&fog.fog_identifier),
         ),
-        ClientBiomeComponent::WaterIdentifier(water) => {
+        BiomeClientComponent::WaterIdentifier(water) => {
             setting!(WATER, &water.water_identifier, water_settings)
         }
-        ClientBiomeComponent::LightingIdentifier(lighting) => {
+        BiomeClientComponent::LightingIdentifier(lighting) => {
             setting!(LIGHTING, &lighting.lighting_identifier, lighting_settings)
         }
-        ClientBiomeComponent::AtmosphereIdentifier(atmosphere) => setting!(
+        BiomeClientComponent::AtmosphereIdentifier(atmosphere) => setting!(
             ATMOSPHERE,
             &atmosphere.atmosphere_identifier,
             atmosphere_settings
         ),
-        ClientBiomeComponent::ColorGradingIdentifier(grading) => setting!(
+        BiomeClientComponent::ColorGradingIdentifier(grading) => setting!(
             COLOR_GRADING,
             &grading.color_grading_identifier,
             color_grading_settings
         ),
-        ClientBiomeComponent::CubemapIdentifier(cubemap) => {
+        BiomeClientComponent::CubemapIdentifier(cubemap) => {
             // The game has the default cubemap under its fixed identifier whether or not a
             // pack defines it.
             let defaults = &cx.resource().deferred_settings().defaults;
@@ -210,7 +210,7 @@ enum Style {
 /// index of `fog_ids_to_merge`. `style` is [`Style::Old`] for the fog of an old-style entry, which the game reads
 /// from `fog_identifier` alone and gives `minecraft:` when it has no namespace.
 fn written<'m>(
-    merged: &'m Merged<LegacyClientBiomes, RawLayer>,
+    merged: &'m Merged<BiomesClientLegacy, RawLayer>,
     key: &BiomeId,
     name: &str,
     style: Style,
@@ -252,7 +252,7 @@ fn written<'m>(
 
 /// The information of one fog name of the merged entry `key` that is no fog definition.
 fn legacy_fog(
-    merged: &Merged<LegacyClientBiomes, RawLayer>,
+    merged: &Merged<BiomesClientLegacy, RawLayer>,
     key: &BiomeId,
     name: &FogId,
     style: Style,
@@ -280,9 +280,9 @@ fn legacy_fog(
 
 /// The entries of the merged file, `default` first, each with its key.
 fn entries<'l>(
-    legacy: &'l LegacyClientBiomes,
+    legacy: &'l BiomesClientLegacy,
     default_key: &'l BiomeId,
-) -> impl Iterator<Item = (&'l BiomeId, &'l LegacyClientBiome)> {
+) -> impl Iterator<Item = (&'l BiomeId, &'l BiomeClientLegacy)> {
     legacy
         .default
         .as_ref()
@@ -298,7 +298,7 @@ fn entries<'l>(
 /// names it, once per name and entry: the client skips the fog. The text is the crate's own:
 /// the client logs nothing for this.
 pub(super) fn legacy_fogs(cx: &LinkCx<'_>, out: &mut Findings) {
-    let merged = cx.resource().legacy_client_biomes();
+    let merged = cx.resource().biomes_client_legacy();
     let default_key = BiomeId::parse("default");
     for (key, entry) in entries(merged.value(), &default_key) {
         let mut seen: HashSet<&FogId> = HashSet::new();
@@ -322,17 +322,17 @@ pub(super) fn legacy_fogs(cx: &LinkCx<'_>, out: &mut Findings) {
 /// The fog of `biomes_client.json` over a client biome's: a client biome with
 /// `minecraft:fog_appearance` whose biome
 /// has an entry of its own in the merged `biomes_client.json` that yields fog (an old-style
-/// fog, or fogs to merge) is a `ClientBiomeOverriddenByBiomesClient` information at the
+/// fog, or fogs to merge) is a `BiomeClientOverriddenByBiomeClientLegacy` information at the
 /// component, naming the pack of the entry: the client stores the entry's fog over the
 /// component's. An entry whose one fog is the component's overrides nothing. The `default`
 /// entry is the fog of biomes without one and replaces no biome's.
 pub(super) fn fog_overrides(cx: &LinkCx<'_>, out: &mut Findings) {
-    let merged = cx.resource().legacy_client_biomes();
+    let merged = cx.resource().biomes_client_legacy();
     let legacy = merged.value();
     if legacy.biomes.is_empty() {
         return;
     }
-    for (identifier, document) in cx.resource().client_biomes() {
+    for (identifier, document) in cx.resource().biomes_client() {
         let Some(fog) = document.value().components.get::<FogAppearance>() else {
             continue;
         };
@@ -421,14 +421,14 @@ mod tests {
             vec![pack(2, "resources", &top), pack(3, "resources", &bottom)],
             &LoadOptions::default(),
         );
-        assert_eq!(set.resource.client_biomes().len(), n);
+        assert_eq!(set.resource.biomes_client().len(), n);
         assert_eq!(set.resource.fogs().len(), n.div_ceil(2));
         assert_eq!(
             set.resource.deferred_settings().lighting.len(),
             n.div_ceil(2)
         );
-        assert_eq!(set.resource.legacy_client_biomes().value().biomes.len(), n);
-        assert!(set.behavior.biomes().is_empty());
+        assert_eq!(set.resource.biomes_client_legacy().value().biomes.len(), n);
+        assert!(set.behavior.biomes_server().is_empty());
         set
     }
 
@@ -437,21 +437,21 @@ mod tests {
     /// of them for a fog and a setting too, `n` legacy entries and `n` water overrides,
     /// against four times as many.
     #[test]
-    fn the_client_biome_rules_over_n_biomes_cost_n() {
+    fn the_biome_client_rules_over_n_biomes_cost_n() {
         crate::test_cost::assert_linear_at(
             "link: the client-biome rules over n biomes",
             400,
             world,
             |set: &StackSet| {
-                let n = set.resource.client_biomes().len();
+                let n = set.resource.biomes_client().len();
                 let found = link_with_rules(
                     set,
                     LinkOptions::default(),
                     &[
-                        crate::pack::link::resource::client_biome_biome::run,
+                        crate::pack::link::resource::biome_client_biome::run,
                         super::run,
                         super::legacy_fogs,
-                        crate::pack::link::resource::client_biome_biome::water,
+                        crate::pack::link::resource::biome_client_biome::water,
                         super::fog_overrides,
                     ],
                 );

@@ -48,7 +48,7 @@ fn has(d: &Diagnostics, text: &str) -> bool {
     })
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn jig13_unknown_block_is_reported_once_with_vanillas_text() {
     let d = link_fixture("jig13_unknown_block");

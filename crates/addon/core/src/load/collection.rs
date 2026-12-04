@@ -1,7 +1,7 @@
 //! The per-collection loader signature the stack-accessor macro calls (its shape is
 //! fixed): what a collection reads, how one file parses, and how the parsed files combine.
 //!
-//! An accessor line `blocks: Registry<Block> = block::LOADER, feature = "block",
+//! An accessor line `blocks_server: Registry<Block> = block_server::LOADER, feature = "block_server",
 //! side = Behavior;` names a constant `LOADER: CollectionLoader<Registry<Block>, P>`. The
 //! loaders read the files its [`Walk`] matches, run `parse` once per file (a
 //! `Parse` job) and `combine` once per collection, over every parsed file in walk order (the

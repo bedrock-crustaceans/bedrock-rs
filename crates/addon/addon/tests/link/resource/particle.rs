@@ -707,7 +707,7 @@ fn r39_a_name_behind_an_element_the_older_reader_leaves_out_is_at_the_index_of_t
 
 // ---- R39: the sound an event plays -------------------------------------------------------
 
-#[cfg(feature = "sounds_json")]
+#[cfg(feature = "sound_bindings")]
 mod sound {
     use super::*;
 
@@ -780,17 +780,17 @@ mod sound {
     }
 }
 
-/// Without the `sounds_json` feature the rule does not exist.
-#[cfg(not(feature = "sounds_json"))]
+/// Without the `sound_bindings` feature the rule does not exist.
+#[cfg(not(feature = "sound_bindings"))]
 #[test]
-fn r39_without_the_sounds_json_feature_no_sound_is_looked_up() {
+fn r39_without_the_sound_bindings_feature_no_sound_is_looked_up() {
     let text = with_events(r#""x": {"sound_effect": {"event_name": "no_such_sound"}}"#);
     assert_eq!(all_said(&linked(&text)), []);
 }
 
 // ---- R39: the blocks a particle expires in -----------------------------------------------
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 mod block {
     use super::*;
 
@@ -881,8 +881,8 @@ mod block {
     }
 }
 
-/// Without the `block` feature the rule does not exist.
-#[cfg(not(feature = "block"))]
+/// Without the `block_server` feature the rule does not exist.
+#[cfg(not(feature = "block_server"))]
 #[test]
 fn r39_without_the_block_feature_no_block_is_looked_up() {
     let text = effect(&components(

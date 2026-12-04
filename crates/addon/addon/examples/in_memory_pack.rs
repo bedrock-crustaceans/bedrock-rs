@@ -1,7 +1,7 @@
 //! Open a pack from bytes already in memory, put it on a behaviour stack and look up a block.
 //! No file is read: the crate is sans-IO, and `Pack::from_files` takes the bytes as they are.
 //!
-//! Run with `cargo run -p bedrock_addon --example in_memory_pack --no-default-features --features block`.
+//! Run with `cargo run -p bedrock_addon --example in_memory_pack --no-default-features --features block_server`.
 
 mod common;
 
@@ -21,7 +21,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let stack = PackStack::<Behavior>::of([pack], LoadOptions::default())?;
     let lamp = stack
-        .blocks()
+        .blocks_server()
         .get(&BlockId::from_static("demo:ruby_lamp"))
         .expect("loaded");
     assert_eq!(

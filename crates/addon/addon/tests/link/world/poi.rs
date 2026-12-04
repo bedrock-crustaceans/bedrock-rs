@@ -7,9 +7,9 @@ use bedrock_addon::load::{Experiment, Experiments, LoadOptions};
 use bedrock_addon::pack::LinkOptions;
 
 use super::super::common::{hosted, link_with};
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 use super::{block, finding, said, unresolved_warning};
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 use bedrock_addon::diagnostic::Severity;
 
 /// A POI type `demo:forge` whose blocks are `blocks` (a JSON array).
@@ -27,7 +27,7 @@ fn with_poi(mut options: LoadOptions) -> LoadOptions {
     options
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn m7_a_block_of_a_poi_type_that_a_pack_defines_or_the_game_has_resolves() {
     let lamp = block("demo:lamp");
@@ -54,7 +54,7 @@ fn m7_a_block_of_a_poi_type_that_a_pack_defines_or_the_game_has_resolves() {
     assert_eq!(said(&found, &["block"]), []);
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn m7_a_block_of_a_poi_type_that_nothing_defines_is_an_error_at_its_entry() {
     let forge = forge(r#"["minecraft:anvil", "demo:lamp", "minecraft:stone"]"#);
@@ -105,7 +105,7 @@ fn m7_a_block_of_a_poi_type_that_nothing_defines_is_an_error_at_its_entry() {
 }
 
 /// Without the experiment no POI document loads, so none is linked.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn m7_without_the_poi_experiment_nothing_is_linked() {
     let forge = forge(r#"["demo:lamp"]"#);
@@ -118,8 +118,8 @@ fn m7_without_the_poi_experiment_nothing_is_linked() {
     assert_eq!(said(&found, &["block"]), []);
 }
 
-/// Without the `block` module the rule is not compiled: nobody knows a pack's blocks.
-#[cfg(not(feature = "block"))]
+/// Without the `block_server` module the rule is not compiled: nobody knows a pack's blocks.
+#[cfg(not(feature = "block_server"))]
 #[test]
 fn m7_without_the_block_module_no_block_of_a_poi_type_is_reported() {
     let forge = forge(r#"["demo:lamp"]"#);

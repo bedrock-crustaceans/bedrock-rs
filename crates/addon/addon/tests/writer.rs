@@ -3,13 +3,13 @@
 
 #![allow(dead_code, reason = "each feature set uses part of the helpers")]
 
-#[cfg(all(feature = "block", feature = "block_culling"))]
+#[cfg(all(feature = "block_server", feature = "block_culling"))]
 #[path = "writer/add.rs"]
 mod add;
 #[cfg(feature = "zip")]
 #[path = "writer/archive.rs"]
 mod archive;
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[path = "writer/example.rs"]
 mod example;
 #[path = "writer/files.rs"]

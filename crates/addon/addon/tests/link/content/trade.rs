@@ -183,7 +183,7 @@ mod item {
         assert_eq!(told, expected, "{found:#?}");
     }
 
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     #[test]
     fn t1_an_item_nothing_defines_is_an_error_at_the_member_that_names_it() {
         const TRADE: &str = "tiers/0/groups/0/trades/0";

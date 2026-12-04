@@ -11,6 +11,6 @@ mod stack;
 
 // The trade item pass runs with the item family, and an item name is looked up among the
 // blocks too.
-#[cfg(all(feature = "item", feature = "block"))]
+#[cfg(all(feature = "item", feature = "block_server"))]
 #[path = "trade/link.rs"]
 mod link;

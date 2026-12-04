@@ -54,7 +54,7 @@ pub trait JsonDocument: VersionStruct + Send + Sync + 'static {
     /// Ignored on the raw-text path (`Family::ENVELOPE.check` is `EnvelopeCheck::Never`, or
     /// `From(m)` with this version below `m`), where the struct writes its own envelope: its
     /// `VersionStruct::write` is the whole document, version member included (dimension,
-    /// attachable, `client_entity`).
+    /// attachable, `entity_client`).
     fn write_version(&self) -> FormatVersion {
         <Self as Versioned>::VERSION
     }

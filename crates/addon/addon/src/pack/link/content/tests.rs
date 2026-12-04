@@ -50,7 +50,7 @@ fn path(text: String) -> &'static str {
 
 /// The display-name rule over `n` blocks of seventeen display names each (the block's and one per
 /// permutation) that no language defines, beside `n` keys.
-#[cfg(all(feature = "block", feature = "lang", feature = "languages"))]
+#[cfg(all(feature = "block_server", feature = "lang", feature = "languages"))]
 #[test]
 fn n_names_no_language_defines_cost_n() {
     const NAMES: usize = 17;
@@ -73,7 +73,7 @@ fn n_names_no_language_defines_cost_n() {
             .collect();
         let set = world(files, n);
         // The collections load on their first use: before the clock.
-        assert_eq!(set.behavior.blocks().len(), n);
+        assert_eq!(set.behavior.blocks_server().len(), n);
         let _ = link_with_rules(&set, LinkOptions::default(), &[super::block_text::run]);
         set
     }
@@ -83,7 +83,7 @@ fn n_names_no_language_defines_cost_n() {
         input,
         |set: &StackSet| {
             let found = link_with_rules(set, LinkOptions::default(), &[super::block_text::run]);
-            assert_eq!(found.len(), NAMES * set.behavior.blocks().len());
+            assert_eq!(found.len(), NAMES * set.behavior.blocks_server().len());
             found
         },
     );

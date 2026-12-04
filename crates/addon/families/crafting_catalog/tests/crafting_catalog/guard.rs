@@ -57,7 +57,7 @@ fn group_members(group: &str) -> Vec<&str> {
 /// What `source` contains that reaches, or could reach, another content module.
 fn forbidden_in(source: &str, others: &[String]) -> Vec<String> {
     let mut found = Vec::new();
-    for text in ["super::super::super", "block::LOADER", "crate as"] {
+    for text in ["super::super::super", "block_server::LOADER", "crate as"] {
         if source.contains(text) {
             found.push(text.to_owned());
         }
@@ -114,15 +114,15 @@ fn the_catalogue_reaches_no_other_content_module() {
 fn the_guard_sees_every_spelling() {
     let others = other_families();
     let forbidden_in = |source: &str| forbidden_in(source, &others);
-    let relative = "use super::super::super::super::block::{Block, LOADER};";
+    let relative = "use super::super::super::super::block_server::{Block, LOADER};";
     assert_eq!(forbidden_in(relative), ["super::super::super"]);
     assert_eq!(
-        forbidden_in("crate::families::block::LOADER"),
-        ["block::LOADER"]
+        forbidden_in("crate::families::block_server::LOADER"),
+        ["block_server::LOADER"]
     );
     assert_eq!(
-        forbidden_in("use crate::{document::Merged, block::Block, id::{ItemId, kind}};"),
-        ["crate::{block}"]
+        forbidden_in("use crate::{document::Merged, block_server::Block, id::{ItemId, kind}};"),
+        ["crate::{block_server}"]
     );
     assert_eq!(
         forbidden_in("use crate::{json::Value, families::item::Item};"),
@@ -130,9 +130,9 @@ fn the_guard_sees_every_spelling() {
     );
     assert_eq!(
         forbidden_in(
-            "use crate::{\n    json::Value,\n    entity,\n    recipe::{self, Recipes},\n};"
+            "use crate::{\n    json::Value,\n    entity_server,\n    recipe::{self, Recipes},\n};"
         ),
-        ["crate::{entity}", "crate::{recipe}"]
+        ["crate::{entity_server}", "crate::{recipe}"]
     );
     assert_eq!(forbidden_in("use crate as root;"), ["crate as"]);
     assert_eq!(forbidden_in("extern crate self as root;"), [] as [&str; 0]);

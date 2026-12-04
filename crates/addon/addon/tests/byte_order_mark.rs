@@ -97,7 +97,7 @@ fn assert_same_text_under_every_span<T: Content>(
 fn a_block_read_by_the_versioned_load_has_its_spans_in_the_file_as_written() {
     // A block is a `MinecraftDocumentInput`: the game's JSON reader refuses the number no double holds,
     // the first error of the text, at the number's token.
-    assert_same_text_under_every_span::<bedrock_addon::families::block::Block>(
+    assert_same_text_under_every_span::<bedrock_addon::families::block_server::Block>(
         "blocks/x.json",
         r#"{"format_version": "1.26.20", "minecraft:block": {"description": {"identifier": "demo:x"}, "components": {"minecraft:friction": {"oops": 1}, "demo:kept": {"n": -1e999}}}} tail"#,
         &[("core/document_json", "", "-1e999")],
@@ -257,12 +257,12 @@ fn a_file_that_is_only_a_byte_order_mark_is_the_empty_file() {
         )*};
     }
     same! {
-        bedrock_addon::families::block::Block: "blocks/x.json";
+        bedrock_addon::families::block_server::Block: "blocks/x.json";
         bedrock_addon::manifest::Manifest: "manifest.json";
         bedrock_addon::families::item::Item: "items/x.json";
         bedrock_addon::families::loot::LootTable: "loot_tables/x.json";
         bedrock_addon::families::geometry::GeometryFile: "models/entity/x.json";
         bedrock_addon::families::trade::TradeTable: "trading/x.json";
-        bedrock_addon::families::entity::Entity: "entities/x.json";
+        bedrock_addon::families::entity_server::Entity: "entities/x.json";
     }
 }

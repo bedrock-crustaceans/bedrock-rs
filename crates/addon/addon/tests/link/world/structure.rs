@@ -8,7 +8,7 @@ use bedrock_addon::pack::{LinkOptions, StackSet};
 use nbtx::{Compound, Value};
 
 use super::super::common::{behavior_pack_of, hosted, leak, stacks_of};
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 use super::{said, unresolved_info};
 
 const HUT: &str = "structures/demo/hut.mcstructure";
@@ -53,7 +53,7 @@ fn world(bytes: &'static [u8], more: &[(&'static str, &str)], options: LoadOptio
     set
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn w25_a_palette_block_a_pack_defines_or_the_game_has_resolves() {
     let lamp = super::block("demo:lamp");
@@ -72,7 +72,7 @@ fn w25_a_palette_block_a_pack_defines_or_the_game_has_resolves() {
     assert_eq!(said(&set.link(), &["block"]), []);
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn w25_a_palette_block_nothing_defines_is_an_information_at_its_name_in_every_palette() {
     let bytes = structure(&[
@@ -110,8 +110,8 @@ fn w25_a_palette_block_nothing_defines_is_an_information_at_its_name_in_every_pa
     );
 }
 
-/// Without the `block` module nobody knows a pack's blocks.
-#[cfg(not(feature = "block"))]
+/// Without the `block_server` module nobody knows a pack's blocks.
+#[cfg(not(feature = "block_server"))]
 #[test]
 fn w25_without_the_block_module_no_palette_block_is_reported() {
     let bytes = structure(&[("default", &["demo:lamp"])]);

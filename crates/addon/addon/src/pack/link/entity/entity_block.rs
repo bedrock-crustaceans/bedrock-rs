@@ -5,9 +5,9 @@ use bedrock_addon_core::id::BlockId;
 use bedrock_addon_shared_shapes::{BlockDescriptor, ItemDescriptor};
 
 use super::walk::{Entities, sections};
-use crate::families::entity::goal::EatBlock;
-use crate::families::entity::goal::convert::eat_block_pairs;
-use crate::families::entity::links::{Reference, ReferenceKind};
+use crate::families::entity_server::goal::EatBlock;
+use crate::families::entity_server::goal::convert::eat_block_pairs;
+use crate::families::entity_server::links::{Reference, ReferenceKind};
 use crate::pack::link::prelude::*;
 
 /// The key of the goal.
@@ -99,7 +99,7 @@ fn eat_block(cx: &LinkCx<'_>, out: &mut Findings, entities: &Entities<'_>) {
             // a copy.
             let mut checked = goal.clone();
             for finding in eat_block_pairs(&mut checked, is_block) {
-                // By kind: the check raises only `entity/eat_block_invalid_block`; the game's
+                // By kind: the check raises only `entity_server/eat_block_invalid_block`; the game's
                 // sentence, if any, goes on to the link's finding.
                 if finding.code.kind() != Kind::UnresolvedReference {
                     continue;

@@ -441,7 +441,7 @@ fn check_client(source: &str, root: &Path, want: &Expected) {
     );
 
     // UI side files.
-    let infos = rp.ui_texture_infos();
+    let infos = rp.texture_ui_infos();
     let counts = tally("ui side files", infos.diagnostics());
     let on_disk: usize = dirs
         .iter()
@@ -559,7 +559,7 @@ fn sample_packs_ui_side_files_load_without_errors() {
     }
     let set = stack(&dir, &LoadOptions::default());
     let rp = &set.resource;
-    let infos = rp.ui_texture_infos();
+    let infos = rp.texture_ui_infos();
     let counts = tally("ui side files", infos.diagnostics());
     let on_disk = files_below(&dir.join("textures/ui"))
         .iter()

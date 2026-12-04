@@ -7,23 +7,23 @@
 
 rules! {
     mod aim_assist needs ["aim_assist"];
-    mod aim_assist_block needs ["aim_assist", "block"];
-    mod aim_assist_entity needs ["aim_assist", "entity"];
+    mod aim_assist_block needs ["aim_assist", "block_server"];
+    mod aim_assist_entity needs ["aim_assist", "entity_server"];
     mod aim_assist_item needs ["aim_assist", "item"];
     mod behavior_tree needs ["behavior_tree"];
-    mod biome needs ["biome"];
-    mod biome_block needs ["biome", "block"];
-    mod dimension_biome needs ["dimension", "biome"];
+    mod biome needs ["biome_server"];
+    mod biome_block needs ["biome_server", "block_server"];
+    mod dimension_biome needs ["dimension", "biome_server"];
     mod feature needs ["feature"];
-    mod feature_block needs ["feature", "block"];
+    mod feature_block needs ["feature", "block_server"];
     mod feature_rules needs ["feature_rules", "feature"];
     mod feature_structure needs ["feature", "structure"];
     mod jigsaw needs ["jigsaw"];
-    mod jigsaw_block needs ["jigsaw", "block"];
+    mod jigsaw_block needs ["jigsaw", "block_server"];
     mod jigsaw_loot needs ["jigsaw", "loot"];
     mod jigsaw_structure needs ["jigsaw", "structure"];
-    mod poi_block needs ["poi", "block"];
-    mod structure_block needs ["structure", "block"];
+    mod poi_block needs ["poi", "block_server"];
+    mod structure_block needs ["structure", "block_server"];
 
     run pub(super) run() =
         feature::run,

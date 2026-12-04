@@ -20,10 +20,10 @@
     feature = "block_culling",
     feature = "crafting_catalog",
     feature = "aim_assist",
-    feature = "biome",
+    feature = "biome_server",
     feature = "dimension",
     feature = "spawn_groups",
-    feature = "server_sound_definitions",
+    feature = "sound_definitions_server",
 ))]
 
 use bedrock_addon::diagnostic::{Diagnostics, Kind, Severity, codes};
@@ -39,8 +39,8 @@ use uuid::Uuid;
 /// The definitions of a `format_version` that is not a version at all.
 const MALFORMED_FORMAT_VERSION: &[&str] = &[
     "block_culling/missing_object_malformed_format_version",
-    "blocks_json/version_invalid",
-    "client_biome/no_valid_version",
+    "block_client/version_invalid",
+    "biome_client/no_valid_version",
     "core/malformed_format_version",
     "core/malformed_format_version_worded",
     "ddui/malformed_version",
@@ -417,11 +417,11 @@ fn jigsaw_structure_set_below_its_floor_is_told_the_version_as_parsed() {
     );
 }
 
-#[cfg(feature = "biome")]
+#[cfg(feature = "biome_server")]
 #[test]
 fn biome_below_its_floor_is_told_the_version_as_parsed() {
     // Floor 1.21.110; a pre-release of the floor is below it.
-    check::<bedrock_addon::families::biome::Biome>(
+    check::<bedrock_addon::families::biome_server::Biome>(
         "biomes/test.json",
         r#"{"format_version": VERSION, "minecraft:biome": {"description": {"identifier": "test:x"}, "components": {}}}"#,
         &[
@@ -466,11 +466,11 @@ fn spawn_groups_below_their_floor_are_told_the_version_as_parsed() {
     );
 }
 
-#[cfg(feature = "server_sound_definitions")]
+#[cfg(feature = "sound_definitions_server")]
 #[test]
-fn server_sound_definitions_below_their_floor_are_told_the_version_as_parsed() {
+fn sound_definitions_server_below_their_floor_are_told_the_version_as_parsed() {
     // Floor 1.26.60.
-    check::<bedrock_addon::families::server_sound_definitions::SoundMetadataFile>(
+    check::<bedrock_addon::families::sound_definitions_server::SoundMetadataFile>(
         "sounds/sound_definitions.json",
         r#"{"format_version": VERSION, "minecraft:server_sound_definitions": []}"#,
         &[

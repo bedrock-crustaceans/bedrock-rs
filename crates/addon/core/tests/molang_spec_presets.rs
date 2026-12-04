@@ -67,8 +67,8 @@ fn schema_value_rejecting() {
     );
 }
 
-/// Schema-validated, kept: `families/entity/src/validate.rs` `SET_PROPERTY`,
-/// `families/entity/src/component/molang.rs` `LENIENT`, `families/entity/src/dynamic.rs`
+/// Schema-validated, kept: `families/entity_server/src/validate.rs` `SET_PROPERTY`,
+/// `families/entity_server/src/component/molang.rs` `LENIENT`, `families/entity_server/src/dynamic.rs`
 /// `MEMBER`.
 #[test]
 fn schema_member_kept() {
@@ -84,8 +84,8 @@ fn schema_member_kept() {
     );
 }
 
-/// Tags at version 13, kept: `families/entity/src/component/value.rs` `DESCRIPTOR_TAGS`,
-/// `families/entity/src/goal/molang.rs` `TAGS`, `families/item/src/component/mod.rs`
+/// Tags at version 13, kept: `families/entity_server/src/component/value.rs` `DESCRIPTOR_TAGS`,
+/// `families/entity_server/src/goal/molang.rs` `TAGS`, `families/item/src/component/mod.rs`
 /// `BLOCK_TAGS_MOLANG`.
 #[test]
 fn tags_at_version_13_kept() {
@@ -100,7 +100,7 @@ fn tags_at_version_13_kept() {
 }
 
 /// Schema-validated, empty not compiled, rejecting: `families/attachable/src/validate.rs` and
-/// `families/client_entity/src/validate.rs` `NAMED_SCRIPT` (and their aliases).
+/// `families/entity_client/src/validate.rs` `NAMED_SCRIPT` (and their aliases).
 #[test]
 fn named_script_rejecting() {
     let named_script = MolangFieldSpec {
@@ -114,7 +114,7 @@ fn named_script_rejecting() {
     );
 }
 
-/// `held_item_scale`: attachable and `client_entity` `HELD_ITEM_SCALE`.
+/// `held_item_scale`: attachable and `entity_client` `HELD_ITEM_SCALE`.
 #[test]
 fn held_item_scale_rejecting() {
     let held_item_scale = MolangFieldSpec {
@@ -131,7 +131,7 @@ fn held_item_scale_rejecting() {
     );
 }
 
-/// `initialize` / `pre_animation`: attachable and `client_entity` `LOADER_SCRIPT`.
+/// `initialize` / `pre_animation`: attachable and `entity_client` `LOADER_SCRIPT`.
 #[test]
 fn loader_script_drops_its_entry() {
     let loader_script = MolangFieldSpec {
@@ -196,7 +196,7 @@ fn item_format_version_kept() {
     }
 }
 
-/// The block permutation conditions: `families/block/src/read.rs` `CONDITION` (cereal) and
+/// The block permutation conditions: `families/block_server/src/read.rs` `CONDITION` (cereal) and
 /// `CONDITION_LEGACY`.
 #[test]
 fn block_conditions() {

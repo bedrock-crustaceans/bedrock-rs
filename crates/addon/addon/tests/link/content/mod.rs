@@ -8,7 +8,7 @@
 
 use bedrock_addon::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, Kind, Phase, Severity};
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 mod block;
 #[cfg(all(feature = "item", feature = "crafting_catalog"))]
 mod catalog;

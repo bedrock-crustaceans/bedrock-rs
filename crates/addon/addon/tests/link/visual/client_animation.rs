@@ -6,7 +6,7 @@ use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::LinkOptions;
 
 use super::super::common::{in_file, link_with, stacks};
-use super::{Told, animation, animation_controller, client_entity, entity, says, told};
+use super::{Told, animation, animation_controller, entity, entity_client, says, told};
 
 const ANIMATION: &str = "animations/x.animation.json";
 const CONTROLLER: &str = "animation_controllers/x.animation_controllers.json";
@@ -17,7 +17,7 @@ const UNRESOLVED: &str = "core/unresolved_reference";
 /// one `animations` entry).
 fn player(id: &str, effects: &str, plays: &str) -> String {
     let comma = if effects.is_empty() { "" } else { ", " };
-    client_entity(
+    entity_client(
         id,
         &format!(r#"{effects}{comma}"animations": {{"a": "{plays}"}}"#),
     )
@@ -50,7 +50,7 @@ const EFFECTS: &str =
 // ---- R15: animations -------------------------------------------------------------------------
 
 #[test]
-fn r15_an_effect_that_is_a_key_of_the_playing_client_entity_resolves_in_lower_case() {
+fn r15_an_effect_that_is_a_key_of_the_playing_entity_client_resolves_in_lower_case() {
     // Both sides are lower-cased: the entity's key and the animation's effect.
     let text = animation(
         "animation.x",
@@ -61,7 +61,7 @@ fn r15_an_effect_that_is_a_key_of_the_playing_client_entity_resolves_in_lower_ca
 }
 
 #[test]
-fn r15_an_effect_that_is_no_key_of_the_playing_client_entity_is_a_note_and_a_lint() {
+fn r15_an_effect_that_is_no_key_of_the_playing_entity_client_is_a_note_and_a_lint() {
     let text = animation(
         "animation.x",
         r#""particle_effects": {"0.0": {"effect": "Dust"}, "1.5": [{"effect": "smoke"}, {"effect": "ash"}]}, "sound_effects": {"0.0": [{"effect": "step"}, {"effect": "Nowhere"}], "2.0": {"effect": "roar"}}"#,
@@ -106,7 +106,7 @@ fn r15_an_effect_that_is_no_key_of_the_playing_client_entity_is_a_note_and_a_lin
 
 /// A map the entity does not have at all has no key.
 #[test]
-fn r15_an_effect_of_a_client_entity_without_the_map_is_a_note() {
+fn r15_an_effect_of_an_entity_client_without_the_map_is_a_note() {
     let text = animation(
         "animation.x",
         r#""particle_effects": {"0.0": {"effect": "smoke"}}"#,
@@ -116,7 +116,7 @@ fn r15_an_effect_of_a_client_entity_without_the_map_is_a_note() {
 }
 
 #[test]
-fn r15_an_animation_no_client_entity_plays_is_not_checked() {
+fn r15_an_animation_no_entity_client_plays_is_not_checked() {
     let text = animation(
         "animation.x",
         r#""particle_effects": {"0.0": {"effect": "dust"}}"#,
@@ -130,7 +130,7 @@ fn r15_an_animation_no_client_entity_plays_is_not_checked() {
 
 /// One finding per effect, however many of the entities that play the animation lack it.
 #[test]
-fn r15_an_effect_one_of_two_playing_client_entities_lacks_is_told_once() {
+fn r15_an_effect_one_of_two_playing_entities_client_lacks_is_told_once() {
     let text = animation(
         "animation.x",
         r#""particle_effects": {"0.0": {"effect": "smoke"}, "1.0": {"effect": "dust"}}"#,
@@ -163,7 +163,7 @@ fn r15_an_animation_only_an_attachable_plays_is_not_checked() {
 // ---- R18: animation controllers --------------------------------------------------------------
 
 #[test]
-fn r18_a_state_effect_that_is_a_key_of_the_playing_client_entity_resolves_in_lower_case() {
+fn r18_a_state_effect_that_is_a_key_of_the_playing_entity_client_resolves_in_lower_case() {
     let text = animation_controller(
         "controller.animation.x",
         r#""particle_effects": [{"effect": "SMOKE"}], "sound_effects": [{"effect": "step"}]"#,
@@ -173,7 +173,7 @@ fn r18_a_state_effect_that_is_a_key_of_the_playing_client_entity_resolves_in_low
 }
 
 #[test]
-fn r18_a_state_effect_that_is_no_key_of_the_playing_client_entity_is_a_note_and_a_lint() {
+fn r18_a_state_effect_that_is_no_key_of_the_playing_entity_client_is_a_note_and_a_lint() {
     let text = animation_controller(
         "controller.animation.x",
         r#""particle_effects": [{"effect": "smoke"}, {"effect": "Dust"}], "sound_effects": [{"effect": "Nowhere"}, {"effect": "step"}]"#,
@@ -204,7 +204,7 @@ fn r18_a_state_effect_that_is_no_key_of_the_playing_client_entity_is_a_note_and_
 }
 
 #[test]
-fn r18_a_controller_no_client_entity_plays_is_not_checked() {
+fn r18_a_controller_no_entity_client_plays_is_not_checked() {
     let text = animation_controller(
         "controller.animation.x",
         r#""particle_effects": [{"effect": "dust"}]"#,

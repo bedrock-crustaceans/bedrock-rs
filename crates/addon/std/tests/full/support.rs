@@ -620,13 +620,13 @@ pub fn documents(set: &StackSet) -> Counts {
         };
     }
     count! {
-        entries behavior blocks;
+        entries behavior blocks_server;
         entries behavior items;
         merged behavior crafting_catalog;
-        entries behavior entities;
-        entries behavior biomes;
-        entries resource client_biomes;
-        merged resource legacy_client_biomes;
+        entries behavior entities_server;
+        entries behavior biomes_server;
+        entries resource biomes_client;
+        merged resource biomes_client_legacy;
         entries behavior spawn_rules;
         entries behavior spawn_groups;
         entries behavior features;
@@ -656,14 +656,14 @@ pub fn documents(set: &StackSet) -> Counts {
         entries resource geometries;
         group behavior cameras;
         group behavior aim_assist;
-        merged resource sound_definitions;
-        merged resource sounds_json;
+        merged resource sound_definitions_client;
+        merged resource sound_bindings;
         merged resource music;
         group resource sound_files;
-        entries behavior server_sound_definitions;
+        entries behavior sound_definitions_server;
         group resource deferred_settings;
         merged resource ui;
-        entries resource client_blocks;
+        entries resource blocks_client;
         entries resource block_culling;
         group resource data_driven_ui;
         group resource texture_atlases;
@@ -675,11 +675,11 @@ pub fn documents(set: &StackSet) -> Counts {
         merged resource loading_messages;
         merged resource credits;
         group resource fonts;
-        entries resource ui_texture_infos;
+        entries resource texture_ui_infos;
         entries resource render_controllers;
         entries resource fogs;
-        entries resource client_entities;
-        entries resource atomic_client_entities;
+        entries resource entities_client;
+        entries resource entities_client_atomic;
         entries resource attachables;
         group resource materials;
         entries resource particles;

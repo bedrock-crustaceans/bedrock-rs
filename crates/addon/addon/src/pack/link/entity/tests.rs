@@ -38,15 +38,15 @@ fn world(n: usize) -> crate::pack::StackSet {
         &LoadOptions::default(),
     );
     // The load is not the pass's: both collections are read before the clock starts.
-    assert_eq!(set.behavior.entities().len(), n);
-    #[cfg(feature = "block")]
-    assert_eq!(set.behavior.blocks().len(), n);
+    assert_eq!(set.behavior.entities_server().len(), n);
+    #[cfg(feature = "block_server")]
+    assert_eq!(set.behavior.blocks_server().len(), n);
     set
 }
 
 /// What a pass over the world of `n` entities tells.
 fn told(n: usize) -> usize {
-    let per_entity = if cfg!(feature = "block") { 3 } else { 1 };
+    let per_entity = if cfg!(feature = "block_server") { 3 } else { 1 };
     n * per_entity
 }
 
@@ -58,7 +58,7 @@ fn a_pass_over_n_entities_with_n_references_costs_n() {
         world,
         |set: &crate::pack::StackSet| {
             let found = link_with_rules(set, LinkOptions::default(), &[super::run]);
-            assert_eq!(found.len(), told(set.behavior.entities().len()));
+            assert_eq!(found.len(), told(set.behavior.entities_server().len()));
             found.len()
         },
     );
@@ -75,7 +75,7 @@ fn a_pass_tells_each_reference_once() {
         .collect();
     let c = "minecraft:entity/components/minecraft:";
     let mut expected = Vec::new();
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     for i in 0..2 {
         let next = (i + 1) % 2;
         expected.push(format!(

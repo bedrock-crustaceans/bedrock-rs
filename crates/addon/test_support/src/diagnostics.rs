@@ -58,7 +58,7 @@ mod tests {
         d
     }
 
-    /// The format the visual families' tests assert (`atomic_client_entity/rows.rs` in
+    /// The format the visual families' tests assert (`entity_client_atomic/rows.rs` in
     /// `bedrock_addon`): an empty document's finding has no path, so two spaces.
     #[test]
     fn lines_prints_severity_id_path_and_text() {

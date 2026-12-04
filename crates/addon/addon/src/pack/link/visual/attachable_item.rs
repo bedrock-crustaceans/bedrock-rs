@@ -33,7 +33,7 @@ impl Known {
             known.add(&canonical(id));
         }
         // Every block has an item of its name.
-        #[cfg(feature = "block")]
+        #[cfg(feature = "block_server")]
         for (id, _) in cx.block_names().iter() {
             known.add(&canonical(id));
         }

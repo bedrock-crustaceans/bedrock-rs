@@ -179,7 +179,7 @@ fn r11_a_host_answers_for_the_items_of_the_game_yes_or_no() {
 }
 
 /// Every block has an item of its name.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn r11_the_item_of_a_block_of_the_stack_resolves() {
     let lamp = r#"{"format_version": "1.26.20", "minecraft:block": {"description": {"identifier": "demo:lamp"}, "components": {}}}"#;
@@ -454,13 +454,13 @@ fn r12_the_sound_effects_of_an_attachable_are_not_checked() {
 
 // ---- rule 28: one identifier, a client entity and an attachable -----------------------------
 
-#[cfg(feature = "client_entity")]
+#[cfg(feature = "entity_client")]
 mod rule_28 {
-    use super::super::client_entity;
+    use super::super::entity_client;
     use super::*;
 
     fn collisions(entity_id: &str, attachable_id: &str) -> Vec<Told> {
-        let entity = client_entity(entity_id, "");
+        let entity = entity_client(entity_id, "");
         let text = attachable(attachable_id, "");
         let found = link_with(
             &[],
@@ -476,7 +476,8 @@ mod rule_28 {
     }
 
     #[test]
-    fn rule_28_an_attachable_and_a_client_entity_of_one_identifier_collide_in_any_case_deviation() {
+    fn rule_28_an_attachable_and_an_entity_client_of_one_identifier_collide_in_any_case_deviation()
+    {
         let expected = |id: &str| {
             [says(
                 "core/identifier_collision",

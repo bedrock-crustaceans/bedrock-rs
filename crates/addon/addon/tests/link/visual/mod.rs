@@ -5,18 +5,18 @@
 
 use bedrock_addon::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, Phase, Severity};
 
-#[cfg(feature = "atomic_client_entity")]
-mod atomic_client_entity;
 #[cfg(all(feature = "attachable", feature = "item"))]
 mod attachable;
 #[cfg(all(
     feature = "animation",
     feature = "animation_controller",
-    feature = "client_entity"
+    feature = "entity_client"
 ))]
 mod client_animation;
-#[cfg(all(feature = "entity", feature = "client_entity"))]
-mod client_entity;
+#[cfg(all(feature = "entity_server", feature = "entity_client"))]
+mod entity_client;
+#[cfg(feature = "entity_client_atomic")]
+mod entity_client_atomic;
 #[cfg(feature = "geometry")]
 mod geometry;
 #[cfg(all(feature = "render_controller", feature = "material"))]
@@ -89,7 +89,7 @@ pub fn entity(id: &str) -> String {
 }
 
 /// A client entity `id` at 1.10.0 with `members` after the identifier.
-pub fn client_entity(id: &str, members: &str) -> String {
+pub fn entity_client(id: &str, members: &str) -> String {
     let comma = if members.is_empty() { "" } else { ", " };
     format!(
         r#"{{"format_version": "1.10.0", "minecraft:client_entity": {{"description": {{"identifier": "{id}"{comma}{members}}}}}}}"#

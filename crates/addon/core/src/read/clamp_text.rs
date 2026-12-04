@@ -152,14 +152,14 @@ fn same_file(theirs: &Diagnostic, ours: &Diagnostic) -> bool {
 ///
 /// The question is asked by kind for the first two (`Kind::UnknownMember(Disposition::Kept)`,
 /// whichever family raised it) and by the ids of the definitions that were `UnknownSound`
-/// (core's plain and worded ones and `sounds_json/not_an_event`) for the third.
+/// (core's plain and worded ones and `sound_bindings/not_an_event`) for the third.
 fn speaks_of(finding: &Diagnostic, warning: &Diagnostic) -> bool {
     same_file(finding, warning)
         && finding.code.kind()
             != DiagnosticKind::UnknownMember(crate::diagnostic::Disposition::Kept)
         && !matches!(
             finding.code.id(),
-            "core/unknown_sound" | "core/unknown_sound_worded" | "sounds_json/not_an_event"
+            "core/unknown_sound" | "core/unknown_sound_worded" | "sound_bindings/not_an_event"
         )
 }
 

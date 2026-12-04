@@ -4,8 +4,8 @@
 
 use crate::{json::{JsonPath, JsonPathSegment}, diagnostic::{Severity, sentence}};
 use crate::document::Origin;
-use crate::families::biome::block_references;
-use crate::families::biome::component::BiomeComponent;
+use crate::families::biome_server::block_references;
+use crate::families::biome_server::component::BiomeComponent;
 use crate::pack::link::prelude::*;
 
 /// vanilla's text for a block that does not resolve: the member's label, then the name. It is

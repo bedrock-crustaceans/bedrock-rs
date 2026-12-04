@@ -30,7 +30,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use bedrock_addon::document::Content;
-use bedrock_addon::families::entity::Entity;
+use bedrock_addon::families::entity_server::Entity;
 use bedrock_addon::json::Value;
 use bedrock_addon::load::{Collection, CollectionSet, LoadOptions, StackOptions};
 use bedrock_addon::pack::{PackOrigin, PackRepository, PackStack, PackType, StackSet, WorldPacks};
@@ -131,7 +131,7 @@ fn count_written<T: Content>(document: &T, found: &mut Filters) {
 fn filter_collections() -> StackOptions {
     StackOptions {
         collections: CollectionSet::only([
-            Collection::Entities,
+            Collection::EntitiesServer,
             Collection::SpawnRules,
             Collection::FeatureRules,
             Collection::Items,
@@ -143,11 +143,11 @@ fn filter_collections() -> StackOptions {
 /// Adds what the behaviour stack `set` holds to `found`.
 fn count_filters(set: &StackSet, found: &mut Filters) {
     let stack = &set.behavior;
-    found.entities += stack.entities().len();
+    found.entities += stack.entities_server().len();
     found.spawn_rules += stack.spawn_rules().len();
     found.feature_rules += stack.feature_rules().len();
     found.items += stack.items().len();
-    for (_, document) in stack.entities() {
+    for (_, document) in stack.entities_server() {
         count_written(document.value(), found);
     }
     for (_, document) in stack.spawn_rules() {
@@ -160,7 +160,7 @@ fn count_filters(set: &StackSet, found: &mut Filters) {
         count_written(document.value(), found);
     }
     let findings = stack
-        .entities()
+        .entities_server()
         .diagnostics()
         .chain(stack.spawn_rules().diagnostics())
         .chain(stack.feature_rules().diagnostics())
@@ -536,13 +536,13 @@ const FAMILIES: [(&str, &str, usize, Claim); 22] = [
         "behavior_packs",
         "biomes",
         4,
-        Claim::Smoke("smoke_biome.rs"),
+        Claim::Smoke("smoke_biome_server.rs"),
     ),
     (
         "behavior_packs",
         "blocks",
         9,
-        Claim::Smoke("smoke_block.rs"),
+        Claim::Smoke("smoke_block_server.rs"),
     ),
     ("behavior_packs", "donkey.json", 2, STRAY),
     ("behavior_packs", "entities", 1587, Claim::Here),
@@ -593,7 +593,7 @@ const FAMILIES: [(&str, &str, usize, Claim); 22] = [
         "resource_packs",
         "entity",
         2549,
-        Claim::Smoke("smoke_client_entity.rs"),
+        Claim::Smoke("smoke_entity_client.rs"),
     ),
     (
         "resource_packs",

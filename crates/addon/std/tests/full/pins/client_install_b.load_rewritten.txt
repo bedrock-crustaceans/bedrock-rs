@@ -1,11 +1,11 @@
 # client_install_b: the findings of the load of the packs whose typed documents were written back through PackWriter::put
       2  E loot/entries_missing @ loot_tables
     218  I core/animation_controller_shadowed @ animation_controllers
-     49  I core/client_entity_shadowed_older @ entity
     207  I core/duplicate_identifier @ features
     203  I core/duplicate_identifier @ texts
       4  I core/duplicate_identifier @ textures
       1  I core/duplicate_identifier @ ui
+     49  I core/entity_client_shadowed_older @ entity
       1  I core/ignored_file @ manifest_publish.json
       5  I core/ignored_file @ textures
       2  I core/ignored_member @ blocks.json
@@ -38,7 +38,7 @@
      11  I core/unresolved_reference @ ui
       7  I core/unused_property @ ui
     207  I core/value_rewritten @ trading
-      6  I core/vanilla_biomes_client_skipped @ biomes_client.json
+      6  I core/vanilla_biome_client_legacy_skipped @ biomes_client.json
       1  I geometry/parent_is_self @ models
      14  I json_ui/child_not_created @ ui
       1  I json_ui/dangling_number @ ui

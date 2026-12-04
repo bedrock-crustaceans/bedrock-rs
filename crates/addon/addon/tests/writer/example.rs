@@ -2,8 +2,8 @@
 //! and the pack loaded back through a `PackStack`.
 
 use bedrock_addon::document::Resolution;
-use bedrock_addon::families::block::component::{DestructibleByMining, LightEmission};
-use bedrock_addon::families::block::{Block, Permutation, StateValues};
+use bedrock_addon::families::block_server::component::{DestructibleByMining, LightEmission};
+use bedrock_addon::families::block_server::{Block, Permutation, StateValues};
 use bedrock_addon::id::BlockId;
 use bedrock_addon::load::{LoadContext, LoadOptions};
 use bedrock_addon::manifest::Manifest;
@@ -49,7 +49,7 @@ fn a_block_added_to_a_new_pack_loads_back_through_a_stack() {
     assert_eq!(*pack.id(), id);
     assert!(!pack.report().has_errors(), "{:?}", pack.report());
     let stack = PackStack::<Behavior>::of([pack], LoadOptions::default()).unwrap();
-    let blocks = stack.blocks();
+    let blocks = stack.blocks_server();
     assert!(blocks.rejected().is_empty(), "{:#?}", blocks.rejected());
     let Resolution::Defined(block) = blocks.resolve(&BlockId::from_static("demo:ruby_lamp")) else {
         panic!("demo:ruby_lamp is not defined: {blocks:#?}");

@@ -69,13 +69,13 @@ macro_rules! told_once {
 told_once! {
     // A number no double holds refuses the document: the one finding is the
     // `MinecraftDocumentInput`'s error.
-    block_friction: bedrock_addon::families::block::Block, "blocks/x.json",
+    block_friction: bedrock_addon::families::block_server::Block, "blocks/x.json",
         r#"{"format_version": "1.21.60", "minecraft:block": {"description": {"identifier": "demo:x"}, "components": {"minecraft:friction": 1e999}}}"#,
         "" => "core/document_json" Error; // a `MinecraftDocumentInput` refuses the number
-    block_light_emission: bedrock_addon::families::block::Block, "blocks/x.json",
+    block_light_emission: bedrock_addon::families::block_server::Block, "blocks/x.json",
         r#"{"format_version": "1.21.60", "minecraft:block": {"description": {"identifier": "demo:x"}, "components": {"minecraft:light_emission": 1e999}}}"#,
         "" => "core/document_json" Error; // a `MinecraftDocumentInput` refuses the number
-    block_seconds_to_destroy: bedrock_addon::families::block::Block, "blocks/x.json",
+    block_seconds_to_destroy: bedrock_addon::families::block_server::Block, "blocks/x.json",
         r#"{"format_version": "1.21.60", "minecraft:block": {"description": {"identifier": "demo:x"}, "components": {"minecraft:destructible_by_mining": {"seconds_to_destroy": 1e999}}}}"#,
         "" => "core/document_json" Error; // a `MinecraftDocumentInput` refuses the number
     item_max_stack_size: bedrock_addon::families::item::Item, "items/x.json",
@@ -99,7 +99,7 @@ told_once! {
     recipe_result_count: bedrock_addon::families::recipe::Recipe, "recipes/x.json",
         r#"{"format_version": "1.12.0", "minecraft:recipe_shapeless": {"description": {"identifier": "demo:x"}, "tags": ["crafting_table"], "ingredients": ["minecraft:stone"], "result": {"item": "minecraft:stone", "count": 1e999}}}"#,
         "minecraft:recipe_shapeless/result/count" => "core/invalid_type" Info;
-    biome_climate_temperature: bedrock_addon::families::biome::Biome, "biomes/x.json",
+    biome_climate_temperature: bedrock_addon::families::biome_server::Biome, "biomes/x.json",
         r#"{"format_version": "1.21.110", "minecraft:biome": {"description": {"identifier": "demo:x"}, "components": {"minecraft:climate": {"temperature": 1e999}}}}"#,
         "" => "core/document_json" Error; // refused
     // A `format_version` that gives no version (the clamped double's text is none) is

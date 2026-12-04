@@ -12,7 +12,7 @@ pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
     if !cx.lints() {
         return;
     }
-    for (_, document) in cx.resource().client_entities() {
+    for (_, document) in cx.resource().entities_client() {
         let identifier = document.value().identifier();
         let Target::Missing(hint) = cx.entity(&identifier) else {
             continue;

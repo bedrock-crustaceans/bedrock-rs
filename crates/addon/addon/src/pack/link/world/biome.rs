@@ -6,7 +6,7 @@
 
 use crate::{json::JsonPath, diagnostic::{Severity, sentence}};
 use crate::document::{ComponentMap, ComponentRef, Origin};
-use crate::families::biome::component::{
+use crate::families::biome_server::component::{
     BiomeComponent, NameOrWeight, OverworldGenerationRules, ReplaceBiomes, WeightedBiome,
     WeightedBiomes,
 };
@@ -33,7 +33,7 @@ fn text(template: &'static str, name: &str) -> String {
 /// The rules of every effective biome, the stable documents then the beta ones.
 pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
     custom_biome_count(cx, out, REGISTERABLE);
-    let biomes = cx.behavior().biomes();
+    let biomes = cx.behavior().biomes_server();
     for (_, document) in biomes {
         components(cx, out, document.origin(), &document.value().components);
     }
@@ -70,7 +70,7 @@ fn components(
             BiomeComponent::ReplaceBiomes(replace) => targets(cx, out, origin, &at, replace),
             _ => {}
         }
-        #[cfg(feature = "block")]
+        #[cfg(feature = "block_server")]
         super::biome_block::component_blocks(cx, out, origin, &at, value);
     }
 }
@@ -197,7 +197,7 @@ const COUNT_EXCEEDS: &str =
 /// each an `InvalidValue` error at its identifier with vanilla's text. The game logs it when
 /// it registers the biome and gives it no id; nothing here changes the registry.
 fn custom_biome_count(cx: &LinkCx<'_>, out: &mut Findings, limit: usize) {
-    let biomes = cx.behavior().biomes();
+    let biomes = cx.behavior().biomes_server();
     let stable = biomes
         .iter()
         .map(|(_, document)| (&document.value().description.identifier, document.origin()));

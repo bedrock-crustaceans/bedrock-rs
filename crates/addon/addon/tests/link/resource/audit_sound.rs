@@ -1,8 +1,8 @@
-//! Audit of the rows of 20 whose lookup is the `sounds_json` family's own, at load: R40 (an
+//! Audit of the rows of 20 whose lookup is the `sound_bindings` family's own, at load: R40 (an
 //! event key of `sounds.json` that is no level sound event) and R41 (a block sound type's
 //! `base`). The load tells them, with the game's line, and the link pass says nothing more of
 //! them. Each test here holds one finding to its code, its severity, its place and its text together;
-//! the rows of the family's own tests are `tests/sounds_json/bindings.rs::sj03_…`, `::sj06_…`.
+//! the rows of the family's own tests are `tests/sound_bindings/bindings.rs::sj03_…`, `::sj06_…`.
 
 use bedrock_addon::diagnostic::{Diagnostic, Phase, Severity};
 use bedrock_addon::load::LoadOptions;
@@ -23,8 +23,13 @@ fn said(finding: &Diagnostic) -> (&'static str, Severity, String, String) {
 /// `text`, and that the link pass adds none about that file.
 fn loaded(text: &str) -> Vec<(&'static str, Severity, String, String)> {
     let set = stacks(&[], &[("sounds.json", text)], LoadOptions::default());
-    let found: Vec<_> = set.resource.sounds_json().diagnostics().map(said).collect();
-    for finding in set.resource.sounds_json().diagnostics() {
+    let found: Vec<_> = set
+        .resource
+        .sound_bindings()
+        .diagnostics()
+        .map(said)
+        .collect();
+    for finding in set.resource.sound_bindings().diagnostics() {
         assert_ne!(finding.phase, Phase::Link, "{finding}");
     }
     let linked = set.link();
@@ -45,7 +50,7 @@ fn r40_an_event_key_that_is_no_level_sound_event_is_the_loads_kept_error() {
     assert_eq!(
         found,
         [(
-            "sounds_json/not_an_event",
+            "sound_bindings/not_an_event",
             Severity::Error,
             "individual_event_sounds/events/NotAnEvent".to_owned(),
             "Event name 'notanevent' is not a valid LevelSoundEvent".to_owned()
@@ -63,13 +68,13 @@ fn r41_a_base_that_is_no_block_sound_type_is_the_loads_kept_error() {
         found,
         [
             (
-                "sounds_json/unknown_base",
+                "sound_bindings/unknown_base",
                 Severity::Error,
                 "block_sounds/d/base".to_owned(),
                 "Unknown block base sound 'nope'".to_owned()
             ),
             (
-                "sounds_json/recursive_base",
+                "sound_bindings/recursive_base",
                 Severity::Error,
                 "block_sounds/self/base".to_owned(),
                 "Block base sound 'self' is recursively used".to_owned()

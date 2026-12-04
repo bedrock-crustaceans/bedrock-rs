@@ -45,7 +45,7 @@ impl fmt::Display for NotFoundHint {
 
 /// Why the shared identifier map of client entities and attachables ignored a document
 /// (`visual::MergeStep::Ignore`): the reason of [`DiagnosticDetail::Shadow`] and of the
-/// `ClientEntityShadowed` and `AttachableShadowed` codes.
+/// `EntityClientShadowed` and `AttachableShadowed` codes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ShadowReason {
@@ -92,7 +92,7 @@ pub enum DiagnosticDetail {
     /// text for it): which member a written document carries a value as, or why an item has
     /// no text.
     Note(&'static str),
-    /// Why the shared identifier map ignored a document (`ClientEntityShadowed`'s and
+    /// Why the shared identifier map ignored a document (`EntityClientShadowed`'s and
     /// `AttachableShadowed`'s `reason`). Data only.
     Shadow(ShadowReason),
     /// The packs of a stack finding: the pack, and the dependency it names when it names one

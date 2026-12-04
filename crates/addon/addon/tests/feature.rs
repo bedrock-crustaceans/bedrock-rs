@@ -18,6 +18,6 @@ mod stack;
 #[path = "feature/deviations.rs"]
 mod deviations;
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[path = "feature/link.rs"]
 mod link;

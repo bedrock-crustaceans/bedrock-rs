@@ -41,7 +41,7 @@ const FILTERS: &str = r#",
     "minecraft:spawns_on_block_prevented_filter": "demo:none3",
     "minecraft:spawns_above_block_filter": {"blocks": ["demo:none4", "stone"], "distance": 2}"#;
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn sr1_a_block_filter_naming_a_block_nothing_defines_is_an_error() {
     let found = link(
@@ -65,7 +65,7 @@ fn sr1_a_block_filter_naming_a_block_nothing_defines_is_an_error() {
 }
 
 /// With a host only the host's blocks are the game's.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn sr1_a_host_answers_for_the_games_blocks() {
     let text = rules(
@@ -91,7 +91,7 @@ fn sr1_a_host_answers_for_the_games_blocks() {
     );
 }
 
-#[cfg(not(feature = "block"))]
+#[cfg(not(feature = "block_server"))]
 #[test]
 fn sr1_without_the_block_feature_no_block_filter_is_told() {
     let found = link(&[(RULES, &rules("minecraft:pig", FILTERS))], &[]);
@@ -104,7 +104,7 @@ const ENTITIES: &str = r#",
 
 /// A delay's identifier is a key of the delay, not a reference the game's validator holds and
 /// not one the game looks up with a line: an information of ours.
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
 fn sr2_a_permuted_entity_nothing_defines_is_an_error_a_delayed_one_an_information() {
     let found = link(
@@ -137,7 +137,7 @@ fn sr2_a_permuted_entity_nothing_defines_is_an_error_a_delayed_one_an_informatio
 }
 
 /// The single-object form of `permute_type`, and a host that answers for the game.
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
 fn sr2_one_permutation_and_a_host() {
     let text = rules(
@@ -165,7 +165,7 @@ fn sr2_one_permutation_and_a_host() {
 
 /// Simplified spawn rules (the experiment on, format 1.21.60) name entities in
 /// `permute_types`.
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
 fn sr2_the_permute_types_of_simplified_spawn_rules() {
     let text = r#"{"format_version": "1.21.60", "minecraft:spawn_rules": {"description": {"identifier": "minecraft:pig"}, "conditions": [{"weight": 1, "permute_types": [{"weight": 1, "entity_type": "minecraft:cow"}, {"weight": 1, "entity_type": "demo:none"}]}]}}"#;
@@ -190,7 +190,7 @@ fn sr2_the_permute_types_of_simplified_spawn_rules() {
 
 /// SR1 and SR2 on a raid spawn group of the app data: the same members, told at the group's
 /// file.
-#[cfg(all(feature = "entity", feature = "block"))]
+#[cfg(all(feature = "entity_server", feature = "block_server"))]
 #[test]
 fn sr1_sr2_a_spawn_group_is_checked_like_spawn_rules() {
     let group = r#"{"format_version": "1.11.0", "minecraft:spawn_groups": {"description": {"identifier": "minecraft:raid_group_1"}, "conditions": [{
@@ -267,7 +267,7 @@ const LEFT_OUT: &str = r#"{"description": {"identifier": "minecraft:pig", "popul
 /// SR1 and SR2 behind an element the reader of the 1.8.0 shape leaves out (a condition or a
 /// permutation that is no object, a block descriptor it refuses): the index is the file's,
 /// at every level.
-#[cfg(all(feature = "entity", feature = "block"))]
+#[cfg(all(feature = "entity_server", feature = "block_server"))]
 #[test]
 fn sr1_sr2_a_member_behind_an_element_the_reader_leaves_out_is_at_the_index_of_the_file() {
     let text = format!(r#"{{"format_version": "1.8.0", "minecraft:spawn_rules": {LEFT_OUT}}}"#);
@@ -293,7 +293,7 @@ fn sr1_sr2_a_member_behind_an_element_the_reader_leaves_out_is_at_the_index_of_t
 }
 
 /// The same for a raid spawn group of the app data.
-#[cfg(all(feature = "entity", feature = "block"))]
+#[cfg(all(feature = "entity_server", feature = "block_server"))]
 #[test]
 fn sr1_sr2_a_member_of_a_spawn_group_behind_an_element_left_out_is_at_the_index_of_the_file() {
     let group = format!(r#"{{"format_version": "1.11.0", "minecraft:spawn_groups": {LEFT_OUT}}}"#)
@@ -334,7 +334,7 @@ fn sr1_sr2_a_member_of_a_spawn_group_behind_an_element_left_out_is_at_the_index_
 
 /// E23: spawn rules for an entity nothing defines are kept by the game, which checks only
 /// that the file has an identifier: a lint.
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
 fn e23_spawn_rules_for_an_entity_nothing_defines_are_an_information() {
     let files = [
@@ -387,9 +387,9 @@ fn e23_spawn_rules_for_an_entity_nothing_defines_are_an_information() {
 
 /// E23, the other half: an entity without spawn rules, and one without a client entity, is
 /// nothing this group tells (a client entity without an entity is row R10's).
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
-fn e23_an_entity_without_spawn_rules_or_a_client_entity_is_not_told() {
+fn e23_an_entity_without_spawn_rules_or_an_entity_client_is_not_told() {
     let found = link(
         &[(
             "entities/pet.json",
@@ -400,7 +400,7 @@ fn e23_an_entity_without_spawn_rules_or_a_client_entity_is_not_told() {
     assert!(found.is_empty(), "{found:?}");
 }
 
-#[cfg(not(feature = "entity"))]
+#[cfg(not(feature = "entity_server"))]
 #[test]
 fn sr2_e23_without_the_entity_feature_no_entity_of_spawn_rules_is_told() {
     let found = link(&[(RULES, &rules("demo:ghost", ENTITIES))], &[]);
@@ -421,7 +421,7 @@ impl WithFile for Said {
 
 /// The game's own spawn rules write `minecraft:grass` and are for `minecraft:pillager_patrol`,
 /// delayed by `minecraft:pillager_patrol_easy`: names of the game's own files resolve.
-#[cfg(all(feature = "entity", feature = "block"))]
+#[cfg(all(feature = "entity_server", feature = "block_server"))]
 #[test]
 fn sr1_sr2_e23_the_legacy_names_of_the_games_own_spawn_rules_resolve() {
     let text = rules(
@@ -449,7 +449,7 @@ fn sr1_sr2_e23_the_legacy_names_of_the_games_own_spawn_rules_resolve() {
 /// The patrol names are the identifier of the game's spawn rules and
 /// of their delays, not actors: in the two members the game's files write them they are let
 /// through, and as the entity a rule permutes to they are told like any name.
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
 fn sr2_a_patrol_name_is_no_entity_a_spawn_rule_permutes_to() {
     let text = rules(

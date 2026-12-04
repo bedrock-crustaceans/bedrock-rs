@@ -19,8 +19,8 @@ use bedrock_addon_json::Value;
 ///
 /// The envelopes the families still build by hand in this shape, version first, one payload
 /// key, then the root extras, are those of structs on the raw-text path, which write their own
-/// root: particle's 1.10.0 struct, `client_biome`'s legacy structs, fog's older structs,
-/// biome's 1.21.110 struct and block's legacy document (and its legacy writer). Dimension, attachable and `client_entity` read their root struct
+/// root: particle's 1.10.0 struct, `biome_client`'s legacy structs, fog's older structs,
+/// biome's 1.21.110 struct and block's legacy document (and its legacy writer). Dimension, attachable and `entity_client` read their root struct
 /// from the whole text (`EnvelopeCheck::Never`): the struct writes its own envelope, version and
 /// root members included, and this returns it unchanged. Recipe (the key per
 /// recipe kind, the version member left out when there is none), the spawn legacy writer (an
@@ -30,7 +30,7 @@ use bedrock_addon_json::Value;
 /// Not this shape, and kept as their own writers: animation, `animation_controller`,
 /// `render_controller` and geometry (`format_version` beside a member that is not a family
 /// payload; geometry writes `debug` between them and changes shape by version), `texture_atlas`
-/// (`format_version` is a passthrough member), `blocks_json` (the version among the block keys),
+/// (`format_version` is a passthrough member), `block_client` (the version among the block keys),
 /// persona (an optional envelope) and `sound_definitions` (its upgrade steps edit the document in
 /// place).
 pub fn write_envelope<F: Family>(

@@ -12,7 +12,7 @@ use crate::families::loot::{
 
 /// One place of a loot table a rule can read a reference from.
 #[cfg_attr(
-    not(any(feature = "item", feature = "entity")),
+    not(any(feature = "item", feature = "entity_server")),
     allow(dead_code, reason = "conditions are read by the rules of `item` and `entity`")
 )]
 #[derive(Debug)]

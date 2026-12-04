@@ -4,13 +4,13 @@ use bedrock_addon_core::diagnostic::Severity;
 
 use crate::pack::link::prelude::*;
 use super::block::{placed, sections};
-use crate::families::block::component::Loot;
+use crate::families::block_server::component::Loot;
 
 /// `minecraft:loot` is the path of a loot table. The game's block loader checks its length
 /// alone; the linked-asset check logs a file no pack holds as
 /// `<breadcrumb>:  Invalid asset path <path>` and drops nothing: an error with that line.
 pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
-    for (_, document) in cx.behavior().blocks() {
+    for (_, document) in cx.behavior().blocks_server() {
         for (section, components) in sections(document) {
             let Some(Loot(table)) = components.get::<Loot>() else {
                 continue;

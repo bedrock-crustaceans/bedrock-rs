@@ -7,8 +7,8 @@ use bedrock_addon_core::id::Id;
 
 use crate::pack::link::prelude::*;
 use super::block::{placed, sections};
-use crate::families::block::Block;
-use crate::families::block::component::{
+use crate::families::block_server::Block;
+use crate::families::block_server::component::{
     DestructionParticles, EmbeddedVisual, ItemVisual, MaterialInstanceEntry, MaterialInstances,
 };
 
@@ -26,7 +26,7 @@ pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
     if !view.judges() || (view == View::Partial && !cx.lints()) {
         return;
     }
-    for (_, document) in cx.behavior().blocks() {
+    for (_, document) in cx.behavior().blocks_server() {
         for (section, components) in sections(document) {
             if let Some(instances) = components.get::<MaterialInstances>() {
                 let path = at![&section; "minecraft:material_instances"];

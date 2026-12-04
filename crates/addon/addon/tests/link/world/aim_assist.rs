@@ -173,7 +173,7 @@ fn naming(block: &str, entity: &str, item: &str) -> (String, String) {
     (aim, targets)
 }
 
-#[cfg(all(feature = "block", feature = "entity", feature = "item"))]
+#[cfg(all(feature = "block_server", feature = "entity_server", feature = "item"))]
 #[test]
 fn c5_names_a_pack_defines_or_the_game_has_resolve_in_their_normalised_form() {
     use super::{block, entity, item};
@@ -211,7 +211,7 @@ fn c5_names_a_pack_defines_or_the_game_has_resolve_in_their_normalised_form() {
     }
 }
 
-#[cfg(all(feature = "block", feature = "entity", feature = "item"))]
+#[cfg(all(feature = "block_server", feature = "entity_server", feature = "item"))]
 #[test]
 fn c5_names_nothing_defines_are_told_at_each_member() {
     let (aim, targets) = naming(
@@ -282,7 +282,7 @@ fn c5_names_nothing_defines_are_told_at_each_member() {
 
 /// An entry of a 1.21.50 `exclusion_list` is a block or an entity: it resolves as either, and
 /// one that is neither is told once, where the file has it.
-#[cfg(all(feature = "block", feature = "entity"))]
+#[cfg(all(feature = "block_server", feature = "entity_server"))]
 #[test]
 fn c5_an_entry_of_an_old_exclusion_list_is_a_block_or_an_entity() {
     let aim = preset(
@@ -303,7 +303,7 @@ fn c5_an_entry_of_an_old_exclusion_list_is_a_block_or_an_entity() {
 
 /// The identifier of the game's `pillager_patrol` spawn rules is no
 /// entity an aim-assist preset can exclude.
-#[cfg(all(feature = "block", feature = "entity"))]
+#[cfg(all(feature = "block_server", feature = "entity_server"))]
 #[test]
 fn c5_the_identifier_of_the_games_patrol_spawn_rules_is_no_entity() {
     let aim = preset(
@@ -323,7 +323,7 @@ fn c5_the_identifier_of_the_games_patrol_spawn_rules_is_no_entity() {
 }
 
 /// Without the module of a target kind its names are not looked up.
-#[cfg(not(any(feature = "block", feature = "entity", feature = "item")))]
+#[cfg(not(any(feature = "block_server", feature = "entity_server", feature = "item")))]
 #[test]
 fn c5_without_the_modules_of_the_targets_no_name_is_reported() {
     let (aim, targets) = naming("demo:lamp", "demo:pet", "demo:wand");

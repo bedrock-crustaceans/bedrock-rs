@@ -1,4 +1,8 @@
-#![cfg(all(feature = "block", feature = "spawn_rules", feature = "spawn_groups"))]
+#![cfg(all(
+    feature = "block_server",
+    feature = "spawn_rules",
+    feature = "spawn_groups"
+))]
 //! A number no double holds in a member written twice: every copy's number is
 //! clamped in the text the family reads, and the information is given for the copy the family
 //! keeps: the LAST everywhere a `JsonCpp` reader reads. A block refuses the file
@@ -6,7 +10,7 @@
 
 use bedrock_addon::diagnostic::Diagnostic;
 use bedrock_addon::document::Content;
-use bedrock_addon::families::block::Block;
+use bedrock_addon::families::block_server::Block;
 use bedrock_addon::families::spawn_rules::SpawnRules;
 use bedrock_addon::load::LoadContext;
 use bedrock_addon::storage::PackPath;

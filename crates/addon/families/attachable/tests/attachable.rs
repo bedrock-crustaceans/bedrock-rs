@@ -2,7 +2,7 @@
 //! every row of its fixtures, the rules it shares with client entities, the upgrade steps, the
 //! chain, round trips, Molang and the stack resolution.
 
-#[path = "../../client_entity/tests/client_entity/generate.rs"]
+#[path = "../../entity_client/tests/entity_client/generate.rs"]
 mod generate;
 
 #[path = "attachable/common.rs"]

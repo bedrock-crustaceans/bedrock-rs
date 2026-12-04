@@ -30,11 +30,11 @@ mod integration;
 
 // The names of the game's lists.
 #[cfg(all(
-    feature = "entity",
+    feature = "entity_server",
     feature = "recipe",
     feature = "feature",
     feature = "item",
-    feature = "block"
+    feature = "block_server"
 ))]
 #[path = "link/game.rs"]
 mod game;
@@ -46,15 +46,15 @@ mod game;
 // others each fail a suite when dropped alone (found one at a time). Recipe, dialogue, ui,
 // text, geometry, animation and skin are not needed.
 #[cfg(all(
-    feature = "block",
+    feature = "block_server",
     feature = "item",
-    feature = "entity",
+    feature = "entity_server",
     feature = "aim_assist",
     feature = "camera",
-    feature = "biome",
-    feature = "client_biome",
-    feature = "sound_definitions",
-    feature = "sounds_json",
+    feature = "biome_server",
+    feature = "biome_client",
+    feature = "sound_definitions_client",
+    feature = "sound_bindings",
     feature = "music",
     feature = "spawn_groups",
     feature = "spawn_rules",

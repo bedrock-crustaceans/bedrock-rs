@@ -23,7 +23,7 @@ use indexmap::IndexMap;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Family {
     /// `minecraft:client_entity`.
-    ClientEntity,
+    EntityClient,
     /// `minecraft:attachable`.
     Attachable,
     /// `minecraft:atomic_client_entity`.
@@ -66,7 +66,7 @@ impl User<'_> {
     /// The payload key of the family.
     pub(super) fn payload(&self) -> &'static str {
         match self.family {
-            Family::ClientEntity => "minecraft:client_entity",
+            Family::EntityClient => "minecraft:client_entity",
             Family::Attachable => "minecraft:attachable",
             Family::Atomic => "minecraft:atomic_client_entity",
         }

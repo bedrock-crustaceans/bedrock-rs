@@ -4,7 +4,7 @@
 //! methods on `PackStack`, the `load::Collection` enum and the table the `StackLoader` drives.
 //!
 //! An accessor line, as `accessors!` takes it, reads
-//! `blocks: Registry<Block> = block::LOADER, collection = Blocks, feature = "block", side = Behavior;`:
+//! `blocks_server: Registry<Block> = block_server::LOADER, collection = BlocksServer, feature = "block_server", side = Behavior;`:
 //! the method name and the collection it returns, the module's loader (a
 //! `const LOADER: load::CollectionLoader<C, P>`, the per-collection loader), the
 //! line's `Collection` variant, the content feature that gates it and the stack
@@ -909,7 +909,7 @@ macro_rules! providers {
 }
 
 /// The identifier kind a registry loader registers.
-#[cfg(any(feature = "block", feature = "item", feature = "function"))]
+#[cfg(any(feature = "block_server", feature = "item", feature = "function"))]
 const fn registered_kind<T: crate::document::Definition, P>(
     _: CollectionLoader<crate::document::Registry<T>, P>,
 ) -> &'static str {
@@ -917,7 +917,7 @@ const fn registered_kind<T: crate::document::Definition, P>(
 }
 
 providers! {
-    "block": Blocks = block::LOADER;
+    "block_server": BlocksServer = block_server::LOADER;
     "item": Items = item::LOADER;
     "function": Functions = function::LOADER;
 }

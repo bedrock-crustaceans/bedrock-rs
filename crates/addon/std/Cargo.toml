@@ -26,24 +26,24 @@ script = ["bedrock_addon/script", "bedrock_addon/server_config"]  # read_script_
 aim_assist = ["bedrock_addon/aim_assist"]
 animation = ["bedrock_addon/animation"]
 animation_controller = ["bedrock_addon/animation_controller"]
-atomic_client_entity = ["bedrock_addon/atomic_client_entity"]
 attachable = ["bedrock_addon/attachable"]
 behavior_tree = ["bedrock_addon/behavior_tree"]
-biome = ["bedrock_addon/biome"]
-biomes_client = ["bedrock_addon/biomes_client"]
-block = ["bedrock_addon/block"]
+biome_client = ["bedrock_addon/biome_client"]
+biome_client_legacy = ["bedrock_addon/biome_client_legacy"]
+biome_server = ["bedrock_addon/biome_server"]
+block_client = ["bedrock_addon/block_client"]
 block_culling = ["bedrock_addon/block_culling"]
-blocks_json = ["bedrock_addon/blocks_json"]
+block_server = ["bedrock_addon/block_server"]
 camera = ["bedrock_addon/camera"]
-client_biome = ["bedrock_addon/client_biome"]
-client_entity = ["bedrock_addon/client_entity"]
 crafting_catalog = ["bedrock_addon/crafting_catalog"]
 credits = ["bedrock_addon/credits"]
 ddui = ["bedrock_addon/ddui"]
 deferred_settings = ["bedrock_addon/deferred_settings"]
 dialogue = ["bedrock_addon/dialogue"]
 dimension = ["bedrock_addon/dimension"]
-entity = ["bedrock_addon/entity"]
+entity_client = ["bedrock_addon/entity_client"]
+entity_client_atomic = ["bedrock_addon/entity_client_atomic"]
+entity_server = ["bedrock_addon/entity_server"]
 feature = ["bedrock_addon/feature"]
 feature_rules = ["bedrock_addon/feature_rules"]
 flipbooks = ["bedrock_addon/flipbooks"]
@@ -67,11 +67,11 @@ poi = ["bedrock_addon/poi"]
 recipe = ["bedrock_addon/recipe"]
 render_controller = ["bedrock_addon/render_controller"]
 server_config = ["bedrock_addon/server_config"]
-server_sound_definitions = ["bedrock_addon/server_sound_definitions"]
 skin = ["bedrock_addon/skin"]
-sound_definitions = ["bedrock_addon/sound_definitions"]
+sound_bindings = ["bedrock_addon/sound_bindings"]
+sound_definitions_client = ["bedrock_addon/sound_definitions_client"]
+sound_definitions_server = ["bedrock_addon/sound_definitions_server"]
 sound_file = ["bedrock_addon/sound_file"]
-sounds_json = ["bedrock_addon/sounds_json"]
 spawn_groups = ["bedrock_addon/spawn_groups"]
 spawn_rules = ["bedrock_addon/spawn_rules"]
 splashes = ["bedrock_addon/splashes"]
@@ -80,31 +80,31 @@ texture_atlas = ["bedrock_addon/texture_atlas"]
 texture_file = ["bedrock_addon/texture_file"]
 texture_list = ["bedrock_addon/texture_list"]
 texture_set = ["bedrock_addon/texture_set"]
+texture_ui_info = ["bedrock_addon/texture_ui_info"]
 trade = ["bedrock_addon/trade"]
-ui_texture_info = ["bedrock_addon/ui_texture_info"]
 voxel_shape = ["bedrock_addon/voxel_shape"]
 full = [
     "aim_assist",
     "animation",
     "animation_controller",
-    "atomic_client_entity",
     "attachable",
     "behavior_tree",
-    "biome",
-    "biomes_client",
-    "block",
+    "biome_client",
+    "biome_client_legacy",
+    "biome_server",
+    "block_client",
     "block_culling",
-    "blocks_json",
+    "block_server",
     "camera",
-    "client_biome",
-    "client_entity",
     "crafting_catalog",
     "credits",
     "ddui",
     "deferred_settings",
     "dialogue",
     "dimension",
-    "entity",
+    "entity_client",
+    "entity_client_atomic",
+    "entity_server",
     "feature",
     "feature_rules",
     "flipbooks",
@@ -129,11 +129,11 @@ full = [
     "render_controller",
     "script",
     "server_config",
-    "server_sound_definitions",
     "skin",
-    "sound_definitions",
+    "sound_bindings",
+    "sound_definitions_client",
+    "sound_definitions_server",
     "sound_file",
-    "sounds_json",
     "spawn_groups",
     "spawn_rules",
     "splashes",
@@ -142,8 +142,8 @@ full = [
     "texture_file",
     "texture_list",
     "texture_set",
+    "texture_ui_info",
     "trade",
-    "ui_texture_info",
     "voxel_shape",
 ]
 # end generated: the family forwards

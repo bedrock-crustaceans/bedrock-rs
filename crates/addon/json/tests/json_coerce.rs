@@ -67,7 +67,7 @@ fn shared_read_int(value: &Value) -> Option<i32> {
 }
 
 // ---- rule B: `families/loot/src/parse.rs` `whole` + `int`, `families/feature/src/values.rs`,
-// `families/ui_texture_info/src/lib.rs` `as_int` --------------------------------------------
+// `families/texture_ui_info/src/lib.rs` `as_int` --------------------------------------------
 
 /// loot's `whole` (integral test) then `int` (its read), findings dropped.
 fn loot_whole(value: &Value) -> Option<i32> {
@@ -98,8 +98,8 @@ fn feature_json_int(value: &Value) -> Option<i32> {
     (x.fract() == 0.0 && x >= f64::from(i32::MIN) && x <= f64::from(i32::MAX)).then_some(x as i32)
 }
 
-/// jsoncpp's `isInt`: an integral number in `i32` (`ui_texture_info`).
-fn ui_texture_info_as_int(value: Option<&Value>) -> Option<i32> {
+/// jsoncpp's `isInt`: an integral number in `i32` (`texture_ui_info`).
+fn texture_ui_info_as_int(value: Option<&Value>) -> Option<i32> {
     let number = value?.as_number()?;
     if number.is_float() {
         let float = number.as_f64();
@@ -126,12 +126,12 @@ fn rule_b_is_the_integral_copies() {
         let v = value(text);
         assert_eq!(v.is_int(INTEGRAL), loot_whole(&v), "{text}");
         assert_eq!(v.is_int(INTEGRAL), feature_json_int(&v), "{text}");
-        // ui_texture_info bounds the real by `abs() <= i32::MAX`, so it alone refuses
+        // texture_ui_info bounds the real by `abs() <= i32::MAX`, so it alone refuses
         // `-2147483648.0`; everywhere else it agrees.
         if *text != "-2147483648.0" {
             assert_eq!(
                 v.is_int(INTEGRAL),
-                ui_texture_info_as_int(Some(&v)),
+                texture_ui_info_as_int(Some(&v)),
                 "{text}"
             );
         }
@@ -140,7 +140,7 @@ fn rule_b_is_the_integral_copies() {
     assert_eq!(value("1e2").is_int(INTEGRAL), Some(100));
     assert_eq!(value("2.5").is_int(INTEGRAL), None);
     assert_eq!(value("-2147483648.0").is_int(INTEGRAL), Some(i32::MIN));
-    assert_eq!(ui_texture_info_as_int(Some(&value("-2147483648.0"))), None);
+    assert_eq!(texture_ui_info_as_int(Some(&value("-2147483648.0"))), None);
 }
 
 /// The two rules part only on a real token with an integral value in range.

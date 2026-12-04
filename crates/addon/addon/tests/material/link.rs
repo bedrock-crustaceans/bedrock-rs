@@ -16,7 +16,7 @@ const ENTITY_FILE: &str = "entity/thing.entity.json";
 const MATERIALS: &str = "materials/entity.material";
 
 /// A client entity `demo:thing` whose `default` material is `material`.
-fn client_entity(material: &str) -> String {
+fn entity_client(material: &str) -> String {
     format!(
         r#"{{ "format_version": "1.10.0", "minecraft:client_entity": {{ "description": {{
             "identifier": "demo:thing",
@@ -27,7 +27,7 @@ fn client_entity(material: &str) -> String {
     )
 }
 
-/// What the client entity of [`client_entity`] names beside its material, each defined, so
+/// What the client entity of [`entity_client`] names beside its material, each defined, so
 /// that the material is the one thing a test's finding can be about: its texture,
 /// its geometry (R3) and its render controller (R5).
 const NAMED: [(&str, &str); 3] = [
@@ -106,10 +106,10 @@ fn found(d: &Diagnostics, file: &str) -> Vec<(&'static str, Severity, String)> {
 }
 
 // The rule is compiled with its target's feature.
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
-fn x01_a_client_entity_naming_an_undefined_material_is_reported() {
-    let entity = client_entity("no_such_material");
+fn x01_an_entity_client_naming_an_undefined_material_is_reported() {
+    let entity = entity_client("no_such_material");
     let set = stacks(
         &fixture_text("vanilla/entity.material"),
         &[(ENTITY_FILE, &entity)],
@@ -133,7 +133,7 @@ fn x01_a_client_entity_naming_an_undefined_material_is_reported() {
 }
 
 // The rule is compiled with its target's feature.
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
 fn x01_a_material_of_either_switchable_group_or_a_variant_is_defined() {
     // MG.3: a name the common group, the fancy group or the sad group has is defined; the
@@ -143,7 +143,7 @@ fn x01_a_material_of_either_switchable_group_or_a_variant_is_defined() {
         "entity.skinning",
         "entity_static.skinning_color",
     ] {
-        let entity = client_entity(name);
+        let entity = entity_client(name);
         let set = stacks(
             &fixture_text("vanilla/entity.material"),
             &[(ENTITY_FILE, &entity)],
@@ -160,11 +160,11 @@ fn x01_a_material_of_either_switchable_group_or_a_variant_is_defined() {
 }
 
 // The rule is compiled with its target's feature.
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
 fn x02_a_material_with_a_custom_shader_stem_cannot_be_drawn_for_an_entity_deviation() {
     let materials = wrapped(r#""my_mat": {"vertexShader": "shaders/my.vertex"}"#);
-    let entity = client_entity("my_mat");
+    let entity = entity_client("my_mat");
     let set = stacks(&materials, &[(ENTITY_FILE, &entity)]);
     // The index has the name: the reference resolves, to something an entity cannot use.
     let resolved = set
@@ -192,7 +192,7 @@ fn x02_a_material_with_a_custom_shader_stem_cannot_be_drawn_for_an_entity_deviat
 }
 
 // The rule is compiled with its target's feature.
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
 fn x03_a_custom_material_that_inherits_a_vanilla_one_is_accepted() {
     // The supported way to make a custom material: a child of a vanilla material, in the
@@ -205,7 +205,7 @@ fn x03_a_custom_material_that_inherits_a_vanilla_one_is_accepted() {
         1,
     );
     assert_ne!(materials, vanilla);
-    let entity = client_entity("my_mat");
+    let entity = entity_client("my_mat");
     let set = stacks(&materials, &[(ENTITY_FILE, &entity)]);
     let d = set.link();
     assert_eq!(found(&d, ENTITY_FILE), []);
@@ -213,7 +213,7 @@ fn x03_a_custom_material_that_inherits_a_vanilla_one_is_accepted() {
 }
 
 // The rule is compiled with its target's feature.
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
 fn v16_a_glint_and_multiplicative_tint_material_needs_three_textures() {
     // `USE_MULTITEXTURE`, `MULTIPLICATIVE_TINT` and `MASKED_MULTITEXTURE` set the number of
@@ -226,7 +226,7 @@ fn v16_a_glint_and_multiplicative_tint_material_needs_three_textures() {
     let controller = r#"{ "format_version": "1.8.0", "render_controllers": { "controller.render.thing": {
         "geometry": "Geometry.default", "materials": [ { "*": "Material.default" } ],
         "textures": [ "Texture.default", "Texture.default" ] } } }"#;
-    let entity = client_entity("tinted_glint")
+    let entity = entity_client("tinted_glint")
         .replace("controller.render.default", "controller.render.thing");
     let controller_file = "render_controllers/thing.render_controllers.json";
     let set = stacks(

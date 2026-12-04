@@ -271,7 +271,7 @@ fn top_wins_can_report_each_shadowed_definition() {
     let registry = build(
         CombineRule::TopWins {
             shadowed: Some(Notice {
-                code: Code::from(&codes::CLIENT_ENTITY_SHADOWED),
+                code: Code::from(&codes::ENTITY_CLIENT_SHADOWED),
                 severity: Severity::Info,
             }),
         },
@@ -281,7 +281,7 @@ fn top_wins_can_report_each_shadowed_definition() {
     assert_eq!(
         codes(&registry),
         [(
-            Code::from(&codes::CLIENT_ENTITY_SHADOWED),
+            Code::from(&codes::ENTITY_CLIENT_SHADOWED),
             Severity::Info,
             Some(1)
         )]
@@ -478,7 +478,7 @@ fn claim_before_validate_a_failed_top_claim_leaves_the_identifier_undefined() {
     let registry = build(
         CombineRule::ClaimBeforeValidate {
             claimed: Some(Notice {
-                code: Code::from(&codes::CLIENT_BIOME_SHADOWS_LOWER_PACKS),
+                code: Code::from(&codes::BIOME_CLIENT_SHADOWS_LOWER_PACKS),
                 severity: Severity::Warning,
             }),
         },
@@ -507,7 +507,7 @@ fn claim_before_validate_a_failed_top_claim_leaves_the_identifier_undefined() {
     assert_eq!(
         codes(&registry).last(),
         Some(&(
-            Code::from(&codes::CLIENT_BIOME_SHADOWS_LOWER_PACKS),
+            Code::from(&codes::BIOME_CLIENT_SHADOWS_LOWER_PACKS),
             Severity::Warning,
             Some(0)
         ))

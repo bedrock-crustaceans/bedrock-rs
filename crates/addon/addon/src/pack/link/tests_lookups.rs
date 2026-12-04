@@ -23,8 +23,8 @@ fn id<K: Kind>(text: &str) -> Id<K> {
 
 /// The file a target is defined in.
 #[cfg(any(
-    feature = "block",
-    feature = "entity",
+    feature = "block_server",
+    feature = "entity_server",
     feature = "item",
     feature = "loot"
 ))]
@@ -32,12 +32,12 @@ fn file(target: &Target<'_>) -> Option<String> {
     target.origin().map(|origin| origin.path.to_string())
 }
 
-#[cfg(any(feature = "block", feature = "entity"))]
+#[cfg(any(feature = "block_server", feature = "entity_server"))]
 fn case(name: &str) -> Target<'static> {
     Target::Missing(Some(ReferenceHint::CaseMismatch(name.to_owned())))
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 const NO_NAMESPACE: Target<'static> = Target::Missing(Some(ReferenceHint::MissingNamespace));
 const MISSING: Target<'static> = Target::Missing(None);
 
@@ -134,7 +134,7 @@ fn a_near_miss_is_a_name_that_differs_in_case_or_lacks_its_namespace() {
     );
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn a_block_is_a_packs_the_games_or_missing() {
     let lamp = block("demo:lamp", "{}");
@@ -157,7 +157,7 @@ fn a_block_is_a_packs_the_games_or_missing() {
     assert_eq!(cx.block_names().len(), 1);
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn a_block_that_differs_in_case_or_lacks_its_namespace_is_missing_with_the_hint() {
     let lamp = block("demo:lamp", "{}");
@@ -175,7 +175,7 @@ fn a_block_that_differs_in_case_or_lacks_its_namespace_is_missing_with_the_hint(
     );
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn a_host_is_asked_first_and_believed_yes_or_no() {
     let lamp = block("demo:lamp", "{}");
@@ -202,7 +202,7 @@ fn a_host_is_asked_first_and_believed_yes_or_no() {
     );
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn without_a_host_a_kind_without_a_list_misses() {
     let set = empty_set();
@@ -215,7 +215,7 @@ fn without_a_host_a_kind_without_a_list_misses() {
     assert_eq!(cx.block(&id("minecraft:stone")), Target::BuiltIn);
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn the_states_of_a_block_of_the_stack_are_its_own() {
     let lamp = block("demo:lamp", r#"{"demo:lit": [true, false]}"#);
@@ -230,7 +230,7 @@ fn the_states_of_a_block_of_the_stack_are_its_own() {
     assert!(cx.block_states(&id("minecraft:stone")).is_none());
 }
 
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
 fn an_entity_resolves_without_its_event() {
     let pet = entity("demo:pet");
@@ -276,9 +276,9 @@ fn an_item_is_a_packs_the_games_a_legacy_name_or_missing() {
     assert_eq!(cx.item(&id("minecraft:not_an_item")), MISSING);
     // A name outside `minecraft` that is no item: missing with its near miss when the blocks
     // are in view, not judged when they are not (it may be a pack's block).
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     assert_eq!(cx.item(&id("demo:Ruby")), case("demo:ruby"));
-    #[cfg(not(feature = "block"))]
+    #[cfg(not(feature = "block_server"))]
     assert_eq!(cx.item(&id("demo:Ruby")), Target::NotInView);
     // The definitions alone know neither a legacy name nor a block's item.
     assert_eq!(cx.item_definition(&id("minecraft:horsearmorgold")), MISSING);
@@ -343,7 +343,7 @@ fn a_legacy_item_name_of_any_of_the_games_files_is_an_item_in_any_case_with_any_
 
 /// The block names of older versions the game's own features, entity files,
 /// spawn rules and `blocks.json` files write are blocks of the game, with any host.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn a_legacy_block_name_is_a_block_of_the_game_with_any_host() {
     const LEGACY: [&str; 6] = [
@@ -365,8 +365,8 @@ fn a_legacy_block_name_is_a_block_of_the_game_with_any_host() {
         assert_eq!(cx.block(&id("minecraft:Tallgrass")), MISSING);
         assert_eq!(cx.block(&id("demo:tallgrass")), MISSING);
         // The `blocks.json` entries are another lookup: no legacy name there.
-        #[cfg(feature = "blocks_json")]
-        assert_eq!(cx.client_block(&id("minecraft:tallgrass")), MISSING);
+        #[cfg(feature = "block_client")]
+        assert_eq!(cx.block_client(&id("minecraft:tallgrass")), MISSING);
     }
     // A host is still believed about every other name: `stone`, and the stonecutter, which
     // is a block of the generated list and no legacy name.
@@ -381,7 +381,7 @@ fn a_legacy_block_name_is_a_block_of_the_game_with_any_host() {
 }
 
 /// The entities of the game that no file defines are entities, with any host.
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
 fn an_entity_of_the_game_without_a_file_is_an_entity_with_any_host() {
     let plain = set(&[], &[]);
@@ -443,7 +443,7 @@ fn a_particle_type_is_one_of_the_games_by_its_lower_case_name() {
     }
 }
 
-#[cfg(all(feature = "item", feature = "block"))]
+#[cfg(all(feature = "item", feature = "block_server"))]
 #[test]
 fn every_block_of_the_stack_has_an_item_of_its_name() {
     let lamp = block("demo:lamp", "{}");
@@ -461,7 +461,7 @@ fn every_block_of_the_stack_has_an_item_of_its_name() {
 }
 
 // Without the block family a name that may be a pack's block is not judged.
-#[cfg(all(feature = "item", not(feature = "block")))]
+#[cfg(all(feature = "item", not(feature = "block_server")))]
 #[test]
 fn without_the_block_feature_a_name_that_may_be_a_packs_block_is_not_in_view() {
     let set = empty_set();
@@ -600,23 +600,23 @@ fn a_pack_is_found_by_its_header_uuid_on_either_stack() {
 /// Only the lookups that name the game's tables ask them without a host: the `blocks.json`
 /// entry of a block and an aim-assist preset document have no list of the game's, so the
 /// game's block and preset are missing there (the rules that know better say so themselves).
-#[cfg(any(feature = "blocks_json", feature = "aim_assist"))]
+#[cfg(any(feature = "block_client", feature = "aim_assist"))]
 #[test]
 fn a_lookup_without_a_list_of_the_games_does_not_ask_the_tables() {
     let set = empty_set();
     let cx = LinkCx::new(&set, ALL);
-    #[cfg(feature = "blocks_json")]
-    assert_eq!(cx.client_block(&id("minecraft:stone")), MISSING);
+    #[cfg(feature = "block_client")]
+    assert_eq!(cx.block_client(&id("minecraft:stone")), MISSING);
     #[cfg(feature = "aim_assist")]
     assert_eq!(
         cx.aim_assist_preset(&id("minecraft:aim_assist_default")),
         MISSING
     );
-    #[cfg(feature = "block")]
+    #[cfg(feature = "block_server")]
     assert_eq!(cx.block(&id("minecraft:stone")), Target::BuiltIn);
 }
 
-#[cfg(any(feature = "sounds_json", feature = "entity"))]
+#[cfg(any(feature = "sound_bindings", feature = "entity_server"))]
 #[test]
 fn a_level_sound_event_is_the_hosts_or_one_the_crate_knows() {
     let set = empty_set();
@@ -738,7 +738,7 @@ fn without_the_lints_a_file_not_loaded_is_skipped_in_silence() {
 
 /// A made-up rule that reports every block and entity of the stack and one missing name of
 /// each, so that the order of the findings shows the order of the lookups' names.
-#[cfg(all(feature = "block", feature = "entity"))]
+#[cfg(all(feature = "block_server", feature = "entity_server"))]
 fn every_name(cx: &LinkCx<'_>, out: &mut Findings) {
     use bedrock_addon_json::JsonPath;
 
@@ -759,7 +759,7 @@ fn every_name(cx: &LinkCx<'_>, out: &mut Findings) {
 
 /// The findings of a pass are the same text whenever it runs and in whatever order the packs
 /// were registered.
-#[cfg(all(feature = "block", feature = "entity"))]
+#[cfg(all(feature = "block_server", feature = "entity_server"))]
 #[test]
 fn a_pass_tells_the_same_findings_twice_and_for_either_registration_order() {
     use crate::pack::{PackOrigin, PackRepository, PackSelection, WorldPacks};

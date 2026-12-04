@@ -45,7 +45,7 @@ impl Players {
             of: HashMap::new(),
         };
         for user in entities {
-            if user.family != Family::ClientEntity {
+            if user.family != Family::EntityClient {
                 continue;
             }
             let Some(animations) = user.animations else {

@@ -4,12 +4,12 @@
 //!
 //! The stacks are built from bytes in memory, as in `in_memory_pack`.
 //!
-//! Run with `cargo run -p bedrock_addon --example entity_components --no-default-features --features entity`.
+//! Run with `cargo run -p bedrock_addon --example entity_components --no-default-features --features entity_server`.
 
 mod common;
 
 use bedrock_addon::document::{ComponentMap, ComponentRef};
-use bedrock_addon::families::entity::component::{CollisionBox, EntityComponent, Physics};
+use bedrock_addon::families::entity_server::component::{CollisionBox, EntityComponent, Physics};
 use bedrock_addon::id::EntityId;
 use bedrock_addon::json::Value;
 use bedrock_addon::pack::StackSet;
@@ -30,7 +30,7 @@ fn number(json: &Value, member: &str) -> Option<f64> {
 }
 
 fn describe(stacks: &StackSet) -> Option<Summary> {
-    let walker = stacks.behavior.entities().get(&WALKER)?;
+    let walker = stacks.behavior.entities_server().get(&WALKER)?;
 
     // Typed: the component is a struct with its defaults applied.
     let collision = walker.components.get::<CollisionBox>()?;

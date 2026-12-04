@@ -68,9 +68,9 @@ macro_rules! document_types {
     ($each:ident) => {
         $each! {
         // --- behaviour packs ---
-        block: bedrock_addon::families::block::Block, "blocks/x.json",
+        block: bedrock_addon::families::block_server::Block, "blocks/x.json",
             r#"{"format_version": "1.21.60", "minecraft:block": {"description": {"identifier": "demo:x"}, "components": {"minecraft:friction": 0.4}}}"#;
-        block_cereal: bedrock_addon::families::block::Block, "blocks/x.json",
+        block_cereal: bedrock_addon::families::block_server::Block, "blocks/x.json",
             r#"{"format_version": "1.26.20", "minecraft:block": {"description": {"identifier": "demo:x"}, "components": {"minecraft:friction": 0.4}}}"#;
         voxel_shape: bedrock_addon::families::voxel_shape::VoxelShape, "shapes/x.json",
             r#"{"format_version": "1.21.110", "minecraft:voxel_shape": {"description": {"identifier": "demo:x"}, "shape": {"boxes": [{"min": [0, 0, 0], "max": [16, 8, 16]}]}}}"#;
@@ -80,17 +80,17 @@ macro_rules! document_types {
             r#"{"format_version": "beta", "minecraft:item": {"description": {"identifier": "demo:x"}, "components": {"minecraft:max_stack_size": 1}}}"#;
         crafting_catalog: bedrock_addon::families::crafting_catalog::CraftingCatalog, "item_catalog/crafting_item_catalog.json",
             r#"{"format_version": "1.21.60", "minecraft:crafting_items_catalog": {"categories": [{"category_name": "construction", "groups": [{"group_identifier": {"name": "demo:x"}, "items": []}]}]}}"#;
-        entity: bedrock_addon::families::entity::Entity, "entities/x.json",
+        entity: bedrock_addon::families::entity_server::Entity, "entities/x.json",
             r#"{"format_version": "1.21.60", "minecraft:entity": {"description": {"identifier": "demo:x", "is_spawnable": true, "is_summonable": true}, "components": {"minecraft:health": {"value": 10, "max": 10}}, "events": {"demo:e": {"add": {"component_groups": []}}}}}"#;
-        entity_beta: bedrock_addon::families::entity::Beta, "entities/x.json" in beta(PackType::Behavior, (1, 26, 30)),
+        entity_beta: bedrock_addon::families::entity_server::Beta, "entities/x.json" in beta(PackType::Behavior, (1, 26, 30)),
             r#"{"format_version": "beta", "minecraft:entity": {"description": {"identifier": "demo:x"}, "components": {}}}"#;
         spawn_rules: bedrock_addon::families::spawn_rules::SpawnRules, "spawn_rules/x.json",
             r#"{"format_version": "1.8.0", "minecraft:spawn_rules": {"description": {"identifier": "demo:x", "population_control": "animal"}, "conditions": [{"minecraft:spawns_on_surface": {}}]}}"#;
         spawn_group: bedrock_addon::families::spawn_groups::SpawnGroup, "spawn_groups/x.json",
             r#"{"format_version": "1.8.0", "minecraft:spawn_groups": {"description": {"identifier": "demo:x", "population_control": "monster"}, "conditions": [{"minecraft:spawns_on_surface": {}}]}}"#;
-        biome: bedrock_addon::families::biome::Biome, "biomes/x.json",
+        biome: bedrock_addon::families::biome_server::Biome, "biomes/x.json",
             r#"{"format_version": "1.21.110", "minecraft:biome": {"description": {"identifier": "demo:x"}, "components": {}}}"#;
-        biome_beta: bedrock_addon::families::biome::Beta, "biomes/demo.biome.json" in beta(PackType::Behavior, (1, 26, 30)),
+        biome_beta: bedrock_addon::families::biome_server::Beta, "biomes/demo.biome.json" in beta(PackType::Behavior, (1, 26, 30)),
             r#"{"format_version": "beta", "minecraft:biome": {"description": {"identifier": "test:beta"}, "components": {}, "environment_attributes": {"minecraft:experimental_float_attr_1": {"operation": "add", "value": 1.0}}}}"#;
         feature: bedrock_addon::families::feature::Feature, "features/test.json",
             r#"{"format_version": "1.13.0", "minecraft:ore_feature": {"description": {"identifier": "demo:x"}, "count": 4.0}}"#;
@@ -131,27 +131,27 @@ macro_rules! document_types {
             r#"{"format_version": "1.26.40", "minecraft:poi_block": {"description": {"identifier": "demo:x"}, "blocks": ["minecraft:bell"]}}"#;
         poi_tag: bedrock_addon::families::poi::PoiTag, "poi/document.json" in poi(),
             r#"{"format_version": "1.26.40", "minecraft:poi_tag": {"description": {"identifier": "test:civic"}}}"#;
-        server_sound_definitions: bedrock_addon::families::server_sound_definitions::SoundMetadataFile, "sounds/sound_definitions.json" in beta(PackType::Behavior, (1, 26, 40)),
+        sound_definitions_server: bedrock_addon::families::sound_definitions_server::SoundMetadataFile, "sounds/sound_definitions.json" in beta(PackType::Behavior, (1, 26, 40)),
             r#"{"format_version": "1.26.60", "minecraft:server_sound_definitions": [{"sound_event_name": "demo:click"}]}"#;
         manifest: bedrock_addon::manifest::Manifest, "manifest.json",
             r#"{"format_version": 2, "header": {"name": "x", "uuid": "00000000-0000-0000-0000-000000000001", "version": [1, 0, 0], "min_engine_version": [1, 21, 0]}, "modules": [{"type": "data", "uuid": "00000000-0000-0000-0000-000000000002", "version": [1, 0, 0]}], "metadata": {"authors": ["a"]}}"#;
 
         // --- resource packs ---
-        blocks_json: bedrock_addon::families::blocks_json::BlocksJson, "blocks.json",
+        block_client: bedrock_addon::families::block_client::BlocksClient, "blocks.json",
             r#"{"format_version": "1.21.40", "dirt": {"textures": "d", "client_entity": {"a": [1, 2]}}}"#;
         block_culling: bedrock_addon::families::block_culling::CullingRules, "block_culling/test.json",
             r#"{"format_version": "1.21.80", "minecraft:block_culling_rules": {"description": {"identifier": "test:culling_parsing"}, "rules": [{"geometry_part": {"bone": "bone1", "cube": 2, "face": "east"}, "direction": "north"}]}}"#;
         attachable: bedrock_addon::families::attachable::Attachable, "attachables/x.json" in client((1, 21, 0)),
             r#"{"format_version": "1.8.0", "minecraft:attachable": {"description": {"identifier": "demo:ghost", "materials": {"default": "entity"}}}}"#;
-        client_entity: bedrock_addon::families::client_entity::ClientEntity, "entity/x.entity.json" in client((1, 21, 0)),
+        entity_client: bedrock_addon::families::entity_client::EntityClient, "entity/x.entity.json" in client((1, 21, 0)),
             r#"{"format_version": "1.10", "minecraft:client_entity": {"description": {"identifier": "demo:ghost", "materials": {"default": "entity"}}}}"#;
-        atomic_client_entity: bedrock_addon::families::atomic_client_entity::AtomicClientEntity, "atomic_client_entities/wisp.json" in client((1, 21, 0)),
+        entity_client_atomic: bedrock_addon::families::entity_client_atomic::EntityClientAtomic, "atomic_client_entities/wisp.json" in client((1, 21, 0)),
             r#"{"format_version": "beta", "minecraft:atomic_client_entity": {"description": {"identifier": "demo:wisp"}}}"#;
-        client_biome: bedrock_addon::families::client_biome::ClientBiome, "biomes/demo.client_biome.json" in pack(PackType::Resource, (1, 26, 30)),
+        biome_client: bedrock_addon::families::biome_client::BiomeClient, "biomes/demo.client_biome.json" in pack(PackType::Resource, (1, 26, 30)),
             r##"{"format_version": "1.21.40", "minecraft:client_biome": {"description": {"identifier": "minecraft:mesa_plateau"}, "components": {"minecraft:sky_color": {"sky_color": "#102030"}}}}"##;
-        client_biome_beta: bedrock_addon::families::client_biome::Beta, "biomes/demo.client_biome.json" in beta(PackType::Resource, (1, 26, 30)),
+        biome_client_beta: bedrock_addon::families::biome_client::Beta, "biomes/demo.client_biome.json" in beta(PackType::Resource, (1, 26, 30)),
             r##"{"format_version": "beta", "minecraft:client_biome": {"description": {"identifier": "myns:glade"}, "components": {"minecraft:sky_color": {"sky_color": "#102030"}}, "environment_attributes": {"minecraft:experimental_float_attr_1": {"operation": "add", "value": 1.0}}}}"##;
-        biomes_client: bedrock_addon::families::biomes_client::LegacyClientBiomes, "biomes_client.json" in pack(PackType::Resource, (1, 26, 30)),
+        biome_client_legacy: bedrock_addon::families::biome_client_legacy::BiomesClientLegacy, "biomes_client.json" in pack(PackType::Resource, (1, 26, 30)),
             r##"{"biomes": {"plains": {"water_surface_color": "#44aff5"}, "default": {}}}"##;
         camera_entity: bedrock_addon::families::camera::CameraEntity, "cameras/test.json",
             r#"{"format_version": "1.26.10", "minecraft:camera_entity": {"description": {"identifier": "ex:all"}, "components": {"minecraft:camera": {"field_of_view": 80}, "minecraft:camera_orbit": {}}}}"#;
@@ -202,9 +202,9 @@ macro_rules! document_types {
             r#"{"format_version": "1.21.30", "minecraft:texture_set": {"color": [1, 2, 3, 4]}}"#;
         legacy_path_mapping: bedrock_addon::families::legacy_path_mapping::LegacyPathMapping, "texture_backwards_compatibility_mapping.json",
             r#"{"textures/old": {"back_compat_texture": "textures/new", "uv": [0, 0], "uv_size": [16, 16], "base_size": [64, 64]}}"#;
-        sound_definitions: bedrock_addon::families::sound_definitions::SoundDefinitions, "sounds/sound_definitions.json",
+        sound_definitions: bedrock_addon::families::sound_definitions_client::SoundDefinitions, "sounds/sound_definitions.json",
             r#"{"format_version": "1.20.20", "sound_definitions": {"x": {"min_distance": 2, "sounds": ["a", {"name": "b", "weight": 3}]}}}"#;
-        sounds: bedrock_addon::families::sounds_json::SoundBindings, "sounds.json",
+        sounds: bedrock_addon::families::sound_bindings::SoundBindings, "sounds.json",
             r#"{"block_sounds": {"stone": {"events": {"break": {"sound": "dig.stone", "volume": [0.5, 1]}}, "pitch": 1}}, "entity_sounds": {"defaults": {"events": {"ambient": "mob.pig.say"}}}, "interactive_sounds": {"block_sounds": {}}}"#;
         music_definitions: bedrock_addon::families::music::MusicDefinitions, "sounds/music_definitions.json",
             r#"{"game": {"event_name": "music.game", "min_delay": 60, "max_delay": 180.5, "replace": false}, "format_version": "1.0.0"}"#;
@@ -226,7 +226,7 @@ macro_rules! document_types {
         ui_global_variables: bedrock_addon::families::json_ui::GlobalVariables, "ui/_global_variables.json",
             r#"{"$b": [1, 0, 0], "$a": {"x": 1}, "$c": "text"}"#,
             [("a variable", r#"{"$b": @}"#, "$b"), ("an element of a variable", r#"{"$b": [1, @]}"#, "$b/1")];
-        ui_texture_info: bedrock_addon::families::ui_texture_info::UiTextureInfo, "textures/ui/x.json",
+        texture_ui_info: bedrock_addon::families::texture_ui_info::TextureUiInfo, "textures/ui/x.json",
             r#"{"nineslice_size": 1, "base_size": [4, 4]}"#;
         font_metadata: bedrock_addon::families::font::FontMetadata, "font/font_metadata.json",
             r#"{"version": 1, "fonts": [{"font_format": "ttf", "font_name": "A", "font_file": "font/a", "version": 1, "target_font_render_size": 32, "lowPerformanceCompatible": false, "generate_pages_on_start": [0, {"first_page": 1, "last_page": 2}]}, {"font_format": "bitmap", "font_name": "B", "ascii_font_file": "font/b", "unicode_file_prefix": "font/glyph_"}], "font_aliases": [{"alias": "X", "font_scale_factor_override": 1.5, "fonts": [{"font_reference": "A", "font_scale": 1, "font_language_code": "ja_JP", "font_ranges": [{"first": 0, "last": 255}]}]}]}"#;

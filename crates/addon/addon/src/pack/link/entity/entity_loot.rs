@@ -3,7 +3,7 @@
 use bedrock_addon_core::diagnostic::Severity;
 
 use super::walk::Entities;
-use crate::families::entity::links::{Reference, ReferenceKind};
+use crate::families::entity_server::links::{Reference, ReferenceKind};
 use crate::pack::link::prelude::*;
 
 pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings, entities: &Entities<'_>) {

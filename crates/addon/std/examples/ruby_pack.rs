@@ -7,11 +7,11 @@
 //!
 //! Run with `cargo run -p bedrock_addon_std --example ruby_pack`.
 
-use bedrock_addon::families::block::component::{
+use bedrock_addon::families::block_server::component::{
     DestructibleByMining, Geometry, LightEmission, MaterialInstance, MaterialInstanceEntry,
     MaterialInstances,
 };
-use bedrock_addon::families::block::{Block, Permutation, StateValues};
+use bedrock_addon::families::block_server::{Block, Permutation, StateValues};
 use bedrock_addon::id::BlockId;
 use bedrock_addon::load::{LoadContext, LoadOptions, StackOptions};
 use bedrock_addon::manifest::Manifest;
@@ -109,7 +109,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     assert!(!stacks.load_all().has_errors(), "{}", stacks.load_all());
 
-    let blocks = stacks.behavior.blocks();
+    let blocks = stacks.behavior.blocks_server();
     assert!(blocks.rejected().is_empty(), "{:#?}", blocks.rejected());
     let loaded = blocks
         .get(&BlockId::from_static("demo:ruby_lamp"))

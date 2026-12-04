@@ -280,11 +280,11 @@ fn e16_a_typed_goals_unknown_sound_is_the_loads_finding_not_the_passs() {
     assert!(said_of(&found, "level sound event").is_empty(), "{found:?}");
     let load: Vec<_> = set
         .behavior
-        .entities()
+        .entities_server()
         .diagnostics()
         .chain(
             set.behavior
-                .entities()
+                .entities_server()
                 .iter()
                 .flat_map(|(_, document)| document.diagnostics().iter()),
         )

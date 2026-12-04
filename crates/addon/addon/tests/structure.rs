@@ -19,7 +19,7 @@ mod pack_common;
 #[path = "structure/stack.rs"]
 mod stack;
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[path = "structure/link_rules.rs"]
 mod link_rules;
 

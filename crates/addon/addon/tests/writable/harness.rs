@@ -167,7 +167,7 @@ const EXEMPT: &[(&str, &str, &str, &str, &str)] = &[
 ///
 /// `sound_definitions` is not listed: its two findings of a
 /// `sound_definitions` member that is no object are warnings of a document that loads.
-const ERRORS_AS_READ: &[(&str, &str)] = &[("blocks_json", "refused entries kept as written")];
+const ERRORS_AS_READ: &[(&str, &str)] = &[("block_client", "refused entries kept as written")];
 
 /// The families in which a `null` member is an absent member (an `Option` member
 /// reads `null` as none, by the rule of the strict wrappers), so that a `null` put where a
@@ -182,7 +182,7 @@ const NULL_IS_ABSENT: &[&str] = &[
     "biome",
     "block",
     "block_cereal",
-    "client_biome",
+    "biome_client",
     "color_grading",
     "cubemap",
     "entity",
@@ -991,11 +991,11 @@ fn sources(family: &str) -> &'static [(&'static str, &'static str)] {
         "aim_assist_categories" => &[(GDK_BP, "aim_assist/categories")],
         "behavior_tree" => &[(GDK_BP, "behavior_trees")],
         "manifest" => &[(BP, "manifest.json"), (RP, "manifest.json")],
-        "blocks_json" => &[(RP, "blocks.json")],
+        "block_client" => &[(RP, "blocks.json")],
         "attachable" => &[(RP, "attachables")],
-        "client_entity" => &[(RP, "entity")],
-        "client_biome" => &[(RP, "biomes")],
-        "biomes_client" => &[(RP, "biomes_client.json")],
+        "entity_client" => &[(RP, "entity")],
+        "biome_client" => &[(RP, "biomes")],
+        "biome_client_legacy" => &[(RP, "biomes_client.json")],
         "particle" => &[(RP, "particles")],
         "animation" => &[(RP, "animations")],
         "animation_controller" => &[(RP, "animation_controllers")],
@@ -1024,7 +1024,7 @@ fn sources(family: &str) -> &'static [(&'static str, &'static str)] {
         "credits" => &[("gdk-retail", "credits/credits.json")],
         "font_metadata" => &[(GDK_RP, "font/font_metadata.json")],
         "emoticons" => &[(GDK_RP, "font/emoticons.json")],
-        "ui_texture_info" => &[(RP, "textures/ui")],
+        "texture_ui_info" => &[(RP, "textures/ui")],
         "ddui_root" => &[
             (DDUI_RP, "ddui/root"),
             (

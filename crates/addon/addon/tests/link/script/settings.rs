@@ -236,7 +236,7 @@ fn s12_a_saved_value_for_no_setting_or_no_option_is_a_warning_of_the_load() {
 /// 20 S13: the pack-setting queries in behaviour-pack Molang are a lint of the load (a
 /// warning per expression, core's compile check); what their arguments name is Molang-carried
 /// and stays the game's to resolve when the expression runs.
-#[cfg(all(feature = "entity", feature = "molang"))]
+#[cfg(all(feature = "entity_server", feature = "molang"))]
 #[test]
 fn s13_the_setting_a_pack_setting_query_names_stays_run() {
     use std::sync::Arc;

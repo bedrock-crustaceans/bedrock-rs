@@ -38,10 +38,10 @@ fn refuses<T: Content>(path: &'static str, text: &str, at: &str) {
     assert_eq!(invalid_type_at(&d, at).len(), 1, "{text}\n{d:#?}");
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn block_components_that_are_an_array_are_a_type_error() {
-    refuses::<bedrock_addon::families::block::Block>(
+    refuses::<bedrock_addon::families::block_server::Block>(
         "blocks/x.json",
         r#"{"format_version": "1.26.20", "minecraft:block": {"description": {"identifier": "demo:x"}, "components": []}}"#,
         "minecraft:block/components",
@@ -50,12 +50,12 @@ fn block_components_that_are_an_array_are_a_type_error() {
 
 // read from the merged JSON with the JsonCpp fork's rules, where an array for a table is
 // vanilla's own finding (`sound_definitions section is malformed`) or walks nothing.
-#[cfg(feature = "server_sound_definitions")]
+#[cfg(feature = "sound_definitions_server")]
 #[test]
 fn sound_metadata_tags_that_are_an_array_are_a_type_error() {
     let mut cx = LoadContext::detached();
     cx.beta_apis = true;
-    let d = findings(bedrock_addon::families::server_sound_definitions::SoundMetadataFile::parse(
+    let d = findings(bedrock_addon::families::sound_definitions_server::SoundMetadataFile::parse(
         &PackPath::from_static("sounds/sound_definitions.json"),
         br#"{"format_version": "1.26.60", "minecraft:server_sound_definitions": [{"sound_event_name": "demo:x", "tags": []}]}"#,
         &cx,
@@ -77,36 +77,36 @@ fn item_components_that_are_an_array_are_a_type_error() {
     );
 }
 
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
 fn entity_component_groups_that_are_an_array_are_a_type_error() {
-    refuses::<bedrock_addon::families::entity::Entity>(
+    refuses::<bedrock_addon::families::entity_server::Entity>(
         "entities/x.json",
         r#"{"format_version": "1.26.50", "minecraft:entity": {"description": {"identifier": "demo:x"}, "components": {}, "component_groups": []}}"#,
         "minecraft:entity/component_groups",
     );
 }
 
-#[cfg(feature = "biome")]
+#[cfg(feature = "biome_server")]
 #[test]
 fn biome_components_that_are_an_array_are_a_type_error() {
-    refuses::<bedrock_addon::families::biome::Biome>(
+    refuses::<bedrock_addon::families::biome_server::Biome>(
         "biomes/x.biome.json",
         r#"{"format_version": "1.26.30", "minecraft:biome": {"description": {"identifier": "demo:x"}, "components": []}}"#,
         "minecraft:biome/components",
     );
 }
 
-#[cfg(feature = "client_biome")]
+#[cfg(feature = "biome_client")]
 #[test]
-fn client_biome_components_that_are_an_array_are_a_type_error() {
-    refuses::<bedrock_addon::families::client_biome::ClientBiome>(
+fn biome_client_components_that_are_an_array_are_a_type_error() {
+    refuses::<bedrock_addon::families::biome_client::BiomeClient>(
         "biomes/x.client_biome.json",
         r#"{"format_version": "1.21.130", "minecraft:client_biome": {"description": {"identifier": "demo:x"}, "components": []}}"#,
         "minecraft:client_biome/components",
     );
     // Below 1.21.130 the struct reads the whole document.
-    refuses::<bedrock_addon::families::client_biome::ClientBiome>(
+    refuses::<bedrock_addon::families::biome_client::BiomeClient>(
         "biomes/x.client_biome.json",
         r#"{"format_version": "1.21.40", "minecraft:client_biome": {"description": {"identifier": "demo:x"}, "components": []}}"#,
         "minecraft:client_biome/components",
@@ -211,9 +211,9 @@ fn fog_keyframes_that_are_an_array_are_a_type_error() {
 
 // the slot maps of a client entity, at each of its versions, and the object form of a
 // list entry.
-#[cfg(feature = "client_entity")]
+#[cfg(feature = "entity_client")]
 #[test]
-fn client_entity_slot_maps_that_are_an_array_are_a_type_error() {
+fn entity_client_slot_maps_that_are_an_array_are_a_type_error() {
     for version in ["1.8.0", "1.10.0", "1.26.0"] {
         for map in [
             "materials",
@@ -224,7 +224,7 @@ fn client_entity_slot_maps_that_are_an_array_are_a_type_error() {
             "animations",
             "sound_effects",
         ] {
-            refuses::<bedrock_addon::families::client_entity::ClientEntity>(
+            refuses::<bedrock_addon::families::entity_client::EntityClient>(
                 "entity/x.entity.json",
                 &format!(
                     r#"{{"format_version": "{version}", "minecraft:client_entity": {{"description": {{"identifier": "demo:x", "{map}": []}}}}}}"#
@@ -233,21 +233,21 @@ fn client_entity_slot_maps_that_are_an_array_are_a_type_error() {
             );
         }
     }
-    refuses::<bedrock_addon::families::client_entity::ClientEntity>(
+    refuses::<bedrock_addon::families::entity_client::EntityClient>(
         "entity/x.entity.json",
         r#"{"format_version": "1.26.0", "minecraft:client_entity": {"description": {"identifier": "demo:x", "scripts": {"variables": []}}}}"#,
         "minecraft:client_entity/description/scripts/variables",
     );
-    refuses::<bedrock_addon::families::client_entity::ClientEntity>(
+    refuses::<bedrock_addon::families::entity_client::EntityClient>(
         "entity/x.entity.json",
         r#"{"format_version": "1.8.0", "minecraft:client_entity": {"description": {"identifier": "demo:x", "animations": {"a": "animation.a"}, "animation_controllers": [[]]}}}"#,
         "minecraft:client_entity/description/animation_controllers/0",
     );
 }
 
-#[cfg(feature = "atomic_client_entity")]
+#[cfg(feature = "entity_client_atomic")]
 #[test]
-fn atomic_client_entity_maps_that_are_an_array_are_a_type_error() {
+fn entity_client_atomic_maps_that_are_an_array_are_a_type_error() {
     for map in [
         "materials",
         "textures",
@@ -256,7 +256,7 @@ fn atomic_client_entity_maps_that_are_an_array_are_a_type_error() {
         "particle_effects",
         "sound_effects",
     ] {
-        refuses::<bedrock_addon::families::atomic_client_entity::AtomicClientEntity>(
+        refuses::<bedrock_addon::families::entity_client_atomic::EntityClientAtomic>(
             "atomic_client_entities/x.json",
             &format!(
                 r#"{{"format_version": "beta", "minecraft:atomic_client_entity": {{"description": {{"identifier": "demo:x", "{map}": []}}}}}}"#
@@ -480,22 +480,22 @@ fn data_driven_ui_object_levels_that_are_an_array_are_a_type_error() {
 /// entry given as an array is an `InvalidType` at its key (L4), a warning, since the client skips the member and reads the rest of the file. The file
 /// itself given as an array is skipped whole (`MalformedInput`, L2). Culling rules have no map
 /// level.
-#[cfg(feature = "blocks_json")]
+#[cfg(feature = "block_client")]
 #[test]
-fn a_blocks_json_entry_that_is_an_array_is_a_type_error() {
-    refuses::<bedrock_addon::families::blocks_json::BlocksJson>(
+fn a_block_client_entry_that_is_an_array_is_a_type_error() {
+    refuses::<bedrock_addon::families::block_client::BlocksClient>(
         "blocks.json",
         r#"{"format_version": "1.21.40", "obsidian": [], "glass": {"textures": "g"}}"#,
         "obsidian",
     );
-    let d = findings(bedrock_addon::families::blocks_json::BlocksJson::parse(
+    let d = findings(bedrock_addon::families::block_client::BlocksClient::parse(
         &PackPath::from_static("blocks.json"),
         b"[]",
         &LoadContext::detached(),
     ));
     assert!(
         d.iter()
-            .any(|f| matches!(f.code.id(), "blocks_json/not_json")),
+            .any(|f| matches!(f.code.id(), "block_client/not_json")),
         "{d:#?}"
     );
 }

@@ -407,14 +407,14 @@ fn w20_a_structure_of_a_set_resolves_or_is_an_error() {
 // ---- W21: the blocks of a processor ------------------------------------------------------------
 
 /// A processor list that names `block` in every member of the row.
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 fn naming(block: &str) -> String {
     processors(&format!(
         r#"{{"processor_type": "minecraft:block_ignore", "blocks": ["{block}"]}}, {{"processor_type": "minecraft:rule", "rules": [{{"input_predicate": {{"predicate_type": "minecraft:block_match", "block": "{block}"}}, "location_predicate": {{"predicate_type": "minecraft:random_block_match", "block": "{block}", "probability": 0.5}}, "output_state": {{"name": "{block}"}}}}, {{"input_predicate": {{"predicate_type": "minecraft:blockstate_match", "block_state": {{"name": "{block}"}}}}, "output_state": {{"name": "minecraft:stone"}}}}]}}"#
     ))
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn w21_a_block_of_a_processor_a_pack_defines_or_the_game_has_resolves() {
     let lamp = super::block("demo:lamp");
@@ -428,7 +428,7 @@ fn w21_a_block_of_a_processor_a_pack_defines_or_the_game_has_resolves() {
     }
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn w21_a_block_nothing_defines_is_one_warning_per_member() {
     let weather = naming("demo:lamp");
@@ -478,8 +478,8 @@ fn w21_a_block_nothing_defines_is_one_warning_per_member() {
     assert_eq!(said(&found, &["block"]), []);
 }
 
-/// Without the `block` module nobody knows a pack's blocks.
-#[cfg(not(feature = "block"))]
+/// Without the `block_server` module nobody knows a pack's blocks.
+#[cfg(not(feature = "block_server"))]
 #[test]
 fn w21_without_the_block_module_no_block_of_a_processor_is_reported() {
     let weather =

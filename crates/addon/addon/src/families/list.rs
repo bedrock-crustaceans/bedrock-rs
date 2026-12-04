@@ -57,16 +57,16 @@
 macro_rules! with_families {
     ($consumer:ident) => {
         $consumer! {
-            "block" block = bedrock_addon_family_block {
+            "block_server" block_server = bedrock_addon_family_block_server {
                 /// The custom blocks of the behaviour packs (`blocks/**/*.json`), the higher pack's
                 /// definition winning.
-                blocks: Registry<block::Block> = block::LOADER, collection = Blocks, side = Behavior;
+                blocks_server: Registry<block_server::Block> = block_server::LOADER, collection = BlocksServer, side = Behavior;
             } lookups {
                 /// A block: a custom block of the behaviour stack, one of the game's, or a name of
                 /// an older version the game still answers to
                 /// ([`LEGACY_BLOCK_NAMES`](crate::vanilla::names::LEGACY_BLOCK_NAMES), with any
                 /// host).
-                block, block_names: Block [game] + is_legacy_block_name = |set| registered(set.behavior.blocks());
+                block, block_names: Block [game] + is_legacy_block_name = |set| registered(set.behavior.blocks_server());
             }
             "item" item = bedrock_addon_family_item {
                 /// The items of the behaviour packs (`items/`), by identifier, the higher pack's
@@ -84,36 +84,36 @@ macro_rules! with_families {
                 /// categories.
                 crafting_catalog: Merged<crafting_catalog::CraftingCatalog> = crafting_catalog::LOADER, collection = CraftingCatalog, side = Behavior;
             }
-            "entity" entity = bedrock_addon_family_entity {
+            "entity_server" entity_server = bedrock_addon_family_entity_server {
                 /// The entity definitions of the behaviour packs (`entities/`), by identifier, the
                 /// higher pack's definition winning.
-                entities: Registry<entity::Entity> = entity::LOADER, collection = Entities, side = Behavior;
+                entities_server: Registry<entity_server::Entity> = entity_server::LOADER, collection = EntitiesServer, side = Behavior;
             } lookups {
                 /// An entity of the behaviour stack, one of the game's, or one of the game's that
                 /// no file defines
                 /// ([`FILELESS_ENTITIES`](crate::vanilla::names::FILELESS_ENTITIES), with any
                 /// host); an `<event>` suffix is not part of the name.
-                entity, entity_names: Entity [game] + is_fileless_entity = |set| registered(set.behavior.entities());
+                entity, entity_names: Entity [game] + is_fileless_entity = |set| registered(set.behavior.entities_server());
             }
-            "biome" biome = bedrock_addon_family_biome {
+            "biome_server" biome_server = bedrock_addon_family_biome_server {
                 /// The server biomes of the behaviour packs (`biomes/`), by identifier, the higher
                 /// pack's definition winning; beta documents are in its `beta()` registry.
-                biomes: Registry<biome::Biome> = biome::LOADER, collection = Biomes, side = Behavior;
+                biomes_server: Registry<biome_server::Biome> = biome_server::LOADER, collection = BiomesServer, side = Behavior;
             } lookups {
                 /// A biome of the behaviour stack or one of the game's.
-                biome, biome_names: Biome [game] = |set| registered(set.behavior.biomes());
+                biome, biome_names: Biome [game] = |set| registered(set.behavior.biomes_server());
             }
-            "client_biome" client_biome = bedrock_addon_family_client_biome {
+            "biome_client" biome_client = bedrock_addon_family_biome_client {
                 /// The client biomes of the resource packs (`biomes/**/*.json`), by biome: the
                 /// highest pack's document claims its identifier; beta documents are in its
                 /// `beta()` registry.
-                client_biomes: Registry<client_biome::ClientBiome> = client_biome::LOADER, collection = ClientBiomes, side = Resource;
+                biomes_client: Registry<biome_client::BiomeClient> = biome_client::LOADER, collection = BiomesClient, side = Resource;
             }
-            "biomes_client" biomes_client = bedrock_addon_family_biomes_client {
+            "biome_client_legacy" biome_client_legacy = bedrock_addon_family_biome_client_legacy {
                 /// The legacy client-biome settings (`biomes_client.json` of every resource pack
                 /// that takes part), merged lowest pack first; base-game packs take no part from
                 /// world base-game version 1.21.40.
-                legacy_client_biomes: Merged<biomes_client::LegacyClientBiomes, RawLayer> = biomes_client::LOADER, collection = LegacyClientBiomes, side = Resource;
+                biomes_client_legacy: Merged<biome_client_legacy::BiomesClientLegacy, RawLayer> = biome_client_legacy::LOADER, collection = BiomesClientLegacy, side = Resource;
             }
             "spawn_rules" spawn_rules = bedrock_addon_family_spawn_rules {
                 /// The spawn rules of the behaviour packs (`spawn_rules/**/*.json`), by entity, the
@@ -328,21 +328,21 @@ macro_rules! with_families {
                 /// An aim-assist category.
                 aim_assist_category, aim_assist_category_names: AimAssistCategory = |set| registered(&set.behavior.aim_assist().categories);
             }
-            "sound_definitions" sound_definitions = bedrock_addon_family_sound_definitions {
+            "sound_definitions_client" sound_definitions_client = bedrock_addon_family_sound_definitions_client {
                 /// The sound definitions of the resource packs (`sounds/sound_definitions.json`):
                 /// the sound events and the audio each plays, merged across the stack as JSON.
-                sound_definitions: Merged<sound_definitions::SoundDefinitions, RawLayer> = sound_definitions::LOADER, collection = SoundDefinitions, side = Resource;
+                sound_definitions_client: Merged<sound_definitions_client::SoundDefinitions, RawLayer> = sound_definitions_client::LOADER, collection = SoundDefinitionsClient, side = Resource;
             } lookups {
                 /// A sound event of the merged `sound_definitions.json`, compared as written.
                 sound_definition, sound_definition_names: SoundEvent = |set| {
-                    let definitions = set.resource.sound_definitions();
+                    let definitions = set.resource.sound_definitions_client();
                     definitions.value().sound_definitions.keys().filter_map(move |name| Some((name.clone(), definitions.origin(name)?)))
                 };
             }
-            "sounds_json" sounds_json = bedrock_addon_family_sounds_json {
+            "sound_bindings" sound_bindings = bedrock_addon_family_sound_bindings {
                 /// The event bindings of the resource packs (`sounds.json`): which sound event each
                 /// game event plays, merged across the stack as JSON.
-                sounds_json: Merged<sounds_json::SoundBindings, RawLayer> = sounds_json::LOADER, collection = SoundsJson, side = Resource;
+                sound_bindings: Merged<sound_bindings::SoundBindings, RawLayer> = sound_bindings::LOADER, collection = SoundBindings, side = Resource;
             }
             "music" music = bedrock_addon_family_music {
                 /// The music of the resource packs (`sounds/music_definitions.json`): the music of
@@ -360,11 +360,11 @@ macro_rules! with_families {
                 /// them.
                 sound_files: sound_file::SoundFiles = sound_file::LOADER, collection = SoundFiles, side = Resource;
             }
-            "server_sound_definitions" server_sound_definitions = bedrock_addon_family_server_sound_definitions {
+            "sound_definitions_server" sound_definitions_server = bedrock_addon_family_sound_definitions_server {
                 /// The server's definitions of the sound events the behaviour packs declare
                 /// (`sounds/sound_definitions.json`, beta), by sound event name; the lowest pack's
                 /// definition of a name is the one kept.
-                server_sound_definitions: Registry<server_sound_definitions::SoundMetadata> = server_sound_definitions::LOADER, collection = ServerSoundDefinitions, side = Behavior;
+                sound_definitions_server: Registry<sound_definitions_server::SoundMetadata> = sound_definitions_server::LOADER, collection = SoundDefinitionsServer, side = Behavior;
             }
             "deferred_settings" deferred_settings = bedrock_addon_family_deferred_settings {
                 /// The deferred renderer's settings of the resource packs (`lighting/`,
@@ -394,15 +394,15 @@ macro_rules! with_families {
                 /// `ui/_global_variables.json`.
                 ui: Merged<json_ui::UiDefinitions, RawLayer> = json_ui::LOADER, collection = Ui, side = Resource;
             }
-            "blocks_json" blocks_json = bedrock_addon_family_blocks_json {
+            "block_client" block_client = bedrock_addon_family_block_client {
                 /// What the client draws and plays for each block (`blocks.json` of every resource
                 /// pack), by block: the packs' entries merged field by field, a higher pack's field
                 /// replacing a lower pack's. A bare key is a vanilla block's name (`stone` is
                 /// `minecraft:stone`).
-                client_blocks: Registry<blocks_json::ClientBlock> = blocks_json::LOADER, collection = ClientBlocks, side = Resource;
+                blocks_client: Registry<block_client::BlockClient> = block_client::LOADER, collection = BlocksClient, side = Resource;
             } lookups {
                 /// The `blocks.json` entry of a block, on the resource stack.
-                client_block, client_block_names: Block = |set| registered(set.resource.client_blocks());
+                block_client, block_client_names: Block = |set| registered(set.resource.blocks_client());
             }
             "block_culling" block_culling = bedrock_addon_family_block_culling {
                 /// The culling rules of the resource packs (`block_culling/**/*.json`), by
@@ -486,11 +486,11 @@ macro_rules! with_families {
                 /// supplies each font file.
                 fonts: font::Fonts = font::LOADER, collection = Fonts, side = Resource;
             }
-            "ui_texture_info" ui_texture_info = bedrock_addon_family_ui_texture_info {
+            "texture_ui_info" texture_ui_info = bedrock_addon_family_texture_ui_info {
                 /// The side files of the UI images of the resource packs (`textures/ui/**/*.json`:
                 /// a nine-slice description or an Aseprite sheet), by path: the highest pack's
                 /// copy, whichever pack supplies the image.
-                ui_texture_infos: Files<ui_texture_info::UiTextureInfo> = ui_texture_info::LOADER, collection = UiTextureInfos, side = Resource;
+                texture_ui_infos: Files<texture_ui_info::TextureUiInfo> = texture_ui_info::LOADER, collection = TextureUiInfos, side = Resource;
             }
             "render_controller" render_controller = bedrock_addon_family_render_controller {
                 /// The render controllers of the resource packs (`render_controllers/**/*.json`) by
@@ -512,21 +512,21 @@ macro_rules! with_families {
                 /// Fog settings.
                 fog, fog_names: Fog = |set| registered(set.resource.fogs());
             }
-            "client_entity" client_entity = bedrock_addon_family_client_entity {
+            "entity_client" entity_client = bedrock_addon_family_entity_client {
                 /// The client entities of the resource packs (`entity/**/*.json`), by identifier in
                 /// lower case: across packs the definition with the highest
                 /// `description.min_engine_version` wins, and definitions with the same one are
                 /// merged, the higher pack's members last.
-                client_entities: Registry<client_entity::ClientEntity> = client_entity::LOADER, collection = ClientEntities, side = Resource;
+                entities_client: Registry<entity_client::EntityClient> = entity_client::LOADER, collection = EntitiesClient, side = Resource;
             } lookups {
                 /// The client entity of an entity, on the resource stack.
-                client_entity, client_entity_names: Entity [game] = |set| registered(set.resource.client_entities());
+                entity_client, entity_client_names: Entity [game] = |set| registered(set.resource.entities_client());
             }
-            "atomic_client_entity" atomic_client_entity = bedrock_addon_family_atomic_client_entity {
+            "entity_client_atomic" entity_client_atomic = bedrock_addon_family_entity_client_atomic {
                 /// The atomic client entities of the resource packs
                 /// (`atomic_client_entities/**/*.json`), by their own identifiers, the higher
                 /// pack's definition replacing the lower one whole.
-                atomic_client_entities: Registry<atomic_client_entity::AtomicClientEntity> = atomic_client_entity::LOADER, collection = AtomicClientEntities, side = Resource;
+                entities_client_atomic: Registry<entity_client_atomic::EntityClientAtomic> = entity_client_atomic::LOADER, collection = EntitiesClientAtomic, side = Resource;
             }
             "attachable" attachable = bedrock_addon_family_attachable {
                 /// The attachables of the resource packs (`attachables/**/*.json`), by identifier

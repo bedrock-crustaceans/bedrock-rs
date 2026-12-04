@@ -5,11 +5,11 @@
 //!
 //! ```text
 //! rules! {
-//!     mod blocks_json needs ["blocks_json", any["block", "sounds_json"]];
-//!     mod told needs any[["block", "blocks_json"], ["blocks_json", "sounds_json"]];
-//!     mod client_biome_biome needs ["biome", "client_biome"];
+//!     mod block_client needs ["block_client", any["block_server", "sound_bindings"]];
+//!     mod told needs any[["block_server", "block_client"], ["block_client", "sound_bindings"]];
+//!     mod biome_client_biome needs ["biome_server", "biome_client"];
 //!     /// The rules of the client biomes.
-//!     run biomes() = client_biome_biome::run, client_biome_biome::water + ["biomes_client"];
+//!     run biomes() = biome_client_biome::run, biome_client_biome::water + ["biome_client_legacy"];
 //!     run checks(users: &[User<'_>]) for user in users = user_geometry::check;
 //! }
 //! ```
@@ -26,8 +26,8 @@
 //! before the runs:
 //!
 //! ```text
-//! with entities = walk::Entities::new(cx) needs ["entity"] {
-//!     mod entity_block needs ["block"];
+//! with entities = walk::Entities::new(cx) needs ["entity_server"] {
+//!     mod entity_block needs ["block_server"];
 //!     mod entity_entity needs [];
 //!     /// The rules over the entities' references.
 //!     run references = entity_block::run, entity_entity::run;
@@ -35,8 +35,8 @@
 //! ```
 //!
 //! Its first path segment, `walk`, is a module compiled under the block's needs. Every module
-//! of the block needs those too, on top of its own (`entity_block` needs `entity` and
-//! `block`). The block's one run is a function of `cx` and `out` alone. Under the block's
+//! of the block needs those too, on top of its own (`entity_block` needs `entity_server`
+//! and `block_server`). The block's one run is a function of `cx` and `out` alone. Under the block's
 //! needs it builds the state with the path called on `cx` and calls each entry as
 //! `module::function(cx, out, &entities)`, in the order written. The block's own needs are a
 //! plain list of at least one feature (no `any[..]`, not empty), and the block holds one run,
@@ -255,25 +255,34 @@ mod tests {
     ];
 
     /// The words of a module name that are no feature of the crate, each with the features
-    /// it may stand for. In `visual` an `entity` is a client entity and an `item` an
-    /// attachable, so those two words count the client families as well.
+    /// it may stand for. A family with a client and a server side is a feature per side, and
+    /// its bare name stands for the side a rule name means when it says none: `biome` and
+    /// `block` the server's, `sound_definitions` the client's. In `visual` an `entity` is a
+    /// client entity and an `item` an attachable, so those two words count the client families
+    /// as well.
     const WORDS: &[(&str, &[&str])] = &[
+        ("biome", &["biome_server"]),
+        ("block", &["block_server"]),
+        ("sound_definitions", &["sound_definitions_client"]),
         (
             "entity",
-            &["entity", "client_entity", "atomic_client_entity"],
+            &["entity_server", "entity_client", "entity_client_atomic"],
         ),
         ("item", &["item", "attachable"]),
         (
             "render",
             &["render_controller", "material", "deferred_settings"],
         ),
-        ("sound", &["sound_definitions", "sounds_json", "sound_file"]),
+        (
+            "sound",
+            &["sound_definitions_client", "sound_bindings", "sound_file"],
+        ),
         ("text", &["lang", "languages"]),
         ("texture", &["texture_atlas", "texture_file", "texture_set"]),
         ("ui", &["font", "loading_messages"]),
         (
             "user",
-            &["client_entity", "atomic_client_entity", "attachable"],
+            &["entity_client", "entity_client_atomic", "attachable"],
         ),
     ];
 

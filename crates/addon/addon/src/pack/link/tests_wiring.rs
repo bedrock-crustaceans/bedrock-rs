@@ -65,30 +65,30 @@ fn with_experiment(experiment: Experiment) -> LoadOptions {
 
 // ---- blocks ----------------------------------------------------------------------------------
 
-#[cfg(all(feature = "block", feature = "blocks_json"))]
+#[cfg(all(feature = "block_server", feature = "block_client"))]
 #[test]
-fn a_client_block_is_found_by_its_blocks_json_key() {
+fn a_block_client_is_found_by_its_block_client_key() {
     let blocks = r#"{"format_version": "1.21.40", "demo:lamp": {"textures": "lamp"}}"#;
     let set = set(&[], &[("blocks.json", blocks)]);
     let cx = LinkCx::new(&set, ALL);
-    let found = cx.client_block(&id("demo:lamp"));
+    let found = cx.block_client(&id("demo:lamp"));
     assert_eq!(
         place(&found),
         Some((PackSide::Resource, "blocks.json".to_owned())),
         "{}",
         said(&set)
     );
-    assert_eq!(cx.client_block(&id("demo:other")), MISSING);
-    assert_eq!(cx.client_block(&id("demo:Lamp")), case("demo:lamp"));
-    assert_eq!(cx.client_block(&id("lamp")), NO_NAMESPACE);
+    assert_eq!(cx.block_client(&id("demo:other")), MISSING);
+    assert_eq!(cx.block_client(&id("demo:Lamp")), case("demo:lamp"));
+    assert_eq!(cx.block_client(&id("lamp")), NO_NAMESPACE);
     // The entries have no list of the game's behind them: a block of the game without an entry
     // has none.
-    assert_eq!(cx.client_block(&id("minecraft:stone")), MISSING);
+    assert_eq!(cx.block_client(&id("minecraft:stone")), MISSING);
     // The behaviour stack's blocks are another collection.
     assert_eq!(cx.block(&id("demo:lamp")), MISSING);
 }
 
-#[cfg(all(feature = "block", feature = "voxel_shape"))]
+#[cfg(all(feature = "block_server", feature = "voxel_shape"))]
 #[test]
 fn a_voxel_shape_is_found_by_its_identifier() {
     let shape = r#"{"format_version": "1.21.110", "minecraft:voxel_shape": {"description": {"identifier": "demo:half"}, "shape": {"boxes": [{"min": [0, 0, 0], "max": [16, 8, 16]}]}}}"#;
@@ -107,7 +107,7 @@ fn a_voxel_shape_is_found_by_its_identifier() {
     assert_eq!(cx.culling_rules(&id("demo:half")), MISSING);
 }
 
-#[cfg(all(feature = "block", feature = "block_culling"))]
+#[cfg(all(feature = "block_server", feature = "block_culling"))]
 #[test]
 fn culling_rules_are_found_by_their_identifier() {
     let rules = r#"{"format_version": "1.21.80", "minecraft:block_culling_rules": {"description": {"identifier": "demo:lamp_culling"}, "rules": [{"geometry_part": {"bone": "shade"}, "direction": "up"}]}}"#;
@@ -131,23 +131,23 @@ fn culling_rules_are_found_by_their_identifier() {
 
 // ---- entities, spawn rules, biomes -----------------------------------------------------------
 
-#[cfg(feature = "client_entity")]
+#[cfg(feature = "entity_client")]
 #[test]
-fn a_client_entity_is_found_by_its_identifier() {
+fn an_entity_client_is_found_by_its_identifier() {
     let pet = r#"{"format_version": "1.10.0", "minecraft:client_entity": {"description": {"identifier": "demo:pet"}}}"#;
     let set = set(&[], &[("entity/pet.entity.json", pet)]);
     let cx = LinkCx::new(&set, ALL);
-    let found = cx.client_entity(&id("demo:pet"));
+    let found = cx.entity_client(&id("demo:pet"));
     assert_eq!(
         place(&found),
         Some((PackSide::Resource, "entity/pet.entity.json".to_owned())),
         "{}",
         said(&set)
     );
-    assert_eq!(cx.client_entity(&id("demo:pat")), MISSING);
-    assert_eq!(cx.client_entity(&id("demo:Pet")), case("demo:pet"));
+    assert_eq!(cx.entity_client(&id("demo:pat")), MISSING);
+    assert_eq!(cx.entity_client(&id("demo:Pet")), case("demo:pet"));
     // The game's own entities have their client entities.
-    assert_eq!(cx.client_entity(&id("minecraft:pig")), Target::BuiltIn);
+    assert_eq!(cx.entity_client(&id("minecraft:pig")), Target::BuiltIn);
     // The behaviour stack's entities are another collection.
     assert_eq!(cx.entity(&id("demo:pet")), MISSING);
 }
@@ -171,7 +171,7 @@ fn spawn_rules_are_found_by_their_entity() {
     assert_eq!(cx.spawn_rules(&id("minecraft:pig")), MISSING);
 }
 
-#[cfg(feature = "biome")]
+#[cfg(feature = "biome_server")]
 #[test]
 fn a_biome_is_a_packs_the_games_or_missing() {
     let moor = r#"{"format_version": "1.26.30", "minecraft:biome": {"description": {"identifier": "demo:moor"}, "components": {"minecraft:climate": {"temperature": 0.5}}}}"#;
@@ -1459,9 +1459,9 @@ fn a_texture_file_is_the_image_at_the_path_without_its_extension() {
 // ---- sounds ----------------------------------------------------------------------------------
 
 #[cfg(any(
-    feature = "sound_definitions",
+    feature = "sound_definitions_client",
     feature = "music",
-    feature = "sounds_json"
+    feature = "sound_bindings"
 ))]
 const SOUNDS: [(&str, &str); 3] = [
     (
@@ -1478,7 +1478,7 @@ const SOUNDS: [(&str, &str); 3] = [
     ),
 ];
 
-#[cfg(feature = "sound_definitions")]
+#[cfg(feature = "sound_definitions_client")]
 #[test]
 fn a_sound_definition_is_found_as_written() {
     let set = set(&[], &SOUNDS);
@@ -1518,7 +1518,7 @@ fn a_music_definition_is_found_by_its_name() {
     assert_eq!(cx.music_definition(&id("demo.ping")), MISSING);
 }
 
-#[cfg(feature = "sounds_json")]
+#[cfg(feature = "sound_bindings")]
 #[test]
 fn a_block_sound_is_a_key_of_block_sounds_as_written() {
     let set = set(&[], &SOUNDS);
@@ -1536,7 +1536,7 @@ fn a_block_sound_is_a_key_of_block_sounds_as_written() {
     assert_eq!(cx.block_sound("demo.ping"), MISSING);
 }
 
-#[cfg(feature = "sounds_json")]
+#[cfg(feature = "sound_bindings")]
 #[test]
 fn a_named_sound_is_a_key_of_individual_named_sounds_with_case() {
     let set = set(&[], &SOUNDS);

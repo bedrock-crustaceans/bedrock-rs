@@ -306,17 +306,17 @@ fn registries(set: &StackSet, found: &mut Vec<Unprinted>) {
     const B: &str = "of the behavior stack";
     const R: &str = "of the resource stack";
     let (b, r) = (&set.behavior, &set.resource);
-    family!("block" => {
-        registry(&format!("Blocks {B}"), b.blocks(), &nothing, found);
+    family!("block_server" => {
+        registry(&format!("BlocksServer {B}"), b.blocks_server(), &nothing, found);
     });
     family!("item" => {
         registry(&format!("Items {B}"), b.items(), &nothing, found);
     });
-    family!("entity" => {
-        registry(&format!("Entities {B}"), b.entities(), &nothing, found);
+    family!("entity_server" => {
+        registry(&format!("EntitiesServer {B}"), b.entities_server(), &nothing, found);
     });
-    family!("biome" => {
-        registry(&format!("Biomes {B}"), b.biomes(), &nothing, found);
+    family!("biome_server" => {
+        registry(&format!("BiomesServer {B}"), b.biomes_server(), &nothing, found);
     });
     family!("spawn_rules" => {
         registry(&format!("SpawnRules {B}"), b.spawn_rules(), &nothing, found);
@@ -409,11 +409,11 @@ fn registries(set: &StackSet, found: &mut Vec<Unprinted>) {
         registry(&format!("AimAssist.presets {B}"), &group.presets, &nothing, found);
         registry(&format!("AimAssist.categories {B}"), &group.categories, &nothing, found);
     });
-    family!("server_sound_definitions" => {
-        registry(&format!("ServerSoundDefinitions {B}"), b.server_sound_definitions(), &nothing, found);
+    family!("sound_definitions_server" => {
+        registry(&format!("SoundDefinitionsServer {B}"), b.sound_definitions_server(), &nothing, found);
     });
-    family!("client_biome" => {
-        registry(&format!("ClientBiomes {R}"), r.client_biomes(), &nothing, found);
+    family!("biome_client" => {
+        registry(&format!("BiomesClient {R}"), r.biomes_client(), &nothing, found);
     });
     family!("animation" => {
         registry(&format!("Animations {R}"), r.animations(), &nothing, found);
@@ -434,8 +434,8 @@ fn registries(set: &StackSet, found: &mut Vec<Unprinted>) {
         files(&format!("DeferredSettings.shadows {R}"), &group.shadows, &nothing, found);
         files(&format!("DeferredSettings.pbr_fallback {R}"), &group.pbr_fallback, &nothing, found);
     });
-    family!("blocks_json" => {
-        registry(&format!("ClientBlocks {R}"), r.client_blocks(), &nothing, found);
+    family!("block_client" => {
+        registry(&format!("BlocksClient {R}"), r.blocks_client(), &nothing, found);
     });
     family!("block_culling" => {
         registry(&format!("BlockCulling {R}"), r.block_culling(), &nothing, found);
@@ -446,8 +446,8 @@ fn registries(set: &StackSet, found: &mut Vec<Unprinted>) {
         registry(&format!("DataDrivenUi.compositions {R}"), &group.compositions, &nothing, found);
         registry(&format!("DataDrivenUi.styles {R}"), &group.styles, &nothing, found);
     });
-    family!("ui_texture_info" => {
-        files(&format!("UiTextureInfos {R}"), r.ui_texture_infos(), &nothing, found);
+    family!("texture_ui_info" => {
+        files(&format!("TextureUiInfos {R}"), r.texture_ui_infos(), &nothing, found);
     });
     family!("render_controller" => {
         registry(&format!("RenderControllers {R}"), r.render_controllers(), &nothing, found);
@@ -455,11 +455,11 @@ fn registries(set: &StackSet, found: &mut Vec<Unprinted>) {
     family!("fog" => {
         registry(&format!("Fogs {R}"), r.fogs(), &nothing, found);
     });
-    family!("client_entity" => {
-        registry(&format!("ClientEntities {R}"), r.client_entities(), &nothing, found);
+    family!("entity_client" => {
+        registry(&format!("EntitiesClient {R}"), r.entities_client(), &nothing, found);
     });
-    family!("atomic_client_entity" => {
-        registry(&format!("AtomicClientEntities {R}"), r.atomic_client_entities(), &nothing, found);
+    family!("entity_client_atomic" => {
+        registry(&format!("EntitiesClientAtomic {R}"), r.entities_client_atomic(), &nothing, found);
     });
     family!("attachable" => {
         registry(&format!("Attachables {R}"), r.attachables(), &nothing, found);

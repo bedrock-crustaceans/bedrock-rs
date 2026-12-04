@@ -5,7 +5,7 @@ use bedrock_addon_core::id::GeometryId;
 
 use crate::pack::link::prelude::*;
 use super::block::{geometries, placed};
-use crate::families::block::component::Geometry;
+use crate::families::block_server::component::Geometry;
 
 /// The geometries the game has without a pack. A block below format 1.26.0 that names
 /// `minecraft:geometry.full_block` gets `minecraft:geometry.full_block_v1`.
@@ -20,7 +20,7 @@ const BUILT_IN_GEOMETRIES: [&str; 3] = [
 ];
 
 pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
-    for (_, document) in cx.behavior().blocks() {
+    for (_, document) in cx.behavior().blocks_server() {
         for (path, geometry) in geometries(document) {
             let name = geometry.identifier();
             if BUILT_IN_GEOMETRIES.contains(&name) {

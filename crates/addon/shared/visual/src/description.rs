@@ -69,20 +69,20 @@ pub trait Root<D>: Sized {
 /// The root of a client entity file: `format_version`, the client entity's payload, and the
 /// attachable's, which is not read.
 #[derive(Schema)]
-pub struct ClientEntityRoot<D> {
+pub struct EntityClientRoot<D> {
     /// `format_version`: the pipeline's, read before.
     pub format_version: Option<Value>,
     /// `minecraft:client_entity`: a file without it has no entity definition.
     #[json(rename = "minecraft:client_entity", missing = codes::NO_ENTITY_DEFINITION)]
-    pub client_entity: Payload<D>,
+    pub entity_client: Payload<D>,
     /// `minecraft:attachable`: the twin, loaded by no one here.
     #[json(rename = "minecraft:attachable")]
     pub attachable: Option<Value>,
 }
 
-impl<D> Root<D> for ClientEntityRoot<D> {
+impl<D> Root<D> for EntityClientRoot<D> {
     fn into_parts(self) -> (D, bool) {
-        (self.client_entity.description, self.attachable.is_some())
+        (self.entity_client.description, self.attachable.is_some())
     }
 }
 
@@ -97,11 +97,11 @@ pub struct AttachableRoot<D> {
     pub attachable: Payload<D>,
     /// `minecraft:client_entity`: the twin, loaded by no one here.
     #[json(rename = "minecraft:client_entity")]
-    pub client_entity: Option<Value>,
+    pub entity_client: Option<Value>,
 }
 
 impl<D> Root<D> for AttachableRoot<D> {
     fn into_parts(self) -> (D, bool) {
-        (self.attachable.description, self.client_entity.is_some())
+        (self.attachable.description, self.entity_client.is_some())
     }
 }

@@ -39,7 +39,7 @@ const COMPONENTS: &str = r#"
 #[cfg(feature = "item")]
 #[test]
 fn e15_a_legacy_transform_to_item_is_linked_as_the_result_item_it_becomes() {
-    if !cfg!(feature = "block") {
+    if !cfg!(feature = "block_server") {
         return;
     }
     let components = r#""minecraft:ageable": {"feed_items": ["minecraft:apple"], "transform_to_item": "demo:none5"}, "minecraft:breedable": {"breed_items": ["minecraft:apple"], "transform_to_item": "demo:none6"}"#;
@@ -65,7 +65,7 @@ fn e15_an_item_nothing_defines_is_an_information() {
     // is missing only when they are.
     let found = link(&[(FILE, &pet(COMPONENTS))], &[]);
     let told = said_of(&found, "item");
-    if !cfg!(feature = "block") {
+    if !cfg!(feature = "block_server") {
         assert!(told.is_empty(), "{found:?}");
         return;
     }
@@ -115,7 +115,7 @@ fn e15_an_item_nothing_defines_is_an_information() {
 /// An item a pack defines resolves, and so does the item of a block a pack defines; the
 /// game's items resolve bare or with the namespace, and with the legacy `name:aux` form the
 /// game's entity files write (`water_bucket:0`).
-#[cfg(all(feature = "item", feature = "block"))]
+#[cfg(all(feature = "item", feature = "block_server"))]
 #[test]
 fn e15_a_packs_item_a_blocks_item_and_the_games_items_resolve() {
     let components = r#"
@@ -241,7 +241,7 @@ fn e15_a_legacy_item_name_of_the_games_own_files_resolves() {
 /// `minecraft:is_food`): a name that is an item, or a tag an item of the stack carries or the
 /// host knows, resolves; any other is told as a lint, since without a host the game's tags
 /// are not known.
-#[cfg(all(feature = "item", feature = "block"))]
+#[cfg(all(feature = "item", feature = "block_server"))]
 #[test]
 fn e15_a_shareables_item_may_be_an_item_tag() {
     let tagged = r#"{"format_version": "1.26.30", "minecraft:item": {"description": {"identifier": "demo:gem"}, "components": {"minecraft:tags": {"tags": ["demo:shiny"]}}}}"#;

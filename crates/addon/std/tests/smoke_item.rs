@@ -21,8 +21,8 @@ use common::game_files;
 use common::world::world_list;
 
 /// The item MCB documents on disk in the packs below the packs directories `dirs` (`items/`
-/// and the `items` brarchive), counted with the game-files helper, as `smoke_block` and
-/// `smoke_entity` bound theirs, so an unsupported non-MCB file cannot pass silently.
+/// and the `items` brarchive), counted with the game-files helper, as `smoke_block_server` and
+/// `smoke_entity_server` bound theirs, so an unsupported non-MCB file cannot pass silently.
 fn item_mcb(dirs: &[&Path]) -> usize {
     game_files::mcb_in(
         dirs.iter().flat_map(|dir| pack_roots(dir)),

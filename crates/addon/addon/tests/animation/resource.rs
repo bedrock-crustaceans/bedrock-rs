@@ -986,9 +986,9 @@ const SMOKE: &str = r#"{"format_version": "1.10.0", "particle_effect": {"descrip
 /// A particle or sound `effect` that is no key of the using client entity's
 /// `particle_effects` / `sound_effects` is an `UnresolvedReference` info of the link pass.
 // The rule is compiled with its target's feature.
-#[cfg(feature = "entity")]
+#[cfg(feature = "entity_server")]
 #[test]
-fn r15_effect_keys_resolve_against_the_using_client_entity() {
+fn r15_effect_keys_resolve_against_the_using_entity_client() {
     let entity = r#"{"format_version": "1.10.0", "minecraft:client_entity": {"description": {"identifier": "minecraft:pig",
         "particle_effects": {"smoke": "demo:smoke"}, "sound_effects": {"step": "random.click"},
         "animations": {"a": "animation.x"}}}}"#;

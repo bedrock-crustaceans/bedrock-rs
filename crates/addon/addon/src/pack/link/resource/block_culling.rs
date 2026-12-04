@@ -8,8 +8,8 @@ use bedrock_addon_core::document::{ComponentMap, Document};
 use bedrock_addon_core::id::CullingRulesId;
 
 use super::told::{Told, formatted};
-use crate::families::block::Block;
-use crate::families::block::component::{BlockComponent, Geometry, GeometryParams};
+use crate::families::block_server::Block;
+use crate::families::block_server::component::{BlockComponent, Geometry, GeometryParams};
 use crate::families::block_culling::{Condition, CullingRules};
 use crate::pack::link::prelude::*;
 
@@ -63,7 +63,7 @@ pub(super) struct Culled<'a> {
 /// permutation, whose `culling` is a name: an empty name is no reference.
 pub(super) fn culled<'a>(cx: &LinkCx<'a>) -> Vec<Culled<'a>> {
     let mut all = Vec::new();
-    for (_, block) in cx.behavior().blocks() {
+    for (_, block) in cx.behavior().blocks_server() {
         for (mut path, components) in sections(block) {
             let Some(Geometry::Params(geometry)) = components.get::<Geometry>() else {
                 continue;

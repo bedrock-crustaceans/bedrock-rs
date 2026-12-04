@@ -173,7 +173,7 @@ fn trd5_a_price_multiplier_a_float_does_not_hold_as_written_is_noted() {
 #[test]
 fn cent4_a_controller_element_without_a_member_is_noted_where_it_is() {
     let entity = |controllers: &str| {
-        told::<bedrock_addon::families::client_entity::ClientEntity>(
+        told::<bedrock_addon::families::entity_client::EntityClient>(
             "entity/x.entity.json",
             &pack(PackType::Resource, (1, 21, 0)),
             &format!(
@@ -394,7 +394,7 @@ fn prt10_a_sequence_element_that_is_left_out_is_told_at_the_element() {
 #[test]
 fn cb1_an_empty_ambient_addition_the_step_leaves_out_is_noted_at_the_member() {
     let biome = |sounds: &str| {
-        let (found, written) = told::<bedrock_addon::families::client_biome::ClientBiome>(
+        let (found, written) = told::<bedrock_addon::families::biome_client::BiomeClient>(
             "biomes/demo.client_biome.json",
             &pack(PackType::Resource, (1, 26, 30)),
             &format!(
@@ -438,13 +438,13 @@ fn a_negative_zero_is_written_with_its_sign() {
     assert!(written.contains(r#""pivot": [ -0.0, 1, 0 ]"#), "{written}");
     let (_, written) = fog(r#""fog_start":-0.0,"fog_end":-0.0,"render_distance_type":"fixed""#);
     negative(&written, "fog");
-    let (_, written) = told::<bedrock_addon::families::block::Block>(
+    let (_, written) = told::<bedrock_addon::families::block_server::Block>(
         "blocks/x.json",
         &pack(PackType::Behavior, (1, 26, 0)),
         r#"{"format_version":"1.26.30","minecraft:block":{"description":{"identifier":"demo:x"},"components":{"minecraft:transformation":{"translation":[-0.0,0.5,-0.0]}}}}"#,
     );
     negative(&written, "block");
-    let (_, written) = told::<bedrock_addon::families::entity::Entity>(
+    let (_, written) = told::<bedrock_addon::families::entity_server::Entity>(
         "entities/x.json",
         &pack(PackType::Behavior, (1, 26, 0)),
         r#"{"format_version":"1.26.50","minecraft:entity":{"description":{"identifier":"demo:x","is_spawnable":true,"is_summonable":true},"components":{"minecraft:collision_box":{"width":-0.0,"height":-0.0},"minecraft:rideable":{"seat_count":1,"seats":{"position":[-0.0,1,-0.0]}}}}}"#,
@@ -457,7 +457,7 @@ fn a_negative_zero_is_written_with_its_sign() {
 /// negative zero keeps its sign there, in a typed component and in one kept as JSON.
 #[test]
 fn a_negative_zero_of_an_older_entity_is_written_with_its_sign() {
-    let (found, written) = told::<bedrock_addon::families::entity::Entity>(
+    let (found, written) = told::<bedrock_addon::families::entity_server::Entity>(
         "entities/x.json",
         &pack(PackType::Behavior, (1, 26, 0)),
         r#"{"format_version":"1.26.30","minecraft:entity":{"description":{"identifier":"demo:x","is_spawnable":true,"is_summonable":true},"components":{"minecraft:collision_box":{"width":-0.0,"height":-0.0},"minecraft:scale":{"value":-0.0},"minecraft:rideable":{"seat_count":1,"seats":{"position":[-0.0,1,-0.0]}}}}}"#,
@@ -466,7 +466,7 @@ fn a_negative_zero_of_an_older_entity_is_written_with_its_sign() {
     assert_eq!(written.matches("-0.0").count(), 5, "{written}");
     // A whole real that is not a negative zero is still the integer the game writes back,
     // and a negative zero where the member is an integer is read as that integer.
-    let (found, written) = told::<bedrock_addon::families::entity::Entity>(
+    let (found, written) = told::<bedrock_addon::families::entity_server::Entity>(
         "entities/x.json",
         &pack(PackType::Behavior, (1, 26, 0)),
         r#"{"format_version":"1.26.30","minecraft:entity":{"description":{"identifier":"demo:x","is_spawnable":true,"is_summonable":true},"components":{"minecraft:boss":{"hud_range":-0.0,"should_darken_sky":true},"minecraft:collision_box":{"width":1.0,"height":2.5}}}}"#,
@@ -485,7 +485,7 @@ fn a_negative_zero_of_an_older_entity_is_written_with_its_sign() {
 /// same way: a goal of an older entity, and a repair entry an item step retypes.
 #[test]
 fn a_negative_zero_keeps_its_sign_in_a_goal_and_in_a_retyped_item_member() {
-    let (_, written) = told::<bedrock_addon::families::entity::Entity>(
+    let (_, written) = told::<bedrock_addon::families::entity_server::Entity>(
         "entities/x.json",
         &pack(PackType::Behavior, (1, 26, 0)),
         r#"{"format_version":"1.16.0","minecraft:entity":{"description":{"identifier":"demo:x","is_spawnable":true,"is_summonable":true},"components":{"minecraft:behavior.random_stroll":{"priority":1,"speed_multiplier":-0.0,"xz_dist":-0.0}}}}"#,

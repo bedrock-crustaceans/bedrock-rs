@@ -106,11 +106,11 @@ fn an_unedited_document_writes_every_unknown_member_it_kept() {
     );
 }
 
-#[cfg(feature = "block")]
+#[cfg(feature = "block_server")]
 #[test]
 fn an_edited_document_without_the_object_leaves_its_unknown_members_out_and_tells_them() {
-    use ba::families::block::Block;
-    use ba::families::block::component::DestructibleByMining;
+    use ba::families::block_server::Block;
+    use ba::families::block_server::component::DestructibleByMining;
     let text = r#"{
   "format_version": "1.21.40",
   "minecraft:block": {
