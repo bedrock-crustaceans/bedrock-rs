@@ -35,8 +35,8 @@ use bedrock_addon_json::{
     EncodeError, PrepareError, Prepared, Value, WriteStyle, last_wins, write_text,
 };
 
+use bedrock_addon_shared_biome::path::child;
 use bedrock_addon_shared_shapes::color::hex_bytes;
-use bedrock_addon_support::biome_json::child;
 
 /// The file, at the pack root.
 const FILE: &str = "biomes_client.json";

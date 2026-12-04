@@ -5,7 +5,7 @@
 //!
 //! Every document type derives its read (`#[derive(Schema)]`): the payload by
 //! `versioning::read_payload_with` in the struct's own version (the whole document below
-//! 1.21.130), each component by [`bedrock_addon_shared_biome_env::read_row_with`] from the row of its
+//! 1.21.130), each component by [`bedrock_addon_shared_biome::read_row_with`] from the row of its
 //! table, a colour by `color::colour` and a colour map by the leaf read of
 //! [`component::ColorOrMap`]. The one hand-written read of a document is the loop over the keys
 //! of `components` (`read::components`, a `read_with`): which components and members a
@@ -24,7 +24,7 @@ mod tests;
 mod validate;
 mod write;
 
-pub use bedrock_addon_shared_biome_env::{
+pub use bedrock_addon_shared_biome::{
     BoolAttribute, BoolOperation, ColorAttribute, ColorOperation, EnvironmentAttributes,
     FloatAttribute, FloatOperation,
 };

@@ -144,7 +144,7 @@ pub use bedrock_addon_manifest as manifest;
 ///
 /// The rule: every other `bedrock_addon_shared_*` crate that two families own together is a
 /// module here named for it, present when a family that uses it is enabled
-/// (`biome_env`, `spawn`, `animation`, `scatter`). The visual slots stand
+/// (`biome`, `spawn`, `animation`, `scatter`). The visual slots stand
 /// at [`visual`] instead. Only the shared types appear here; the shells that wrap them stay in
 /// each family.
 pub mod shared {
@@ -152,13 +152,13 @@ pub mod shared {
     pub use bedrock_addon_core::shared::*;
     #[doc(inline)]
     pub use bedrock_addon_shared_shapes::*;
-    /// What the biome and client-biome documents share: the beta document's environment
-    /// attributes and the `{description, components}` payload frame
-    /// (`bedrock_addon_shared_biome_env`).
+    /// What the biome families share: the beta document's environment attributes, the
+    /// `{description, components}` payload frame and the path of their findings
+    /// (`bedrock_addon_shared_biome`).
     #[cfg(any(feature = "biome_server", feature = "biome_client"))]
-    pub mod biome_env {
+    pub mod biome {
         #[doc(inline)]
-        pub use bedrock_addon_shared_biome_env::*;
+        pub use bedrock_addon_shared_biome::*;
     }
     /// What spawn groups and spawn rules share (`bedrock_addon_shared_spawn`).
     #[cfg(any(feature = "spawn_groups", feature = "spawn_rules"))]

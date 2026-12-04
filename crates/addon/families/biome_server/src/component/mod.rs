@@ -42,7 +42,7 @@ use bedrock_addon_core::molang::{
 };
 use bedrock_addon_core::versioning::write_payload;
 use bedrock_addon_json::{EncodeError, Value};
-use bedrock_addon_shared_biome_env::read_row_of_struct_with;
+use bedrock_addon_shared_biome::read_row_of_struct_with;
 
 // Every component is released with the first format version whose document declares it: most
 // with 1.21.110, `village_type` with 1.26.0 and `subsurface_builder` with 1.26.30. No component
@@ -113,7 +113,7 @@ fn written<T: ToJson + bedrock_addon_json::Described>(component: &T) -> Result<V
 
 /// A component map as a JSON object, in map order.
 pub(crate) fn write_components(map: &ComponentMap<BiomeComponent>) -> Result<Value, EncodeError> {
-    bedrock_addon_shared_biome_env::write_components(map, bedrock_addon_core::schema::write_value)
+    bedrock_addon_shared_biome::write_components(map, bedrock_addon_core::schema::write_value)
 }
 
 /// `surface_material_adjustments.adjustments[].height_range[0..1]`: a number, bool or string
@@ -137,7 +137,7 @@ pub(crate) fn height_range(range: &mut Option<[Molang; 2]>, visitor: &mut Molang
     }
 }
 
-pub(crate) use bedrock_addon_support::biome_json::child;
+pub(crate) use bedrock_addon_shared_biome::path::child;
 
 /// The parser of a typed component's table row: the component from its slice, its unknown
 /// members kept ([`crate::typed_read`]).

@@ -1,4 +1,7 @@
-//! What the biome families share: the path of a member below another.
+//! The path of a member below another, as the findings of the three biome families spell it:
+//! a step of digits is an array index. Dropping that reading is behaviour-bearing (a biome
+//! named by digits would path as a member), so it stays, pinned by its tests, until that change
+//! lands.
 
 use bedrock_addon_json::JsonPath;
 

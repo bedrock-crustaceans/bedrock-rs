@@ -18,7 +18,6 @@ members = [
     "crates/addon/manifest",
     "crates/addon/storage",
     "crates/addon/std",
-    "crates/addon/support",
     "crates/addon/test_support",
     "crates/addon/vanilla",
     "crates/addon/families/*",
