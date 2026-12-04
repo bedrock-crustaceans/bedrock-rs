@@ -20,7 +20,7 @@ use bedrock_addon_json::{EncodeError, Indent, JsonSlice, Value, WriteStyle};
 use bedrock_addon_json::{Extra, Unknown};
 use indexmap::IndexMap;
 
-use crate::toy::ToyComponent;
+use super::toy::ToyComponent;
 
 /// Marked with `extra: Extra`.
 #[derive(Clone, Debug, PartialEq, Schema)]

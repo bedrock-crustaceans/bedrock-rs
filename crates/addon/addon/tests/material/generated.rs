@@ -11,7 +11,7 @@ use bedrock_addon::json::EncodeError;
 use bedrock_addon::version::SemVersion;
 use bedrock_addon::{document::Content, json::UnknownMembers};
 
-use crate::common::{Rewrites, parse_at, parse_list, rendered, rewrites_at};
+use super::common::{Rewrites, parse_at, parse_list, rendered, rewrites_at};
 
 /// The kind of file a written text is compared for: what its reader drops differs.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -26,7 +26,7 @@ enum Read {
 /// `InvalidType` finding at that very path (an element of an array or a variant body of a
 /// `.material` file; an element or a define of a list), or, in a list, the
 /// finding of the `path` of the entry at `place`, missing or no string.
-fn says_dropped(finding: &crate::common::Rendered, place: &str, read: Read) -> bool {
+fn says_dropped(finding: &super::common::Rendered, place: &str, read: Read) -> bool {
     let entry_path = matches!(
         finding.0,
         "core/invalid_type" | "core/missing_required_field"
@@ -41,7 +41,7 @@ fn compared_with_the_input(
     n: usize,
     text: &str,
     written: &str,
-    findings: &[crate::common::Rendered],
+    findings: &[super::common::Rendered],
     read: Read,
 ) -> Rewrites {
     let (found, dropped_at) = rewrites_at(text, written)
@@ -658,9 +658,9 @@ fn group_file(file: usize, entries: &[Entry], funcs: &[usize], wrapped: bool) ->
         })
         .collect();
     if wrapped {
-        crate::common::wrapped(&members.join(", "))
+        super::common::wrapped(&members.join(", "))
     } else {
-        crate::common::flat(&members.join(", "))
+        super::common::flat(&members.join(", "))
     }
 }
 
@@ -676,7 +676,7 @@ fn group_stack(
         group_file(0, &files[0], funcs, wrapped[0]),
         group_file(1, &files[1], funcs, wrapped[1]),
     );
-    crate::stacks::stack(&[&[
+    super::stacks::stack(&[&[
         ("materials/common.json", listing),
         ("materials/a.material", &a),
         ("materials/b.material", &b),
@@ -785,7 +785,7 @@ fn two_generated_loads_of_the_same_members_in_either_form_whose_groups_are_equal
 fn a_drop_is_matched_with_a_finding_at_its_own_path() {
     // One element is missing from the written text and one finding says that an element
     // was dropped, of another array: the counts agree, the places do not.
-    let finding = crate::common::finding(
+    let finding = super::common::finding(
         "core/invalid_type",
         bedrock_addon::diagnostic::Severity::Info,
         "x/states/1",

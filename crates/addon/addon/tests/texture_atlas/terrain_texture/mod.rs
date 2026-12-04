@@ -2,7 +2,7 @@
 //! through the stack accessor `rp.texture_atlases()`, the merge of the copies, the typed
 //! read with vanilla's coercions, the stack-stage image checks and the write side.
 
-use crate::common::{Rendered, finding, fixture_file, fixture_stack, pack_index, rendered};
+use super::common::{Rendered, finding, fixture_file, fixture_stack, pack_index, rendered};
 use bedrock_addon::diagnostic::Severity::{Error, Info, Warning};
 use bedrock_addon::document::{Content, Placed};
 use bedrock_addon::families::texture_atlas::{
@@ -815,7 +815,7 @@ fn a_file_without_texture_name_is_rejected_on_its_own() {
 
 /// The stack of one pack whose terrain atlas file is `text`.
 fn inline(text: &str) -> PackStack<Resource> {
-    crate::common::stack_of_files(&[&[("textures/terrain_texture.json", text.as_bytes())]])
+    super::common::stack_of_files(&[&[("textures/terrain_texture.json", text.as_bytes())]])
 }
 
 #[test]
@@ -942,8 +942,8 @@ fn without_an_active_subpack_the_subpack_s_copy_is_not_read() {
         ),
     ];
     let origin = bedrock_addon::pack::PackOrigin::User;
-    let pack = crate::common::pack_with(1, "resources", &["hi"], files, origin);
-    let stack = crate::common::stack_of(vec![pack]);
+    let pack = super::common::pack_with(1, "resources", &["hi"], files, origin);
+    let stack = super::common::stack_of(vec![pack]);
     assert_eq!(terrain(&stack).texture_name, "atlas.terrain");
     assert_eq!(stack.texture_atlases().terrain_atlas.layers().len(), 1);
 }
@@ -959,7 +959,7 @@ fn a_mip_fade_amount_beyond_a_float_is_the_largest_finite_float_deviation() {
         "y": { "textures": "textures/a", "mip_fade_amount": 1e400 },
         "z": { "textures": "textures/a", "mip_fade_amount": 3.0e38 } } }"#;
     let files: &[(&str, &[u8])] = &[(FILE, text), ("textures/a.png", b"")];
-    let stack = crate::common::stack_of_files(&[files]);
+    let stack = super::common::stack_of_files(&[files]);
     let atlas = terrain(&stack);
     assert_eq!(atlas.get("x").unwrap().mip_fade_amount(), f32::MAX);
     assert_eq!(
@@ -1012,7 +1012,7 @@ fn a_mip_fade_amount_beyond_a_float_is_the_largest_finite_float_deviation() {
     // The atlas is written, and reads back to the same atlas without a finding.
     let written = atlas.to_json().expect("every number is finite");
     let again: &[(&str, &[u8])] = &[(FILE, written.as_bytes()), ("textures/a.png", b"")];
-    let again = crate::common::stack_of_files(&[again]);
+    let again = super::common::stack_of_files(&[again]);
     assert_eq!(terrain(&again), atlas);
     assert_eq!(findings(&again), []);
 }
@@ -1033,7 +1033,7 @@ fn three_packs(file: &str, name: &str) -> PackStack<Resource> {
     let top: &[(&str, &[u8])] = &[(file, top.as_bytes())];
     let mid: &[(&str, &[u8])] = &[(file, mid.as_bytes())];
     let low: &[(&str, &[u8])] = &[(file, low.as_bytes())];
-    crate::common::stack_of_files(&[top, mid, low])
+    super::common::stack_of_files(&[top, mid, low])
 }
 
 // the copies are folded highest first, `patchJson(base = the lower copy, patch = what
@@ -1076,7 +1076,7 @@ fn each_isotropic_face_has_its_bits_and_side_is_sixty() {
         layers.join(", ")
     );
     let files: &[(&str, &[u8])] = &[("textures/terrain_texture.json", text.as_bytes())];
-    let stack = crate::common::stack_of_files(&[files]);
+    let stack = super::common::stack_of_files(&[files]);
     let layers = object_layers(x(&stack));
     for ((face, bits), layer) in cases.iter().zip(layers) {
         assert_eq!(layer.isotropic_mask(), *bits, "{face}");

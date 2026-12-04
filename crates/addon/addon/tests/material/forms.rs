@@ -4,7 +4,7 @@
 use bedrock_addon::diagnostic::Severity::{Error, Info};
 use bedrock_addon::families::material::{KeyRules, MaterialFileForm, MaterialKey};
 
-use crate::common::{file, finding, fixture_text, found, parse_at, rendered, wrapped};
+use super::common::{file, finding, fixture_text, found, parse_at, rendered, wrapped};
 
 /// The keys of a file as written, in order.
 fn keys(text: &str) -> Vec<String> {
@@ -16,7 +16,7 @@ fn keys(text: &str) -> Vec<String> {
 }
 
 /// The one finding of a wrapper the client does not unwrap.
-fn v15() -> Vec<crate::common::Rendered> {
+fn v15() -> Vec<super::common::Rendered> {
     vec![finding(
         "core/unsupported_version",
         Info,
@@ -392,10 +392,10 @@ fn content_after_the_root_value_is_reported_and_the_file_loads() {
     // White space and comments are no content.
     assert_eq!(found("{\"a\": {}}  // done\n"), []);
     // A list the same.
-    let list = crate::common::parse_list("materials/common.json", "[] x").expect("loads");
+    let list = super::common::parse_list("materials/common.json", "[] x").expect("loads");
     assert_eq!(rendered(list.diagnostics().iter()), [trailing("")]);
     // And each copy of a stack, in its own pack.
-    let stack = crate::stacks::stack(&[
+    let stack = super::stacks::stack(&[
         &[
             (
                 "materials/common.json",
@@ -414,7 +414,7 @@ fn content_after_the_root_value_is_reported_and_the_file_loads() {
         .map(|f| {
             (
                 f.code.id(),
-                crate::common::pack_name(f).unwrap(),
+                super::common::pack_name(f).unwrap(),
                 f.location.path.as_ref().unwrap().to_string(),
             )
         })
@@ -434,5 +434,5 @@ fn content_after_the_root_value_is_reported_and_the_file_loads() {
             ),
         ]
     );
-    assert_eq!(crate::common::names(&stack.materials().common), ["a", "b"]);
+    assert_eq!(super::common::names(&stack.materials().common), ["a", "b"]);
 }

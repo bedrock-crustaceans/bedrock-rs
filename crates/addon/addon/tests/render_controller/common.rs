@@ -160,7 +160,7 @@ pub fn stacks_with(
     resource: &[&[(&str, &str)]],
     keep_shadowed: bool,
 ) -> bedrock_addon::pack::StackSet {
-    use crate::responder::{Order, Responder};
+    use super::responder::{Order, Responder};
     use bedrock_addon::load::{RepositoryLoader, RootId, Source, StackLoader, StackOptions};
     use bedrock_addon::pack::{OpenOptions, PackOrigin, WorldPacks};
 

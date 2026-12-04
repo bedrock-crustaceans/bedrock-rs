@@ -12,7 +12,7 @@ use bedrock_addon::pack::LinkOptions;
 
 // The material and atlas files of these worlds are a pack the game ships: the rows
 // are tested at their own severity. `tests/link/view.rs` has the other views.
-use crate::common::{
+use super::super::common::{
     behavior_pack, game_link as link, game_link_with as link_with, hosted, in_file, stacks_of,
 };
 
@@ -260,7 +260,7 @@ fn r32_an_item_without_an_icon_is_no_finding() {
 // information.
 #[test]
 fn r32_every_icon_misses_an_atlas_that_was_not_built() {
-    let found = crate::common::link(
+    let found = super::super::common::link(
         &[(ITEM, &item("1.21.80", r#""minecraft:icon": "gem""#))],
         &[(
             ATLAS,

@@ -14,7 +14,7 @@ use bedrock_addon::version::SemVersion;
 
 use bedrock_addon::pack::{Behavior, PackStack};
 
-use crate::common::*;
+use super::common::*;
 
 /// A plain text.
 fn plain(text: &str) -> DialogueText {

@@ -39,8 +39,8 @@ use bedrock_addon::load::{
 use bedrock_addon::pack::{LinkOptions, PackOrigin, PackStack, StackSet};
 use bedrock_addon_std::{DirSource, Driver, Options, Strategy, read_app_data};
 
-use crate::common::game_files;
-use crate::common::world::base_game_world;
+use super::common::game_files;
+use super::common::world::base_game_world;
 
 // ---- the trees ------------------------------------------------------------------------------
 
@@ -369,7 +369,7 @@ pub fn default_world(
     if tree.client {
         world
             .resource
-            .extend(crate::common::world::client_resource_layer(repository));
+            .extend(super::common::world::client_resource_layer(repository));
     }
     world
 }
@@ -1248,13 +1248,13 @@ macro_rules! default_world_test {
     ($tree:ident, clean) => {
         #[test]
         fn the_default_world_loads_and_links_with_no_error_at_all() {
-            crate::support::check_default_world(crate::support::$tree, true);
+            super::support::check_default_world(super::support::$tree, true);
         }
     };
     ($tree:ident, pinned) => {
         #[test]
         fn the_default_world_loads_with_the_pinned_errors_and_links_with_none() {
-            crate::support::check_default_world(crate::support::$tree, false);
+            super::support::check_default_world(super::support::$tree, false);
         }
     };
 }
@@ -1263,7 +1263,7 @@ macro_rules! default_world_test {
 macro_rules! load_tests {
     ($module:ident, $tree:ident) => {
         mod $module {
-            use crate::support::{Run, check_load, $tree};
+            use super::support::{Run, check_load, $tree};
 
             #[test]
             fn every_family_loads_and_only_the_known_errors_are_errors() {
@@ -1288,7 +1288,7 @@ macro_rules! load_tests {
 macro_rules! link_tests {
     ($module:ident, $tree:ident) => {
         mod $module {
-            use crate::support::{check_host, check_link, check_rayon, $tree};
+            use super::support::{check_host, check_link, check_rayon, $tree};
 
             #[test]
             fn the_link_pass_finds_no_error_and_what_it_finds_is_pinned() {
@@ -1312,8 +1312,8 @@ macro_rules! link_tests {
 macro_rules! write_tests {
     ($module:ident, $tree:ident) => {
         mod $module {
-            use crate::support::$tree;
-            use crate::write::{check_copy, check_rewrite};
+            use super::support::$tree;
+            use super::write::{check_copy, check_rewrite};
 
             #[test]
             fn every_pack_is_copied_exactly_and_the_copies_load_as_the_same_world() {

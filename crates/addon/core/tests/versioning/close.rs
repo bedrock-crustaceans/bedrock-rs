@@ -14,7 +14,7 @@ use bedrock_addon_core::versioning::{
 };
 use bedrock_addon_json::JsonSlice;
 
-use crate::toy::{Toy120, ToyBeta, ToyComponent, v1_0_0};
+use super::toy::{Toy120, ToyBeta, ToyComponent, v1_0_0};
 
 /// A family with a real beta struct that closes a failed load with a line of its own.
 pub struct Closing;
@@ -26,7 +26,7 @@ pub mod closing {
         /// The toy's chain for the closing family.
         pub enum History {
             V1_0_0(v1_0_0::Toy),
-            V1_1_0(crate::toy::v1_1_0::Toy),
+            V1_1_0(super::super::toy::v1_1_0::Toy),
             V1_2_0(Toy120),
         }
         beta = Beta(ToyBeta);
@@ -89,7 +89,7 @@ fn a_family_with_a_beta_struct_closes_a_failed_load() {
 
 #[test]
 fn close_is_a_no_op_by_default() {
-    assert_eq!(closed::<crate::toy::Toy>(true).len(), 0);
+    assert_eq!(closed::<super::toy::Toy>(true).len(), 0);
 }
 
 /// A family below whose floor the game's loader has no parser at all.
@@ -102,7 +102,7 @@ pub mod floored {
         /// The toy's chain for the floored family.
         pub enum History {
             V1_0_0(v1_0_0::Toy),
-            V1_1_0(crate::toy::v1_1_0::Toy),
+            V1_1_0(super::super::toy::v1_1_0::Toy),
             V1_2_0(Toy120),
         }
         beta = Beta(ToyBeta);
@@ -164,7 +164,7 @@ fn below_the_floor_of_a_no_parser_family_is_no_parser_with_the_version_as_parsed
 
 #[test]
 fn below_the_floor_of_a_default_family_is_the_floor_line() {
-    let texts = unsupported::<crate::toy::Toy>(&toy_at(r#""0.9.0""#));
+    let texts = unsupported::<super::toy::Toy>(&toy_at(r#""0.9.0""#));
     assert!(
         matches!(texts.as_slice(), [code] if code.is(&core_codes::USE_FORMAT_VERSION)),
         "{texts:?}"
@@ -238,7 +238,7 @@ pub mod always {
         /// The toy's chain for the always-closing family.
         pub enum History {
             V1_0_0(v1_0_0::Toy),
-            V1_1_0(crate::toy::v1_1_0::Toy),
+            V1_1_0(super::super::toy::v1_1_0::Toy),
             V1_2_0(Toy120),
         }
         beta = Beta(ToyBeta);

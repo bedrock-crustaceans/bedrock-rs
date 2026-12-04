@@ -691,7 +691,7 @@ fn a_hundred_thousand_skins_load_in_linear_time() {
         (text, geometry, paths, entries)
     };
     // 25 000 skins against a hundred thousand.
-    crate::cost::assert_linear_at(
+    super::cost::assert_linear_at(
         "SkinPack::load",
         25_000,
         build,

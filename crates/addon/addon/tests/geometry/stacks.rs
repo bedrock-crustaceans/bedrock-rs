@@ -6,7 +6,7 @@ use uuid::Uuid;
 /// A resource stack read from in-memory packs, highest priority first; each pack is a list of
 /// `(path, text)` files and gets a manifest.
 pub fn stack(resource: &[&[(&str, &str)]]) -> bedrock_addon::pack::StackSet {
-    use crate::responder::{Order, Responder, manifest};
+    use super::responder::{Order, Responder, manifest};
     use bedrock_addon::load::{RepositoryLoader, RootId, Source, StackLoader, StackOptions};
     use bedrock_addon::pack::{OpenOptions, PackOrigin, WorldPacks};
 

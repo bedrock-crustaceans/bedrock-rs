@@ -8,7 +8,7 @@ use bedrock_addon::load::{
 };
 use bedrock_addon::pack::{OpenOptions, PackOrigin, WorldPacks};
 
-use crate::responder::{Order, Responder, manifest};
+use super::responder::{Order, Responder, manifest};
 
 #[test]
 fn a_load_reads_the_lists_and_the_material_files_and_nothing_that_only_looks_like_one() {

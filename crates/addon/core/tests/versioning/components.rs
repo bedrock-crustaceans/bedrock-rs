@@ -13,8 +13,8 @@ use bedrock_addon_core::versioning::{
 };
 use bedrock_addon_json::JsonPath;
 
-use crate::envelope::{codes, load_toy, load_with};
-use crate::toy::{Fresh, Gated, Glow, OldGlow, Speed, Toy, Toy120, ToyComponent};
+use super::envelope::{codes, load_toy, load_with};
+use super::toy::{Fresh, Gated, Glow, OldGlow, Speed, Toy, Toy120, ToyComponent};
 
 fn with_components(version: &str, components: &str) -> String {
     format!(

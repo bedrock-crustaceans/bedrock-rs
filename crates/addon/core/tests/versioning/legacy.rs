@@ -12,7 +12,7 @@ use bedrock_addon_core::versioning::{
 };
 use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
-use crate::envelope::load_with;
+use super::envelope::load_with;
 
 const V100: FormatVersion = FormatVersion::new(1, 0, 0);
 const V110: FormatVersion = FormatVersion::new(1, 1, 0);

@@ -34,9 +34,9 @@ fn keyframes(n: usize) -> String {
 /// document is checked after it stops.
 #[track_caller]
 fn near_linear(what: &str, build: impl Fn(usize) -> String, check: impl Fn(&FogSettings, usize)) {
-    crate::cost::assert_linear_timed_at(what, 5_000, |n| {
+    super::cost::assert_linear_timed_at(what, 5_000, |n| {
         let text = build(n);
-        let (document, took) = crate::cost::timed(|| loaded(parse(&text, &pack())));
+        let (document, took) = super::cost::timed(|| loaded(parse(&text, &pack())));
         check(&document, n);
         took
     });

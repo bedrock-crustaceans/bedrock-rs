@@ -11,7 +11,7 @@ use bedrock_addon::json::{Indent, WriteStyle};
 use bedrock_addon::version::SemVersion;
 use bedrock_addon_json::Object;
 
-use crate::common::*;
+use super::common::*;
 
 /// Parses, writes, parses again and writes again: the two values and the two texts are equal.
 #[track_caller]

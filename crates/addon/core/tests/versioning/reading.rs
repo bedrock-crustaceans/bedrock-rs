@@ -16,10 +16,10 @@ use bedrock_addon_core::versioning::{
 use bedrock_addon_core::diagnostic::{Class, Code, Diagnostic, Phase, Severity};
 use bedrock_addon_core::load::LoadContext;
 
-use crate::envelope::{
+use super::envelope::{
     Document, DocumentStrict, JsonCppToy, Masked, Mixed, Stable, codes, load_with,
 };
-use crate::toy::{Toy, Toy120, ToyBeta, ToyComponent, v1_0_0};
+use super::toy::{Toy, Toy120, ToyBeta, ToyComponent, v1_0_0};
 
 /// Toy families for the knob combinations `envelope` has no variant of.
 macro_rules! reading_toy {
@@ -32,7 +32,7 @@ macro_rules! reading_toy {
                 /// The toy's chain for another family.
                 pub enum History {
                     V1_0_0(v1_0_0::Toy),
-                    V1_1_0(crate::toy::v1_1_0::Toy),
+                    V1_1_0(super::super::toy::v1_1_0::Toy),
                     V1_2_0(Toy120),
                 }
                 beta = Beta(ToyBeta);
@@ -293,7 +293,7 @@ fn the_slice_s_null_rule_comes_from_reading() {
         )]
     );
     // The knobs alone read it as the first run does.
-    let first_run = load_with::<crate::toy::Toy>(text, &beta_cx());
+    let first_run = load_with::<super::toy::Toy>(text, &beta_cx());
     assert!(
         matches!(first_run.value, Some(Loaded::Beta(ref b)) if b.beta_only.is_none()),
         "{:?}",
@@ -339,7 +339,7 @@ fn the_version_input_comes_from_text() {
     let outcome = load_with::<DocumentByText>(text, &LoadContext::detached());
     assert!(outcome.value.is_some(), "{:?}", outcome.diagnostics);
     assert_eq!(outcome.version.parsed_as, FormatVersion::new(1, 2, 0));
-    let root = load_with::<crate::toy::Toy>(text, &LoadContext::detached());
+    let root = load_with::<super::toy::Toy>(text, &LoadContext::detached());
     assert!(root.value.is_none(), "{:?}", root.diagnostics);
 }
 
@@ -347,7 +347,7 @@ fn the_version_input_comes_from_text() {
 fn the_clamp_beyond_a_double_comes_from_text() {
     let text = r#"{"format_version": "1.2.0", "minecraft:toy": {"description": {"identifier": "demo:x"}, "unread": [1e999]}}"#;
     let clamped = load_with::<ClampsByText>(text, &LoadContext::detached());
-    let unclamped = load_with::<crate::toy::Toy>(text, &LoadContext::detached());
+    let unclamped = load_with::<super::toy::Toy>(text, &LoadContext::detached());
     assert_eq!(invalid_values(&clamped), 1, "{:?}", clamped.diagnostics);
     assert_eq!(invalid_values(&unclamped), 0, "{:?}", unclamped.diagnostics);
 }
@@ -536,7 +536,7 @@ const TOY_TABLES: &str = r#"
 /// to how a family declares its reading cannot change what the pipeline reads.
 #[test]
 fn every_toy_reads_as_pinned() {
-    use crate::envelope::{Quiet, Strict, StrictTexted, Texted, TextedInfo, Uncounted};
+    use super::envelope::{Quiet, Strict, StrictTexted, Texted, TextedInfo, Uncounted};
     use bedrock_addon_core::versioning::testing::{assert_reading_table, reading_table};
     let tables = [
         ("Toy", reading_table::<Toy>()),

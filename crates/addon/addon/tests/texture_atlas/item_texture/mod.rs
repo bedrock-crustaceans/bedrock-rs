@@ -5,7 +5,7 @@
 #[cfg(feature = "item")]
 mod link;
 
-use crate::common::{Rendered, finding, fixture_stack, pack_index, rendered};
+use super::common::{Rendered, finding, fixture_stack, pack_index, rendered};
 use bedrock_addon::diagnostic::Severity::{Error, Info, Warning};
 use bedrock_addon::families::texture_atlas::{
     AtlasKind, AtlasTextures, TextureAtlas, TextureElement,
@@ -94,7 +94,7 @@ fn t03_a_higher_pack_overrides_a_string_and_inherits_the_name() {
 #[test]
 fn t04_a_shorter_array_keeps_the_lower_tail() {
     let stack = stack("t04_merge_array_tail");
-    let lower = crate::common::fixture_stack(FAMILY, "t01_vanilla_shape");
+    let lower = super::common::fixture_stack(FAMILY, "t01_vanilla_shape");
     let vanilla = item(&lower).get("axe").unwrap().elements().to_vec();
     let merged = item(&stack).get("axe").unwrap().elements();
     assert_eq!(merged.len(), 7);
@@ -116,7 +116,7 @@ fn t05_a_string_replaces_the_array_whole() {
 #[test]
 fn t06_a_null_entry_deletes_nothing() {
     let stack = stack("t06_merge_null_no_delete");
-    let lower = crate::common::fixture_stack(FAMILY, "t01_vanilla_shape");
+    let lower = super::common::fixture_stack(FAMILY, "t01_vanilla_shape");
     assert_eq!(item(&stack).get("apple"), item(&lower).get("apple"));
     // The pack that wrote `null` wrote nothing: the tile is still the lower pack's.
     let origin = stack
@@ -242,7 +242,7 @@ fn t13_another_texture_name_loads_with_a_warning_deviation() {
 #[test]
 fn the_expected_name_is_the_kind_s() {
     // `atlas.terrain` in the item file is the other atlas's name.
-    let stack = crate::common::stack_of_files(&[&[(
+    let stack = super::common::stack_of_files(&[&[(
         "textures/item_texture.json",
         br#"{ "texture_name": "atlas.terrain" }"#,
     )]]);
@@ -255,7 +255,7 @@ fn the_expected_name_is_the_kind_s() {
             "invalid value"
         )]
     );
-    let stack = crate::common::stack_of_files(&[&[(
+    let stack = super::common::stack_of_files(&[&[(
         "textures/item_texture.json",
         br#"{ "texture_name": "atlas.items" }"#,
     )]]);
@@ -316,7 +316,7 @@ fn t25_a_bad_colour_keeps_the_tile() {
 
 #[test]
 fn a_reference_that_misses_by_case_has_a_hint() {
-    let stack = crate::common::stack_of_files(&[&[(
+    let stack = super::common::stack_of_files(&[&[(
         "textures/item_texture.json",
         br#"{ "texture_name": "atlas.items", "texture_data": { "Demo_Gem": { "textures": "g" } } }"#,
     )]]);

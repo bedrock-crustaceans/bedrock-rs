@@ -3,7 +3,7 @@
 
 use bedrock_addon::load::LoadOptions;
 
-use crate::common::{in_file, stacks};
+use super::super::common::{in_file, stacks};
 
 #[test]
 fn r32_without_the_texture_atlas_family_no_icon_is_checked() {

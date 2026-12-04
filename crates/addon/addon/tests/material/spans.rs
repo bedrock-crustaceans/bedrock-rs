@@ -9,8 +9,8 @@ use bedrock_addon::load::LoadContext;
 use bedrock_addon::storage::PackPath;
 use bedrock_addon::{diagnostic::Diagnostic, json::JsonPathSegment};
 
-use crate::common::{flat, pack_name, wrapped};
-use crate::stacks::{Files, stack};
+use super::common::{flat, pack_name, wrapped};
+use super::stacks::{Files, stack};
 
 const COMMON: &str = "materials/common.json";
 const A: &str = "materials/a.material";

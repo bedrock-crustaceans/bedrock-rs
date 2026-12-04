@@ -16,7 +16,8 @@ a compile error is not red.
 1. **Locate the file that owns the behaviour.** Each crate section below says where its logic lives and what data it is
    checked against. Done when you can name the file and the item you will change.
 2. **Write the red test** in a `#[cfg(test)] mod tests` at the bottom of that file (or in the
-   crate's `tests/` for anything that needs a fixture on disk), named for the behaviour:
+   crate's `tests/` for anything that needs a fixture on disk; where `tests/main.rs` exists, a new
+   file there needs its `mod` line in it), named for the behaviour:
    `manifest_without_dependencies_imports`, not `test_manifest`. Run only it:
    `cargo nextest run -p <crate> <test_name>`. Done when it fails and the assertion message names the
    missing behaviour.

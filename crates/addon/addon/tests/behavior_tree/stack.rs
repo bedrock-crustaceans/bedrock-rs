@@ -251,7 +251,7 @@ fn a_failed_file_that_is_replaced_gets_no_notice() {
 fn a_stack_load_asks_for_the_json_files_only() {
     use bedrock_addon::load::Collection;
 
-    use crate::responder::Order;
+    use super::responder::Order;
 
     let tree = tree_text("x", WAIT);
     let top: &[(&str, &[u8])] = &[
@@ -263,7 +263,7 @@ fn a_stack_load_asks_for_the_json_files_only() {
     let base: &[(&str, &[u8])] = &[("behavior_trees/picture.png", b"\x89PNG")];
     for order in Order::ALL {
         let (set, asked) =
-            crate::requests::stack_load("data", &[top, base], &[Collection::BehaviorTrees], order);
+            super::requests::stack_load("data", &[top, base], &[Collection::BehaviorTrees], order);
         assert_eq!(asked, ["p0/behavior_trees/x.json"], "{order:?}");
         let trees = set.behavior.behavior_trees();
         assert!(trees.get(&id("x")).is_some(), "{order:?}");

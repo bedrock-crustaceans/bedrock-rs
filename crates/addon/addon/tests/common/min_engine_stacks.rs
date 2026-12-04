@@ -11,7 +11,7 @@ use bedrock_addon::pack::{OpenOptions, PackOrigin, StackSet, WorldPacks};
 use bedrock_addon::storage::PackPath;
 use uuid::Uuid;
 
-use crate::responder::{Order, Responder};
+use super::responder::{Order, Responder};
 
 /// One resource pack of an in-memory stack: its manifest `min_engine_version` and its files.
 pub struct TestPack<'a> {

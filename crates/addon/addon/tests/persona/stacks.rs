@@ -5,7 +5,7 @@ use bedrock_addon::pack::{OpenOptions, Pack, PackIdVersion};
 use bedrock_addon::storage::PackPath;
 use bytes::Bytes;
 
-use crate::common::{ORDINARY_PACK, PIECE_PACK, manifest};
+use super::common::{ORDINARY_PACK, PIECE_PACK, manifest};
 
 /// A `Pack` as the load asks for its files.
 pub struct OfPack<'a>(pub &'a Pack);

@@ -33,7 +33,7 @@ fn chain(count: usize, end: &str) -> String {
 /// findings named `code`.
 fn load(text: &str, code: &str) -> (Duration, usize) {
     let stack = copies(BINDINGS, &[text]);
-    let (sounds, took) = crate::cost::timed(|| stack.sound_bindings());
+    let (sounds, took) = super::cost::timed(|| stack.sound_bindings());
     (took, found(sounds, code).len())
 }
 
@@ -42,7 +42,7 @@ fn load(text: &str, code: &str) -> (Duration, usize) {
 /// clock starts; `findings` says how many findings named `code` a chain of the size has.
 #[track_caller]
 fn linear(what: &str, end: &str, code: &str, findings: impl Fn(usize) -> usize) {
-    crate::cost::assert_linear_timed_at(what, 5_000, |count| {
+    super::cost::assert_linear_timed_at(what, 5_000, |count| {
         let text = chain(count, end);
         let (took, found) = load(&text, code);
         assert_eq!(found, findings(count), "{what}: {count} types");

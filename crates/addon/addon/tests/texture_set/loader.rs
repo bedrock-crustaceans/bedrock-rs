@@ -75,7 +75,7 @@ fn load_world(
         uuid::Uuid::from_u128(1)
     );
     let world = WorldPacks::parse(None, Some(entries.as_bytes())).unwrap();
-    let (set, built) = crate::cost::timed(|| repository.stacks(&world, LoadOptions::default()));
+    let (set, built) = super::cost::timed(|| repository.stacks(&world, LoadOptions::default()));
     assert_eq!(set.resource.packs().count(), 1, "the pack is on the stack");
     let mut responder = responder.reordered(order);
     let before = responder.log.requests.len();
@@ -197,7 +197,7 @@ fn twenty_thousand_shadowed_files_are_listed_in_linear_time() {
         }
         let responder = with_subpack(&files);
         let ((set, asked, built), whole) =
-            crate::cost::timed(|| load_world(responder, Some("hd"), Order::Issue));
+            super::cost::timed(|| load_world(responder, Some("hd"), Order::Issue));
         assert_eq!(asked.iter().filter(|r| r.contains(".png")).count(), 0);
         // Each image is the subpack's, at the pack's key.
         let rp = &set.resource;
@@ -214,7 +214,7 @@ fn twenty_thousand_shadowed_files_are_listed_in_linear_time() {
         assert_eq!(rp.texture_lists().claims().len(), count);
         [built, whole]
     };
-    crate::cost::assert_each_linear_timed_at(
+    super::cost::assert_each_linear_timed_at(
         ["building the stacks", "the whole load"],
         5_000,
         load,
@@ -223,7 +223,7 @@ fn twenty_thousand_shadowed_files_are_listed_in_linear_time() {
 
 /// The findings of the texture group of `set`, as code and file.
 fn found(set: &StackSet) -> Vec<(&'static str, String)> {
-    crate::group(&set.resource)
+    super::group(&set.resource)
         .map(|f| {
             let file = f.location.path.as_ref().map_or("", |path| path.as_str());
             (f.code.id(), file.to_owned())
@@ -359,7 +359,7 @@ fn load_packs(packs: &[WorldPack]) -> StackSet {
 
 /// The lints of the texture group of `set`: the code and the pack's place in the stack.
 fn lints(set: &StackSet) -> Vec<(&'static str, Option<usize>)> {
-    crate::group(&set.resource)
+    super::group(&set.resource)
         .map(|f| {
             let pack = f
                 .location

@@ -6,7 +6,7 @@ use bedrock_addon::diagnostic::{Diagnostics, Severity};
 use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::{PackOrigin, PackRepository, PackSelection, StackSet, WorldPacks};
 
-use crate::common::{fixture_file, pack_with};
+use super::super::common::{fixture_file, pack_with};
 
 const ITEM: &str = "items/thing.json";
 const ATLAS: &str = "textures/item_texture.json";

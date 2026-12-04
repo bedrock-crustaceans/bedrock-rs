@@ -68,14 +68,14 @@ fn w12_a_biome_nothing_defines_is_an_error_at_each_member_with_vanillas_text() {
     // Beside each, the game's validator line, a content-log error.
     let lines: Vec<String> = all
         .iter()
-        .filter(|f| crate::common::is_second_validator_line(f, &all))
+        .filter(|f| super::super::common::is_second_validator_line(f, &all))
         .map(|f| format!("{:?} {}", f.severity, f.code))
         .collect();
     assert_eq!(
         lines[0],
         "Error -> components -> minecraft:overworld_generation_rules -> hills_transformation:  Missing referenced asset demo:gone"
     );
-    let found = crate::common::family_findings(&all);
+    let found = super::super::common::family_findings(&all);
     assert_eq!(lines.len(), said(&found, &["biome"]).len());
     let rules = "minecraft:overworld_generation_rules";
     assert_eq!(
@@ -120,7 +120,7 @@ fn w12_a_biome_nothing_defines_is_an_error_at_each_member_with_vanillas_text() {
     // An error is no lint.
     assert_eq!(
         said(
-            &crate::common::family_findings(&set.link_with(&LinkOptions {
+            &super::super::common::family_findings(&set.link_with(&LinkOptions {
                 lints: false,
                 ..Default::default()
             })),
@@ -167,7 +167,7 @@ fn w13_a_target_names_a_biome_of_the_game_with_or_without_its_namespace_open_o4(
 fn w13_a_target_nothing_defines_is_an_error_whatever_its_spelling_open_o4() {
     let moor = replacing(r#""plains", "nowhere", "minecraft:nowhere", "demo:gone""#);
     // The game's validator line beside each is `linked_asset.rs`'s.
-    let found = crate::common::family_findings(&link(&[(MOOR, moor.as_str())], &[]));
+    let found = super::super::common::family_findings(&link(&[(MOOR, moor.as_str())], &[]));
     assert_eq!(
         said(&found, &["biome"]),
         [
@@ -316,7 +316,7 @@ fn w14_a_block_nothing_defines_is_an_error_at_each_member_with_vanillas_text() {
     let moor = biome("demo:moor", &components);
     // The game's validator lines (at the member, a block object's at the object) are
     // `linked_asset.rs`'s.
-    let found = crate::common::without_validator_lines(&link(&[(MOOR, moor.as_str())], &[]));
+    let found = super::super::common::without_validator_lines(&link(&[(MOOR, moor.as_str())], &[]));
     let expected: Vec<_> = members
         .iter()
         .map(|(member, _)| {

@@ -31,8 +31,8 @@ use bedrock_addon::pack::{
 use bedrock_addon::storage::PackPath;
 use bytes::Bytes;
 
-use crate::common::world::base_game_world;
-use crate::support::{Counts, Facts, Run, Tree, driver, facts, load_options, on_a_thread};
+use super::common::world::base_game_world;
+use super::support::{Counts, Facts, Run, Tree, driver, facts, load_options, on_a_thread};
 
 // ---- the packs of a tree, in memory ---------------------------------------------------------
 
@@ -117,7 +117,7 @@ pub fn world(tree: &Tree, root: &Path, run: Run, packs: Vec<Pack>) -> StackSet {
         repository.add_pack(pack, PackOrigin::Package);
     }
     // The vanilla experimental packs whose experiment the run leaves off are not on the world.
-    let world = crate::support::without_inactive_experimental_packs(
+    let world = super::support::without_inactive_experimental_packs(
         base_game_world(&repository, &options),
         &options,
     );
@@ -219,14 +219,14 @@ pub fn copy(tree: &Tree, packs: Vec<Pack>, folders: &[PathBuf], options: &LoadOp
                 }
                 continue;
             }
-            if crate::common::game_files::is_mcb(&original) {
+            if super::common::game_files::is_mcb(&original) {
                 // A baked binary document: copied as the JSON text it stands for where the
                 // crate decodes its layout, else as its bytes.
                 if original[..] == bytes[..] {
                     count("baked binary documents copied as their bytes", 1);
                 } else {
                     assert!(
-                        !crate::common::game_files::is_mcb(bytes)
+                        !super::common::game_files::is_mcb(bytes)
                             && bytes
                                 .first()
                                 .is_some_and(|byte| matches!(byte, b'{' | b'[')),
@@ -376,7 +376,7 @@ fn same_reading(
     };
     let twin = std::fs::read(&baked.twin)
         .ok()
-        .filter(|bytes| !crate::common::game_files::is_mcb(bytes));
+        .filter(|bytes| !super::common::game_files::is_mcb(bytes));
     let (bytes, seen) = match &twin {
         Some(twin) => (&twin[..], "against its JSON twin"),
         None => (copied, "no JSON twin: read alone"),
@@ -876,7 +876,7 @@ pub fn rewrite(packs: Vec<Pack>, options: &LoadOptions) -> Rewritten {
                 |what: &str| *counts.entry(format!("{} {what}", kind.name)).or_insert(0) += 1;
             let fault = match &outcome {
                 Outcome::Rejected => {
-                    if crate::common::game_files::is_mcb(bytes) {
+                    if super::common::game_files::is_mcb(bytes) {
                         count("baked binary documents, kept as their bytes");
                     } else {
                         count("rejected, kept as their bytes");
@@ -960,7 +960,7 @@ static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// own load holds: the same pin files as the load check. Its link pass, with every file
 /// resident, is pinned beside.
 pub fn check_copy(tree: Tree) {
-    let Some(root) = crate::support::root_or_skip(&tree) else {
+    let Some(root) = super::support::root_or_skip(&tree) else {
         return;
     };
     let _one = ONE_AT_A_TIME
@@ -974,31 +974,31 @@ pub fn check_copy(tree: Tree) {
         &load_options(&tree, &root, Run::SERVER),
     );
     eprintln!("{}: copied in {:.1?}", tree.name, started.elapsed());
-    crate::support::assert_pinned(
+    super::support::assert_pinned(
         &format!("{}.copy", tree.name),
         &copied.counts,
-        crate::support::no_key,
+        super::support::no_key,
     );
     let world = facts_of(tree, &root, copied.packs, cfg!(feature = "rayon"));
-    crate::support::dump(&format!("{}.copied", tree.name), &world);
+    super::support::dump(&format!("{}.copied", tree.name), &world);
     eprintln!(
         "{}: the copies loaded in {:.1?}, link() {:.1?}",
         tree.name, world.wall.0, world.wall.1
     );
-    crate::support::assert_pinned(
+    super::support::assert_pinned(
         &format!("{}.errors", tree.name),
         &world.error_counts,
-        crate::support::no_key,
+        super::support::no_key,
     );
-    crate::support::assert_pinned(
+    super::support::assert_pinned(
         &format!("{}.documents", tree.name),
         &world.documents,
-        crate::support::no_key,
+        super::support::no_key,
     );
-    crate::support::assert_pinned(
+    super::support::assert_pinned(
         &format!("{}.load", tree.name),
         &world.load,
-        crate::support::no_key,
+        super::support::no_key,
     );
     assert!(
         world.link_errors.is_empty(),
@@ -1006,10 +1006,10 @@ pub fn check_copy(tree: Tree) {
         tree.name,
         world.link_errors.join("\n")
     );
-    crate::support::assert_pinned(
+    super::support::assert_pinned(
         &format!("{}.link_resident", tree.name),
         &world.link,
-        crate::support::no_key,
+        super::support::no_key,
     );
 }
 
@@ -1028,7 +1028,7 @@ fn is_a_fault(key: &str) -> bool {
 /// the rewritten packs holds the documents of the tree's own load (the pin file of the load
 /// check), has the known errors alone, and its findings are pinned.
 pub fn check_rewrite(tree: Tree) {
-    let Some(root) = crate::support::root_or_skip(&tree) else {
+    let Some(root) = super::support::root_or_skip(&tree) else {
         return;
     };
     let _one = ONE_AT_A_TIME
@@ -1043,7 +1043,7 @@ pub fn check_rewrite(tree: Tree) {
     for fault in &rewritten.faults {
         eprintln!("  {fault}");
     }
-    crate::support::assert_pinned(
+    super::support::assert_pinned(
         &format!("{}.rewrite", tree.name),
         &rewritten.counts,
         is_a_fault,
@@ -1053,20 +1053,20 @@ pub fn check_rewrite(tree: Tree) {
         "{}: the rewritten packs loaded in {:.1?}, link() {:.1?}",
         tree.name, world.wall.0, world.wall.1
     );
-    crate::support::assert_pinned(
+    super::support::assert_pinned(
         &format!("{}.errors", tree.name),
         &world.error_counts,
-        crate::support::no_key,
+        super::support::no_key,
     );
-    crate::support::assert_pinned(
+    super::support::assert_pinned(
         &format!("{}.documents", tree.name),
         &world.documents,
-        crate::support::no_key,
+        super::support::no_key,
     );
-    crate::support::assert_pinned(
+    super::support::assert_pinned(
         &format!("{}.load_rewritten", tree.name),
         &world.load,
-        crate::support::no_key,
+        super::support::no_key,
     );
     assert!(
         world.link_errors.is_empty(),
@@ -1074,9 +1074,9 @@ pub fn check_rewrite(tree: Tree) {
         tree.name,
         world.link_errors.join("\n")
     );
-    crate::support::assert_pinned(
+    super::support::assert_pinned(
         &format!("{}.link_rewritten", tree.name),
         &world.link,
-        crate::support::no_key,
+        super::support::no_key,
     );
 }

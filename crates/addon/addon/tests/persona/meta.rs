@@ -14,9 +14,9 @@ use bedrock_addon::storage::PackPath;
 use bedrock_addon_json::Value;
 use bytes::Bytes;
 
-use crate::common::{line, lines, message, only, refused_at};
-use crate::packs::meta;
-use crate::stacks::{OfPack, hat, piece_pack};
+use super::common::{line, lines, message, only, refused_at};
+use super::packs::meta;
+use super::stacks::{OfPack, hat, piece_pack};
 
 const FILE: &str = "pieces/hat/hat.meta.json";
 

@@ -10,7 +10,7 @@ use bedrock_addon::pack::{
 };
 use bedrock_addon::storage::PackPath;
 
-use crate::common::{fixture_text, wrapped};
+use super::common::{fixture_text, wrapped};
 
 const ENTITY_FILE: &str = "entity/thing.entity.json";
 const MATERIALS: &str = "materials/entity.material";

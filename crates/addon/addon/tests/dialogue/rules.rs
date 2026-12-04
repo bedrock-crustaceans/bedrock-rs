@@ -11,7 +11,7 @@ use bedrock_addon::{
 use bedrock_addon_json::Object;
 use bedrock_addon_json::Value;
 
-use crate::common::*;
+use super::common::*;
 
 /// A file of version 1.14.0 with these scenes.
 fn file(scenes: &str) -> String {

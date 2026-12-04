@@ -17,7 +17,7 @@ use bedrock_addon_core::versioning::{
 use bedrock_addon_json::Extra;
 use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
-use crate::toy::{Toy, Toy120, ToyBeta, ToyComponent, v1_0_0};
+use super::toy::{Toy, Toy120, ToyBeta, ToyComponent, v1_0_0};
 
 pub fn load_with<F: Family>(text: &str, cx: &LoadContext) -> LoadOutcome<F> {
     load::<F>(JsonSlice::new(text), cx)
@@ -58,7 +58,7 @@ macro_rules! toy_variant {
                 /// The toy's chain for another family.
                 pub enum History {
                     V1_0_0(v1_0_0::Toy),
-                    V1_1_0(crate::toy::v1_1_0::Toy),
+                    V1_1_0(super::super::toy::v1_1_0::Toy),
                     V1_2_0(Toy120),
                 }
                 beta = Beta(ToyBeta);
@@ -208,7 +208,7 @@ pub mod stable {
         /// The toy's chain without the beta struct.
         pub enum History {
             V1_0_0(v1_0_0::Toy),
-            V1_1_0(crate::toy::v1_1_0::Toy),
+            V1_1_0(super::super::toy::v1_1_0::Toy),
             V1_2_0(Toy120),
         }
     }
@@ -230,7 +230,7 @@ impl Family for Stable {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct RawPayload {
     #[schema(default)]
-    pub description: crate::toy::Description,
+    pub description: super::toy::Description,
     #[schema(skip)]
     pub extra: Extra,
 }
@@ -1319,7 +1319,7 @@ fn a_root_member_outside_the_payload_stays_an_information_in_a_strict_slice() {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct GatedBeta {
     #[schema(default)]
-    pub description: crate::toy::Description,
+    pub description: super::toy::Description,
     pub components: Option<Value>,
     #[schema(skip)]
     pub extra: Extra,
@@ -1368,7 +1368,7 @@ pub mod gated {
         /// The toy's chain with a gated beta struct.
         pub enum History {
             V1_0_0(v1_0_0::Toy),
-            V1_1_0(crate::toy::v1_1_0::Toy),
+            V1_1_0(super::super::toy::v1_1_0::Toy),
             V1_2_0(Toy120),
         }
         beta = Beta(GatedBeta);

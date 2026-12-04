@@ -736,20 +736,20 @@ fn long_chain(count: usize, last_parent: &str) -> Vec<(&'static str, String)> {
 
 #[test]
 fn rule_2_a_20_000_long_chain_is_judged_in_linear_time() {
-    crate::cost::assert_linear_timed_at("camera chain", LONG, |count| {
+    super::cost::assert_linear_timed_at("camera chain", LONG, |count| {
         let files = long_chain(count, "minecraft:free");
         let stack = stack(&[&files]);
-        let (cameras, took) = crate::cost::timed(|| stack.cameras());
+        let (cameras, took) = super::cost::timed(|| stack.cameras());
         assert_eq!(cameras.presets.len(), count);
         assert_eq!(cameras.presets.rejected().len(), 0);
         assert_eq!(cameras.diagnostics().count(), 0);
         took
     });
     // The same chain ending at a missing preset: every member is discarded for it.
-    crate::cost::assert_linear_timed_at("camera chain to a missing preset", LONG, |count| {
+    super::cost::assert_linear_timed_at("camera chain to a missing preset", LONG, |count| {
         let files = long_chain(count, "ex:nothing");
         let stack = stack_of(&files);
-        let (cameras, took) = crate::cost::timed(|| stack.cameras());
+        let (cameras, took) = super::cost::timed(|| stack.cameras());
         assert!(cameras.presets.is_empty());
         assert_eq!(cameras.presets.rejected().len(), count);
         assert!(cameras.diagnostics().all(|f| {
@@ -771,10 +771,10 @@ fn stack_of(
 
 #[test]
 fn rule_2_a_20_000_long_cycle_is_judged_in_linear_time() {
-    crate::cost::assert_linear_timed_at("camera cycle", LONG, |count| {
+    super::cost::assert_linear_timed_at("camera cycle", LONG, |count| {
         let files = long_chain(count, "ex:p0");
         let stack = stack_of(&files);
-        let (cameras, took) = crate::cost::timed(|| stack.cameras());
+        let (cameras, took) = super::cost::timed(|| stack.cameras());
         assert!(cameras.presets.is_empty());
         assert_eq!(cameras.presets.rejected().len(), count);
         let mut seen = 0;

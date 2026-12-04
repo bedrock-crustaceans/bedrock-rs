@@ -5,7 +5,7 @@ use bedrock_addon::diagnostic::{Diagnostic, Diagnostics, Phase, Severity};
 use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::LinkOptions;
 
-use crate::common::{in_file, leak, resource_pack_of, stacks_of};
+use super::super::common::{in_file, leak, resource_pack_of, stacks_of};
 
 const SET: &str = "textures/blocks/stone.texture_set.json";
 

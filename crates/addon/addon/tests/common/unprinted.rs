@@ -41,7 +41,7 @@ use std::fmt::{Debug, Write as _};
 use bedrock_addon::document::{Content, Definition, Document, Files, Registry};
 use bedrock_addon::pack::StackSet;
 
-use crate::collections::Unprinted;
+use super::collections::Unprinted;
 
 /// The start of the name of each kind of value, in the order [`of`] gives them. Of the last
 /// kind there is one per registry and path map, with nothing in it where nothing is kept.

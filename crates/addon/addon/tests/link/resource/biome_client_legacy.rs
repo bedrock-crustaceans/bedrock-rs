@@ -8,8 +8,8 @@ use bedrock_addon::diagnostic::{
 use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::{LinkOptions, StackSet};
 
+use super::super::common::{hosted, link, link_with, resource_pack, stacks_of};
 use super::{Told, told};
-use crate::common::{hosted, link, link_with, resource_pack, stacks_of};
 
 const FILE: &str = "biomes/glade.client_biome.json";
 const IDENTIFIER: &str = "minecraft:client_biome/description/identifier";
@@ -50,7 +50,7 @@ fn of_biomes(found: &Diagnostics) -> Vec<Told> {
     // `linked_asset.rs`'s.
     found
         .iter()
-        .filter(|finding| !crate::common::is_second_validator_line(finding, found))
+        .filter(|finding| !super::super::common::is_second_validator_line(finding, found))
         .filter(|finding| {
             finding.location.path.as_ref().is_some_and(|path| {
                 path.as_str().starts_with("biomes/") || path.as_str() == "biomes_client.json"
@@ -65,7 +65,7 @@ fn of_biomes(found: &Diagnostics) -> Vec<Told> {
 fn texts(found: &Diagnostics) -> Vec<String> {
     found
         .iter()
-        .filter(|finding| !crate::common::is_second_validator_line(finding, found))
+        .filter(|finding| !super::super::common::is_second_validator_line(finding, found))
         .filter(|finding| {
             finding.location.path.as_ref().is_some_and(|path| {
                 path.as_str().starts_with("biomes/") || path.as_str() == "biomes_client.json"

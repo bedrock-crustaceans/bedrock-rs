@@ -5,8 +5,8 @@ use bedrock_addon::diagnostic::Severity::{Error, Info};
 use bedrock_addon::families::texture_set::{LayerKind, LayerValue, Rgb, Rgba, TextureName};
 use bedrock_addon::version::FormatVersion;
 
-use crate::common::finding;
-use crate::{
+use super::common::finding;
+use super::{
     STONE, STONE_SET, error, file, findings, post_failed, rejected, schema_failed, set, stack,
     warning,
 };

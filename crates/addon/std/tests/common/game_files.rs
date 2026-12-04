@@ -270,10 +270,10 @@ pub fn assert_warnings<K: AsRef<str> + Ord>(
 /// skip line of the missing entry.
 macro_rules! skip {
     ($name:expr) => {
-        match crate::common::game_files::source($name) {
+        match self::common::game_files::source($name) {
             Some(path) => path,
             None => {
-                crate::common::game_files::skipped($name);
+                self::common::game_files::skipped($name);
                 return;
             }
         }

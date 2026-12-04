@@ -5,7 +5,7 @@ use bedrock_addon::diagnostic::{Diagnostic, Severity};
 use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::StackSet;
 
-use crate::common::{in_file, stacks};
+use super::super::common::{in_file, stacks};
 
 /// A world whose one resource pack has `files`.
 fn world(files: &[(&'static str, &str)]) -> StackSet {
