@@ -58,16 +58,17 @@ snap = "1.1"
 criterion = { version = "0.8.2", features = ["html_reports"] }
 proptest = "1.12"
 seq-macro = "0.3"
-proc-macro2 = "1.0"
+proc-macro2 = "1.0.107"
 syn = { version = "3.0.10", features = ["derive", "parsing", "printing", "proc-macro"] }
-quote = { version = "1.0" }
+quote = "1.0.47"
 base64 = "0.23.1"
 # TODO: switch this back to crates.io after 4.0.0 release
 nbtx = { git = "https://github.com/bedrock-crustaceans/nbtx" }
 uuid = { version = "1.29.3", features = ["v4", "serde"] }
 p384 = "0.14.0"
 sha2 = "0.11.3"
-rand = "0.10"
+rsa = { version = "0.10.0-rc.19", default-features = false, features = ["std", "sha2"] }
+rand = "0.10.4"
 strum = "0.28.0"
 strum_macros = "0.28.0"
 reqwest = "0.13.5"
@@ -77,16 +78,16 @@ molang = { git = "https://github.com/bedrock-crustaceans/molang", default-featur
 semver = "1.0.28" # the engine versions of `molang::version::EngineVersion`
 indexmap = "2"
 bstr = "1"
-bytes = "1"
+bytes = "1.12.2"
 stacker = "0.1.25" # the stack of a typed JSON read, grown on the thread that reads
 zip = { version = "9", default-features = false, features = ["deflate"] }
-aes = "0.9"
+aes = "0.9.4"
 cfb8 = "0.9"
-ctr = "0.10"
+ctr = "0.10.1"
 rayon = "1"
 oxc_parser = "0.153" # held: the stack weights of families/script/src/bundle/bound.rs are measured on it
 brarchive = "0.5"
-md-5 = "0.11.0" # the manifest's stable ids for malformed UUIDs (the package is md-5, the library md5)
+md-5 = "0.11.0" # the package is md-5, the library md5
 
 # Backtraces keep file and line; test binaries shrink to about a third of their size.
 [profile.dev]

@@ -10,9 +10,9 @@ workspace = true
 
 [dependencies]
 # `span-locations`: a definition error is reported with the line and column of its span.
-proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
-quote = "1.0.47"
-syn = { version = "3.0.10", features = ["full"] }
+proc-macro2 = { workspace = true, features = ["span-locations"] }
+quote.workspace = true
+syn = { workspace = true, features = ["full"] }
 prettyplease = "0.3.0"
 # `addon-features` reads the family crates' manifests and the composing crate's.
 toml = { version = "1.2", default-features = false, features = ["std", "parse", "serde"] }

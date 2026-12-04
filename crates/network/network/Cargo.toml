@@ -33,13 +33,13 @@ snap.workspace = true
 
 p384 = { workspace = true, features = ["ecdh", "ecdsa"] }
 sha2.workspace = true
-aes = "0.9.4"
-ctr = "0.10.1"
+aes.workspace = true
+ctr.workspace = true
 
 nethernet = { git = "https://github.com/bedrock-crustaceans/nethernet", branch = "main", optional = true }
 nethernet-tokio = { git = "https://github.com/bedrock-crustaceans/nethernet", branch = "main", optional = true }
 futures-util = { version = "0.3", default-features = false, features = ["alloc"], optional = true }
-bytes = { version = "1.12.2", optional = true }
+bytes = { workspace = true, optional = true }
 raknet-tokio = { git = "https://github.com/bedrock-crustaceans/raknet.git", optional = true }
 
 [dev-dependencies]
@@ -47,4 +47,4 @@ tokio = { workspace = true, features = ["test-util"] }
 tempfile.workspace = true
 base64.workspace = true
 serde_json.workspace = true
-rsa = { version = "0.10.0-rc.19", default-features = false, features = ["std", "sha2"] }
+rsa.workspace = true
