@@ -7,6 +7,7 @@
 //! member that fails to read tells nothing of them. Each is a `read_with` of the member
 //! that holds the names.
 
+use crate::named::Name;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Code, Diagnostic, Severity};
 use bedrock_addon_core::id::{Id, Kind};
@@ -17,7 +18,6 @@ use bedrock_addon_core::read::{Node, Pass, Read, Texts, WrongAt};
 use bedrock_addon_core::schema::{FromJson, read_each};
 use bedrock_addon_json::Value;
 use bedrock_addon_json::{JsonPath, JsonPathSegment};
-use bedrock_addon_shared_shapes::named::Name;
 use indexmap::IndexMap;
 
 use crate::{NamedCondition, codes};

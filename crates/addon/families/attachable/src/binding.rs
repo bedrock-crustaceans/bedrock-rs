@@ -9,7 +9,7 @@ use bedrock_addon_core::molang::{Molang, MolangFields, MolangSource, RawVersion}
 use bedrock_addon_core::pack_identity::{PackPath, PackRef};
 use bedrock_addon_core::read::{Node, Pass, Read};
 use bedrock_addon_core::schema::{FromJson, Json, Schema};
-use bedrock_addon_shared_shapes::named::{first_member, ignored_members};
+use bedrock_addon_shared_visual::named::{first_member, ignored_members};
 use bedrock_addon_shared_visual::read::{is_condition_key, not_valid_here, required};
 use bedrock_addon_shared_visual::rules::NAMED_SCRIPT;
 use indexmap::IndexMap;

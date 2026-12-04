@@ -1,10 +1,10 @@
 //! What a client needs to draw a model: the description slots client entities, attachables and
 //! atomic client entities share, their member types and the resolver for vanilla's shared
 //! identifier map, re-exported as `bedrock_addon::visual`. The families compose it; it
-//! depends on `bedrock_addon_core` and `bedrock_addon_shared_shapes` only.
+//! depends on `bedrock_addon_core` only.
 //!
 //! The member types ([`ControllerUse`], [`AnimateEntry`], [`Scripts`], [`SpawnEgg`]) are the
-//! newest shapes; [`history`] has the older `scripts` shapes. The resolver
+//! newest shapes, the first two the entries of a [`NamedCondition`] list ([`named`]); [`history`] has the older `scripts` shapes. The resolver
 //! ([`EngineVersionMerge`]) reproduces how vanilla combines client entities and attachables of
 //! one identifier across packs: by `description.min_engine_version`, not by pack priority
 //! alone.
@@ -19,6 +19,7 @@ pub mod file;
 mod held_item_scale;
 pub mod history;
 mod merge;
+pub mod named;
 /// The reads the description's members share: the plumbing of the families, not the facade's API.
 #[doc(hidden)]
 pub mod read;
@@ -33,15 +34,14 @@ use indexmap::IndexMap;
 
 use bedrock_addon_core::id::{AnimationRef, GeometryId, MaterialId, TexturePath};
 
-// The two named-condition lists' entries are the vocabulary crate's.
-pub use bedrock_addon_shared_shapes::{
-    AnimateEntry, ControllerUse, NamedCondition, NamedConditionProxy, NotANamedCondition,
-};
 pub use description::{AttachableRoot, Description, EntityClientRoot, NoOwn, Payload, Root};
 pub use held_item_scale::HeldItemScale;
 pub use merge::{
     EngineVersionMerge, MergeStep, ShadowReason, SharedDescription, description_min_engine_version,
     merge_step,
+};
+pub use named::{
+    AnimateEntry, ControllerUse, Name, NamedCondition, NamedConditionProxy, NotANamedCondition,
 };
 pub use scripts::Scripts;
 #[doc(hidden)]

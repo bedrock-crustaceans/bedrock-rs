@@ -25,6 +25,7 @@ quote = { workspace = true }
 # The expansion tests implement core's traits on a toy family.
 bedrock_addon_core = { path = "../core" }
 bedrock_addon_shared_shapes = { path = "../shared/shapes" }
+bedrock_addon_shared_visual = { path = "../shared/visual" }
 # The writer tests (`tests/to_json.rs`) call the JSON crate's entry points.
 bedrock_addon_json = { path = "../json" }
 indexmap = { workspace = true }
