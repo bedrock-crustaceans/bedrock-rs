@@ -4,7 +4,7 @@
 
 use indexmap::IndexMap;
 
-use super::image::ImageFormat;
+use crate::image::ImageFormat;
 use bedrock_addon_core::load::StackCx;
 use bedrock_addon_core::pack_identity::{PackPath, PackRef};
 

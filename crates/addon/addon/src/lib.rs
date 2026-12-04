@@ -144,7 +144,8 @@ pub use bedrock_addon_manifest as manifest;
 ///
 /// The rule: every other `bedrock_addon_shared_*` crate that two families own together is a
 /// module here named for it, present when a family that uses it is enabled
-/// (`biome`, `spawn`, `animation`, `scatter`). The visual slots stand
+/// (`biome`, `spawn`, `animation`, `scatter`), or always for `texture`, which the pack reads
+/// its icon with. The visual slots stand
 /// at [`visual`] instead. Only the shared types appear here; the shells that wrap them stay in
 /// each family.
 pub mod shared {
@@ -152,6 +153,13 @@ pub mod shared {
     pub use bedrock_addon_core::shared::*;
     #[doc(inline)]
     pub use bedrock_addon_shared_shapes::*;
+    /// What the texture families and the link pass share of a stack's images: the files as
+    /// the texture rules see them, the image headers and the PNG header
+    /// (`bedrock_addon_shared_texture`).
+    pub mod texture {
+        #[doc(inline)]
+        pub use bedrock_addon_shared_texture::*;
+    }
     /// What the biome families share: the beta document's environment attributes, the
     /// `{description, components}` payload frame and the path of their findings
     /// (`bedrock_addon_shared_biome`).
