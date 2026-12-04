@@ -1,1 +1,5 @@
 * text=auto eol=lf
+
+# Test fixtures keep the bytes they were written with: many are the game's own files, some
+# with CRLF line endings, and the tests read and write them back byte for byte.
+**/tests/fixtures/** -text
