@@ -1,6 +1,7 @@
 mod actor_types;
 mod addon_features;
 pub mod codegen;
+mod docs_rs;
 mod entity_schemas;
 mod goal_numeric;
 mod markers;

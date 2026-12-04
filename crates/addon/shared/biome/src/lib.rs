@@ -17,6 +17,8 @@
 //! [`shell`] for why they are not here), its component enum and its game rules for the keys of
 //! `components`.
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 pub mod environment;
 pub mod path;
 pub mod shell;

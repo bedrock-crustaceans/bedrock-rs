@@ -9,6 +9,8 @@
 //! one identifier across packs: by `description.min_engine_version`, not by pack priority
 //! alone.
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 pub mod codes;
 mod description;
 /// The two families' shared reading and writing, by what differs between them.

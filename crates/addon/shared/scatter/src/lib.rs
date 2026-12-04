@@ -3,6 +3,8 @@
 //! (`minecraft:scatter_feature`): how many positions, with what chance, and where around the
 //! input position. A family composes these; the crate depends on `bedrock_addon_core` only.
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 use bedrock_addon_json::Number;
 use bedrock_addon_json::Object;
 

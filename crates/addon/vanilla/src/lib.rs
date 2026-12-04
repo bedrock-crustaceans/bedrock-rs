@@ -13,6 +13,8 @@
 //! Modules: [`names`], the hand-kept lists; [`sound_events`], the level sound events.
 //! Features: none.
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 pub mod names;
 pub mod sound_events;
 

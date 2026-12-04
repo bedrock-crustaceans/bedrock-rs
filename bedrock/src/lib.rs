@@ -1,4 +1,4 @@
-#![cfg_attr(docsrs, feature(doc_auto_cfg))] // docs.rs shows "Available on feature X" badges
+#![cfg_attr(docsrs, feature(doc_cfg))]
 
 pub use ::bedrock_shared as shared;
 

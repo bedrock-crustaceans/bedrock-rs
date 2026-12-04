@@ -1,5 +1,7 @@
 //! `r/21_u9`
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 pub mod enums;
 
 #[cfg(feature = "version")]

@@ -1,3 +1,5 @@
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 pub mod auth_data;
 pub mod authentication;
 pub mod chain;

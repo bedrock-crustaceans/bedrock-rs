@@ -6,6 +6,8 @@
 //!
 //! `bedrock_addon::shared::texture` re-exports the crate.
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 pub mod files;
 pub mod image;
 pub mod png;

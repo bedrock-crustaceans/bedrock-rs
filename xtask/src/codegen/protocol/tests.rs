@@ -436,6 +436,10 @@ license.workspace = true
 [lints]
 workspace = true
 
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
 [dependencies]
 bedrock_network_core = { path = "../../core" }
 bedrock_network_version_traits = { path = "../traits", optional = true }
@@ -959,8 +963,8 @@ fn a_version_crate_without_a_lib_rs_gets_one_to_start_from() {
         .map(|output| (output.path.as_str(), output.contents.as_str()))
         .collect();
     // The modules are those the definition puts the crate's items in.
-    let v2 = "//! `r/2`\n\npub mod packets;\npub mod types;\n\n#[cfg(feature = \"version\")]\nmod generated;\n#[cfg(feature = \"version\")]\npub use generated::*;\n";
-    let v3 = "//! `r/3`\n\npub mod enums;\npub mod packets;\n\n#[cfg(feature = \"version\")]\nmod generated;\n#[cfg(feature = \"version\")]\npub use generated::*;\n";
+    let v2 = "//! `r/2`\n\n#![cfg_attr(docsrs, feature(doc_cfg))]\n\npub mod packets;\npub mod types;\n\n#[cfg(feature = \"version\")]\nmod generated;\n#[cfg(feature = \"version\")]\npub use generated::*;\n";
+    let v3 = "//! `r/3`\n\n#![cfg_attr(docsrs, feature(doc_cfg))]\n\npub mod enums;\npub mod packets;\n\n#[cfg(feature = \"version\")]\nmod generated;\n#[cfg(feature = \"version\")]\npub use generated::*;\n";
     assert_eq!(
         scaffolds,
         [
@@ -977,6 +981,6 @@ fn a_version_that_owns_no_item_starts_from_a_lib_rs_without_modules() {
     let lib = outputs.iter().find(|o| o.path == "versions/v6/src/lib.rs");
     assert_eq!(
         lib.unwrap().contents,
-        "//! `r/6`\n\n#[cfg(feature = \"version\")]\nmod generated;\n#[cfg(feature = \"version\")]\npub use generated::*;\n"
+        "//! `r/6`\n\n#![cfg_attr(docsrs, feature(doc_cfg))]\n\n#[cfg(feature = \"version\")]\nmod generated;\n#[cfg(feature = \"version\")]\npub use generated::*;\n"
     );
 }

@@ -314,7 +314,10 @@ pub fn facade(definition: &Definition) -> syn::Result<String> {
 /// The `src/lib.rs` a version crate without one starts from: the branch as its doc line, the
 /// modules the definition puts its items in, and the generated module behind `version`.
 pub fn lib_scaffold(version: &Version) -> String {
-    let mut out = format!("//! `{}`\n\n", version.branch.value());
+    let mut out = format!(
+        "//! `{}`\n\n#![cfg_attr(docsrs, feature(doc_cfg))]\n\n",
+        version.branch.value()
+    );
     for module in &version.modules {
         let _ = writeln!(out, "pub mod {module};");
     }

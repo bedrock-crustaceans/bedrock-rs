@@ -1,3 +1,5 @@
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 use crate::attr::enum_fallback;
 use crate::de::{build_de_enum, build_de_struct};
 use crate::ser::{build_ser_enum, build_ser_struct};

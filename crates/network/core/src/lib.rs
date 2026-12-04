@@ -1,3 +1,5 @@
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 extern crate core;
 
 use crate::error::{PacketCodecError, ProtoCodecError};

@@ -4,6 +4,8 @@
 //! No I/O, and no dependency but `bedrock_addon_core` (and the `indexmap` and `uuid`
 //! crates it shares, and `md-5`). Users reach it as `bedrock_addon::manifest`.
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 // Submodule declarations and root re-exports.
 mod capability;
 mod comprehensive;

@@ -18,6 +18,8 @@
 //! The Molang check of the conditions' `tags` ([`validate::molang`]) is on only with this
 //! crate's `molang` feature, which each family forwards from its own.
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 pub mod codes;
 pub mod condition;
 pub mod legacy;

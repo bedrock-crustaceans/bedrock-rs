@@ -236,6 +236,10 @@ pub fn version(
          [lints]\n\
          workspace = true\n\
          \n\
+         [package.metadata.docs.rs]\n\
+         all-features = true\n\
+         rustdoc-args = [\"--cfg\", \"docsrs\"]\n\
+         \n\
          [dependencies]\n"
     );
     let core = optional(&dependencies.core);

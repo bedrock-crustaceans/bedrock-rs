@@ -7,6 +7,10 @@ license.workspace = true
 [lints]
 workspace = true
 
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
 [features]
 deny-unknown-fields = []
 default = ["deny-unknown-fields"]

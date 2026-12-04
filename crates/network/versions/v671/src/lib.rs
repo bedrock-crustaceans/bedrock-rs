@@ -1,5 +1,7 @@
 //! `r/20_u8`
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 pub mod enums;
 pub mod packets;
 pub mod types;

@@ -1,3 +1,5 @@
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 pub mod codec;
 pub mod compression;
 pub mod encryption;

@@ -18,6 +18,8 @@
 //! - [`one_or_many`]: [`OneOrMany`], one value or an array of them, as written.
 //! - [`vec`](mod@vec): [`Vec3`] and [`Vec2`], a vector as an array or an object, as written.
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 pub mod codes;
 pub mod color;
 pub mod descriptor;

@@ -6,6 +6,8 @@
 //! tables, block-state schemas — lives here instead, and is handed back to
 //! `bedrock_level` through the `bedrock_level::provider::ContentProvider` trait.
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 pub mod biome;
 pub mod block_entities;
 pub mod diff;

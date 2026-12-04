@@ -12,6 +12,8 @@
 //! The Molang check ([`molang::run`]) compiles only with this crate's `molang` feature, which
 //! each family forwards from its own.
 
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 pub mod event;
 pub mod molang;
 pub mod read;

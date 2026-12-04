@@ -9,7 +9,6 @@ workspace = true
 
 [package.metadata.docs.rs]
 all-features = true
-# Shows which feature each item needs.
 rustdoc-args = ["--cfg", "docsrs"]
 
 [features]

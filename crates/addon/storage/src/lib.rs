@@ -9,6 +9,9 @@
 //! files give the same bytes. Marketplace packs keep a plaintext `manifest.json`; their
 //! `contents.json` and assets are decrypted with keys the caller supplies ([`ContentKeys`]).
 //! A pack's `__brarchive/*.brarchive` files are read before its loose files.
+
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 // The container modules are `pub` for `bedrock_addon` alone and hidden from the docs: they are
 // the loader's and the writer's internal surface, not an API of their own. The interface, tested
 // beside its code: `magic::detect`, `zip::{ZipIndex, encode}`, `contents::{ContentsJson,
