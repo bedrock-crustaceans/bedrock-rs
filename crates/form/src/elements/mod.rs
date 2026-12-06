@@ -1,9 +1,9 @@
-use crate::elems::dropdown::Dropdown;
-use crate::elems::input::Input;
-use crate::elems::label::Label;
-use crate::elems::slider::Slider;
-use crate::elems::step_slider::StepSlider;
-use crate::elems::toggle::Toggle;
+use crate::elements::dropdown::Dropdown;
+use crate::elements::input::Input;
+use crate::elements::label::Label;
+use crate::elements::slider::Slider;
+use crate::elements::step_slider::StepSlider;
+use crate::elements::toggle::Toggle;
 
 pub mod button;
 pub mod dropdown;

@@ -1,4 +1,4 @@
-use crate::elems::Element;
+use crate::elements::Element;
 use crate::error::FormError;
 use crate::forms::custom::CustomForm;
 use crate::forms::modal::ModalForm;
@@ -23,7 +23,7 @@ pub enum Form {
     #[cfg_attr(feature = "facet", facet(rename = "custom_form"))]
     Custom(CustomForm),
     /// [`ModalForm`] represents a modal form.
-    /// These forms consist of a body containing text and two [`Buttons`](crate::elems::button::Button) at the bottom,
+    /// These forms consist of a body containing text and two [`Buttons`](crate::elements::button::Button) at the bottom,
     /// usually labeled "Yes" (`gui.yes` for automatic translation) and "No" (`gui.no` for automatic translation)
     /// While the button text can be customized,
     /// unlike a [`SimpleForm`], they cannot include images next to them.
@@ -32,7 +32,7 @@ pub enum Form {
     Modal(ModalForm),
     /// [`SimpleForm`] represents a form consisting of a title,
     /// body, and a set of buttons beneath the body.
-    /// These [`Buttons`](crate::elems::button::Button) can optionally include images alongside them.
+    /// These [`Buttons`](crate::elements::button::Button) can optionally include images alongside them.
     #[cfg_attr(feature = "serde", serde(rename = "form"))]
     #[cfg_attr(feature = "facet", facet(rename = "form"))]
     Simple(SimpleForm),
@@ -100,11 +100,11 @@ impl TryFrom<Form> for String {
 
 #[cfg(all(test, any(feature = "serde", feature = "facet")))]
 mod tests {
-    use crate::elems::Element;
-    use crate::elems::button::{Button, ButtonImage};
-    use crate::elems::dropdown::Dropdown;
-    use crate::elems::slider::Slider;
-    use crate::elems::toggle::Toggle;
+    use crate::elements::Element;
+    use crate::elements::button::{Button, ButtonImage};
+    use crate::elements::dropdown::Dropdown;
+    use crate::elements::slider::Slider;
+    use crate::elements::toggle::Toggle;
     use crate::error::FormError;
     use crate::forms::Form;
     use crate::forms::custom::CustomForm;

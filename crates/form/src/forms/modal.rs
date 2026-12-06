@@ -1,4 +1,4 @@
-use crate::elems::button::Button;
+use crate::elements::button::Button;
 
 /// [`ModalForm`] represents a modal form.
 /// These forms consist of a body containing text and two [`Buttons`](Button) at the bottom,

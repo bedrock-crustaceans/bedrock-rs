@@ -19,7 +19,7 @@
     )
 )]
 
-pub mod elems;
+pub mod elements;
 pub mod error;
 #[cfg(feature = "facet")]
 #[cfg_attr(docsrs, doc(cfg(feature = "facet")))]

@@ -1,13 +1,13 @@
 //! The derived writer's text, byte for byte, against the goldens under `tests/fixtures/golden/`.
 
-use bedrock_form::elems::Element;
-use bedrock_form::elems::button::{Button, ButtonImage};
-use bedrock_form::elems::dropdown::Dropdown;
-use bedrock_form::elems::input::Input;
-use bedrock_form::elems::label::Label;
-use bedrock_form::elems::slider::Slider;
-use bedrock_form::elems::step_slider::StepSlider;
-use bedrock_form::elems::toggle::Toggle;
+use bedrock_form::elements::Element;
+use bedrock_form::elements::button::{Button, ButtonImage};
+use bedrock_form::elements::dropdown::Dropdown;
+use bedrock_form::elements::input::Input;
+use bedrock_form::elements::label::Label;
+use bedrock_form::elements::slider::Slider;
+use bedrock_form::elements::step_slider::StepSlider;
+use bedrock_form::elements::toggle::Toggle;
 use bedrock_form::forms::Form;
 use bedrock_form::forms::custom::CustomForm;
 use bedrock_form::forms::modal::ModalForm;

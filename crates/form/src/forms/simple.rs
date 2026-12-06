@@ -1,4 +1,4 @@
-use crate::elems::button::Button;
+use crate::elements::button::Button;
 
 /// [`SimpleForm`] represents a form consisting of a title,
 /// body, and a set of buttons beneath the body.
