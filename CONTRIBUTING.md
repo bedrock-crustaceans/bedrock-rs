@@ -30,9 +30,9 @@ compiling against the RakNet API, run `cargo update -p raknet-tokio`. `bedrock_l
 | Path | What |
 | --- | --- |
 | `bedrock/src/lib.rs` | The `bedrock` facade: one `pub mod` per crate, each behind a feature. |
-| `crates/<name>/` | One crate per concern: `auth`, `form`, `level`, `shared`. |
+| `crates/<name>/` | One crate per concern: `auth`, `form`, `level`, `shared`, `vanilla_data`. |
 | `crates/network/` | Everything that speaks to a client, each crate named for its path here: `network` (`bedrock_network`: batching, compression, encryption, login, the tokio transport), `protocol` (`bedrock_network_protocol`: the facade that re-exports every protocol version, with one feature per version and the integration tests), `core` (`bedrock_network_core`: the codec traits and primitive codecs), `macros` (`bedrock_network_macros`: the derive), `versions/versions.def.rs` (which version owns which packet, type and enum), `versions/<mod>` (`bedrock_network_version_<mod>`, one crate per protocol version: its hand-written packets, types and enums and its generated packet enum) and `versions/traits` (`bedrock_network_version_traits`: the `ProtoVersion*` traits). |
-| `crates/addon/` | The add-on toolkit: `core`, `derive`, `manifest` (the pack manifest, on core and no family), `shared/*` (the types and rules two or more families own together), `vanilla` (the game's tables, no dependencies), `storage` (the pack containers over bytes: zip, marketplace encryption, brarchive, MCB; fixtures under its `tests/fixtures/`), `test_support` (dev-only helpers the tests of the addon crates share), `addon`, `std` and one crate per content family under `families/`. |
+| `crates/addon/` | The add-on toolkit: `core`, `derive`, `manifest` (the pack manifest, on core and no family), `shared/*` (the types and rules two or more families own together), `vanilla` (the game's tables, no dependencies), `storage` (the pack containers over bytes: zip, marketplace encryption, brarchive, MCB), `test_support` (dev-only helpers the tests of the addon crates share), `addon`, `std` and one crate per content family under `families/`. |
 | `xtask/` | The code generators: the protocol (`cargo xtask`), the add-on tables built from the game's metadata (`cargo xtask script-meta --samples <dir>`, `actor-types --samples <dir>`, `entity-schemas`), and the family lines of `crates/addon/addon/Cargo.toml` (`cargo xtask addon-features`). |
 | `bedrock/examples/server.rs` | A login-flow server against the newest protocol, driving the login explicitly with the `network::login` helpers; the end-to-end check. `client.rs` is its counterpart. |
 
@@ -43,7 +43,8 @@ it, watch it fail, make it pass with the smallest change, then clean up with the
 you. The bytes on the wire are the oracle for protocol work: a packet is right when it
 deserializes a capture from a real client and serializes back to the same bytes.
 
-`AGENTS.md` walks through the loop step by step and has the test shapes to copy.
+`AGENTS.md` walks through the loop step by step, has the test shapes to copy, and sets the test
+layout every crate follows: where each test and fixture goes, one behaviour per test.
 
 ## Checks
 
@@ -110,7 +111,7 @@ hand; commit them with the change that caused them. A version crate's dependenci
 def file and from the crate names its sources use, so a reference to an older version's item
 (`bedrock_network_version_v662::packets::Foo`), or a first use of `uuid::` or
 `bedrock_network_macros`, compiles only after `cargo xtask` has run. A version crate names only
-older version crates, and itself as `crate::`.
+older version crates, and itself as `crate::`; the generator rejects anything else.
 
 `versions.def.rs` lists, per version, only what was added (`+`), replaced (`%`), or removed (`-`);
 a trailing `^` marks an item generic over the version. Unlisted items carry forward. A list ends
@@ -163,6 +164,7 @@ too: `fix: PlayerAuthInput move_vector should be (f32, f32)`,
 Before requesting review:
 
 - [ ] `just ready` passes (state any excluded crate).
+- [ ] New and moved tests follow the test layout in `AGENTS.md`.
 - [ ] A protocol change has a test that failed before it and passes after.
 - [ ] Docs and `bedrock/examples/server.rs` were updated if behaviour changed.
 
