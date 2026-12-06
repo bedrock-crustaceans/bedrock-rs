@@ -2857,9 +2857,10 @@ const SEEDS: usize = 24;
 /// The inputs made from what the family's steps ADD to `legacy`: for every member that the
 /// document's own step, run alone, has in its output and the document does not have (and
 /// every member the whole chain's written text has and the document does not), the document
-/// with that member already there, holding another value of the same type, and one of
-/// another type. Each is probed at that member: a step that writes over what the author
-/// wrote there, or drops it, must say so.
+/// with that member already there, holding another value of the same type (the step's own
+/// value where another one does not read, see [`reads_instead`]), and one of another type.
+/// Each is probed at that member: a step that writes over what the author wrote there, or
+/// drops it, must say so.
 fn seeded(family: &Family, legacy: &Legacy, out: &mut Vec<Legacy>) {
     let Some(document) = parse(&legacy.text) else {
         return;
@@ -2903,7 +2904,17 @@ fn seeded(family: &Family, legacy: &Legacy, out: &mut Vec<Legacy>) {
     let mut seen = BTreeSet::new();
     added.retain(|(path, _)| seen.insert(path.clone()));
     for (path, value) in added.into_iter().take(SEEDS) {
-        let given = [different(&value), Some(of_another_type(&value))];
+        // Another value of the type; the step's own value where that one does not read (a
+        // name of a fixed set made another: a filter test `is_family_z`), so that the places
+        // below the member are probed in a value the load keeps.
+        let readable = different(&value).map(|other| {
+            if reads_instead(family, &document, &path, (&value, &other)) {
+                value.clone()
+            } else {
+                other
+            }
+        });
+        let given = [readable, Some(of_another_type(&value))];
         for given in given.into_iter().flatten() {
             let Some(text) = plain(&set_at(&document, &path, given)) else {
                 continue;
@@ -2916,6 +2927,48 @@ fn seeded(family: &Family, legacy: &Legacy, out: &mut Vec<Legacy>) {
             });
         }
     }
+}
+
+/// Whether `value` stands for the step's own value at `path` of `document` in a seed, where
+/// another value of its type, `other`, does not read: a reader of the family writes the
+/// document with `other` without the member, and tells that the value is invalid or of the
+/// wrong type at the member or below it, and every reader writes the document with `value`
+/// with the member. A step that drops what the author wrote without a word, or a finding at
+/// an enclosing member (a component the step rewrites), keeps `other`.
+fn reads_instead(
+    family: &Family,
+    document: &Value,
+    path: &[String],
+    (value, other): (&Value, &Value),
+) -> bool {
+    let written = |given: &Value| {
+        plain(&set_at(document, path, given.clone())).map(|text| {
+            family
+                .readers
+                .iter()
+                .map(|(_, read)| read_text(read.as_ref(), &text).ok().map(|(read, _)| read))
+                .collect::<Vec<_>>()
+        })
+    };
+    let refused = written(other).is_some_and(|reads| {
+        reads.iter().flatten().any(|read| {
+            written_at(&read.value, path).is_none()
+                && read.at.iter().zip(&read.codes).any(|(at, code)| {
+                    at.starts_with(path)
+                        && matches!(
+                            code.kind(),
+                            FindingKind::InvalidValue | FindingKind::WrongType
+                        )
+                })
+        })
+    });
+    refused
+        && written(value).is_some_and(|reads| {
+            reads.iter().all(|read| {
+                read.as_ref()
+                    .is_some_and(|read| written_at(&read.value, path).is_some())
+            })
+        })
 }
 
 /// The versions the steps of a family start from, as they are and as the files spell them.
