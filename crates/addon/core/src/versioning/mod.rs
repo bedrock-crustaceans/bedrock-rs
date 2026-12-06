@@ -437,10 +437,13 @@ impl Envelope {
     };
 
     /// Whether a text from `source` gets the JSON size check: a document input
-    /// ([`VersionInput::Document`]) read from JSON (an MCB source is a binary input).
+    /// ([`VersionInput::Document`] or [`VersionInput::Parsed`]) read from JSON (an MCB source is
+    /// a binary input).
     pub const fn sizes_json(&self, source: crate::load::DocumentSource) -> bool {
-        matches!(self.input.version_input(), VersionInput::Document)
-            && matches!(source, crate::load::DocumentSource::Json)
+        matches!(
+            self.input.version_input(),
+            VersionInput::Document | VersionInput::Parsed
+        ) && matches!(source, crate::load::DocumentSource::Json)
     }
 }
 
@@ -485,14 +488,19 @@ pub enum VersionInput {
     /// present value that gives no version is malformed. The JSON size limits apply. A family
     /// gets it by declaring `InputKind::Document`.
     Document,
+    /// The first `format_version` member of the parsed root, its key unescaped
+    /// ([`FormatVersionInput::pick_parsed`]). The JSON size limits apply. A family gets it by
+    /// declaring `InputKind::ParsedDocument`.
+    Parsed,
 }
 
 /// The input kind the game builds for a family's files, in one place: it says where the
 /// version is read from ([`VersionInput`]) and, by default, how each slice reads
 /// ([`profile`](Self::profile)). A family declares it once, as `Family::ENVELOPE.input`.
 ///
-/// `JsonCpp` is entity, features and the item's legacy component chain; `Document` is every
-/// other Cereal family (block, the modern item, biome, client biome, dimension, cameras, aim
+/// `JsonCpp` is entity, features and the item's legacy component chain; `ParsedDocument` is
+/// the item, whose loader parses the text before it reads the version; `Document` is every
+/// other Cereal family (block, biome, client biome, dimension, cameras, aim
 /// assist, POI, trade, catalog, persona, voxel shape, sounds, DDUI, UI style, atomic client
 /// entity, culling, jigsaw, feature rules, particle, render configs, fog, manifest v3). A
 /// family that has not declared its kind reads as `FirstRun`.
@@ -511,6 +519,9 @@ pub enum InputKind {
     /// limits), and a `null` where a value is read is a type error
     /// ([`NullRule::Rejected`](crate::read::NullRule)).
     Document,
+    /// A document input whose loader parses the text before reading the version
+    /// ([`VersionInput::Parsed`]); otherwise as [`Document`](Self::Document).
+    ParsedDocument,
 }
 
 impl InputKind {
@@ -519,17 +530,18 @@ impl InputKind {
         match self {
             Self::FirstRun | Self::JsonCpp => VersionInput::Root,
             Self::Document => VersionInput::Document,
+            Self::ParsedDocument => VersionInput::Parsed,
         }
     }
 
     /// How every slice of a family of this kind reads, the default of `Family::reading`:
     /// [`Reading::OWN`] for `FirstRun`, [`Reading::NULL_ABSENT`] for `JsonCpp`,
-    /// [`Reading::DOCUMENT`] for `Document`.
+    /// [`Reading::DOCUMENT`] for `Document` and `ParsedDocument`.
     pub const fn profile(self) -> Reading {
         match self {
             Self::FirstRun => Reading::OWN,
             Self::JsonCpp => Reading::NULL_ABSENT,
-            Self::Document => Reading::DOCUMENT,
+            Self::Document | Self::ParsedDocument => Reading::DOCUMENT,
         }
     }
 }

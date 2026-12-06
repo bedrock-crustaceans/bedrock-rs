@@ -608,7 +608,8 @@ impl Run {
                 read_version(&envelope.format_version),
                 envelope.format_version.clone(),
             ),
-            VersionInput::Document => picked_version(as_written),
+            VersionInput::Document => picked_version(FormatVersionInput::pick(as_written)),
+            VersionInput::Parsed => picked_version(FormatVersionInput::pick_parsed(as_written)),
         };
         let Ok(written) = read else {
             self.diagnostics.push(error(
@@ -924,10 +925,12 @@ fn read_version(version: &EnvelopeVersion) -> Result<Option<FormatVersionInput>,
     }
 }
 
-/// The version of a document-input family (`VersionInput::Document`): the first textual
-/// `"format_version"` of the text, wherever it is, and the version as written for messages.
-fn picked_version(text: &str) -> (Result<Option<FormatVersionInput>, ()>, EnvelopeVersion) {
-    match FormatVersionInput::pick(text) {
+/// The version of a document-input family from what its pick found, and the version as written
+/// for messages.
+fn picked_version(
+    picked: PickedVersion,
+) -> (Result<Option<FormatVersionInput>, ()>, EnvelopeVersion) {
+    match picked {
         PickedVersion::Absent => (Ok(None), EnvelopeVersion::Absent),
         PickedVersion::Malformed => (Err(()), EnvelopeVersion::Malformed),
         PickedVersion::Version { input, written } => {

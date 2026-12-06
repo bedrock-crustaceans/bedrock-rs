@@ -1,6 +1,6 @@
-//! `FormatVersionInput::pick` and the helpers on what it found: one result per way a text can
-//! state (or fail to state) its version, read through `with(..).or_absent(..)` and
-//! `or_else(absent, malformed)` as the hand matches read it.
+//! `FormatVersionInput::pick` and `pick_parsed`, and the helpers on what they found: one result
+//! per way a text can state (or fail to state) its version, read through `with(..).or_absent(..)`
+//! and `or_else(absent, malformed)` as the hand matches read it.
 
 use bedrock_addon_core::version::{
     FormatVersion, FormatVersionInput, MappedVersion, PickedVersion,
@@ -119,4 +119,30 @@ fn the_accessors_read_the_three_arms() {
     let absent = FormatVersionInput::pick(ABSENT);
     assert!(!absent.is_malformed());
     assert_eq!(absent.version(), None);
+}
+
+/// `pick_parsed` takes a root member only.
+#[test]
+fn pick_parsed_ignores_a_nested_format_version() {
+    let nested = r#"{"minecraft:toy": {"format_version": "1.21.20"}}"#;
+    assert_eq!(
+        FormatVersionInput::pick_parsed(nested),
+        PickedVersion::Absent
+    );
+}
+
+/// A number is read as its text, and any other non-string value gives no version.
+#[test]
+fn pick_parsed_reads_a_string_or_a_number_and_nothing_else() {
+    let version = |value: &str| {
+        FormatVersionInput::pick_parsed(&format!(r#"{{"format_version": {value}}}"#))
+            .with(|input, _| input.version)
+    };
+    assert_eq!(
+        version("1.21"),
+        MappedVersion::Version(Some(FormatVersion::new(1, 21, 0)))
+    );
+    for value in ["[1, 21, 20]", "true", "null", "{}"] {
+        assert_eq!(version(value), MappedVersion::Malformed, "{value}");
+    }
 }

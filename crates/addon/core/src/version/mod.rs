@@ -521,6 +521,38 @@ impl FormatVersionInput {
         PickedVersion::Absent
     }
 
+    /// The text of the first root member of `document` whose unescaped key is `format_version`
+    /// (`CerealDocumentUpgrader::getVersion`), so `"\u0066ormat_version"` is found; `None` when
+    /// there is none or the text is no JSON.
+    pub fn root_member(document: &str) -> Option<&str> {
+        use bedrock_addon_json::JsonSlice;
+        use bedrock_addon_json::parse::{Options, parse_slice};
+
+        let parsed = parse_slice(JsonSlice::new(document), Options::default()).ok()?;
+        let member = parsed
+            .spans
+            .root()
+            .members()
+            .find(|member| member.key == "format_version")?;
+        Some(member.value.text().text)
+    }
+
+    /// Reads the version from the parsed root ([`root_member`](Self::root_member)). A string or
+    /// number is read as [`pick`](Self::pick) reads it; any other value is
+    /// [`PickedVersion::Malformed`], and no member is [`PickedVersion::Absent`].
+    pub fn pick_parsed(document: &str) -> PickedVersion {
+        let Some(fragment) = Self::root_member(document) else {
+            return PickedVersion::Absent;
+        };
+        if fragment.starts_with(['[', '{']) {
+            return PickedVersion::Malformed;
+        }
+        match Self::from_fragment(fragment) {
+            Some((input, written)) => PickedVersion::Version { input, written },
+            None => PickedVersion::Malformed,
+        }
+    }
+
     /// One `format_version` value as the game's raw-text scan cut it from the text, and the
     /// version as written for messages (a string's text, a number's token, an array's
     /// numbers).

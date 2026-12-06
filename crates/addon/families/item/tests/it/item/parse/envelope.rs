@@ -71,3 +71,26 @@ fn the_json_item_path_tells_each_refusal_where_upgrade_json_does() {
         );
     }
 }
+
+/// A `format_version` key written with `\u` escapes is found, and of two the first stands.
+#[test]
+fn an_item_with_two_format_versions_takes_the_first() {
+    let text = r#"{"\u0066ormat_version":"1.26.50","format_version":"abc","minecraft:item":{"description":{"identifier":"demo:x"},"components":{}}}"#;
+    let document = loads(text, &third_party());
+    assert_eq!(
+        document.version().written,
+        Some(bedrock_addon_core::version::FormatVersion::new(1, 26, 50))
+    );
+}
+
+/// The note that a number version is read from its text goes with the first member written.
+#[test]
+fn a_number_version_is_told_when_it_is_the_first_written() {
+    let text = r#"{"format_version": 1.26, "\u0066ormat_version": "1.26.50", "minecraft:item": {"description": {"identifier": "demo:x"}, "components": {}}}"#;
+    let document = loads(text, &third_party());
+    let told = document
+        .diagnostics()
+        .iter()
+        .any(|finding| finding.is(&bedrock_addon_core::diagnostic::codes::VALUE_REWRITTEN));
+    assert!(told, "{:?}", document.diagnostics());
+}

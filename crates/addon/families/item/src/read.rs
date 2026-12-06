@@ -282,9 +282,10 @@ const NUMERIC_VERSION: &str =
 /// the game's document parse re-reads a version that is no string, and the writer writes a
 /// string. Told where it is, an information.
 pub(crate) fn numeric_version(text: &str) -> Option<Diagnostic> {
-    let root = bedrock_addon_json::from_str_jsonc(text).ok()?;
-    let version = root.as_object()?.get("format_version")?;
-    version.as_number()?;
+    let version = FormatVersionInput::root_member(text)?;
+    bedrock_addon_json::from_str_jsonc(version)
+        .ok()?
+        .as_number()?;
     let at = JsonPath::new().child("format_version");
     Some(Diagnostic::of(&core_codes::VALUE_REWRITTEN).at(at).detail(
         bedrock_addon_core::diagnostic::DiagnosticDetail::Note(NUMERIC_VERSION),

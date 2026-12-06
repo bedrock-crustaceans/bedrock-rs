@@ -451,8 +451,8 @@ fn valid() -> Vec<(&'static str, &'static str)> {
 /// What may follow a root value: anything, an unsafe string included.
 const TAILS: &[&str] = &[" garbage", "é", "\n}", r#" "\é""#, r#"{"\q": "\u00é0"}"#];
 
-/// The families whose reader is a `MinecraftDocumentInput` (`InputKind::Document`): the game's
-/// JSON reader stops at content after the root value and the document is not loaded.
+/// The families whose reader is a document input (`InputKind::Document` or `ParsedDocument`):
+/// content after the root value refuses the document, and it is not loaded.
 const DOCUMENT_INPUT: &[&str] = &[
     "block",
     "crafting catalog",

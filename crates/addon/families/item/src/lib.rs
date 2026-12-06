@@ -104,8 +104,9 @@ impl Family for ItemFamily {
     const ENVELOPE: Envelope = Envelope {
         // The modern slices read the parsed document (JSON) or the payload as is (MCB); the legacy
         // slice's chain reads through the jsoncpp reader, whose null rule `reading` gives per
-        // slice.
-        input: InputKind::Document,
+        // slice. The version is read from the parsed document (`getVersion`), so an escaped key
+        // is found.
+        input: InputKind::ParsedDocument,
         // What the document does not read is kept for write-back: a number no double holds is
         // the largest finite one, with a finding at it.
         clamps_beyond_double: true,
@@ -520,7 +521,7 @@ mod reading_table {
             "ItemFamily",
             &reading_table::<super::ItemFamily>(),
             r#"
-                text: Document, clamps beyond a double: true, duplicates kept in: []
+                text: Parsed, clamps beyond a double: true, duplicates kept in: []
                 envelope: Uncounted
                 missing version: rejected: Fixed("document's version not found or not readable")
                 below floor: UseFormatVersion
