@@ -5,10 +5,8 @@ use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase, Severity};
 use bedrock_addon_json::JsonPath;
 
-/// An info for the first index of each layer outside `-1..len` of the `default` palette
-/// (the crate's own note; vanilla is silent:
-/// placement keeps the world block for every negative index and places air for an index past
-/// the palette). Nothing without a `default` palette, the one vanilla places.
+/// An info for the first index of each layer outside `-1..len` of the `default` palette. The game
+/// is silent: it keeps the world block for a negative index and places air past the palette.
 pub(super) fn index_notes(structure: &Structure) -> Diagnostics {
     let mut notes = Diagnostics::default();
     let Some(palette) = structure.structure.palette.get(Structure::DEFAULT_PALETTE) else {

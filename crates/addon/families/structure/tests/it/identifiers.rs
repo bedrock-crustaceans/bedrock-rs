@@ -1,5 +1,4 @@
-//! A structure's identifier and its file: `Structure::id_of` (the identifier a file is listed
-//! under) and `Structure::path_of` (the file an identifier is read from first).
+//! `Structure::id_of` and `Structure::path_of`.
 
 use bedrock_addon_core::id::StructureId;
 use bedrock_addon_core::pack_identity::PackPath;
@@ -9,7 +8,6 @@ fn id(text: &str) -> StructureId {
     StructureId::parse(text)
 }
 
-/// The identifier `Structure::id_of` gives the file at `path`, as text.
 fn id_of(path: &'static str) -> Option<String> {
     Structure::id_of(&PackPath::from_static(path)).map(|id| id.as_str().to_owned())
 }
@@ -56,8 +54,8 @@ fn an_identifier_without_a_namespace_has_no_path() {
 
 #[test]
 fn path_of_keeps_the_case_of_the_identifier() {
-    // The lookup builds the path exactly: vanilla on a case-insensitive storage would find
-    // `Foo:Bar` in `structures/Foo/Bar.MCSTRUCTURE`; we find it on none.
+    // The path is built exactly; on case-insensitive storage the game would also find
+    // `structures/Foo/Bar.MCSTRUCTURE`.
     assert_eq!(
         Structure::path_of(&id("Foo:Bar")).unwrap().as_str(),
         "structures/Foo/Bar.mcstructure"

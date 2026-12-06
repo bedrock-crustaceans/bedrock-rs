@@ -1,10 +1,9 @@
-//! The structure family (`structures/**/*.mcstructure`, little-endian NBT): reading a file,
-//! its versions, the findings of the load rules, building one in code, its identifiers, and
-//! writing it back.
+//! The structure family (`structures/**/*.mcstructure`).
 
 use bedrock_addon_core::test_cost as cost;
 
 mod common;
+mod compression;
 mod construction;
 mod identifiers;
 mod parse;

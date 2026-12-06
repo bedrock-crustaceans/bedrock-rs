@@ -1,14 +1,9 @@
-//! The structure family's codes: vanilla's content-log lines of the structure loader, byte for byte
-//! (`text.rs` fills their arguments). Each id is `structure/<name>`, the name its constant's in
-//! lower case.
+//! The structure family's codes: the game's content-log lines of the structure loader, byte for byte.
 
 use bedrock_addon_core::diagnostic::{Class, CodeDef, CodeMeta, Kind};
 
-// ---- the root ----
-
-/// Bytes that are not an NBT compound: the game reads an empty root, which fails the
-/// `format_version` step (the argument is `format_version`). The finding carries the reader's
-/// message as its `DiagnosticDetail::Syntax`.
+/// The bytes are not an NBT compound; the argument is `format_version`, and the finding carries
+/// the reader's message as its `DiagnosticDetail::Syntax`.
 pub static NOT_NBT: CodeDef<1> = CodeDef::new(
     "structure/not_nbt",
     Kind::Syntax,
@@ -17,7 +12,7 @@ pub static NOT_NBT: CodeDef<1> = CodeDef::new(
 )
 .game("\"{}\" field, a required field, is missing from the structure.");
 
-/// `"%s" field, a required field, is missing from the structure.`
+/// A required field is missing.
 pub static REQUIRED: CodeDef<1> = CodeDef::new(
     "structure/required",
     Kind::MissingRequired,
@@ -26,8 +21,7 @@ pub static REQUIRED: CodeDef<1> = CodeDef::new(
 )
 .game("\"{}\" field, a required field, is missing from the structure.");
 
-/// `"%s" field has a value larger than the current version.  We expect a format version with
-/// a value at most %d and got %d.` (two spaces after "version.").
+/// `format_version` is above the current version.
 pub static LARGER_VERSION: CodeDef<3> = CodeDef::new(
     "structure/larger_version",
     Kind::UnsupportedVersion,
@@ -36,8 +30,7 @@ pub static LARGER_VERSION: CodeDef<3> = CodeDef::new(
 )
 .game("\"{}\" field has a value larger than the current version.  We expect a format version with a value at most {} and got {}.");
 
-/// `"%s" field has a value smaller than the current version.  We expect a format version with
-/// a value at most %d and got %d.`
+/// `format_version` is below 0.
 pub static SMALLER_VERSION: CodeDef<3> = CodeDef::new(
     "structure/smaller_version",
     Kind::UnsupportedVersion,
@@ -46,7 +39,7 @@ pub static SMALLER_VERSION: CodeDef<3> = CodeDef::new(
 )
 .game("\"{}\" field has a value smaller than the current version.  We expect a format version with a value at most {} and got {}.");
 
-/// `"%s" field is not an integer.`
+/// A field is not an Int.
 pub static NOT_AN_INTEGER: CodeDef<1> = CodeDef::new(
     "structure/not_an_integer",
     Kind::InvalidValue,
@@ -55,7 +48,7 @@ pub static NOT_AN_INTEGER: CodeDef<1> = CodeDef::new(
 )
 .game("\"{}\" field is not an integer.");
 
-/// `"%s" field has an invalid value of %i. Valid values are %i and up to %i.`
+/// An Int is outside its valid range.
 pub static INVALID_VALUE: CodeDef<4> = CodeDef::new(
     "structure/invalid_value",
     Kind::InvalidValue,
@@ -64,7 +57,7 @@ pub static INVALID_VALUE: CodeDef<4> = CodeDef::new(
 )
 .game("\"{}\" field has an invalid value of {}. Valid values are {} and up to {}.");
 
-/// `The "%s" field expects 3 elements.`
+/// `size` or `structure_world_origin` does not have 3 elements.
 pub static THREE_ELEMENTS: CodeDef<1> = CodeDef::new(
     "structure/three_elements",
     Kind::InvalidValue,
@@ -73,7 +66,7 @@ pub static THREE_ELEMENTS: CodeDef<1> = CodeDef::new(
 )
 .game("The \"{}\" field expects 3 elements.");
 
-/// `The "%s" field shouldn't have any negative values.`
+/// `size` has a negative value.
 pub static NEGATIVE: CodeDef<1> = CodeDef::new(
     "structure/negative",
     Kind::InvalidValue,
@@ -82,10 +75,53 @@ pub static NEGATIVE: CodeDef<1> = CodeDef::new(
 )
 .game("The \"{}\" field shouldn't have any negative values.");
 
-// ---- the block indices ----
+/// `compression` is present and not an Int.
+pub static COMPRESSION_NOT_AN_INTEGER: CodeDef<0> = CodeDef::new(
+    "structure/compression_not_an_integer",
+    Kind::WrongType,
+    Class::Error,
+    "compression is not an integer",
+)
+.game("Structure compression must be an integer: 0 (none) or 1 (zlib).");
 
-/// `The "%s" field should be an array with 2 arrays for format version %d and instead we have
-/// %d arrays.` (format version 1).
+/// `compression` is an Int other than 0 and 1.
+pub static UNSUPPORTED_COMPRESSION: CodeDef<0> = CodeDef::new(
+    "structure/unsupported_compression",
+    Kind::InvalidValue,
+    Class::Error,
+    "compression is neither 0 nor 1",
+)
+.game("Structure compression must be 0 (none) or 1 (zlib).");
+
+/// `compression` is 1 and `structure` is not a non-empty `ByteArray` that inflates.
+pub static INVALID_ZLIB: CodeDef<0> = CodeDef::new(
+    "structure/invalid_zlib",
+    Kind::InvalidValue,
+    Class::Error,
+    "the compressed structure is not a zlib stream",
+)
+.game("Invalid zlib-compressed structure.");
+
+/// The stream inflates to bytes that are not exactly one NBT compound.
+pub static INVALID_ZLIB_NBT: CodeDef<0> = CodeDef::new(
+    "structure/invalid_zlib_nbt",
+    Kind::InvalidValue,
+    Class::Error,
+    "the compressed structure is not one NBT compound",
+)
+.game("Zlib-compressed structure does not contain a valid NBT compound.");
+
+/// The stream inflates to more than
+/// [`Structure::MAX_INFLATED_BYTES`](crate::Structure::MAX_INFLATED_BYTES); the game has no
+/// limit, so this finding is the crate's own.
+pub static INFLATED_TOO_LARGE: CodeDef<0> = CodeDef::new(
+    "structure/inflated_too_large",
+    Kind::OutOfRange,
+    Class::Error,
+    "Zlib decompression exceeded the maximum allowed output size.",
+);
+
+/// A format 1 `block_indices` does not hold 2 arrays.
 pub static TWO_ARRAYS: CodeDef<3> = CodeDef::new(
     "structure/two_arrays",
     Kind::InvalidValue,
@@ -94,8 +130,7 @@ pub static TWO_ARRAYS: CodeDef<3> = CodeDef::new(
 )
 .game("The \"{}\" field should be an array with 2 arrays for format version {} and instead we have {} arrays.");
 
-/// `The "%s" field should be an array with 1 or 2 arrays and instead we have %d arrays.`
-/// (format version 2).
+/// A format 2 `block_indices` does not hold 1 or 2 arrays.
 pub static ONE_OR_TWO_ARRAYS: CodeDef<2> = CodeDef::new(
     "structure/one_or_two_arrays",
     Kind::InvalidValue,
@@ -104,7 +139,7 @@ pub static ONE_OR_TWO_ARRAYS: CodeDef<2> = CodeDef::new(
 )
 .game("The \"{}\" field should be an array with 1 or 2 arrays and instead we have {} arrays.");
 
-/// `The "%s" field's first array is either missing or not a list.`
+/// The first `block_indices` array is missing or not a list.
 pub static FIRST_ARRAY: CodeDef<1> = CodeDef::new(
     "structure/first_array",
     Kind::InvalidValue,
@@ -113,7 +148,7 @@ pub static FIRST_ARRAY: CodeDef<1> = CodeDef::new(
 )
 .game("The \"{}\" field's first array is either missing or not a list.");
 
-/// `The "%s" field's arrays need to both be the same size.`
+/// The `block_indices` arrays differ in size.
 pub static SAME_SIZE: CodeDef<1> = CodeDef::new(
     "structure/same_size",
     Kind::InvalidValue,
@@ -122,7 +157,7 @@ pub static SAME_SIZE: CodeDef<1> = CodeDef::new(
 )
 .game("The \"{}\" field's arrays need to both be the same size.");
 
-/// `The "%s" field should have as many elements as defined by the "%s" field.`
+/// `block_indices` does not hold one element per position of `size`.
 pub static VOLUME: CodeDef<2> = CodeDef::new(
     "structure/volume",
     Kind::InvalidValue,
@@ -131,9 +166,7 @@ pub static VOLUME: CodeDef<2> = CodeDef::new(
 )
 .game("The \"{}\" field should have as many elements as defined by the \"{}\" field.");
 
-// ---- the palettes, positions and entities ----
-
-/// `Expected a compound tag when parsing elements of "%s" field.`
+/// An element of a palette map is not a compound.
 pub static COMPOUND_ELEMENTS: CodeDef<1> = CodeDef::new(
     "structure/compound_elements",
     Kind::InvalidValue,
@@ -142,8 +175,7 @@ pub static COMPOUND_ELEMENTS: CodeDef<1> = CodeDef::new(
 )
 .game("Expected a compound tag when parsing elements of \"{}\" field.");
 
-/// `At index %d while reading "%s", we found an invalid block in the palette, we were
-/// expecting a compound tag here.` (the field is `block_palette`)
+/// A `block_palette` entry is not a compound.
 pub static INVALID_BLOCK: CodeDef<2> = CodeDef::new(
     "structure/invalid_block",
     Kind::InvalidValue,
@@ -152,8 +184,7 @@ pub static INVALID_BLOCK: CodeDef<2> = CodeDef::new(
 )
 .game("At index {} while reading \"{}\", we found an invalid block in the palette, we were expecting a compound tag here.");
 
-/// `Expected a string formatted as a number when parsing contents of the "%s" field, but got
-/// "%s"` (no final period)
+/// A `block_position_data` key is not a decimal number.
 pub static NOT_A_NUMBER: CodeDef<2> = CodeDef::new(
     "structure/not_a_number",
     Kind::InvalidValue,
@@ -162,7 +193,7 @@ pub static NOT_A_NUMBER: CodeDef<2> = CodeDef::new(
 )
 .game("Expected a string formatted as a number when parsing contents of the \"{}\" field, but got \"{}\"");
 
-/// `Expected a compound tag when parsing elements of "%s" field at the value for "%s".`
+/// A `block_position_data` value is not a compound.
 pub static COMPOUND_VALUE: CodeDef<2> = CodeDef::new(
     "structure/compound_value",
     Kind::InvalidValue,
@@ -171,7 +202,7 @@ pub static COMPOUND_VALUE: CodeDef<2> = CodeDef::new(
 )
 .game("Expected a compound tag when parsing elements of \"{}\" field at the value for \"{}\".");
 
-/// `Expected a compound tag for the "%s" field.`
+/// `block_entity_data` is not a compound.
 pub static COMPOUND_FIELD: CodeDef<1> = CodeDef::new(
     "structure/compound_field",
     Kind::InvalidValue,
@@ -180,7 +211,7 @@ pub static COMPOUND_FIELD: CodeDef<1> = CodeDef::new(
 )
 .game("Expected a compound tag for the \"{}\" field.");
 
-/// `Expected a list tag for the "%s" field.`
+/// `tick_queue_data` is not a list.
 pub static LIST_FIELD: CodeDef<1> = CodeDef::new(
     "structure/list_field",
     Kind::InvalidValue,
@@ -189,7 +220,7 @@ pub static LIST_FIELD: CodeDef<1> = CodeDef::new(
 )
 .game("Expected a list tag for the \"{}\" field.");
 
-/// `Expected a compound tag at index %d when parsing elements of "%s" field.`
+/// A `tick_queue_data` element is not a compound.
 pub static COMPOUND_AT: CodeDef<2> = CodeDef::new(
     "structure/compound_at",
     Kind::InvalidValue,
@@ -198,8 +229,7 @@ pub static COMPOUND_AT: CodeDef<2> = CodeDef::new(
 )
 .game("Expected a compound tag at index {} when parsing elements of \"{}\" field.");
 
-/// `At index %d while reading "%s", we found an invalid entity in the list of entities.`
-/// (the field is `entities`)
+/// An `entities` element is not a compound.
 pub static INVALID_ENTITY: CodeDef<2> = CodeDef::new(
     "structure/invalid_entity",
     Kind::InvalidValue,
@@ -208,9 +238,7 @@ pub static INVALID_ENTITY: CodeDef<2> = CodeDef::new(
 )
 .game("At index {} while reading \"{}\", we found an invalid entity in the list of entities.");
 
-// ---- the lookup ----
-
-/// `Structure '%s' must be prefixed by a namespace`, written when a structure is looked up.
+/// A structure is looked up by an identifier without a namespace.
 pub static NOT_NAMESPACED: CodeDef<1> = CodeDef::new(
     "structure/not_namespaced",
     Kind::Identifier,
@@ -219,7 +247,6 @@ pub static NOT_NAMESPACED: CodeDef<1> = CodeDef::new(
 )
 .game("Structure '{}' must be prefixed by a namespace");
 
-/// Every definition of this table, for the id registry.
 pub static ALL: &[&CodeMeta] = &[
     NOT_NBT.meta(),
     REQUIRED.meta(),
@@ -229,6 +256,11 @@ pub static ALL: &[&CodeMeta] = &[
     INVALID_VALUE.meta(),
     THREE_ELEMENTS.meta(),
     NEGATIVE.meta(),
+    COMPRESSION_NOT_AN_INTEGER.meta(),
+    UNSUPPORTED_COMPRESSION.meta(),
+    INVALID_ZLIB.meta(),
+    INVALID_ZLIB_NBT.meta(),
+    INFLATED_TOO_LARGE.meta(),
     TWO_ARRAYS.meta(),
     ONE_OR_TWO_ARRAYS.meta(),
     FIRST_ARRAY.meta(),

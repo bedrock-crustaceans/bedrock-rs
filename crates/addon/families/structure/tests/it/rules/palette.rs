@@ -1,5 +1,4 @@
-//! `entities` and `palette`: the palettes, their block palettes, the block position data with
-//! its block entities and ticks, and the order vanilla reads them in.
+//! `entities` and `palette`: block palettes, block position data, and the order they are read in.
 
 use crate::common::{
     ROOT, bytes, document, fails_with, fixture, loads, positions, required, with_palette,
@@ -90,7 +89,7 @@ fn palettes_are_read_before_entities() {
 
 #[test]
 fn the_first_bad_palette_by_name_is_the_one_reported() {
-    // `b` is not a compound, `a` lacks `block_palette`: vanilla's sorted map reaches `a` first.
+    // `b` is not a compound, `a` lacks `block_palette`: `a` is read first.
     let finding = fails_with(
         &bytes(&document(
             ROOT,

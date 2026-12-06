@@ -1,16 +1,12 @@
 //! Raw compounds (entities, palette entries, block entity data) and unknown tags are opaque to
-//! the writer: what the value holds is what is written, also in a structure that keeps its
-//! file's layout. Only the format's own `getInt` positions keep a
-//! file tag that reads as the value.
+//! the writer: what the value holds is what is written, also when the file's layout is kept.
 
 use bedrock_addon_family_structure::history::v1::Structure;
 use nbtx::Value;
 
 use crate::common::{bytes, fixture, loads_v1};
 
-/// A file in a layout the writer does not produce itself (`structure` last), so its tree is
-/// kept: an entity, a palette entry with states, a block entity, a tick with an unknown tag and
-/// an unknown tag at every level.
+/// `structure` comes last, so the file's tree is kept.
 const KEPT: &str = r#"{
     format_version: 1,
     size: [1, 1, 1],
@@ -36,12 +32,10 @@ const KEPT: &str = r#"{
     }
 }"#;
 
-/// The structure of [`KEPT`].
 fn kept() -> Structure {
     loads_v1(&bytes(KEPT))
 }
 
-/// Writes `structure` and reads it back; the result must be `structure`.
 #[track_caller]
 fn round_trips(structure: &Structure) {
     let again = loads_v1(&structure.to_bytes().expect("writes"));
@@ -124,7 +118,6 @@ fn a_tag_order_changed_inside_a_raw_compound_is_written_as_held() {
         .map(|name| String::from_utf8_lossy(name).into_owned())
         .collect();
     assert_eq!(names, ["identifier", "Health"]);
-    // The same for a palette entry and a block entity.
     let mut structure = kept();
     let palette = &mut structure.structure.palette["default"];
     palette.block_palette[0].swap_indices(0, 2);
@@ -161,8 +154,7 @@ fn a_tag_order_changed_inside_a_raw_compound_is_written_as_held() {
 
 #[test]
 fn any_edit_inside_a_raw_compound_of_a_capture_survives_the_round_trip() {
-    // `tick_block_structure` keeps its tree (tags out of order). Every tag of its palette
-    // entry, replaced by each of a spread of values, must come back as set.
+    // Every tag of the palette entry, replaced by each of a spread of values, must come back as set.
     let original = loads_v1(&fixture("capture_tick_block_structure"));
     let names: Vec<Vec<u8>> = original.structure.palette["default"].block_palette[0]
         .keys()
@@ -191,7 +183,6 @@ fn any_edit_inside_a_raw_compound_of_a_capture_survives_the_round_trip() {
                 "{} := {replacement:?}",
                 String::from_utf8_lossy(name)
             );
-            // And the value as held is the value in the file, tag included.
             assert_eq!(
                 again.structure.palette["default"].block_palette[0]
                     .get(name.as_slice())
@@ -200,7 +191,6 @@ fn any_edit_inside_a_raw_compound_of_a_capture_survives_the_round_trip() {
             );
         }
     }
-    // A new tag and a removed tag in the raw compound.
     let mut structure = original.clone();
     let entry = &mut structure.structure.palette["default"].block_palette[0];
     entry.insert("added".into(), Value::Int(0));
@@ -210,9 +200,8 @@ fn any_edit_inside_a_raw_compound_of_a_capture_survives_the_round_trip() {
 
 #[test]
 fn the_formats_own_integers_keep_a_file_tag_that_reads_as_their_value() {
-    // The other side of the rule: `size`, `structure_world_origin`, the index layers and
-    // `tick_delay` are read with `getInt`, so a tag of another type is kept while the value is
-    // still the 0 it read as, and replaced once the value is set.
+    // `size`, `structure_world_origin`, the index layers and `tick_delay` read a tag of another
+    // type as 0: it is kept while the value is still 0, and replaced once the value is set.
     let input = bytes(
         r#"{format_version: 1, size: [0s, 0s, 0s], structure_world_origin: [1b, 2b, 3b], structure: {block_indices: [[], []], entities: [], palette: {default: {block_palette: [], block_position_data: {"0": {tick_queue_data: [{tick_delay: "soon"}]}}}}}}"#,
     );

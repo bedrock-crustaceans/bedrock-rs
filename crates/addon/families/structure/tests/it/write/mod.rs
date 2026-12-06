@@ -1,6 +1,5 @@
-//! Writing a structure back (`Structure::to_bytes`): an unchanged structure is written byte
-//! for byte, a changed one keeps the file's layout where its values still match it, a
-//! structure built in code is written in vanilla's layout.
+//! `Structure::to_bytes`: an unchanged structure is written byte for byte, a changed one keeps the
+//! file's layout where its values still match.
 
 mod cost;
 mod layout;
@@ -11,8 +10,7 @@ use bedrock_addon_family_structure::history::{StructureHistory, v1};
 
 use crate::common::as_written;
 
-/// Reads `input` as written, writes it at its own format, and requires the same bytes and an
-/// equal value on reading them.
+/// Requires the same bytes and an equal value on reading them again.
 #[track_caller]
 fn exact(name: &str, input: &[u8]) -> StructureHistory {
     let history = as_written(input);
@@ -26,7 +24,6 @@ fn exact(name: &str, input: &[u8]) -> StructureHistory {
     history
 }
 
-/// [`exact`] for a file that must be format 1.
 #[track_caller]
 fn exact_v1(name: &str, input: &[u8]) -> v1::Structure {
     match exact(name, input) {

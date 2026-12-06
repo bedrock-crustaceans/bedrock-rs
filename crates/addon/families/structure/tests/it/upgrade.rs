@@ -1,11 +1,9 @@
-//! The step from format 1 to format 2 (`history::v1::Structure`): what it carries over of the
-//! two layers of Ints and what the game's own load drops.
+//! The step from format 1 to format 2.
 
 use bedrock_addon_core::version::FormatVersion;
 
 use super::common::{bytes, fixture, loads, loads_v1};
 
-/// A 1x1x1 format 1 structure with the `block_indices` text `indices`.
 fn format_1(indices: &str) -> Vec<u8> {
     bytes(&format!(
         "{{format_version: 1, size: [1, 1, 1], structure_world_origin: [0, 0, 0], structure: {{block_indices: {indices}, entities: [], palette: {{}}}}}}"

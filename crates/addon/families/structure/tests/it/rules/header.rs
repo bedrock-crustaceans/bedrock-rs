@@ -1,5 +1,4 @@
-//! The root of the file and the tags beside `structure`: the NBT itself, `size`,
-//! `structure_world_origin` and the `structure` compound.
+//! The NBT root, `size`, `structure_world_origin` and the `structure` compound.
 
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::load::LoadContext;
@@ -11,8 +10,7 @@ use crate::common::{
 
 #[test]
 fn a_file_that_is_not_nbt_reads_as_an_empty_compound() {
-    // `NbtIo::readOrGetEmpty`: a corrupt file is an empty root compound, which fails with the
-    // `format_version` text.
+    // A corrupt file is an empty root compound, which fails the `format_version` step.
     let truncated = &bytes("{format_version: 1, size: [1, 1, 1]}")[..12];
     let not_a_compound = bytes("[1, 2, 3]");
     for input in [
@@ -60,7 +58,6 @@ fn a_size_of_2_or_4_ints_expects_3_elements() {
 
 #[test]
 fn a_negative_size_fails_in_every_component_and_zero_does_not() {
-    // The fixture: `[1, -1, 1]` beside a valid body.
     fails_with(
         &fixture("size_negative"),
         "structure/negative",
@@ -130,9 +127,7 @@ fn a_root_without_structure_is_the_required_field_error() {
 
 #[test]
 fn a_container_tag_of_another_type_is_missing_as_vanilla_reads_it() {
-    // `getList` / `getCompound` give vanilla nothing for a tag of another type, and its
-    // text says "missing"; our code is `MissingRequiredField` for the absent and the mistyped
-    // tag alike, at each of the seven reads.
+    // The game reads a mistyped tag as absent: the same code for both, at each of the seven reads.
     let origin = "structure_world_origin: [0, 0, 0],";
     let palette = "block_palette: [], block_position_data: {}";
     let cases: [(&str, Vec<u8>, &str); 7] = [
@@ -183,7 +178,6 @@ fn a_container_tag_of_another_type_is_missing_as_vanilla_reads_it() {
         let finding = fails_with(&input, "structure/required", &required(field));
         assert_eq!(finding.location.json_path.to_string(), at);
     }
-    // `block_palette` of another type: `palette.rs`.
 }
 
 #[test]
@@ -201,9 +195,7 @@ fn every_finding_of_a_structure_file_carries_its_pack_and_path() {
             assert_eq!(finding.location.path.as_ref(), Some(&path), "{finding:#?}");
         }
     };
-    // Loaded with an information.
     check(loads(&fixture("negative_indices")).diagnostics());
-    // Rejected: no NBT at all.
     check(&rejects(b"not nbt"));
 }
 

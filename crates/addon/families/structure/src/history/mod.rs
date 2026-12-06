@@ -1,30 +1,7 @@
-//! The structure format as older files write it, and the step that upgrades it to
-//! [`Structure`].
+//! The format 1 to 2 upgrade chain, hand-written because the files are binary NBT, not JSON.
 //!
-//! The chain is `v1 → v2`. `StructureTemplateData::load` (libminecraftpe 1.26.70.26,
-//! 0x1b79ad38) reads `format_version` with `getInt`: 0 (absent, or not an Int) is the
-//! required-field error, a negative value is "smaller than the current version", 3 and above
-//! is "larger" (the compare is `cmp #3; b.lt`), and 1 and 2 load. The game writes 2
-//! (`StructureTemplateData::save`, 0x1b79af90).
-//!
-//! What differs is `block_indices` (`_parseBlockIndices`, 0x1b7a24ac): format 1 is a List of
-//! exactly two Lists of Int ([`v1::Structure`]); format 2 is a List of one or two `IntArray`s
-//! ([`Structure`]), the second only when the structure has one. The upgrade step carries the
-//! layers over and drops a second layer of all -1, which is what the game's own load does.
-//!
-//! # Format versions
-//!
-//! A structure's integer format `N` is the chain's [`FormatVersion`](bedrock_addon_core::version::FormatVersion)
-//! `N.0.0`, so [`v1::Structure`] is `1.0.0` and [`Structure`] is `2.0.0`.
-//!
-//! # Why not `version_chain!`
-//!
-//! The macro and `bedrock_addon_core::versioning`'s pipeline parse a JSON payload
-//! (`VersionStruct::parse` takes a `JsonSlice`) selected by a `format_version` string. A
-//! structure is binary NBT with an Int `format_version`, so the chain uses the pipeline's
-//! typed pieces that do not depend on JSON (`Versioned` and `Upgrade`) and hand-writes what the
-//! macro generates: [`StructureHistory`] (the as-written structs), [`parse_as_written`] (the
-//! history) and [`upgrade`] (the newest).
+//! Formats differ in `block_indices`: [`v1::Structure`] holds two Lists of Int, [`Structure`] one
+//! or two `IntArray`s. Format `N` is the chain's [`FormatVersion`] `N.0.0`.
 
 pub mod v1;
 
@@ -39,17 +16,14 @@ use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{Reading, Upgrade, UpgradeCx, Versioned};
 
-/// A structure parsed by the struct its `format_version` selects, not upgraded.
+/// A structure as written, not upgraded.
 #[derive(Clone, Debug, PartialEq)]
 pub enum StructureHistory {
-    /// Format 1: two lists of Int in `block_indices`.
     V1(v1::Structure),
-    /// Format 2: the newest.
     V2(Structure),
 }
 
 impl StructureHistory {
-    /// The `format_version` the structure was written at.
     fn version(&self) -> FormatVersion {
         match self {
             Self::V1(_) => <v1::Structure as Versioned>::VERSION,
@@ -59,12 +33,9 @@ impl StructureHistory {
 }
 
 impl Versioned for Structure {
-    /// The one source of format 2: [`Structure::FORMAT_VERSION`] is its major.
     const VERSION: FormatVersion = FormatVersion::new(2, 0, 0);
 }
 
-/// Reads `bytes` as written: the struct of the file's `format_version`, or the finding that
-/// refuses the file.
 pub(crate) fn read_history(
     bytes: &[u8],
     cx: &LoadContext,
@@ -75,20 +46,23 @@ pub(crate) fn read_history(
     };
     Ok(
         if read::format_version(root)? == v1::Structure::FORMAT_VERSION {
-            let mut structure = v1::read(root, cx)?;
-            structure.layout = read::layout(&structure.tree(), file, bytes, consumed);
+            let (mut structure, packed) = v1::read(root, cx)?;
+            let compression = structure.layout.compression;
+            structure.layout =
+                read::layout(structure.tree(), file, bytes, consumed, compression, packed);
             StructureHistory::V1(structure)
         } else {
-            let mut structure = read::structure(root, cx)?;
-            structure.layout = read::layout(&structure.tree(), file, bytes, consumed);
+            let (mut structure, packed) = read::structure(root, cx)?;
+            let compression = structure.layout.compression;
+            structure.layout =
+                read::layout(structure.tree(), file, bytes, consumed, compression, packed);
             StructureHistory::V2(structure)
         },
     )
 }
 
-/// Reads one structure file as written: the struct its `format_version` selects, not upgraded.
-/// [`upgrade`] gives what [`Structure::parse`](bedrock_addon_core::document::Content::parse)
-/// gives for the file.
+/// Reads one structure file as written, not upgraded; [`upgrade`] completes
+/// [`Structure::parse`](bedrock_addon_core::document::Content::parse).
 ///
 /// # Errors
 ///
@@ -116,13 +90,11 @@ pub fn parse_as_written(
     }
 }
 
-/// Runs the upgrade steps of a structure [`parse_as_written`] gave: the format 1 step, then
-/// the crate's own notes on the indices.
+/// Runs the upgrade steps of a structure [`parse_as_written`] gave, then the crate's index notes.
 ///
 /// # Errors
 ///
-/// Never in this chain: the step does not refuse. The `Result` is the shape of every family's
-/// `upgrade`.
+/// Never; the `Result` is the shape of every family's `upgrade`.
 pub fn upgrade(
     document: Document<StructureHistory>,
     cx: &LoadContext,
@@ -156,8 +128,6 @@ pub fn upgrade(
     Ok(Document::new(structure, origin, info, diagnostics))
 }
 
-/// Reads and upgrades `bytes` with no pack: the structure, or `None` with the finding that
-/// refused it, and every finding.
 pub(crate) fn load(bytes: &[u8], cx: &LoadContext) -> (Option<Structure>, Diagnostics) {
     let path = PackPath::from_static("structures/validate.mcstructure");
     let document = parse_as_written(PackRef::app_data(), PackSide::Behavior, &path, bytes, cx)

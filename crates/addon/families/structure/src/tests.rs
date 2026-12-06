@@ -1,11 +1,9 @@
-//! Unit tests of what the public API cannot see: when a loaded structure keeps its file's tree.
+//! Unit tests of when a loaded structure keeps its file's tree.
 
 use bedrock_addon_core::load::LoadContext;
 
 use super::history::{StructureHistory, read_history};
 
-/// The layout of the structure of `bytes`, which must load, as written (format 1 for vanilla's
-/// captures).
 fn load(bytes: &[u8]) -> super::Layout {
     match read_history(bytes, &LoadContext::detached()).expect("the structure loads") {
         StructureHistory::V1(structure) => structure.layout,
@@ -19,6 +17,8 @@ fn a_file_in_vanillas_layout_keeps_no_tree() {
         &include_bytes!("../tests/fixtures/capture_sulfur_spring_small_1.mcstructure")[..],
         &include_bytes!("../tests/fixtures/capture_processors_test.mcstructure")[..],
         &include_bytes!("../tests/fixtures/capture_hoglin.mcstructure")[..],
+        // Compressed.
+        &include_bytes!("../tests/fixtures/capture_reimagined_iris_tower_bottom.mcstructure")[..],
     ] {
         let layout = load(bytes);
         assert!(layout.source.is_none());
@@ -28,7 +28,7 @@ fn a_file_in_vanillas_layout_keeps_no_tree() {
 
 #[test]
 fn a_file_in_another_layout_keeps_its_tree() {
-    // Tags out of `std::map` order and an empty entity list of Compound tags.
+    // Tags out of name order, and an empty entity list of Compound tags.
     let layout = load(include_bytes!(
         "../tests/fixtures/capture_tick_block_structure.mcstructure"
     ));

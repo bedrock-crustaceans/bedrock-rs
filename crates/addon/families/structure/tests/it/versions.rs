@@ -1,7 +1,5 @@
-//! The two versions a structure file carries: `format_version` (1 and 2, the two the game
-//! reads; format 1 is read as written and upgraded to 2) and
-//! `neighbor_aware_block_upgrade_version` (0 or 1), each refused outside its range with
-//! vanilla's text.
+//! `format_version` (1 and 2) and `neighbor_aware_block_upgrade_version` (0 or 1), each refused
+//! outside its range.
 
 use bedrock_addon_core::document::Content;
 use bedrock_addon_core::load::LoadContext;
@@ -12,7 +10,6 @@ use nbtx::Value;
 
 use super::common::{BODY, bytes, fails_with, fixture, loads, loads_v2, required};
 
-/// A valid structure with the `format_version` `value`.
 fn with_format_version(value: i32) -> Vec<u8> {
     bytes(&format!(
         "{{format_version: {value}, size: [1, 1, 1], structure_world_origin: [0, 0, 0], structure: {{{BODY}}}}}"
@@ -127,7 +124,6 @@ fn a_neighbor_aware_version_string_is_not_an_integer() {
 fn an_absent_neighbor_aware_version_reads_as_0() {
     let document = loads(&fixture("neighbor_aware_version_absent"));
     assert_eq!(document.neighbor_aware_block_upgrade_version, None);
-    // Absent is version 0 (`None`): walls are re-connected when placed.
     assert_eq!(document.neighbor_aware_block_upgrade_version(), 0);
     let wall = &document.structure.palette["default"].block_palette[0];
     assert_eq!(
@@ -136,7 +132,6 @@ fn an_absent_neighbor_aware_version_reads_as_0() {
     );
 }
 
-/// A valid structure with `neighbor_aware_block_upgrade_version` `value`.
 fn with_neighbor_aware_version(value: i32) -> Vec<u8> {
     bytes(&format!(
         "{{format_version: 1, neighbor_aware_block_upgrade_version: {value}, size: [1, 1, 1], structure_world_origin: [0, 0, 0], structure: {{block_indices: [[], []], entities: [], palette: {{}}}}}}"
@@ -145,9 +140,7 @@ fn with_neighbor_aware_version(value: i32) -> Vec<u8> {
 
 #[test]
 fn the_neighbor_aware_bound_is_1_for_every_engine() {
-    // 1.26.20 accepts 0..=1 (`WallBlock`); the 1.26.51 headers know up to 4
-    // (`ThinFenceAndTripWireBlock`) but not the release that raised the bound, so we keep 1
-    // for every target engine.
+    // The release that raised the bound is unknown, so every engine gets 1.
     let path = PackPath::from_static("structures/demo/x.mcstructure");
     for engine in [FormatVersion::new(1, 26, 20), FormatVersion::new(1, 26, 50)] {
         let mut cx = LoadContext::detached();

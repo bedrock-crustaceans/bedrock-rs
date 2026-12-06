@@ -1,5 +1,4 @@
-//! Reading a `.mcstructure` file into the typed value: what an accepted file reads as, the
-//! values a tag of another type reads as, and the tags kept as written.
+//! What an accepted file reads as, what a tag of another type reads as, and the tags kept as written.
 
 use bedrock_addon_family_structure::{BlockIndices, Contents, Layout, Palette, Structure};
 use indexmap::IndexMap;
@@ -80,7 +79,7 @@ fn a_negative_world_origin_loads() {
 
 #[test]
 fn size_elements_of_another_type_read_as_0() {
-    // `ListTag::getInt` reads a Short as 0: a 0x0x0 box.
+    // A Short reads as 0: a 0x0x0 box.
     let document = loads(&bytes(
         "{format_version: 1, size: [1s, 1s, 1s], structure_world_origin: [0, 0, 0], structure: {block_indices: [[], []], entities: [], palette: {}}}",
     ));
@@ -107,7 +106,6 @@ fn an_empty_palette_compound_loads_without_palettes() {
 
 #[test]
 fn an_empty_entity_list_loads() {
-    // An empty list of Compound tags is in the `tick_block_structure` capture (write.rs).
     let document = loads(&with_palette(
         "block_palette: [], block_position_data: {}",
         "[]",
@@ -152,7 +150,7 @@ fn palettes_keep_the_file_order() {
 
 #[test]
 fn block_position_keys_are_whole_decimal_i32s() {
-    // The key as Rust reads an `i32` (a sign allowed, nothing else around the digits).
+    // A sign is allowed, nothing else around the digits.
     for (key, index) in [
         ("\"0\"", 0),
         ("\"-1\"", -1),
@@ -173,7 +171,7 @@ fn block_position_keys_are_whole_decimal_i32s() {
 
 #[test]
 fn two_spellings_of_one_block_position_keep_the_later_in_name_order() {
-    // Vanilla walks its sorted map: "07" before "7"; the later entry replaces the earlier.
+    // Read in name order, "07" before "7"; the later entry replaces the earlier.
     let document = loads(&positions(
         r#""7": {tick_queue_data: [{tick_delay: 2}]}, "07": {tick_queue_data: [{tick_delay: 1}]}"#,
     ));
@@ -230,9 +228,8 @@ fn a_tick_keeps_its_unknown_tags() {
 
 #[test]
 fn an_old_palette_entry_is_kept_raw_with_its_version() {
-    // Vanilla upgrades the entry (`minecraft:wool` + `color: red` at 17959425 →
-    // `minecraft:red_wool`) only when the structure is placed, through the block NBT upgrader
-    // shared with world chunks; loading keeps it as written.
+    // The game upgrades the entry (`minecraft:wool` + `color: red` → `minecraft:red_wool`) only
+    // when the structure is placed.
     let document = loads(&fixture("old_block_version"));
     assert!(document.diagnostics().is_empty());
     let entry = &document.structure.palette["default"].block_palette[0];
@@ -253,8 +250,7 @@ fn an_old_palette_entry_is_kept_raw_with_its_version() {
 
 #[test]
 fn an_unknown_palette_block_is_kept_raw() {
-    // The block name is resolved in the link pass (`bedrock_addon`'s structure link tests);
-    // loading keeps the entry, which vanilla places as the unknown-block placeholder.
+    // The name is resolved in the link pass; loading keeps the entry.
     let document = loads(&fixture("unknown_block"));
     assert!(document.diagnostics().is_empty());
     let entry = &document.structure.palette["default"].block_palette[0];

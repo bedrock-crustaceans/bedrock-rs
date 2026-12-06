@@ -9,14 +9,12 @@ use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_family_structure::Structure;
 use bedrock_addon_family_structure::history::{StructureHistory, v1};
 
-/// The fixture directory of the structure family, whichever package compiles this file.
 pub fn dir() -> String {
     bedrock_addon_test_support::fixture::of("families/structure")
         .to_string_lossy()
         .into_owned()
 }
 
-/// A file's bytes under the fixture directory.
 pub fn read(name: &str) -> Vec<u8> {
     let path = format!("{}/{name}", dir());
     std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
@@ -32,14 +30,10 @@ pub fn tree(snbt: &str) -> nbtx::Value {
     nbtx::from_string::<nbtx::Value>(&text).unwrap_or_else(|e| panic!("{e}\n{text}"))
 }
 
-/// Little-endian NBT bytes of an SNBT text, with an empty root name: what `/structure save`
-/// writes.
 pub fn bytes(snbt: &str) -> Vec<u8> {
     nbtx::to_le_bytes(&tree(snbt)).expect("encodes")
 }
 
-/// The `.mcstructure` bytes of fixture `name`: the capture `<name>.mcstructure` if there is
-/// one, else `<name>.snbt` encoded.
 pub fn fixture(name: &str) -> Vec<u8> {
     let capture = format!("{}/{name}.mcstructure", dir());
     if std::path::Path::new(&capture).exists() {
@@ -48,12 +42,10 @@ pub fn fixture(name: &str) -> Vec<u8> {
     bytes(&String::from_utf8(read(&format!("{name}.snbt"))).unwrap())
 }
 
-/// A third-party behaviour pack at the engine version.
 pub fn cx() -> LoadContext {
     LoadContext::detached()
 }
 
-/// Loads `bytes` as a structure file.
 pub fn load(bytes: &[u8]) -> Result<Document<Structure>, Rejected> {
     Structure::parse(
         &PackPath::from_static("structures/demo/test.mcstructure"),
@@ -62,7 +54,6 @@ pub fn load(bytes: &[u8]) -> Result<Document<Structure>, Rejected> {
     )
 }
 
-/// Loads `bytes`, which must load.
 #[track_caller]
 pub fn loads(bytes: &[u8]) -> Document<Structure> {
     match load(bytes) {
@@ -71,7 +62,6 @@ pub fn loads(bytes: &[u8]) -> Document<Structure> {
     }
 }
 
-/// Reads `bytes` as written, without upgrading, which must load.
 #[track_caller]
 pub fn as_written(bytes: &[u8]) -> StructureHistory {
     let path = PackPath::from_static("structures/demo/test.mcstructure");
@@ -81,7 +71,6 @@ pub fn as_written(bytes: &[u8]) -> StructureHistory {
     }
 }
 
-/// Reads `bytes` as a format 1 structure, as written.
 #[track_caller]
 pub fn loads_v1(bytes: &[u8]) -> v1::Structure {
     match as_written(bytes) {
@@ -90,7 +79,6 @@ pub fn loads_v1(bytes: &[u8]) -> v1::Structure {
     }
 }
 
-/// Reads `bytes` as a format 2 structure.
 #[track_caller]
 pub fn loads_v2(bytes: &[u8]) -> Structure {
     match as_written(bytes) {
@@ -99,7 +87,6 @@ pub fn loads_v2(bytes: &[u8]) -> Structure {
     }
 }
 
-/// Loads `bytes`, which must be rejected; its findings.
 #[track_caller]
 pub fn rejects(bytes: &[u8]) -> Diagnostics {
     match load(bytes) {
@@ -108,21 +95,23 @@ pub fn rejects(bytes: &[u8]) -> Diagnostics {
     }
 }
 
-/// The one finding of a rejected file, which must be an error with `code` (a code name) and
-/// vanilla's `text`.
 #[track_caller]
-pub fn fails_with(bytes: &[u8], code: &str, text: &str) -> Diagnostic {
+pub fn fails_with_code(bytes: &[u8], code: &str) -> Diagnostic {
     let d = rejects(bytes);
     let found: Vec<&Diagnostic> = d.iter().collect();
     assert_eq!(found.len(), 1, "one finding: {d:#?}");
-    let finding = found[0];
-    assert_eq!(finding.severity, Severity::Error, "{finding:#?}");
-    assert_eq!(finding.code.id(), code, "{finding:#?}");
-    assert_eq!(finding.code.to_string(), text, "{finding:#?}");
-    finding.clone()
+    assert_eq!(found[0].severity, Severity::Error, "{:#?}", found[0]);
+    assert_eq!(found[0].code.id(), code, "{:#?}", found[0]);
+    found[0].clone()
 }
 
-/// A raw block palette entry `{name, states: {}, version}`.
+#[track_caller]
+pub fn fails_with(bytes: &[u8], code: &str, text: &str) -> Diagnostic {
+    let finding = fails_with_code(bytes, code);
+    assert_eq!(finding.code.to_string(), text, "{finding:#?}");
+    finding
+}
+
 pub fn block(name: &str, version: i32) -> nbtx::Compound {
     nbtx::Compound::from_iter([
         ("name".into(), nbtx::Value::String(name.into())),
@@ -134,24 +123,19 @@ pub fn block(name: &str, version: i32) -> nbtx::Compound {
     ])
 }
 
-/// Vanilla's required-field text for `field`.
 pub fn required(field: &str) -> String {
     format!("\"{field}\" field, a required field, is missing from the structure.")
 }
 
-/// A valid `structure` compound: one stone block in the `default` palette.
 pub const BODY: &str = r#"block_indices: [[0], [-1]], entities: [], palette: {default: {block_palette: [{name: "minecraft:stone"}], block_position_data: {}}}"#;
 
-/// A 1x1x1 structure with `root` as its root members after `format_version` and `size`
-/// (each ending in a comma), `body` as the members of `structure`.
+/// `root` is the root members after `format_version` and `size`, each ending in a comma.
 pub fn one_block(root: &str, body: &str) -> Vec<u8> {
     bytes(&format!(
         "{{format_version: 1, size: [1, 1, 1], {root} structure: {{{body}}}}}"
     ))
 }
 
-/// A 1x1x1 structure at the origin whose `default` palette has the members `palette` and
-/// whose entities are `entities`.
 pub fn with_palette(palette: &str, entities: &str) -> Vec<u8> {
     one_block(
         "structure_world_origin: [0, 0, 0],",
@@ -161,20 +145,14 @@ pub fn with_palette(palette: &str, entities: &str) -> Vec<u8> {
     )
 }
 
-/// The SNBT of a structure with the root members `root` (after `format_version`) and the
-/// `structure` members `body`.
 pub fn document(root: &str, body: &str) -> String {
     format!("{{format_version: 1, {root}, structure: {{{body}}}}}")
 }
 
-/// The root members of a 1x1x1 structure at the origin.
 pub const ROOT: &str = "size: [1, 1, 1], structure_world_origin: [0, 0, 0]";
 
-/// A `structure` compound of one index and no palettes.
 pub const NO_PALETTES: &str = "block_indices: [[0], [-1]], entities: [], palette: {}";
 
-/// A 1x1x1 structure whose `default` palette has one stone block and the block position data
-/// `positions`.
 pub fn positions(positions: &str) -> Vec<u8> {
     bytes(&document(
         ROOT,
@@ -184,8 +162,7 @@ pub fn positions(positions: &str) -> Vec<u8> {
     ))
 }
 
-/// A structure whose entities and `default` block palette are empty lists of Int and of
-/// String tags: SNBT cannot spell an empty list of Int tags, so the tree is built by hand.
+/// SNBT cannot spell an empty list of Int tags, so the tree is built by hand.
 pub fn empty_lists_of_other_tags() -> Vec<u8> {
     let nbtx::Value::Compound(mut root) = tree(&document(
         ROOT,
@@ -210,5 +187,39 @@ pub fn empty_lists_of_other_tags() -> Vec<u8> {
         "block_palette".into(),
         nbtx::Value::List(nbtx::ValueList::String(Vec::new())),
     );
+    nbtx::to_le_bytes(&nbtx::Value::Compound(root)).unwrap()
+}
+
+pub fn deflate(data: &[u8]) -> Vec<u8> {
+    use std::io::Write;
+    let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::new(7));
+    encoder.write_all(data).unwrap();
+    encoder.finish().unwrap()
+}
+
+pub fn compressed(document: &str) -> Vec<u8> {
+    let nbtx::Value::Compound(mut root) = tree(document) else {
+        panic!("a compound");
+    };
+    let inner = root
+        .swap_remove(b"structure".as_slice())
+        .expect("structure");
+    let inner = nbtx::to_le_bytes(&nbtx::Named::new("", inner)).unwrap();
+    root.insert("compression".into(), nbtx::Value::Int(1));
+    root.insert("structure".into(), nbtx::Value::ByteArray(deflate(&inner)));
+    nbtx::to_le_bytes(&nbtx::Value::Compound(root)).unwrap()
+}
+
+pub fn with_structure(compression: Option<nbtx::Value>, structure: Option<nbtx::Value>) -> Vec<u8> {
+    let nbtx::Value::Compound(mut root) = tree(&document(ROOT, "")) else {
+        panic!("a compound");
+    };
+    root.swap_remove(b"structure".as_slice());
+    if let Some(structure) = structure {
+        root.insert("structure".into(), structure);
+    }
+    if let Some(compression) = compression {
+        root.insert("compression".into(), compression);
+    }
     nbtx::to_le_bytes(&nbtx::Value::Compound(root)).unwrap()
 }

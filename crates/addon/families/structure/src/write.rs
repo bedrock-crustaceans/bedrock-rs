@@ -1,76 +1,86 @@
 //! Writing a structure back as little-endian NBT.
 //!
-//! The typed value is turned into the tree vanilla's writer produces (every compound in
-//! `std::map` order, an empty list of End tags). A loaded file whose bytes differ from that
-//! keeps its own tree in the structure's `Layout`, and the writer lays the new tree over it:
-//! the file's tag order and empty-list tags are kept, and so is the tag of one of the format's
-//! own integers (which vanilla reads with `getInt`) while it still reads as the typed value,
-//! so an unchanged structure is written back byte for byte. Raw
-//! compounds (entities, palette entries, block entities) and unknown tags are opaque: they are
-//! written as the structure holds them.
+//! The typed value becomes the tree the game writes (compounds sorted by name, empty lists of
+//! End tags). A loaded file that differs keeps its own tree in `Layout`, and the writer lays the
+//! new tree over it, so an unchanged structure is written back byte for byte.
 
 use nbtx::{Compound, Named, Value, ValueList};
 
-use super::{BlockPositionData, Layout, Palette, Structure, TickQueueEntry};
+use super::compress;
+use super::{BlockPositionData, Compression, Deflated, Layout, Palette, Structure, TickQueueEntry};
 use bedrock_addon_json::EncodeError;
 use bedrock_addon_json::JsonPath;
 use indexmap::IndexMap;
 
 impl Structure {
-    /// The structure's file: little-endian NBT with an empty root name, tags in vanilla's order.
-    /// A loaded structure that was not changed is written back byte for byte, with one
-    /// exception normalized as vanilla does: a format 2 file whose second `block_indices`
-    /// layer is all -1 is written with one layer (vanilla drops that layer on load and does not
-    /// save it).
+    /// The structure's file: little-endian NBT with an empty root name.
     ///
-    /// Fails (`NotRepresentable`) only for what NBT cannot hold: a string or tag name longer
-    /// than 32 767 bytes, or containers nested deeper than 512.
+    /// An unchanged loaded structure is written back byte for byte; an all -1 second
+    /// `block_indices` layer is dropped on load, so it is not written.
     ///
     /// # Errors
     ///
-    /// Returns an [`EncodeError`] when a string or tag name is longer than 32 767 bytes or containers
-    /// nest deeper than 512.
+    /// Returns an [`EncodeError`] when a string or tag name is longer than 32 767 bytes or
+    /// containers nest deeper than 512.
     pub fn to_bytes(&self) -> Result<Vec<u8>, EncodeError> {
         finish(self.tree(), &self.layout)
     }
 }
 
-/// `tree` as bytes, laid over the file's tree when `layout` has one.
 pub(crate) fn finish(tree: Value, layout: &Layout) -> Result<Vec<u8>, EncodeError> {
-    let root: Named<Value> = match &layout.source {
+    let mut root: Named<Value> = match &layout.source {
         Some(source) => Named::new(source.name.clone(), patch(tree, &source.value)),
         None => Named::new("", tree),
     };
+    if layout.compression == Some(Compression::Zlib) {
+        pack(&mut root.value, layout.deflated.as_ref())?;
+    }
     let mut out = encode(&root)?;
     out.extend_from_slice(&layout.trailing);
     Ok(out)
 }
 
-/// Little-endian NBT of `root`.
+/// The stream the file held (`previous`) is kept while it still inflates to the same bytes: another
+/// zlib does not reproduce it.
+fn pack(root: &mut Value, previous: Option<&Deflated>) -> Result<(), EncodeError> {
+    let Value::Compound(members) = root else {
+        return Ok(());
+    };
+    let Some(slot) = members.get_mut(b"structure".as_slice()) else {
+        return Ok(());
+    };
+    let name = previous.map_or_else(Vec::new, |previous| previous.name.to_vec());
+    let body = std::mem::replace(slot, Value::ByteArray(Vec::new()));
+    let plain = encode(&Named::new(name, body))?;
+    *slot = Value::ByteArray(match previous {
+        Some(previous) if compress::inflates_to(&previous.data, &plain) => previous.data.to_vec(),
+        _ => compress::deflate(&plain).map_err(|_| EncodeError::unsupported(JsonPath::new()))?,
+    });
+    Ok(())
+}
+
 pub(super) fn encode(root: &Named<Value>) -> Result<Vec<u8>, EncodeError> {
     nbtx::to_le_bytes(root).map_err(|_| EncodeError::unsupported(JsonPath::new()))
 }
 
-/// The members of a structure file that do not depend on the format's shape of
-/// `block_indices`.
 pub(crate) struct Tree<'a> {
     pub format_version: i32,
     pub neighbor_aware_block_upgrade_version: Option<i32>,
     pub size: [i32; 3],
     pub structure_world_origin: [i32; 3],
-    /// The `block_indices` tag, in the format's shape.
     pub block_indices: Value,
     pub entities: &'a [Compound],
     pub palette: &'a IndexMap<String, Palette>,
-    /// The tags of `structure` the format does not define.
     pub body_extra: &'a Compound,
-    /// The root tags the format does not define.
     pub extra: &'a Compound,
+    pub compression: Option<Compression>,
 }
 
-/// The tree vanilla's writer produces for `tree`.
 pub(crate) fn root_tree(tree: Tree<'_>) -> Value {
     let mut root = tree.extra.clone();
+    if let Some(compression) = tree.compression {
+        root.insert("compression".into(), Value::Int(compression.tag()));
+    }
     root.insert("format_version".into(), Value::Int(tree.format_version));
     if let Some(version) = tree.neighbor_aware_block_upgrade_version {
         root.insert(
@@ -97,8 +107,7 @@ pub(crate) fn root_tree(tree: Tree<'_>) -> Value {
 }
 
 impl Structure {
-    /// The tree vanilla's writer produces: format 2 (`_saveBlockIndices`), one `IntArray` layer
-    /// and a second only when the structure has one.
+    /// Format 2: one `IntArray` layer, and a second only when the structure has one.
     pub(crate) fn tree(&self) -> Value {
         let indices = &self.structure.block_indices;
         let layers = std::iter::once(&indices.primary).chain(indices.secondary.as_ref());
@@ -112,11 +121,11 @@ impl Structure {
             palette: &self.structure.palette,
             body_extra: &self.structure.extra,
             extra: &self.extra,
+            compression: self.layout.compression,
         })
     }
 }
 
-/// One palette.
 fn palette_tree(palette: &Palette) -> Value {
     let mut out = palette.extra.clone();
     out.insert("block_palette".into(), compounds(&palette.block_palette));
@@ -129,7 +138,6 @@ fn palette_tree(palette: &Palette) -> Value {
     sorted(out)
 }
 
-/// One entry of `block_position_data`.
 fn position(data: &BlockPositionData) -> Value {
     let mut out = data.extra.clone();
     if let Some(entity) = &data.block_entity_data {
@@ -142,7 +150,6 @@ fn position(data: &BlockPositionData) -> Value {
     sorted(out)
 }
 
-/// One scheduled tick.
 fn tick(tick: &TickQueueEntry) -> Compound {
     let mut out = tick.extra.clone();
     if let Some(delay) = tick.tick_delay {
@@ -152,13 +159,12 @@ fn tick(tick: &TickQueueEntry) -> Compound {
     out
 }
 
-/// A compound in `std::map` order.
+/// Sorted by name, as the game writes compounds.
 fn sorted(mut compound: Compound) -> Value {
     compound.sort_keys();
     Value::Compound(compound)
 }
 
-/// A list of Ints; an empty one of End tags.
 pub(crate) fn list_of_ints(values: &[i32]) -> ValueList {
     if values.is_empty() {
         ValueList::End
@@ -167,12 +173,10 @@ pub(crate) fn list_of_ints(values: &[i32]) -> ValueList {
     }
 }
 
-/// [`list_of_ints`] as a tag.
 fn ints(values: &[i32]) -> Value {
     Value::List(list_of_ints(values))
 }
 
-/// A list of compounds; an empty one of End tags.
 fn compounds(values: &[Compound]) -> Value {
     Value::List(if values.is_empty() {
         ValueList::End
@@ -181,20 +185,13 @@ fn compounds(values: &[Compound]) -> Value {
     })
 }
 
-// ---- laying the new tree over the file's ------------------------------------------------
-
-/// What a tag of the format is to the writer when it lays the new tree over the file's.
 #[derive(Clone, Copy)]
 enum Shape {
-    /// A raw compound's or an unknown tag's value: written as the structure holds it.
+    /// Raw compounds and unknown tags: written as the structure holds them.
     Opaque,
-    /// An Int vanilla reads with `getInt`, which reads a tag of any other type as 0: such a
-    /// file tag is kept while the value is still 0.
+    /// The game reads a tag of another type as 0, so such a file tag is kept while the value is 0.
     Int,
-    /// A list of this shape: the file's tag when both are empty, element by element when the
-    /// lengths agree.
     List(&'static Shape),
-    /// A compound whose members have the shape this gives for their name: the file's order.
     Compound(fn(&[u8]) -> Shape),
 }
 
@@ -203,21 +200,17 @@ const INTS: Shape = Shape::List(&INT);
 const OPAQUE: Shape = Shape::Opaque;
 const TICK: Shape = Shape::Compound(tick_member);
 
-/// The root's members.
 fn root_member(name: &[u8]) -> Shape {
     match name {
-        // `format_version` is the Int of the format in every file that loaded: nothing to keep.
         b"size" | b"structure_world_origin" => INTS,
         b"structure" => Shape::Compound(contents_member),
         _ => Shape::Opaque,
     }
 }
 
-/// The members of `structure`.
 fn contents_member(name: &[u8]) -> Shape {
     match name {
-        // The shape of format 1 (lists of Ints); a format 2 file's `IntArray` layers are
-        // never element-wise laid, so they are written as held.
+        // Format 1's lists of Ints; format 2's `IntArray` layers are written as held.
         b"block_indices" => Shape::List(&INTS),
         b"entities" => Shape::List(&OPAQUE),
         b"palette" => Shape::Compound(|_| Shape::Compound(palette_member)),
@@ -225,7 +218,6 @@ fn contents_member(name: &[u8]) -> Shape {
     }
 }
 
-/// The members of one palette.
 fn palette_member(name: &[u8]) -> Shape {
     match name {
         b"block_palette" => Shape::List(&OPAQUE),
@@ -234,7 +226,6 @@ fn palette_member(name: &[u8]) -> Shape {
     }
 }
 
-/// The members of one entry of `block_position_data`.
 fn position_member(name: &[u8]) -> Shape {
     match name {
         b"tick_queue_data" => Shape::List(&TICK),
@@ -242,7 +233,6 @@ fn position_member(name: &[u8]) -> Shape {
     }
 }
 
-/// The members of one scheduled tick.
 fn tick_member(name: &[u8]) -> Shape {
     match name {
         b"tick_delay" => Shape::Int,
@@ -250,13 +240,10 @@ fn tick_member(name: &[u8]) -> Shape {
     }
 }
 
-/// The new root laid over the file's root.
 fn patch(new: Value, old: &Value) -> Value {
     lay(new, old, Shape::Compound(root_member))
 }
 
-/// `new` laid over the file's `old` tag, which has `shape`: the file's layout wherever it
-/// still reads as `new`; a raw compound or an unknown tag is `new` as held.
 fn lay(new: Value, old: &Value, shape: Shape) -> Value {
     match (shape, new, old) {
         (Shape::Int, Value::Int(0), old) if !matches!(old, Value::Int(_)) => old.clone(),
@@ -270,8 +257,6 @@ fn lay(new: Value, old: &Value, shape: Shape) -> Value {
     }
 }
 
-/// The file's tags in the file's order, each laid over; then the new tags in their order.
-///
 /// Linear in the members: each new member is taken from its slot by index, never shifted.
 fn lay_compound(new: Compound, old: &Compound, member: fn(&[u8]) -> Shape) -> Compound {
     let places: Vec<Option<usize>> = old.keys().map(|name| new.get_index_of(name)).collect();
@@ -297,9 +282,7 @@ fn lay_compound(new: Compound, old: &Compound, member: fn(&[u8]) -> Shape) -> Co
     out
 }
 
-/// The file's list where it is equal or both are empty (an empty list keeps its tag); element
-/// by element where both have the same length and the result is still one tag type; else the
-/// new list.
+/// An empty list keeps the file's tag.
 fn lay_list(new: ValueList, old: &ValueList, element: Shape) -> ValueList {
     if new.is_empty() && old.is_empty() {
         return old.clone();

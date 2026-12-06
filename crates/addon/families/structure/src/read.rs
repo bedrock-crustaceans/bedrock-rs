@@ -1,5 +1,4 @@
-//! Reading a structure file: little-endian NBT, then the game's load steps in its order, each
-//! failure ending the load with vanilla's text.
+//! Reading a structure file: little-endian NBT, then the load steps in the game's order.
 
 use std::collections::BTreeMap;
 
@@ -8,18 +7,16 @@ use indexmap::IndexMap;
 use nbtx::{Compound, Named, Value, ValueList};
 use std::sync::Arc;
 
+use super::compress::{self, InflateError};
 use super::{
-    BlockIndices, BlockPositionData, Contents, Layout, Palette, Structure, TickQueueEntry, codes,
-    text, write,
+    BlockIndices, BlockPositionData, Compression, Contents, Deflated, Layout, Palette, Structure,
+    TickQueueEntry, codes, text, write,
 };
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, DiagnosticDetail};
+use bedrock_addon_core::diagnostic::{Code, CodeDef, Diagnostic, DiagnosticDetail};
 use bedrock_addon_json::JsonPath;
 
-/// A step's result: the value, or the finding that ends the load (boxed: one per file).
 pub(crate) type Step<T> = Result<T, Box<Diagnostic>>;
 
-/// The root tag of little-endian NBT bytes and how many bytes it took; bytes after it are not
-/// read.
 pub(crate) fn decode(bytes: &[u8]) -> Step<(Named<Value>, usize)> {
     let mut reader = bytes;
     match nbtx::from_le_bytes::<Named<Value>>(&mut reader) {
@@ -28,8 +25,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Step<(Named<Value>, usize)> {
     }
 }
 
-/// Bytes that are not an NBT compound. The game reads them as an empty root, which fails the
-/// `format_version` step; the crate says the input is malformed, with that text.
+/// The game reads bytes that are not NBT as an empty root, which fails the `format_version` step.
 #[expect(
     clippy::unnecessary_box_returns,
     reason = "the read's error is a boxed finding"
@@ -42,21 +38,44 @@ pub(crate) fn malformed(message: String) -> Box<Diagnostic> {
     )
 }
 
-/// What the writer needs to reproduce the file: its tree when the typed value's own tree
-/// (`own`) encodes differently, and the bytes after the root, which took the first `consumed`
-/// bytes of `bytes`.
-pub(crate) fn layout(own: &Value, file: Named<Value>, bytes: &[u8], consumed: usize) -> Layout {
-    let (root, trailing) = bytes.split_at(consumed);
-    let own = write::encode(&Named::new("", own.clone()));
-    let source = (own.ok().as_deref() != Some(root)).then(|| Arc::new(file));
-    Layout {
-        source,
-        trailing: trailing.into(),
-    }
+/// The `structure` of a compressed file once inflated.
+pub(crate) struct Packed {
+    deflated: Deflated,
+    body: Compound,
 }
 
-/// Everything of a structure file but the shape of its `block_indices`, which the format
-/// decides: the steps of `StructureTemplateData::load` both formats share.
+/// `packed` is the inflated `structure` of a compressed file: the file's tree holds its compound
+/// in place of the `ByteArray`, and the layout keeps the stream.
+pub(crate) fn layout(
+    own: Value,
+    mut file: Named<Value>,
+    bytes: &[u8],
+    consumed: usize,
+    compression: Option<Compression>,
+    packed: Option<Packed>,
+) -> Layout {
+    let (root, trailing) = bytes.split_at(consumed);
+    let deflated = packed.map(|Packed { deflated, body }| {
+        if let Value::Compound(members) = &mut file.value
+            && let Some(slot) = members.get_mut(key("structure"))
+        {
+            *slot = Value::Compound(body);
+        }
+        deflated
+    });
+    let mut layout = Layout {
+        compression,
+        deflated,
+        ..Layout::default()
+    };
+    if !write::finish(own, &layout).is_ok_and(|written| written == root) {
+        layout.source = Some(Arc::new(file));
+    }
+    layout.trailing = trailing.into();
+    layout
+}
+
+/// Everything of a structure file but the shape of its `block_indices`, which the format decides.
 pub(crate) struct Parts<I> {
     pub neighbor_aware_block_upgrade_version: Option<i32>,
     pub size: [i32; 3],
@@ -64,15 +83,13 @@ pub(crate) struct Parts<I> {
     pub block_indices: I,
     pub entities: Vec<Compound>,
     pub palette: IndexMap<String, Palette>,
-    /// The tags of `structure` the format does not define.
     pub body_extra: Compound,
-    /// The root tags the format does not define.
     pub extra: Compound,
+    pub compression: Option<Compression>,
+    pub packed: Option<Packed>,
 }
 
-/// The load steps after `format_version`, in the game's order. `indices` reads the
-/// `block_indices` of `structure` in the shape of the file's format and checks them against
-/// the `size`.
+/// The load steps after `format_version`; `indices` reads `block_indices` in the file format's shape.
 pub(crate) fn parts<I>(
     root: &Compound,
     cx: &LoadContext,
@@ -81,24 +98,38 @@ pub(crate) fn parts<I>(
     let neighbor_aware_block_upgrade_version = neighbor_aware_version(root, cx)?;
     let size = size(root)?;
     let structure_world_origin = triple(root, "structure_world_origin")?;
-    // A missing `structure` tag returns no code: the load just ends.
-    let Some(body) = compound(root, "structure") else {
+    let compression = compression(root)?;
+    let packed = match compression {
+        Some(Compression::Zlib) => Some(inflate(root)?),
+        _ => None,
+    };
+    // The game ends the load here without a code.
+    let Some(body) = packed
+        .as_ref()
+        .map(|packed| &packed.body)
+        .or_else(|| compound(root, "structure"))
+    else {
         return Err(fail(
             text::required("structure"),
             &JsonPath::new().with(&["structure"]),
         ));
     };
+    let block_indices = indices(body, size)?;
+    let palette = palettes(body)?;
+    let entities = entities(body)?;
+    let body_extra = extra(body, &["block_indices", "entities", "palette"]);
     Ok(Parts {
         neighbor_aware_block_upgrade_version,
         size,
         structure_world_origin,
-        block_indices: indices(body, size)?,
-        palette: palettes(body)?,
-        entities: entities(body)?,
-        body_extra: extra(body, &["block_indices", "entities", "palette"]),
+        block_indices,
+        palette,
+        entities,
+        body_extra,
         extra: extra(
             root,
             &[
+                "compression",
                 "format_version",
                 "neighbor_aware_block_upgrade_version",
                 "size",
@@ -106,13 +137,57 @@ pub(crate) fn parts<I>(
                 "structure",
             ],
         ),
+        compression,
+        packed,
     })
 }
 
-/// The newest format's steps over `root`.
-pub(crate) fn structure(root: &Compound, cx: &LoadContext) -> Step<Structure> {
+fn compression(root: &Compound) -> Step<Option<Compression>> {
+    let at = JsonPath::new().with(&["compression"]);
+    match root.get(key("compression")) {
+        None => Ok(None),
+        Some(Value::Int(0)) => Ok(Some(Compression::Plain)),
+        Some(Value::Int(1)) => Ok(Some(Compression::Zlib)),
+        Some(Value::Int(_)) => Err(fail(Code::from(&codes::UNSUPPORTED_COMPRESSION), &at)),
+        Some(_) => Err(fail(Code::from(&codes::COMPRESSION_NOT_AN_INTEGER), &at)),
+    }
+}
+
+fn inflate(root: &Compound) -> Step<Packed> {
+    let at = JsonPath::new().with(&["structure"]);
+    let refuse = |code: &'static CodeDef<0>| fail(Code::from(code), &at);
+    let data = match root.get(key("structure")) {
+        Some(Value::ByteArray(data)) if !data.is_empty() => data,
+        _ => return Err(refuse(&codes::INVALID_ZLIB)),
+    };
+    let inflated = compress::inflate(data, Structure::MAX_INFLATED_BYTES).map_err(|error| {
+        refuse(match error {
+            InflateError::Corrupt => &codes::INVALID_ZLIB,
+            InflateError::TooLarge => &codes::INFLATED_TOO_LARGE,
+        })
+    })?;
+    // The stream must be exactly one NBT root.
+    match decode(&inflated) {
+        Ok((
+            Named {
+                name,
+                value: Value::Compound(body),
+            },
+            consumed,
+        )) if consumed == inflated.len() => Ok(Packed {
+            deflated: Deflated {
+                name: Vec::from(name).into(),
+                data: data.as_slice().into(),
+            },
+            body,
+        }),
+        _ => Err(refuse(&codes::INVALID_ZLIB_NBT)),
+    }
+}
+
+pub(crate) fn structure(root: &Compound, cx: &LoadContext) -> Step<(Structure, Option<Packed>)> {
     let parts = parts(root, cx, block_indices)?;
-    Ok(Structure {
+    let structure = Structure {
         neighbor_aware_block_upgrade_version: parts.neighbor_aware_block_upgrade_version,
         size: parts.size,
         structure_world_origin: parts.structure_world_origin,
@@ -123,13 +198,15 @@ pub(crate) fn structure(root: &Compound, cx: &LoadContext) -> Step<Structure> {
             extra: parts.body_extra,
         },
         extra: parts.extra,
-        layout: Layout::default(),
-    })
+        layout: Layout {
+            compression: parts.compression,
+            ..Layout::default()
+        },
+    };
+    Ok((structure, parts.packed))
 }
 
-/// The format version is read as an Int, so absent, 0 and any tag other than Int are the
-/// required-field error; 1 up to the current format version is read the same way, above it is
-/// larger and below 0 smaller (`StructureTemplateData::load` compares with 3 and with 0).
+/// Absent, 0 and any tag other than Int are the required-field error.
 pub(crate) fn format_version(root: &Compound) -> Step<i32> {
     const FIELD: &str = "format_version";
     let version = int(root, FIELD);
@@ -145,8 +222,6 @@ pub(crate) fn format_version(root: &Compound) -> Step<i32> {
     Err(fail(text, &JsonPath::new().with(&[FIELD])))
 }
 
-/// The neighbor-aware block upgrade version: optional; an Int in
-/// `0..=latest` (an unsigned compare, so negatives fail too).
 fn neighbor_aware_version(root: &Compound, cx: &LoadContext) -> Step<Option<i32>> {
     const FIELD: &str = "neighbor_aware_block_upgrade_version";
     let text = match root.get(key(FIELD)) {
@@ -163,13 +238,11 @@ fn neighbor_aware_version(root: &Compound, cx: &LoadContext) -> Step<Option<i32>
     Err(fail(text, &JsonPath::new().with(&[FIELD])))
 }
 
-/// The latest neighbor-aware block upgrade version of the targeted engine. The crate does not
-/// know which release raised it, so every engine version gets 1 (`WallBlock`).
+/// The crate does not know which release raised the latest version, so every engine gets 1.
 fn neighbor_aware_latest(_: &LoadContext) -> i32 {
     1
 }
 
-/// The size: three Ints, none negative; no upper bound.
 fn size(root: &Compound) -> Step<[i32; 3]> {
     const FIELD: &str = "size";
     let size = triple(root, FIELD)?;
@@ -179,8 +252,6 @@ fn size(root: &Compound) -> Step<[i32; 3]> {
     Ok(size)
 }
 
-/// The format 2 block indices (`_parseBlockIndices`, `_readBlockIndexArray`): a List of one or
-/// two `IntArray`s of equal length. A second layer of all -1 is dropped, as vanilla does.
 fn block_indices(body: &Compound, size: [i32; 3]) -> Step<BlockIndices> {
     const FIELD: &str = "block_indices";
     let invalid = |text| fail(text, &JsonPath::new().with(&["structure", FIELD]));
@@ -189,8 +260,7 @@ fn block_indices(body: &Compound, size: [i32; 3]) -> Step<BlockIndices> {
     if !(1..=2).contains(&count) {
         return Err(invalid(text::one_or_two_arrays(FIELD, count)));
     }
-    // A list holds one tag type, so the layers are all `IntArray`s or neither is: vanilla's
-    // "second array" text cannot be reached from a file.
+    // A list holds one tag type, so vanilla's "second array" text cannot be reached.
     let ValueList::IntArray(layers) = layers else {
         return Err(invalid(text::first_array(FIELD)));
     };
@@ -206,7 +276,6 @@ fn block_indices(body: &Compound, size: [i32; 3]) -> Step<BlockIndices> {
     Ok(BlockIndices::from_layers(primary, secondary))
 }
 
-/// The `block_indices` list of `structure`, or the required-field error.
 pub(crate) fn layer_list(body: &Compound) -> Step<&ValueList> {
     match body.get(key("block_indices")) {
         Some(Value::List(layers)) => Ok(layers),
@@ -217,8 +286,7 @@ pub(crate) fn layer_list(body: &Compound) -> Step<&ValueList> {
     }
 }
 
-/// The volume check: a non-empty layer 0 has one index per
-/// position; the volume is an `i32` product, which wraps.
+/// The volume is an `i32` product, which wraps, as in the game.
 pub(crate) fn check_volume(count: usize, [x, y, z]: [i32; 3]) -> Step<()> {
     let volume = x.wrapping_mul(y).wrapping_mul(z);
     if count != 0 && usize::try_from(volume).ok() != Some(count) {
@@ -230,9 +298,7 @@ pub(crate) fn check_volume(count: usize, [x, y, z]: [i32; 3]) -> Step<()> {
     Ok(())
 }
 
-/// `_parsePalettes`: a compound of palettes, each loaded inside the scope
-/// `Parsing Structure Block Palette: <name>`; any failure fails the file. Vanilla walks its
-/// sorted map, so a file with two bad palettes reports the first by name.
+/// Palettes are read in name order, so a file with two bad palettes reports the first by name.
 fn palettes(body: &Compound) -> Step<IndexMap<String, Palette>> {
     const FIELD: &str = "palette";
     let Some(palettes) = compound(body, FIELD) else {
@@ -250,14 +316,13 @@ fn palettes(body: &Compound) -> Step<IndexMap<String, Palette>> {
         };
         read.insert(name, palette(value, &at)?);
     }
-    // The file's order, for write-back.
+    // Back to the file's order, for write-back.
     Ok(palettes
         .keys()
         .filter_map(|name| read.swap_remove_entry(&text_of(name)))
         .collect())
 }
 
-/// One palette.
 fn palette(palette: &Compound, at: &JsonPath) -> Step<Palette> {
     let block_palette = block_palette(palette, at)?;
     let block_position_data = block_position_data(palette, at)?;
@@ -268,7 +333,6 @@ fn palette(palette: &Compound, at: &JsonPath) -> Step<Palette> {
     })
 }
 
-/// A block palette: a list of compounds, cloned unchecked.
 fn block_palette(palette: &Compound, at: &JsonPath) -> Step<Vec<Compound>> {
     const FIELD: &str = "block_palette";
     let at = at.child(FIELD);
@@ -278,8 +342,7 @@ fn block_palette(palette: &Compound, at: &JsonPath) -> Step<Vec<Compound>> {
     compounds(list).ok_or_else(|| fail(text::invalid_block(0), &at.index(0)))
 }
 
-/// The block position data: decimal keys, compound values; the index is
-/// not checked against the volume.
+/// The index is not checked against the volume.
 fn block_position_data(
     palette: &Compound,
     at: &JsonPath,
@@ -293,7 +356,6 @@ fn block_position_data(
     for (name, value) in sorted(positions) {
         let name = text_of(name);
         let at = at.child(&name);
-        // The whole key is read as a decimal i32.
         let Ok(index) = name.parse::<i32>() else {
             return Err(fail(text::not_a_number(FIELD, &name), &at));
         };
@@ -305,8 +367,6 @@ fn block_position_data(
     Ok(read)
 }
 
-/// One block position entry: an optional block entity compound and an
-/// optional list of scheduled ticks.
 fn position(entry: &Compound, at: &JsonPath) -> Step<BlockPositionData> {
     const ENTITY: &str = "block_entity_data";
     const TICKS: &str = "tick_queue_data";
@@ -333,7 +393,7 @@ fn position(entry: &Compound, at: &JsonPath) -> Step<BlockPositionData> {
     })
 }
 
-/// One scheduled tick: `tick_delay` by `getInt`, other tags ignored by vanilla.
+/// A `tick_delay` that is not an Int reads as 0.
 fn tick(tick: &Compound) -> TickQueueEntry {
     TickQueueEntry {
         tick_delay: tick.get(key("tick_delay")).map(|delay| match delay {
@@ -344,8 +404,6 @@ fn tick(tick: &Compound) -> TickQueueEntry {
     }
 }
 
-/// `_parseEntities`: a list of compounds, cloned unchecked; a non-compound
-/// element fails the file.
 fn entities(body: &Compound) -> Step<Vec<Compound>> {
     const FIELD: &str = "entities";
     let at = JsonPath::new().with(&["structure", FIELD]);
@@ -355,7 +413,6 @@ fn entities(body: &Compound) -> Step<Vec<Compound>> {
     compounds(list).ok_or_else(|| fail(text::invalid_entity(0), &at.index(0)))
 }
 
-/// The error that ends the load, at `at`.
 #[expect(
     clippy::unnecessary_box_returns,
     reason = "the read's error is a boxed finding"
@@ -364,19 +421,14 @@ pub(crate) fn fail(code: Code, at: &JsonPath) -> Box<Diagnostic> {
     Box::new(Diagnostic::of(code).at(at.clone()))
 }
 
-// ---- vanilla's tag reads ----------------------------------------------------------------
-
-/// A tag name as a map key.
 pub(crate) fn key(name: &str) -> &[u8] {
     name.as_bytes()
 }
 
-/// A tag name as text (lossy for bytes that are not UTF-8).
 fn text_of(name: &[u8]) -> String {
     String::from_utf8_lossy(name).into_owned()
 }
 
-/// The Int at `name`, or 0 when the tag is absent or not an Int.
 fn int(compound: &Compound, name: &str) -> i32 {
     match compound.get(key(name)) {
         Some(Value::Int(v)) => *v,
@@ -384,7 +436,6 @@ fn int(compound: &Compound, name: &str) -> i32 {
     }
 }
 
-/// The compound at `name`, or `None` when absent or of another type.
 fn compound<'a>(compound: &'a Compound, name: &str) -> Option<&'a Compound> {
     match compound.get(key(name)) {
         Some(Value::Compound(found)) => Some(found),
@@ -392,7 +443,6 @@ fn compound<'a>(compound: &'a Compound, name: &str) -> Option<&'a Compound> {
     }
 }
 
-/// Each Int of a list, 0 for an element of another type.
 pub(crate) fn ints(list: &ValueList) -> Vec<i32> {
     match list {
         ValueList::Int(values) => values.clone(),
@@ -400,9 +450,7 @@ pub(crate) fn ints(list: &ValueList) -> Vec<i32> {
     }
 }
 
-/// A list of three Ints (`size`, `structure_world_origin`; `_parseSize`,
-/// `_parseStructureWorldOrigin`): absent or not a List is the required-field
-/// error, another length "expects 3 elements"; elements of another type read as 0.
+/// Elements of another type read as 0.
 fn triple(compound: &Compound, name: &str) -> Step<[i32; 3]> {
     let Some(Value::List(list)) = compound.get(key(name)) else {
         return Err(fail(text::required(name), &JsonPath::new().with(&[name])));
@@ -412,8 +460,7 @@ fn triple(compound: &Compound, name: &str) -> Step<[i32; 3]> {
         .map_err(|_| fail(text::three_elements(name), &JsonPath::new().with(&[name])))
 }
 
-/// The compounds of a list, cloned; `None` when the list holds another tag (so its first
-/// element is not a compound). An empty list of any tag is no compounds.
+/// An empty list of any tag is no compounds.
 fn compounds(list: &ValueList) -> Option<Vec<Compound>> {
     match list {
         ValueList::Compound(items) => Some(items.clone()),
@@ -422,7 +469,7 @@ fn compounds(list: &ValueList) -> Option<Vec<Compound>> {
     }
 }
 
-/// The entries of `compound` in vanilla's `std::map` order (bytewise by name).
+/// Entries in bytewise name order, as the game walks them.
 fn sorted(compound: &Compound) -> Vec<(&[u8], &Value)> {
     let mut entries: Vec<(&[u8], &Value)> = compound
         .iter()
@@ -432,7 +479,6 @@ fn sorted(compound: &Compound) -> Vec<(&[u8], &Value)> {
     entries
 }
 
-/// The tags of `compound` other than `known`, in file order.
 fn extra(compound: &Compound, known: &[&str]) -> Compound {
     compound
         .iter()

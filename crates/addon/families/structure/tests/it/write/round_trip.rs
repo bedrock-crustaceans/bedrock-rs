@@ -1,7 +1,5 @@
-//! Exact round trips: a structure read as written is written back at its own format byte for
-//! byte, vanilla's own files (format 1) and the format 2 captures alike; what NBT cannot hold
-//! is not written. The one file not written back as read is a format 2 one whose second layer
-//! is all -1: vanilla drops that layer on load, and so does the writer.
+//! A structure read as written is written back at its own format byte for byte, except a format 2
+//! file whose second layer is all -1, which the game drops on load and so does the writer.
 
 use bedrock_addon_core::document::Content;
 use bedrock_addon_family_structure::{Palette, Structure};
@@ -10,13 +8,10 @@ use bedrock_addon_json::{EncodeError, WriteStyle};
 use super::exact;
 use crate::common::{bytes, empty_lists_of_other_tags, fixture, loads, loads_v1, tree};
 
-/// Vanilla captures: `functional_test_root` and `processors_test` (GDK 1.26.20.04 dev test
-/// assets), `tick_block_structure` (same, tags out of `std::map` order and an empty entity list
-/// of Compound tags), `sulfur_spring_small_1` and the bastion `hoglin` (GDK retail 1.26.45.01
-/// behaviour packs `vanilla_1.26.30` and `vanilla`), and `pokedrock_pokestreet`, a third-party
-/// format 2 file (SERP Pokedrock 1.34.18, `pokestreet.mcstructure`, one `IntArray` layer) and
-/// `reimagined_tall_seagrass` (Bedrock Reimagined 1.1, `tallSeagrass.mcstructure`, two).
-const CAPTURES: [&str; 7] = [
+/// Real files: the game's own, and third-party format 2 files (Pokedrock, Bedrock Reimagined).
+/// `tick_block_structure` has tags out of name order and an empty entity list of Compound tags;
+/// `reimagined_iris_tower_bottom` is compressed.
+const CAPTURES: [&str; 8] = [
     "capture_functional_test_root",
     "capture_processors_test",
     "capture_tick_block_structure",
@@ -24,9 +19,9 @@ const CAPTURES: [&str; 7] = [
     "capture_hoglin",
     "capture_pokedrock_pokestreet",
     "capture_reimagined_tall_seagrass",
+    "capture_reimagined_iris_tower_bottom",
 ];
 
-/// The accepted file fixtures.
 const ACCEPTED: [&str; 11] = [
     "vanilla_1x1x1",
     "neighbor_aware_version_absent",
