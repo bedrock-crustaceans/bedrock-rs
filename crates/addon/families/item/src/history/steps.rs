@@ -1,14 +1,16 @@
 //! The upgrade steps between the component formats,
 //! one `Upgrade` impl per step in chain order. Components a step does not name are copied;
 //! `legacy` is carried unchanged except by the 1.20.50 step.
+use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::document::{ComponentMap, CustomComponent};
 use bedrock_addon_core::molang::{
     Molang, MolangContext, MolangFieldMut, MolangFields, visit_fields,
 };
-use bedrock_addon_core::schema::read_value;
+use bedrock_addon_core::read::{Node, Profile, Read};
+use bedrock_addon_core::schema::read_document;
 use bedrock_addon_core::shared::EventTrigger;
-use bedrock_addon_core::versioning::{Upgrade, UpgradeCx};
+use bedrock_addon_core::versioning::{Reading, Upgrade, UpgradeCx};
 use bedrock_addon_json::{Number, Object};
 use bedrock_addon_shared_shapes::{CreativeCategory, MenuCategory};
 
@@ -149,7 +151,7 @@ fn repair_items(items: &Value, cx: &mut UpgradeCx<'_>) -> Vec<RepairItem> {
                 }
             }
         }
-        match read_value::<RepairItem>(&entry) {
+        match read_entry(&entry, &entry_at, cx) {
             Some(entry) => {
                 kept.push(entry);
                 places.push(index);
@@ -161,6 +163,22 @@ fn repair_items(items: &Value, cx: &mut UpgradeCx<'_>) -> Vec<RepairItem> {
     // file has it at.
     cx.diagnostics.left_out(&at, &places);
     kept
+}
+
+/// The legacy repair entry `entry` (at `at`, its index in the file) read as the 1.19.83 slice
+/// reads it, in silence: `None` where it does not read (the rules of
+/// [`read_value`](bedrock_addon_core::schema::read_value)). A member the entry does not know
+/// is kept at `at`, as the slice keeps it, for the writer to weigh.
+fn read_entry(entry: &Value, at: &JsonPath, cx: &mut UpgradeCx<'_>) -> Option<RepairItem> {
+    bedrock_addon_json::levels_of(entry).ok()?;
+    let mut told = Diagnostics::default();
+    let reading = Reading::OWN.strict().with_keeps_unknown(true);
+    let mut read = Read::new(reading, &mut told).profile(Profile::FIRST_FAILURE);
+    let read = read_document::<RepairItem>(&Node::new(entry, at.clone()), &mut read)?;
+    cx.diagnostics
+        .unknown_mut()
+        .absorb(&JsonPath::new(), told.take_unknown());
+    Some(read)
 }
 
 /// Gives the expressions of a value a step typed their versions, each from its field's

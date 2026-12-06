@@ -131,3 +131,28 @@ fn each_repair_entry_the_upgrade_cannot_read_refuses_the_item_at_its_index_in_th
         ]
     );
 }
+
+/// A member a legacy repair entry does not know is told at the member as the 1.19.83 slice
+/// tells it, which reads the entry through the same schema; the entry is kept.
+#[test]
+fn an_unknown_member_of_a_legacy_repair_entry_is_told_as_the_slice_that_reads_it_tells_it() {
+    let cx = allowlisted();
+    let entry = r#"{"items": ["minecraft:stick"], "repair_amount": 1, "zz": 3}"#;
+    let at = format!("{LIST}/0/zz");
+    let told_at = |version: &str| -> Vec<(String, Severity)> {
+        let document = loads(&item(version, "demo:x", &repairable(entry)), &cx);
+        let text = bedrock_addon_core::document::Content::to_json(&*document).unwrap();
+        assert!(text.contains("minecraft:stick"), "{version}: {text}");
+        document
+            .diagnostics()
+            .iter()
+            .filter(|d| d.location.json_path.to_string() == at)
+            .map(|d| (d.code.id().to_owned(), d.severity))
+            .collect()
+    };
+    let slice = told_at("1.19.83");
+    assert!(!slice.is_empty(), "the 1.19.83 slice tells nothing at {at}");
+    for version in ["1.16.100", "1.17.0"] {
+        assert_eq!(told_at(version), slice, "{version}");
+    }
+}

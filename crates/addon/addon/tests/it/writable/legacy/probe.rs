@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use rayon::prelude::*;
 
-use bedrock_addon::diagnostic::{Code, Disposition, Kind as FindingKind};
+use bedrock_addon::diagnostic::{Code, Disposition, Kind as FindingKind, Severity};
 use bedrock_addon::json::Value;
 use bedrock_addon::load::{LoadContext, LoadOptions};
 use bedrock_addon::pack::PackType;
@@ -533,6 +533,76 @@ const EXEMPT: &[(&str, &str, &str, &str)] = &[
         "components/demo:shake",
         "(removed)",
         "component dropped or read as the default",
+    ),
+    // feature: a member of a tree feature's int range that the range does not read. The
+    // game's `IntRange::parseJson` (libminecraftpe.so 1.26.70, 0x19f89268) reads the two ends
+    // by name and never walks the object's keys, so the member is dropped and nothing is
+    // logged; the family reads ranges with `RangeMembers::Silent` to match.
+    (
+        "feature",
+        "poplar_trunk/trunk_height/zz",
+        "*",
+        "a range ignores a member it does not read",
+    ),
+    (
+        "feature",
+        "poplar_trunk/remaining_trunk_height_above_branches/zz",
+        "*",
+        "a range ignores a member it does not read",
+    ),
+    (
+        "feature",
+        "poplar_trunk/amount_of_foliage_support_branches/zz",
+        "*",
+        "a range ignores a member it does not read",
+    ),
+    (
+        "feature",
+        "poplar_canopy/height/zz",
+        "*",
+        "a range ignores a member it does not read",
+    ),
+    (
+        "feature",
+        "mangrove_roots/y_offset/zz",
+        "*",
+        "a range ignores a member it does not read",
+    ),
+    (
+        "feature",
+        "decoration_blocks_sequence/*/count/zz",
+        "*",
+        "a range ignores a member it does not read",
+    ),
+    (
+        "feature",
+        "trunk_lean/lean_height/zz",
+        "*",
+        "a range ignores a member it does not read",
+    ),
+    (
+        "feature",
+        "trunk_lean/lean_steps/zz",
+        "*",
+        "a range ignores a member it does not read",
+    ),
+    (
+        "feature",
+        "trunk_lean/lean_length/zz",
+        "*",
+        "a range ignores a member it does not read",
+    ),
+    (
+        "feature",
+        "branches/branch_length/zz",
+        "*",
+        "a range ignores a member it does not read",
+    ),
+    (
+        "feature",
+        "branches/branch_position/zz",
+        "*",
+        "a range ignores a member it does not read",
     ),
 ];
 
@@ -1204,6 +1274,42 @@ fn not_read(code: &Code) -> bool {
     )
 }
 
+/// Whether the load skips an element of a list that holds the place, for a toggle it lacks:
+/// a [`FindingKind::Toggle`] finding at or below the element that does not refuse the
+/// document, and the list written shorter than the document has it. A block permutation with
+/// a legacy component and no legacy creator features is one; the upgrade leaves it out whole
+/// (`drop_skipped`), so nothing below it is read, and the finding is at the component, not at
+/// an enclosing member of the place. A toggle finding in an element that is written (an
+/// entity's `run_command`, told and kept) excuses nothing.
+fn in_skipped_element(base: &Base<'_>, node: &Node, (outcome, ours): (&Outcome, &Read)) -> bool {
+    // The list the element at `end` is in is written with fewer elements (or not at all).
+    let shortened = |end: usize| {
+        let list = &node.path[..end];
+        let file = lookup(&base.value, list)
+            .and_then(Value::as_array)
+            .map(Vec::len);
+        let written = written_at(&ours.value, list)
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len);
+        file.is_some_and(|file| written < file)
+    };
+    outcome.loaded
+        && outcome.findings.iter().any(|finding| {
+            if !matches!(finding.code.kind(), FindingKind::Toggle)
+                || finding.severity >= Severity::Error
+            {
+                return false;
+            }
+            let at = path_of(finding);
+            (0..node.path.len()).any(|end| {
+                node.index[end]
+                    && at.len() > end
+                    && at[..=end] == node.path[..=end]
+                    && shortened(end)
+            })
+        })
+}
+
 /// Whether `code` says a value is read as another (`core/value_rewritten`, with the game's
 /// words or the crate's).
 fn value_rewritten(code: &Code) -> bool {
@@ -1458,7 +1564,9 @@ impl Changed<'_, '_> {
     fn written_as_before(&self, read: &dyn Fn(&str) -> Outcome) -> Result<&'static str, Fault> {
         let (base, node, outcome) = (self.base, self.node, self.outcome);
         // A member the load says it does not read, whatever its value.
-        if told_not_read(read, base, node, outcome) {
+        if told_not_read(read, base, node, outcome)
+            || in_skipped_element(base, node, (outcome, self.ours))
+        {
             return Ok("told as not read");
         }
         // Both loads say the enclosing component is rewritten as a whole (a legacy reader
@@ -1811,7 +1919,9 @@ fn written_as_read(
         return false;
     };
     let unchanged = written_at(&base.read.value, &node.path);
-    if is_its_reading(replacement, held, unchanged) {
+    if is_its_reading(replacement, held, unchanged)
+        || iterated_as_empty(base, node, replacement, (held, ours))
+    {
         return true;
     }
     let fallback = "[7]";
@@ -1819,6 +1929,53 @@ fn written_as_read(
         && unchanged.and_then(scalar).is_some()
         && read_text(read, &replaced(base, node, fallback))
             .is_ok_and(|(other, _)| written_at(&other.value, &node.path) == Some(held))
+}
+
+/// Whether `held` is the client's reading of a scalar `replacement` in a list member the
+/// unchanged document writes as an array or object, and nothing else of the document is
+/// written otherwise. The client walks such a list with jsoncpp's iterators and no check of
+/// its type (the sound definitions: `SoundDefinitionsParser::createSoundEventFromJson`,
+/// libminecraftpe.so 1.26.70, 0x13840290), which walk nothing in a scalar, so the list it
+/// reads is empty, and the family writes it as an empty list.
+fn iterated_as_empty(
+    base: &Base<'_>,
+    node: &Node,
+    replacement: &str,
+    (held, ours): (&Value, &Read),
+) -> bool {
+    let container = |value: &Value| value.is_array() || value.is_object();
+    let empty = held.as_array().is_some_and(Vec::is_empty)
+        || held
+            .as_object()
+            .is_some_and(bedrock_addon::json::Object::is_empty);
+    let member = node.index.last() == Some(&false);
+    let others = |value: &Value| sorted_leaves_outside(value, &node.path);
+    empty
+        && member
+        && written_at(&base.read.value, &node.path).is_some_and(container)
+        && parse(replacement).is_some_and(|replaced| !container(&replaced))
+        && others(&base.read.value).is_some_and(|before| others(&ours.value) == Some(before))
+}
+
+/// The [`leaves`] of a written text outside the place at `path` of the author's text, sorted;
+/// below a member a step wrapped the author's root in where the root has no such place (see
+/// [`written_at`]).
+fn sorted_leaves_outside(written: &Value, path: &[String]) -> Option<Vec<String>> {
+    let outside = |path: &[String]| {
+        let mut out = Vec::new();
+        leaves_outside(written, path, &mut out).then(|| {
+            out.sort();
+            out
+        })
+    };
+    outside(path).or_else(|| {
+        written.as_object()?.iter().find_map(|(wrapper, _)| {
+            let wrapped: Vec<String> = std::iter::once(wrapper.as_str().to_owned())
+                .chain(path.iter().cloned())
+                .collect();
+            outside(&wrapped)
+        })
+    })
 }
 
 /// The value of the written text at `path`, the place of the author's text: a step may wrap
