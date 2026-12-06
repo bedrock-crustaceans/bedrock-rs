@@ -21,9 +21,9 @@ fn valid() -> &'static [u8] {
     leaked("vanilla_1x1x1")
 }
 
-/// A file that fails to load (`format_version_2`).
+/// A file that fails to load (`format_version_3`).
 fn broken() -> &'static [u8] {
-    leaked("format_version_2")
+    leaked("format_version_3")
 }
 
 /// A valid structure whose world origin's x tells the copies apart.

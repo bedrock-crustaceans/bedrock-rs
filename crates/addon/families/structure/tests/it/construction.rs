@@ -2,7 +2,7 @@
 //! position in its layers (`Structure::index`).
 
 use bedrock_addon_core::load::LoadContext;
-use bedrock_addon_family_structure::{Contents, Palette, Structure};
+use bedrock_addon_family_structure::{BlockIndices, Contents, Palette, Structure};
 use indexmap::IndexMap;
 
 use super::common::{block, fixture, loads};
@@ -10,13 +10,15 @@ use super::common::{block, fixture, loads};
 #[test]
 fn new_is_a_valid_box_that_keeps_every_world_block() {
     let structure = Structure::new([2, 3, 4]);
-    assert_eq!(structure.format_version, Structure::FORMAT_VERSION);
     assert_eq!(structure.neighbor_aware_block_upgrade_version, None);
     assert_eq!(structure.size, [2, 3, 4]);
     assert_eq!(structure.structure_world_origin, [0, 0, 0]);
     assert_eq!(
         structure.structure.block_indices,
-        [vec![-1; 24], vec![-1; 24]]
+        BlockIndices {
+            primary: vec![-1; 24],
+            secondary: None,
+        }
     );
     assert!(structure.structure.palette.is_empty());
 }
@@ -26,7 +28,10 @@ fn a_struct_literal_builds_a_structure_from_outside_the_crate() {
     let structure = Structure {
         size: [1, 1, 1],
         structure: Contents {
-            block_indices: [vec![0], vec![-1]],
+            block_indices: BlockIndices {
+                primary: vec![0],
+                secondary: None,
+            },
             palette: IndexMap::from_iter([(
                 Structure::DEFAULT_PALETTE.to_owned(),
                 Palette {
@@ -39,35 +44,40 @@ fn a_struct_literal_builds_a_structure_from_outside_the_crate() {
         structure_world_origin: [12, 64, -7],
         ..Structure::new([0, 0, 0])
     };
-    // `vanilla_1x1x1` is this structure in vanilla's layout.
-    assert_eq!(structure.to_bytes().unwrap(), fixture("vanilla_1x1x1"));
+    // `format_2_1x1x1` is this structure in vanilla's layout.
+    assert_eq!(structure.to_bytes().unwrap(), fixture("format_2_1x1x1"));
 }
 
 #[test]
-fn new_with_a_component_below_1_has_empty_layers() {
+fn new_with_a_component_below_1_has_an_empty_layer() {
     for size in [[2, -1, 2], [0, 4, 4], [3, 3, 0]] {
         let structure = Structure::new(size);
         assert_eq!(
-            structure.structure.block_indices,
-            [vec![], vec![]],
+            structure.structure.block_indices.primary,
+            vec![],
             "{size:?}"
         );
     }
     assert_eq!(
-        Structure::new([1, 1, 1]).structure.block_indices,
-        [vec![-1], vec![-1]]
+        Structure::new([1, 1, 1]).structure.block_indices.primary,
+        vec![-1]
     );
 }
 
 #[test]
-fn new_fills_the_layers_up_to_the_largest_box_structure_save_takes() {
+fn new_fills_the_layer_up_to_the_largest_box_structure_save_takes() {
     // 64 × 384 × 64 positions (the `/structure save` limit in the overworld) are filled; one
     // more block on any axis, and any size whose volume overflows, gets empty layers, which
     // vanilla accepts for any size. No panic, no allocation of the volume.
     let full = Structure::new([64, 384, 64]);
-    assert_eq!(full.structure.block_indices[0].len(), 64 * 384 * 64);
-    assert_eq!(full.structure.block_indices[1].len(), 64 * 384 * 64);
-    assert!(full.structure.block_indices[0].iter().all(|i| *i == -1));
+    assert_eq!(full.structure.block_indices.primary.len(), 64 * 384 * 64);
+    assert!(
+        full.structure
+            .block_indices
+            .primary
+            .iter()
+            .all(|i| *i == -1)
+    );
     for size in [
         [65, 384, 64],
         [64, 385, 64],
@@ -79,8 +89,10 @@ fn new_fills_the_layers_up_to_the_largest_box_structure_save_takes() {
     ] {
         let structure = Structure::new(size);
         assert_eq!(structure.size, size);
-        let lengths = structure.structure.block_indices.each_ref().map(Vec::len);
-        assert_eq!(lengths, [0, 0], "{size:?}");
+        assert!(
+            structure.structure.block_indices.primary.is_empty(),
+            "{size:?}"
+        );
         assert!(
             structure.validate(&LoadContext::detached()).is_empty(),
             "{size:?}"
@@ -90,7 +102,8 @@ fn new_fills_the_layers_up_to_the_largest_box_structure_save_takes() {
     assert_eq!(
         Structure::new([1, 1, 64 * 384 * 64])
             .structure
-            .block_indices[0]
+            .block_indices
+            .primary
             .len(),
         64 * 384 * 64
     );

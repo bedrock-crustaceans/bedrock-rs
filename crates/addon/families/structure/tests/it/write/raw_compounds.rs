@@ -3,10 +3,10 @@
 //! file's layout. Only the format's own `getInt` positions keep a
 //! file tag that reads as the value.
 
-use bedrock_addon_family_structure::Structure;
+use bedrock_addon_family_structure::history::v1::Structure;
 use nbtx::Value;
 
-use crate::common::{bytes, fixture, loads};
+use crate::common::{bytes, fixture, loads_v1};
 
 /// A file in a layout the writer does not produce itself (`structure` last), so its tree is
 /// kept: an entity, a palette entry with states, a block entity, a tick with an unknown tag and
@@ -38,13 +38,13 @@ const KEPT: &str = r#"{
 
 /// The structure of [`KEPT`].
 fn kept() -> Structure {
-    loads(&bytes(KEPT)).into_value()
+    loads_v1(&bytes(KEPT))
 }
 
 /// Writes `structure` and reads it back; the result must be `structure`.
 #[track_caller]
 fn round_trips(structure: &Structure) {
-    let again = loads(&structure.to_bytes().expect("writes")).into_value();
+    let again = loads_v1(&structure.to_bytes().expect("writes"));
     assert_eq!(again, *structure);
 }
 
@@ -118,7 +118,7 @@ fn a_tag_order_changed_inside_a_raw_compound_is_written_as_held() {
     let mut structure = kept();
     structure.structure.entities[0].swap_indices(0, 1);
     let written = structure.to_bytes().unwrap();
-    let again = loads(&written).into_value();
+    let again = loads_v1(&written);
     let names: Vec<String> = again.structure.entities[0]
         .keys()
         .map(|name| String::from_utf8_lossy(name).into_owned())
@@ -136,7 +136,7 @@ fn a_tag_order_changed_inside_a_raw_compound_is_written_as_held() {
         .as_mut()
         .unwrap()
         .swap_indices(0, 1);
-    let again = loads(&structure.to_bytes().unwrap()).into_value();
+    let again = loads_v1(&structure.to_bytes().unwrap());
     let palette = &again.structure.palette["default"];
     let names = |compound: &nbtx::Compound| -> Vec<String> {
         compound
@@ -163,7 +163,7 @@ fn a_tag_order_changed_inside_a_raw_compound_is_written_as_held() {
 fn any_edit_inside_a_raw_compound_of_a_capture_survives_the_round_trip() {
     // `tick_block_structure` keeps its tree (tags out of order). Every tag of its palette
     // entry, replaced by each of a spread of values, must come back as set.
-    let original = loads(&fixture("capture_tick_block_structure")).into_value();
+    let original = loads_v1(&fixture("capture_tick_block_structure"));
     let names: Vec<Vec<u8>> = original.structure.palette["default"].block_palette[0]
         .keys()
         .map(|name| name.to_vec())
@@ -184,7 +184,7 @@ fn any_edit_inside_a_raw_compound_of_a_capture_survives_the_round_trip() {
             let mut structure = original.clone();
             structure.structure.palette["default"].block_palette[0]
                 .insert(name.as_slice().into(), replacement.clone());
-            let again = loads(&structure.to_bytes().expect("writes")).into_value();
+            let again = loads_v1(&structure.to_bytes().expect("writes"));
             assert_eq!(
                 again,
                 structure,
@@ -216,7 +216,7 @@ fn the_formats_own_integers_keep_a_file_tag_that_reads_as_their_value() {
     let input = bytes(
         r#"{format_version: 1, size: [0s, 0s, 0s], structure_world_origin: [1b, 2b, 3b], structure: {block_indices: [[], []], entities: [], palette: {default: {block_palette: [], block_position_data: {"0": {tick_queue_data: [{tick_delay: "soon"}]}}}}}}"#,
     );
-    let structure = loads(&input).into_value();
+    let structure = loads_v1(&input);
     assert_eq!(structure.structure_world_origin, [0, 0, 0]);
     assert_eq!(structure.to_bytes().unwrap(), input);
     let mut changed = structure.clone();

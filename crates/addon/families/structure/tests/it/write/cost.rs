@@ -3,7 +3,7 @@
 use bedrock_addon_family_structure::{BlockPositionData, Palette, Structure, TickQueueEntry};
 use nbtx::Value;
 
-use crate::common::loads;
+use crate::common::loads_v2;
 
 /// A structure of `count` block positions read from a file whose root is not in vanilla's
 /// order, so its tree is kept and every compound is laid over the file's; and that file.
@@ -37,7 +37,7 @@ fn kept_layout(count: i32) -> (Structure, Vec<u8>) {
     root.insert("format_version".into(), version);
     let input = nbtx::to_le_bytes(&Value::Compound(root)).unwrap();
     assert!(input != vanilla, "the file is not in vanilla's layout");
-    (loads(&input).into_value(), input)
+    (loads_v2(&input), input)
 }
 
 #[test]
@@ -63,6 +63,6 @@ fn writing_a_kept_layout_is_linear_in_the_members_of_a_compound() {
     changed.structure.palette["default"]
         .block_position_data
         .remove(&members(MEMBERS));
-    let again = loads(&changed.to_bytes().unwrap()).into_value();
+    let again = loads_v2(&changed.to_bytes().unwrap());
     assert!(again == changed, "the changed structure round trips");
 }

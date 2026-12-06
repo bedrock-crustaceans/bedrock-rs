@@ -7,6 +7,7 @@ use bedrock_addon_core::document::{Content, Document, Rejected};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_family_structure::Structure;
+use bedrock_addon_family_structure::history::{StructureHistory, v1};
 
 /// The fixture directory of the structure family, whichever package compiles this file.
 pub fn dir() -> String {
@@ -67,6 +68,34 @@ pub fn loads(bytes: &[u8]) -> Document<Structure> {
     match load(bytes) {
         Ok(document) => document,
         Err(rejected) => panic!("rejected: {:#?}", rejected.diagnostics),
+    }
+}
+
+/// Reads `bytes` as written, without upgrading, which must load.
+#[track_caller]
+pub fn as_written(bytes: &[u8]) -> StructureHistory {
+    let path = PackPath::from_static("structures/demo/test.mcstructure");
+    match Structure::parse_as_written(&path, bytes, &cx()) {
+        Ok(document) => document.into_value(),
+        Err(rejected) => panic!("rejected: {:#?}", rejected.diagnostics),
+    }
+}
+
+/// Reads `bytes` as a format 1 structure, as written.
+#[track_caller]
+pub fn loads_v1(bytes: &[u8]) -> v1::Structure {
+    match as_written(bytes) {
+        StructureHistory::V1(structure) => structure,
+        StructureHistory::V2(_) => panic!("a format 2 file"),
+    }
+}
+
+/// Reads `bytes` as a format 2 structure.
+#[track_caller]
+pub fn loads_v2(bytes: &[u8]) -> Structure {
+    match as_written(bytes) {
+        StructureHistory::V2(structure) => structure,
+        StructureHistory::V1(_) => panic!("a format 1 file"),
     }
 }
 

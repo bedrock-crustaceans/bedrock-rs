@@ -8,40 +8,19 @@ use indexmap::IndexMap;
 use nbtx::{Compound, Named, Value, ValueList};
 use std::sync::Arc;
 
-use super::codes;
-use super::{BlockPositionData, Contents, Layout, Palette, Structure, TickQueueEntry, text};
-use bedrock_addon_core::diagnostic::{Code, Diagnostic, DiagnosticDetail, Diagnostics};
+use super::{
+    BlockIndices, BlockPositionData, Contents, Layout, Palette, Structure, TickQueueEntry, codes,
+    text, write,
+};
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, DiagnosticDetail};
 use bedrock_addon_json::JsonPath;
 
 /// A step's result: the value, or the finding that ends the load (boxed: one per file).
-type Step<T> = Result<T, Box<Diagnostic>>;
-
-/// Reads `bytes` as a structure: the structure, or `None` with the finding that failed it.
-pub(crate) fn read(bytes: &[u8], cx: &LoadContext) -> (Option<Structure>, Diagnostics) {
-    let mut diagnostics = Diagnostics::default();
-    let result = decode(bytes).and_then(|(file, read)| {
-        let Value::Compound(root) = &file.value else {
-            return Err(malformed("the root tag is not a compound".to_owned()));
-        };
-        let mut structure = structure(root, cx)?;
-        structure.layout = layout(&structure, file, &bytes[..read], &bytes[read..]);
-        Ok(structure)
-    });
-    match result {
-        Ok(structure) => {
-            diagnostics.extend(super::validate::index_notes(&structure));
-            (Some(structure), diagnostics)
-        }
-        Err(finding) => {
-            diagnostics.push(*finding);
-            (None, diagnostics)
-        }
-    }
-}
+pub(crate) type Step<T> = Result<T, Box<Diagnostic>>;
 
 /// The root tag of little-endian NBT bytes and how many bytes it took; bytes after it are not
 /// read.
-fn decode(bytes: &[u8]) -> Step<(Named<Value>, usize)> {
+pub(crate) fn decode(bytes: &[u8]) -> Step<(Named<Value>, usize)> {
     let mut reader = bytes;
     match nbtx::from_le_bytes::<Named<Value>>(&mut reader) {
         Ok(root) => Ok((root, bytes.len() - reader.len())),
@@ -55,7 +34,7 @@ fn decode(bytes: &[u8]) -> Step<(Named<Value>, usize)> {
     clippy::unnecessary_box_returns,
     reason = "the read's error is a boxed finding"
 )]
-fn malformed(message: String) -> Box<Diagnostic> {
+pub(crate) fn malformed(message: String) -> Box<Diagnostic> {
     Box::new(
         Diagnostic::of(codes::NOT_NBT.with(["format_version"]))
             .detail(DiagnosticDetail::Syntax(message))
@@ -64,19 +43,41 @@ fn malformed(message: String) -> Box<Diagnostic> {
 }
 
 /// What the writer needs to reproduce the file: its tree when the typed value's own tree
-/// encodes differently, and the bytes after the root.
-fn layout(structure: &Structure, file: Named<Value>, read: &[u8], trailing: &[u8]) -> Layout {
-    let own = super::write::encode(&Named::new("", super::write::tree(structure)));
-    let source = (own.ok().as_deref() != Some(read)).then(|| Arc::new(file));
+/// (`own`) encodes differently, and the bytes after the root, which took the first `consumed`
+/// bytes of `bytes`.
+pub(crate) fn layout(own: &Value, file: Named<Value>, bytes: &[u8], consumed: usize) -> Layout {
+    let (root, trailing) = bytes.split_at(consumed);
+    let own = write::encode(&Named::new("", own.clone()));
+    let source = (own.ok().as_deref() != Some(root)).then(|| Arc::new(file));
     Layout {
         source,
         trailing: trailing.into(),
     }
 }
 
-/// The steps of the structure load.
-fn structure(root: &Compound, cx: &LoadContext) -> Step<Structure> {
-    let format_version = format_version(root)?;
+/// Everything of a structure file but the shape of its `block_indices`, which the format
+/// decides: the steps of `StructureTemplateData::load` both formats share.
+pub(crate) struct Parts<I> {
+    pub neighbor_aware_block_upgrade_version: Option<i32>,
+    pub size: [i32; 3],
+    pub structure_world_origin: [i32; 3],
+    pub block_indices: I,
+    pub entities: Vec<Compound>,
+    pub palette: IndexMap<String, Palette>,
+    /// The tags of `structure` the format does not define.
+    pub body_extra: Compound,
+    /// The root tags the format does not define.
+    pub extra: Compound,
+}
+
+/// The load steps after `format_version`, in the game's order. `indices` reads the
+/// `block_indices` of `structure` in the shape of the file's format and checks them against
+/// the `size`.
+pub(crate) fn parts<I>(
+    root: &Compound,
+    cx: &LoadContext,
+    indices: impl FnOnce(&Compound, [i32; 3]) -> Step<I>,
+) -> Step<Parts<I>> {
     let neighbor_aware_block_upgrade_version = neighbor_aware_version(root, cx)?;
     let size = size(root)?;
     let structure_world_origin = triple(root, "structure_world_origin")?;
@@ -87,13 +88,14 @@ fn structure(root: &Compound, cx: &LoadContext) -> Step<Structure> {
             &JsonPath::new().with(&["structure"]),
         ));
     };
-    let structure = contents(body, size)?;
-    Ok(Structure {
-        format_version,
+    Ok(Parts {
         neighbor_aware_block_upgrade_version,
         size,
         structure_world_origin,
-        structure,
+        block_indices: indices(body, size)?,
+        palette: palettes(body)?,
+        entities: entities(body)?,
+        body_extra: extra(body, &["block_indices", "entities", "palette"]),
         extra: extra(
             root,
             &[
@@ -104,14 +106,31 @@ fn structure(root: &Compound, cx: &LoadContext) -> Step<Structure> {
                 "structure",
             ],
         ),
-        layout: super::Layout::default(),
+    })
+}
+
+/// The newest format's steps over `root`.
+pub(crate) fn structure(root: &Compound, cx: &LoadContext) -> Step<Structure> {
+    let parts = parts(root, cx, block_indices)?;
+    Ok(Structure {
+        neighbor_aware_block_upgrade_version: parts.neighbor_aware_block_upgrade_version,
+        size: parts.size,
+        structure_world_origin: parts.structure_world_origin,
+        structure: Contents {
+            block_indices: parts.block_indices,
+            entities: parts.entities,
+            palette: parts.palette,
+            extra: parts.body_extra,
+        },
+        extra: parts.extra,
+        layout: Layout::default(),
     })
 }
 
 /// The format version is read as an Int, so absent, 0 and any tag other than Int are the
-/// required-field error; anything else but the current format version is larger or smaller
-/// than it.
-fn format_version(root: &Compound) -> Step<i32> {
+/// required-field error; 1 up to the current format version is read the same way, above it is
+/// larger and below 0 smaller (`StructureTemplateData::load` compares with 3 and with 0).
+pub(crate) fn format_version(root: &Compound) -> Step<i32> {
     const FIELD: &str = "format_version";
     let version = int(root, FIELD);
     let current = Structure::FORMAT_VERSION;
@@ -160,50 +179,47 @@ fn size(root: &Compound) -> Step<[i32; 3]> {
     Ok(size)
 }
 
-/// `structure`: block indices, palettes, entities.
-fn contents(body: &Compound, size: [i32; 3]) -> Step<Contents> {
-    let block_indices = block_indices(body)?;
-    check_volume(&block_indices, size)?;
-    let palette = palettes(body)?;
-    let entities = entities(body)?;
-    Ok(Contents {
-        block_indices,
-        entities,
-        palette,
-        extra: extra(body, &["block_indices", "entities", "palette"]),
-    })
-}
-
-/// The block indices: a List of exactly two Lists of equal length, each element read as an
-/// Int.
-fn block_indices(body: &Compound) -> Step<[Vec<i32>; 2]> {
+/// The format 2 block indices (`_parseBlockIndices`, `_readBlockIndexArray`): a List of one or
+/// two `IntArray`s of equal length. A second layer of all -1 is dropped, as vanilla does.
+fn block_indices(body: &Compound, size: [i32; 3]) -> Step<BlockIndices> {
     const FIELD: &str = "block_indices";
     let invalid = |text| fail(text, &JsonPath::new().with(&["structure", FIELD]));
-    let Some(Value::List(layers)) = body.get(key(FIELD)) else {
-        return Err(fail(
-            text::required(FIELD),
-            &JsonPath::new().with(&["structure", FIELD]),
-        ));
-    };
-    if layers.len() != 2 {
-        return Err(invalid(text::two_arrays(FIELD, layers.len())));
+    let layers = layer_list(body)?;
+    let count = layers.len();
+    if !(1..=2).contains(&count) {
+        return Err(invalid(text::one_or_two_arrays(FIELD, count)));
     }
-    // A list holds one tag type, so the two layers are Lists or neither is: vanilla's "second
-    // array" text cannot be reached from a file.
-    let ValueList::List(layers) = layers else {
+    // A list holds one tag type, so the layers are all `IntArray`s or neither is: vanilla's
+    // "second array" text cannot be reached from a file.
+    let ValueList::IntArray(layers) = layers else {
         return Err(invalid(text::first_array(FIELD)));
     };
-    let [first, second] = [ints(&layers[0]), ints(&layers[1])];
-    if first.len() != second.len() {
+    let primary = layers[0].clone();
+    let secondary = layers.get(1).cloned();
+    if secondary
+        .as_ref()
+        .is_some_and(|layer| layer.len() != primary.len())
+    {
         return Err(invalid(text::same_size(FIELD)));
     }
-    Ok([first, second])
+    check_volume(primary.len(), size)?;
+    Ok(BlockIndices::from_layers(primary, secondary))
+}
+
+/// The `block_indices` list of `structure`, or the required-field error.
+pub(crate) fn layer_list(body: &Compound) -> Step<&ValueList> {
+    match body.get(key("block_indices")) {
+        Some(Value::List(layers)) => Ok(layers),
+        _ => Err(fail(
+            text::required("block_indices"),
+            &JsonPath::new().with(&["structure", "block_indices"]),
+        )),
+    }
 }
 
 /// The volume check: a non-empty layer 0 has one index per
 /// position; the volume is an `i32` product, which wraps.
-fn check_volume(layers: &[Vec<i32>; 2], [x, y, z]: [i32; 3]) -> Step<()> {
-    let count = layers[0].len();
+pub(crate) fn check_volume(count: usize, [x, y, z]: [i32; 3]) -> Step<()> {
     let volume = x.wrapping_mul(y).wrapping_mul(z);
     if count != 0 && usize::try_from(volume).ok() != Some(count) {
         return Err(fail(
@@ -344,14 +360,14 @@ fn entities(body: &Compound) -> Step<Vec<Compound>> {
     clippy::unnecessary_box_returns,
     reason = "the read's error is a boxed finding"
 )]
-fn fail(code: Code, at: &JsonPath) -> Box<Diagnostic> {
+pub(crate) fn fail(code: Code, at: &JsonPath) -> Box<Diagnostic> {
     Box::new(Diagnostic::of(code).at(at.clone()))
 }
 
 // ---- vanilla's tag reads ----------------------------------------------------------------
 
 /// A tag name as a map key.
-fn key(name: &str) -> &[u8] {
+pub(crate) fn key(name: &str) -> &[u8] {
     name.as_bytes()
 }
 
@@ -377,7 +393,7 @@ fn compound<'a>(compound: &'a Compound, name: &str) -> Option<&'a Compound> {
 }
 
 /// Each Int of a list, 0 for an element of another type.
-fn ints(list: &ValueList) -> Vec<i32> {
+pub(crate) fn ints(list: &ValueList) -> Vec<i32> {
     match list {
         ValueList::Int(values) => values.clone(),
         other => vec![0; other.len()],

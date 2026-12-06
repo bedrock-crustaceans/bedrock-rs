@@ -3,7 +3,7 @@
 
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::Document;
-use bedrock_addon_family_structure::Structure;
+use bedrock_addon_family_structure::{BlockIndices, Structure};
 
 use crate::common::{ROOT, bytes, document, fails_with, fixture, loads, one_block, required};
 
@@ -27,13 +27,13 @@ fn block_indices_missing_or_not_a_list_are_required() {
 }
 
 #[test]
-fn block_indices_must_have_exactly_2_layers() {
+fn format_1_block_indices_must_have_exactly_2_layers() {
     for (name, count) in [("indices_1_layer", 1), ("indices_3_layers", 3)] {
         let finding = fails_with(
             &fixture(name),
             "structure/two_arrays",
             &format!(
-                "The \"block_indices\" field should be an array with 2 arrays and instead we have {count} arrays."
+                "The \"block_indices\" field should be an array with 2 arrays for format version 1 and instead we have {count} arrays."
             ),
         );
         assert_eq!(
@@ -47,7 +47,48 @@ fn block_indices_must_have_exactly_2_layers() {
             "block_indices: [], entities: [], palette: {}",
         )),
         "structure/two_arrays",
-        "The \"block_indices\" field should be an array with 2 arrays and instead we have 0 arrays.",
+        "The \"block_indices\" field should be an array with 2 arrays for format version 1 and instead we have 0 arrays.",
+    );
+}
+
+/// A 1x1x1 format 2 structure with the `block_indices` member `indices`.
+fn format_2(indices: &str) -> Vec<u8> {
+    bytes(&format!(
+        "{{format_version: 2, {ROOT}, structure: {{{indices}, entities: [], palette: {{}}}}}}"
+    ))
+}
+
+#[test]
+fn format_2_block_indices_must_have_1_or_2_layers() {
+    for (indices, count) in [
+        ("block_indices: []", 0),
+        ("block_indices: [[I; 0], [I; -1], [I; -1]]", 3),
+    ] {
+        fails_with(
+            &format_2(indices),
+            "structure/one_or_two_arrays",
+            &format!(
+                "The \"block_indices\" field should be an array with 1 or 2 arrays and instead we have {count} arrays."
+            ),
+        );
+    }
+}
+
+#[test]
+fn format_2_layers_that_are_lists_fail() {
+    fails_with(
+        &format_2("block_indices: [[0], [-1]]"),
+        "structure/first_array",
+        "The \"block_indices\" field's first array is either missing or not a list.",
+    );
+}
+
+#[test]
+fn format_2_layers_of_unequal_length_fail() {
+    fails_with(
+        &format_2("block_indices: [[I; 0], [I; -1, -1]]"),
+        "structure/same_size",
+        "The \"block_indices\" field's arrays need to both be the same size.",
     );
 }
 
@@ -104,7 +145,7 @@ fn an_index_count_other_than_the_volume_fails() {
 fn two_empty_layers_skip_the_volume_check() {
     let document = loads(&fixture("indices_empty_layers"));
     assert_eq!(document.size, [2, 2, 2]);
-    assert_eq!(document.structure.block_indices, [vec![], vec![]]);
+    assert_eq!(document.structure.block_indices, BlockIndices::default());
 }
 
 #[test]
@@ -115,7 +156,7 @@ fn the_volume_is_an_i32_product_and_wraps() {
     let document = loads(&bytes(&format!(
         "{{format_version: 1, size: [65537, 65537, 1], structure_world_origin: [0, 0, 0], structure: {{block_indices: [[{layer}], [{layer}]], entities: [], palette: {{}}}}}}"
     )));
-    assert_eq!(document.structure.block_indices[0].len(), 131_073);
+    assert_eq!(document.structure.block_indices.primary.len(), 131_073);
     // 65536 × 65536 × 1 wraps to 0, which a one-index layer does not match: the check is not
     // skipped.
     fails_with(

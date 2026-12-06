@@ -84,14 +84,25 @@ pub static NEGATIVE: CodeDef<1> = CodeDef::new(
 
 // ---- the block indices ----
 
-/// `The "%s" field should be an array with 2 arrays and instead we have %d arrays.`
-pub static TWO_ARRAYS: CodeDef<2> = CodeDef::new(
+/// `The "%s" field should be an array with 2 arrays for format version %d and instead we have
+/// %d arrays.` (format version 1).
+pub static TWO_ARRAYS: CodeDef<3> = CodeDef::new(
     "structure/two_arrays",
     Kind::InvalidValue,
     Class::Error,
-    "{} holds {} arrays, not 2",
+    "{} of format version {} holds {} arrays, not 2",
 )
-.game("The \"{}\" field should be an array with 2 arrays and instead we have {} arrays.");
+.game("The \"{}\" field should be an array with 2 arrays for format version {} and instead we have {} arrays.");
+
+/// `The "%s" field should be an array with 1 or 2 arrays and instead we have %d arrays.`
+/// (format version 2).
+pub static ONE_OR_TWO_ARRAYS: CodeDef<2> = CodeDef::new(
+    "structure/one_or_two_arrays",
+    Kind::InvalidValue,
+    Class::Error,
+    "{} holds {} arrays, not 1 or 2",
+)
+.game("The \"{}\" field should be an array with 1 or 2 arrays and instead we have {} arrays.");
 
 /// `The "%s" field's first array is either missing or not a list.`
 pub static FIRST_ARRAY: CodeDef<1> = CodeDef::new(
@@ -219,6 +230,7 @@ pub static ALL: &[&CodeMeta] = &[
     THREE_ELEMENTS.meta(),
     NEGATIVE.meta(),
     TWO_ARRAYS.meta(),
+    ONE_OR_TWO_ARRAYS.meta(),
     FIRST_ARRAY.meta(),
     SAME_SIZE.meta(),
     VOLUME.meta(),

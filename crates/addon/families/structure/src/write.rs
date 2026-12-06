@@ -11,13 +11,17 @@
 
 use nbtx::{Compound, Named, Value, ValueList};
 
-use super::{BlockPositionData, Contents, Palette, Structure, TickQueueEntry};
+use super::{BlockPositionData, Layout, Palette, Structure, TickQueueEntry};
 use bedrock_addon_json::EncodeError;
 use bedrock_addon_json::JsonPath;
+use indexmap::IndexMap;
 
 impl Structure {
     /// The structure's file: little-endian NBT with an empty root name, tags in vanilla's order.
-    /// A loaded structure that was not changed is written back byte for byte.
+    /// A loaded structure that was not changed is written back byte for byte, with one
+    /// exception normalized as vanilla does: a format 2 file whose second `block_indices`
+    /// layer is all -1 is written with one layer (vanilla drops that layer on load and does not
+    /// save it).
     ///
     /// Fails (`NotRepresentable`) only for what NBT cannot hold: a string or tag name longer
     /// than 32 767 bytes, or containers nested deeper than 512.
@@ -27,18 +31,19 @@ impl Structure {
     /// Returns an [`EncodeError`] when a string or tag name is longer than 32 767 bytes or containers
     /// nest deeper than 512.
     pub fn to_bytes(&self) -> Result<Vec<u8>, EncodeError> {
-        let tree = tree(self);
-        let (root, trailing): (Named<Value>, &[u8]) = match &self.layout.source {
-            Some(source) => (
-                Named::new(source.name.clone(), patch(tree, &source.value)),
-                &self.layout.trailing,
-            ),
-            None => (Named::new("", tree), &self.layout.trailing),
-        };
-        let mut out = encode(&root)?;
-        out.extend_from_slice(trailing);
-        Ok(out)
+        finish(self.tree(), &self.layout)
     }
+}
+
+/// `tree` as bytes, laid over the file's tree when `layout` has one.
+pub(crate) fn finish(tree: Value, layout: &Layout) -> Result<Vec<u8>, EncodeError> {
+    let root: Named<Value> = match &layout.source {
+        Some(source) => Named::new(source.name.clone(), patch(tree, &source.value)),
+        None => Named::new("", tree),
+    };
+    let mut out = encode(&root)?;
+    out.extend_from_slice(&layout.trailing);
+    Ok(out)
 }
 
 /// Little-endian NBT of `root`.
@@ -46,45 +51,69 @@ pub(super) fn encode(root: &Named<Value>) -> Result<Vec<u8>, EncodeError> {
     nbtx::to_le_bytes(root).map_err(|_| EncodeError::unsupported(JsonPath::new()))
 }
 
-/// The tree vanilla's writer produces for `structure`.
-pub(super) fn tree(structure: &Structure) -> Value {
-    let mut root = structure.extra.clone();
-    root.insert(
-        "format_version".into(),
-        Value::Int(structure.format_version),
-    );
-    if let Some(version) = structure.neighbor_aware_block_upgrade_version {
+/// The members of a structure file that do not depend on the format's shape of
+/// `block_indices`.
+pub(crate) struct Tree<'a> {
+    pub format_version: i32,
+    pub neighbor_aware_block_upgrade_version: Option<i32>,
+    pub size: [i32; 3],
+    pub structure_world_origin: [i32; 3],
+    /// The `block_indices` tag, in the format's shape.
+    pub block_indices: Value,
+    pub entities: &'a [Compound],
+    pub palette: &'a IndexMap<String, Palette>,
+    /// The tags of `structure` the format does not define.
+    pub body_extra: &'a Compound,
+    /// The root tags the format does not define.
+    pub extra: &'a Compound,
+}
+
+/// The tree vanilla's writer produces for `tree`.
+pub(crate) fn root_tree(tree: Tree<'_>) -> Value {
+    let mut root = tree.extra.clone();
+    root.insert("format_version".into(), Value::Int(tree.format_version));
+    if let Some(version) = tree.neighbor_aware_block_upgrade_version {
         root.insert(
             "neighbor_aware_block_upgrade_version".into(),
             Value::Int(version),
         );
     }
-    root.insert("size".into(), ints(&structure.size));
+    root.insert("size".into(), ints(&tree.size));
     root.insert(
         "structure_world_origin".into(),
-        ints(&structure.structure_world_origin),
+        ints(&tree.structure_world_origin),
     );
-    root.insert("structure".into(), contents(&structure.structure));
-    sorted(root)
-}
-
-/// `structure`.
-fn contents(contents: &Contents) -> Value {
-    let mut body = contents.extra.clone();
-    let layers = contents
-        .block_indices
-        .iter()
-        .map(|layer| list_of_ints(layer))
-        .collect();
-    body.insert("block_indices".into(), Value::List(ValueList::List(layers)));
-    body.insert("entities".into(), compounds(&contents.entities));
-    let palettes = contents
+    let mut body = tree.body_extra.clone();
+    body.insert("block_indices".into(), tree.block_indices);
+    body.insert("entities".into(), compounds(tree.entities));
+    let palettes = tree
         .palette
         .iter()
         .map(|(name, palette)| (name.as_str().into(), palette_tree(palette)))
         .collect();
     body.insert("palette".into(), sorted(palettes));
-    sorted(body)
+    root.insert("structure".into(), sorted(body));
+    sorted(root)
+}
+
+impl Structure {
+    /// The tree vanilla's writer produces: format 2 (`_saveBlockIndices`), one `IntArray` layer
+    /// and a second only when the structure has one.
+    pub(crate) fn tree(&self) -> Value {
+        let indices = &self.structure.block_indices;
+        let layers = std::iter::once(&indices.primary).chain(indices.secondary.as_ref());
+        root_tree(Tree {
+            format_version: Self::FORMAT_VERSION,
+            neighbor_aware_block_upgrade_version: self.neighbor_aware_block_upgrade_version,
+            size: self.size,
+            structure_world_origin: self.structure_world_origin,
+            block_indices: Value::List(ValueList::IntArray(layers.cloned().collect())),
+            entities: &self.structure.entities,
+            palette: &self.structure.palette,
+            body_extra: &self.structure.extra,
+            extra: &self.extra,
+        })
+    }
 }
 
 /// One palette.
@@ -130,7 +159,7 @@ fn sorted(mut compound: Compound) -> Value {
 }
 
 /// A list of Ints; an empty one of End tags.
-fn list_of_ints(values: &[i32]) -> ValueList {
+pub(crate) fn list_of_ints(values: &[i32]) -> ValueList {
     if values.is_empty() {
         ValueList::End
     } else {
@@ -177,7 +206,7 @@ const TICK: Shape = Shape::Compound(tick_member);
 /// The root's members.
 fn root_member(name: &[u8]) -> Shape {
     match name {
-        // `format_version` is the Int 1 in every file that loaded: nothing to keep.
+        // `format_version` is the Int of the format in every file that loaded: nothing to keep.
         b"size" | b"structure_world_origin" => INTS,
         b"structure" => Shape::Compound(contents_member),
         _ => Shape::Opaque,
@@ -187,6 +216,8 @@ fn root_member(name: &[u8]) -> Shape {
 /// The members of `structure`.
 fn contents_member(name: &[u8]) -> Shape {
     match name {
+        // The shape of format 1 (lists of Ints); a format 2 file's `IntArray` layers are
+        // never element-wise laid, so they are written as held.
         b"block_indices" => Shape::List(&INTS),
         b"entities" => Shape::List(&OPAQUE),
         b"palette" => Shape::Compound(|_| Shape::Compound(palette_member)),

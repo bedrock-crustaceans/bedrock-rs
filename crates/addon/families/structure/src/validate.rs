@@ -15,7 +15,9 @@ pub(super) fn index_notes(structure: &Structure) -> Diagnostics {
         return notes;
     };
     let len = palette.block_palette.len();
-    for (layer, indices) in structure.structure.block_indices.iter().enumerate() {
+    let indices = &structure.structure.block_indices;
+    let layers = std::iter::once(&indices.primary).chain(indices.secondary.as_ref());
+    for (layer, indices) in layers.enumerate() {
         let outside = indices.iter().position(|&index| {
             index < -1 || usize::try_from(index).is_ok_and(|index| index >= len)
         });

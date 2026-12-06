@@ -46,9 +46,15 @@ pub(super) fn negative(field: &str) -> Code {
     codes::NEGATIVE.with([field.to_owned()])
 }
 
-/// `The "%s" field should be an array with 2 arrays and instead we have %d arrays.`
-pub(super) fn two_arrays(field: &str, count: usize) -> Code {
-    codes::TWO_ARRAYS.with([field.to_owned(), count.to_string()])
+/// `The "%s" field should be an array with 2 arrays for format version %d and instead we have
+/// %d arrays.`
+pub(super) fn two_arrays(field: &str, version: i32, count: usize) -> Code {
+    codes::TWO_ARRAYS.with([field.to_owned(), version.to_string(), count.to_string()])
+}
+
+/// `The "%s" field should be an array with 1 or 2 arrays and instead we have %d arrays.`
+pub(super) fn one_or_two_arrays(field: &str, count: usize) -> Code {
+    codes::ONE_OR_TWO_ARRAYS.with([field.to_owned(), count.to_string()])
 }
 
 /// `The "%s" field's first array is either missing or not a list.`

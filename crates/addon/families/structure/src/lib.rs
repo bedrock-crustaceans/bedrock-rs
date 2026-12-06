@@ -1,13 +1,16 @@
 //! Structures (`.mcstructure`): `Structure`.
 //!
 //! Structures: `structures/**/*.mcstructure` of a behaviour pack, little-endian NBT read by
-//! the game's structure loader. One format (1), so there is no version chain and no `history`.
+//! the game's structure loader. [`Structure`] is the newest format (2, what the game writes);
+//! format 1 is read as written by [`history::v1::Structure`] and upgraded, see [`history`].
 //!
-//! The reader stays binary: the file is NBT, with no JSON for a typed read to take.
+//! The reader stays binary: the file is NBT, with no JSON for a typed read to take, so the
+//! chain is hand-written rather than made by `version_chain!`.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 pub mod codes;
+pub mod history;
 mod read;
 mod text;
 mod validate;
@@ -22,25 +25,23 @@ use indexmap::IndexMap;
 
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase, builders};
 use bedrock_addon_core::document::{
-    Content, Document, Files, FilesBuilder, FilesRule, Origin, Rejected, VersionInfo, unversioned,
+    Content, Document, Files, FilesBuilder, FilesRule, Rejected, unversioned,
 };
 use bedrock_addon_core::id::StructureId;
-use bedrock_addon_core::version::FormatVersion;
+use bedrock_addon_core::versioning::Versioned;
 use bedrock_addon_json::JsonPath;
 use bedrock_addon_json::{EncodeError, WriteStyle};
 
-/// A structure template (`.mcstructure`): a box of block indices into named palettes, plus the
-/// entities saved with it.
+/// A structure template (`.mcstructure`) in format 2, the newest: a box of block indices into
+/// named palettes, plus the entities saved with it.
 ///
-/// NBT (little-endian, root name empty): `{format_version: 1, size: [x, y, z],
+/// NBT (little-endian, root name empty): `{format_version: 2, size: [x, y, z],
 /// structure_world_origin: [x, y, z], structure: {block_indices, entities, palette},
 /// neighbor_aware_block_upgrade_version?}`. Every rule of the format fails the whole file;
 /// vanilla then tries the same structure in the next pack of the stack.
 #[derive(Clone, Debug, PartialEq)]
 #[doc(alias = "mcstructure")]
 pub struct Structure {
-    /// The format (NBT `format_version`, Int): always [`Structure::FORMAT_VERSION`].
-    pub format_version: i32,
     /// Which neighbour-aware block upgrades the blocks already had (NBT
     /// `neighbor_aware_block_upgrade_version`, Int, 0 or 1). Absent reads as 0: walls are
     /// re-connected to their neighbours when the structure is placed; 1 places them as stored.
@@ -65,19 +66,40 @@ pub struct Structure {
 /// The blocks, palettes and entities of a [`Structure`] (NBT `structure`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Contents {
-    /// Two layers of palette indices, one per block position of the box (NBT
-    /// `block_indices`, a list of exactly two lists of Ints). Layer 0 is the block, layer 1
-    /// the extra block in the same position (water in a waterlogged block). Positions run z
-    /// fastest, then y, then x ([`Structure::index`]); a negative index leaves the world's
-    /// block in place, an index past the palette places air. Both layers have the same
-    /// length, the box's volume, or are both empty.
-    pub block_indices: [Vec<i32>; 2],
+    /// The palette indices of the box (NBT `block_indices`).
+    pub block_indices: BlockIndices,
     /// The entities, as raw actor NBT (NBT `entities`, a list of compounds; not validated).
     pub entities: Vec<nbtx::Compound>,
     /// The palettes by name (NBT `palette`); [`Structure::DEFAULT_PALETTE`] is the one placed.
     pub palette: IndexMap<String, Palette>,
     /// Tags the format does not define, kept for write-back.
     pub extra: nbtx::Compound,
+}
+
+/// The palette indices of a [`Structure`]'s box: one layer, and a second where the structure
+/// has one (NBT `block_indices`, a list of one or two `IntArray`s).
+///
+/// Positions run z fastest, then y, then x ([`Structure::index`]); a negative index leaves the
+/// world's block in place, an index past the palette places air. Both layers have the box's
+/// volume as length, or are empty.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct BlockIndices {
+    /// The block of each position (layer 0).
+    pub primary: Vec<i32>,
+    /// The extra block in the same position (layer 1; water in a waterlogged block). `None`
+    /// when the file has none: vanilla drops a second layer of all -1 on load and does not
+    /// write one that is `None`.
+    pub secondary: Option<Vec<i32>>,
+}
+
+impl BlockIndices {
+    /// The layers as the game's load keeps them: a second layer of all -1 (or empty) is dropped.
+    pub(crate) fn from_layers(primary: Vec<i32>, secondary: Option<Vec<i32>>) -> Self {
+        Self {
+            primary,
+            secondary: secondary.filter(|layer| layer.iter().any(|index| *index != -1)),
+        }
+    }
 }
 
 /// One palette of a [`Structure`]: the blocks its indices name and per-position data.
@@ -146,8 +168,24 @@ impl std::fmt::Debug for Layout {
 }
 
 impl Structure {
-    /// The only format vanilla reads.
-    pub const FORMAT_VERSION: i32 = 1;
+    /// Reads one structure file as written, not upgraded: the struct its `format_version`
+    /// selects ([`history::parse_as_written`] for a file of a pack).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Rejected`] when the file is not a structure the game loads.
+    pub fn parse_as_written(
+        path: &PackPath,
+        bytes: &[u8],
+        cx: &LoadContext,
+    ) -> Result<Document<history::StructureHistory>, Rejected> {
+        history::parse_as_written(PackRef::app_data(), PackSide::Behavior, path, bytes, cx)
+    }
+
+    /// The newest format vanilla reads and the one `structure save` writes, which this struct
+    /// is. Vanilla also reads format 1, as [`history::v1::Structure`]; the integer `N` is the
+    /// chain's [`FormatVersion`] `N.0.0`.
+    pub const FORMAT_VERSION: i32 = <Self as Versioned>::VERSION.major as i32;
     /// The palette vanilla places.
     pub const DEFAULT_PALETTE: &'static str = "default";
     /// The namespace of a structure file directly under `structures/`.
@@ -194,12 +232,7 @@ impl Content for Structure {
     }
 }
 
-/// The version information of a loaded structure: format 1, written as an Int, never upgraded.
-fn version() -> VersionInfo {
-    unversioned::version_at(FormatVersion::new(1, 0, 0))
-}
-
-/// Loads one structure file of `pack`.
+/// Loads one structure file of `pack`: read as written at its format, then upgraded.
 pub(crate) fn parse_file(
     pack: PackRef,
     side: PackSide,
@@ -207,13 +240,7 @@ pub(crate) fn parse_file(
     bytes: &[u8],
     cx: &LoadContext,
 ) -> Result<Document<Structure>, Rejected> {
-    let origin = Origin::file(pack, side, path.clone());
-    let (value, mut diagnostics) = read::read(bytes, cx);
-    diagnostics.locate(&origin);
-    match value {
-        Some(structure) => Ok(Document::new(structure, origin, version(), diagnostics)),
-        None => Err(Rejected::new(origin, diagnostics)),
-    }
+    history::upgrade(history::parse_as_written(pack, side, path, bytes, cx)?, cx)
 }
 
 // ---- lookups by identifier ---------------------------------------------------------------
@@ -500,10 +527,11 @@ impl Structure {
     /// `/structure save` takes in the overworld.
     pub const NEW_FILL_LIMIT: usize = 64 * 384 * 64;
 
-    /// A structure of `size` blocks that keeps every world block where it is placed: both
-    /// index layers all -1, one per position; no palettes, no entities, origin `[0, 0, 0]`.
+    /// A structure of `size` blocks that keeps every world block where it is placed: the
+    /// index layer all -1, one per position, and no second layer; no palettes, no entities,
+    /// origin `[0, 0, 0]`.
     ///
-    /// The layers are left empty, which vanilla accepts for any size, when the box has no
+    /// The layer is left empty, which vanilla accepts for any size, when the box has no
     /// position (a component below 1) or more than [`Structure::NEW_FILL_LIMIT`] of them
     /// (a file itself has no size limit: fill `block_indices` yourself for a larger box).
     /// Never panics, whatever the size.
@@ -516,12 +544,14 @@ impl Structure {
             .filter(|volume| *volume <= Structure::NEW_FILL_LIMIT)
             .unwrap_or(0);
         Structure {
-            format_version: Structure::FORMAT_VERSION,
             neighbor_aware_block_upgrade_version: None,
             size,
             structure_world_origin: [0, 0, 0],
             structure: Contents {
-                block_indices: [vec![-1; volume], vec![-1; volume]],
+                block_indices: BlockIndices {
+                    primary: vec![-1; volume],
+                    secondary: None,
+                },
                 ..Contents::default()
             },
             extra: nbtx::Compound::new(),
@@ -534,7 +564,7 @@ impl Structure {
     /// infos).
     pub fn validate(&self, cx: &LoadContext) -> Diagnostics {
         match self.to_bytes() {
-            Ok(bytes) => read::read(&bytes, cx).1,
+            Ok(bytes) => history::load(&bytes, cx).1,
             Err(error) => {
                 let mut findings = Diagnostics::default();
                 findings.push(
@@ -545,7 +575,7 @@ impl Structure {
         }
     }
 
-    /// The index in each [`block_indices`](crate::Contents::block_indices) layer of the
+    /// The index in each [`block_indices`](crate::BlockIndices) layer of the
     /// position `[x, y, z]` relative to the box's minimum corner: z runs fastest, then y, then
     /// x. `None` outside the box, and for a position
     /// whose index does not fit a `usize`.

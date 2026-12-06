@@ -9,5 +9,6 @@ mod construction;
 mod identifiers;
 mod parse;
 mod rules;
+mod upgrade;
 mod versions;
 mod write;

@@ -1,7 +1,7 @@
 //! Reading a `.mcstructure` file into the typed value: what an accepted file reads as, the
 //! values a tag of another type reads as, and the tags kept as written.
 
-use bedrock_addon_family_structure::{Contents, Layout, Palette, Structure};
+use bedrock_addon_family_structure::{BlockIndices, Contents, Layout, Palette, Structure};
 use indexmap::IndexMap;
 use nbtx::Value;
 
@@ -11,15 +11,17 @@ use super::common::{
 };
 
 #[test]
-fn a_vanilla_1x1x1_export_reads_as_its_value() {
+fn a_format_1_export_reads_as_its_upgraded_value() {
     let document = loads(&fixture("vanilla_1x1x1"));
     let expected = Structure {
-        format_version: 1,
         neighbor_aware_block_upgrade_version: None,
         size: [1, 1, 1],
         structure_world_origin: [12, 64, -7],
         structure: Contents {
-            block_indices: [vec![0], vec![-1]],
+            block_indices: BlockIndices {
+                primary: vec![0],
+                secondary: None,
+            },
             entities: Vec::new(),
             palette: IndexMap::from_iter([(
                 "default".to_owned(),
@@ -47,7 +49,10 @@ fn the_captures_hold_what_vanilla_wrote() {
     assert_eq!(jigsaw.size, [1, 3, 1]);
     assert_eq!(
         jigsaw.structure.block_indices,
-        [vec![0, 1, 2], vec![-1, -1, -1]]
+        BlockIndices {
+            primary: vec![0, 1, 2],
+            secondary: None,
+        }
     );
     let default = &jigsaw.structure.palette["default"];
     assert_eq!(default.block_palette.len(), 3);
@@ -85,7 +90,13 @@ fn size_elements_of_another_type_read_as_0() {
 #[test]
 fn indices_of_another_type_read_as_0() {
     let document = loads(&fixture("indices_of_shorts"));
-    assert_eq!(document.structure.block_indices, [vec![0], vec![0]]);
+    assert_eq!(
+        document.structure.block_indices,
+        BlockIndices {
+            primary: vec![0],
+            secondary: Some(vec![0]),
+        }
+    );
 }
 
 #[test]
