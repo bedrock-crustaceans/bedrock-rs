@@ -13,7 +13,7 @@ mod redstone;
 mod types;
 mod visual;
 
-use bedrock_addon_derive::Components;
+use bedrock_addon_macros::Components;
 pub use collision::{CollisionBoundingBox, CollisionBox};
 pub(crate) use collision::{legacy_constraint, read_collision_box};
 pub use deprecated::{

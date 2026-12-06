@@ -23,7 +23,7 @@
 //!
 //!
 //! A type implements [`ToJson`] by writing itself as events on a [`Writer`] (an object opened,
-//! a key, a scalar, the object closed); the derive of `bedrock_addon_derive` writes the impl.
+//! a key, a scalar, the object closed); the derive of `bedrock_addon_macros` writes the impl.
 //! The writer is one concrete type, so the trait is object-safe and an impl is compiled once
 //! for both backends:
 //!
@@ -90,7 +90,7 @@ mod write;
 
 #[cfg(feature = "derive")]
 #[cfg_attr(docsrs, doc(cfg(feature = "derive")))]
-pub use bedrock_addon_derive::Json;
+pub use bedrock_addon_macros::Json;
 pub use coerce::{Coerce, Coercing, IsIntRule, WideInt};
 pub use depth::{MAX_JSON_DEPTH, TooDeep, blank_bom, check_depth, strip_bom};
 // hidden: what the typed read and the unknown-member walk size their stacks by

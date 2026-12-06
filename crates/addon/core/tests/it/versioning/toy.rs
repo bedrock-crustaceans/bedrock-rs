@@ -32,12 +32,12 @@ use bedrock_addon_core::versioning::{
     ParseCx, Upgrade, UpgradeCx, ValidateCx, VersionStruct, Versioned, read_component,
     read_component_map_by, read_payload, write_payload,
 };
-use bedrock_addon_derive::Components;
 use bedrock_addon_json::Extra;
 use bedrock_addon_json::JsonPath;
 use bedrock_addon_json::Object;
 use bedrock_addon_json::parse::{Options, members_of, parse_slice};
 use bedrock_addon_json::{EncodeError, JsonSlice, Value, from_str_jsonc};
+use bedrock_addon_macros::Components;
 use indexmap::IndexMap;
 
 /// The family marker.

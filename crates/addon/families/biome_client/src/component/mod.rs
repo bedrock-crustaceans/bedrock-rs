@@ -19,7 +19,7 @@ pub use identifier::{
 };
 pub use sound::{AmbientSounds, BiomeMusic, SoundAddition};
 
-use bedrock_addon_derive::Components;
+use bedrock_addon_macros::Components;
 
 use super::history::BiomeClientFamily;
 use crate::codes;

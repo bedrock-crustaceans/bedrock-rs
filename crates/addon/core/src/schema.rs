@@ -23,7 +23,7 @@ mod write;
 
 // The derive macros `Json` and `Schema`, in the macro namespace; the trait `Schema` of the same
 // name is below.
-pub use bedrock_addon_derive::{Json, Schema};
+pub use bedrock_addon_macros::{Json, Schema};
 
 // hidden: emitted by the schema derives
 #[doc(hidden)]

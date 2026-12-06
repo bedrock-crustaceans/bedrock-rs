@@ -160,7 +160,7 @@ content family (`families/<name>`) owns the types and rules of one kind of game 
 composes them into packs, stacks, the link pass and the writer, and `std` drives them over the
 file system. A family reads its JSON as typed structs with `#[derive(Schema)]`, read
 member by member by the derived `FromJson`; the `#[schema(..)]` keys are documented on the
-derive in `crates/addon/derive`. Oracle: the game's own files. Red tests are small JSON
+derive in `crates/addon/macros`. Oracle: the game's own files. Red tests are small JSON
 documents, asserting the typed value and the findings the game's content log would print; write
 the document back and require it to read the same. A family's concerns are `parse`,
 `versions`, `upgrade`, `rules` (the findings), `molang`, `write` and `corpus` (gated on the game's

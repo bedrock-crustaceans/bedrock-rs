@@ -1,7 +1,7 @@
 //! Format 1.21.40: the first client-biome format, with seven components and identifiers that
 //! may leave out the `minecraft:` namespace.
 
-use bedrock_addon_derive::Components;
+use bedrock_addon_macros::Components;
 
 use super::{BiomeClientPayload, has, insert, note_component, v1_21_70};
 use crate::color::Color255Rgb;

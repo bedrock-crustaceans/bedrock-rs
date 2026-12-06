@@ -27,7 +27,7 @@ uuid = { workspace = true }
 molang = { workspace = true }
 semver = { workspace = true }
 # The derives, re-exported beside the traits of the same names in `schema`.
-bedrock_addon_derive = { path = "../derive" }
+bedrock_addon_macros = { path = "../macros" }
 # The game's tables, re-exported as `vanilla` and indexed by `vanilla::GeneratedBuiltIns`.
 bedrock_addon_vanilla = { path = "../vanilla" }
 # The JSON layer: the path, the encode error and the write style, the nesting limit, the stack

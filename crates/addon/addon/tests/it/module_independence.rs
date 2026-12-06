@@ -1,6 +1,6 @@
 //! A family lifted into its own crate (`crates/addon/families/<name>/`, the package
 //! `bedrock_addon_family_<name>`, which `families/mod.rs` re-exports) depends on no
-//! `bedrock_addon` crate but the foundation crates (core, the derive and the pack manifest
+//! `bedrock_addon` crate but the foundation crates (core, the macros crate and the pack manifest
 //! `bedrock_addon_manifest`) and the shared crates (and script for `server_config`, the one
 //! family on a family):
 //! its manifest names no other, and its sources do not either (`bedrock_addon_storage` is not
@@ -14,7 +14,7 @@
 //! crates only, never on a family, a shared crate or `bedrock_addon`.
 //!
 //! The fourth: the JSON crate (`crates/addon/json/`) is the bottom of the family: its manifest
-//! names no `bedrock_addon*` crate as a normal dependency but the derive, and that one optional
+//! names no `bedrock_addon*` crate as a normal dependency but the macros crate, and that one optional
 //! (its `derive` feature).
 //!
 //! The tests read the crate's own source files, which library code may never do.
@@ -122,12 +122,12 @@ const SCRIPT_ITEMS: [&str; 4] = ["meta", "ScriptContext", "ScriptModuleRef", "Sc
 /// plugin built by hand.
 const SCRIPT_TEST_ITEMS: [&str; 2] = ["ResolvedDependency", "ScriptVersion"];
 
-/// The pack manifest's crate: a foundation crate like core and the derive, below every family
+/// The pack manifest's crate: a foundation crate like core and the macros crate, below every family
 /// (the script family reads the manifest's modules and capabilities).
 const MANIFEST: &str = "bedrock_addon_manifest";
 
 /// Whether the lifted family `family` may depend on the `bedrock_addon*` crate `name`: itself,
-/// core, the JSON layer, the derive (six families derive their component tables with it), the manifest crate,
+/// core, the JSON layer, the macros crate (six families derive their component tables with it), the manifest crate,
 /// the shared crates, and script for `server_config` ([`SCRIPT_ALLOWANCE`]).
 fn family_may_name(family: &str, name: &str) -> bool {
     name == format!("bedrock_addon_family_{family}")
@@ -171,7 +171,7 @@ fn items_named(path: &str) -> Vec<&str> {
 }
 
 /// What a lifted family crate depends on or names that it may not: any `bedrock_addon*` crate
-/// but itself, core, the derive, the manifest crate and the shared crates (and the
+/// but itself, core, the macros crate, the manifest crate and the shared crates (and the
 /// [`SCRIPT_ITEMS`] of script for `server_config`, its tests also the [`SCRIPT_TEST_ITEMS`]), in its manifest (`manifest`) or its sources
 /// (`sources`, each with its path below the crate's `src/`).
 fn lifted_violations(family: &str, manifest: &str, sources: &[(String, String)]) -> Vec<String> {
@@ -371,7 +371,7 @@ fn lifted_families_depend_on_no_other_family_and_not_on_bedrock_addon() {
     }
     assert!(
         violations.is_empty(),
-        "a lifted family depends on bedrock_addon_core, bedrock_addon_json, bedrock_addon_derive, \
+        "a lifted family depends on bedrock_addon_core, bedrock_addon_json, bedrock_addon_macros, \
          bedrock_addon_manifest, bedrock_addon_test_support (a dev-dependency, for the tests) \
          and the bedrock_addon_shared_* crates only (and SCRIPT_ITEMS of \
          bedrock_addon_family_script for server_config):\n{}",
@@ -391,13 +391,13 @@ fn the_lifted_scan_reads_manifests_and_paths() {
         [target.'cfg(unix)'.dependencies]\nbedrock_addon_family_lang.workspace = true\n\
         [dependencies.bedrock_addon_family_block_server]\npath = \"../block_server\"\n[features]\n\
         bedrock_addon = []\n[dev-dependencies]\nbedrock_addon_std = { path = \"y\" }\n\
-        bedrock_addon_shared_shapes = { path = \"z\" }\nbedrock_addon_derive = { path = \"w\" }\n";
+        bedrock_addon_shared_shapes = { path = \"z\" }\nbedrock_addon_macros = { path = \"w\" }\n";
     let sources = [(
         "lib.rs".to_owned(),
         "use bedrock_addon_core::id::Id; use bedrock_addon::pack::X;\n\
          // bedrock_addon::pack in a comment\nuse bedrock_addon_family_fog::A;\n\
          fn f() { bedrock_addon_family_item::Item::new(); }\n\
-         fn g() { bedrock_addon_std::x(); bedrock_addon_shared_scatter::y(); bedrock_addon_derive::z(); }"
+         fn g() { bedrock_addon_std::x(); bedrock_addon_shared_scatter::y(); bedrock_addon_macros::z(); }"
             .to_owned(),
     )];
     assert_eq!(
@@ -576,19 +576,19 @@ fn test_support_violations(
 }
 
 /// Whether a shared crate may name the `bedrock_addon*` crate `name`: core, the JSON layer
-/// below it (`bedrock_addon_json`, the value type), the derive (its tests derive), another
+/// below it (`bedrock_addon_json`, the value type), the macros crate (its tests derive), another
 /// shared crate and the tests' helper crate (a dev-dependency that no
 /// library item names, [`test_support_violations`]), never a family, `bedrock_addon`, the
 /// std driver.
 fn shared_may_name(name: &str) -> bool {
     below_the_families(name)
-        || name == "bedrock_addon_derive"
+        || name == "bedrock_addon_macros"
         || name.starts_with("bedrock_addon_shared_")
         || name == TEST_SUPPORT
 }
 
 /// What a shared crate (`crates/addon/shared/<name>/`) depends on or names that it may not:
-/// a `bedrock_addon*` crate other than core, the JSON layer, the derive and the shared crates,
+/// a `bedrock_addon*` crate other than core, the JSON layer, the macros crate and the shared crates,
 /// in its manifest (`manifest`) or its sources (`sources`, each with its path below the
 /// crate's `src/`).
 fn shared_violations(name: &str, manifest: &str, sources: &[(String, String)]) -> Vec<String> {
@@ -654,7 +654,7 @@ fn shared_crates_depend_on_core_and_no_family() {
     }
     assert!(
         violations.is_empty(),
-        "a shared crate depends on bedrock_addon_core, bedrock_addon_json, bedrock_addon_derive, \
+        "a shared crate depends on bedrock_addon_core, bedrock_addon_json, bedrock_addon_macros, \
          bedrock_addon_test_support (a dev-dependency, for the tests) and the other shared \
          crates only:\n{}",
         violations.join("\n")
@@ -666,7 +666,7 @@ fn the_shared_scan_reads_manifests_and_paths() {
     let manifest = "[package]\nname = \"bedrock_addon_shared_shapes\"\n\n[dependencies]\n\
         bedrock_addon_core = { path = \"../../core\" }\nbedrock_addon_family_block_server = { path = \"x\" }\n\
         bedrock_addon_shared_visual = { path = \"../visual\" }\nbedrock_addon_std.workspace = true\n\
-        [dev-dependencies]\nbedrock_addon_derive = { path = \"../../derive\" }\nbedrock_addon = { path = \"y\" }\n";
+        [dev-dependencies]\nbedrock_addon_macros = { path = \"../../macros\" }\nbedrock_addon = { path = \"y\" }\n";
     let sources = [(
         "lib.rs".to_owned(),
         "use bedrock_addon_core::id::Id; use bedrock_addon_shared_visual::A;\n\
@@ -855,7 +855,7 @@ fn the_manifest_crate_depends_on_core_only() {
 #[test]
 fn the_manifest_scan_reads_manifests_and_paths() {
     let manifest = "[package]\nname = \"bedrock_addon_manifest\"\n\n[dependencies]\n\
-        bedrock_addon_core = { path = \"../core\" }\nbedrock_addon_derive = { path = \"x\" }\n\
+        bedrock_addon_core = { path = \"../core\" }\nbedrock_addon_macros = { path = \"x\" }\n\
         uuid = { workspace = true }\nserde.workspace = true\n\
         bedrock_addon_test_support = { path = \"t\" }\n\n\
         [dev-dependencies]\nbedrock_addon_test_support = { path = \"t\" }\n";
@@ -868,7 +868,7 @@ fn the_manifest_scan_reads_manifests_and_paths() {
     assert_eq!(
         manifest_violations(manifest, &sources),
         [
-            "manifest/Cargo.toml:6 depends on bedrock_addon_derive",
+            "manifest/Cargo.toml:6 depends on bedrock_addon_macros",
             "manifest/Cargo.toml:8 depends on serde",
             "manifest/Cargo.toml:9 depends on bedrock_addon_test_support",
             "manifest/src/lib.rs:3 names bedrock_addon_shared_shapes::",
@@ -881,9 +881,9 @@ fn json_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../json")
 }
 
-/// The one `bedrock_addon*` crate the JSON crate may depend on, and only optionally: the derive
+/// The one `bedrock_addon*` crate the JSON crate may depend on, and only optionally: the macros crate
 /// its `derive` feature re-exports.
-const JSON_OPTIONAL_DERIVE: &str = "bedrock_addon_derive";
+const JSON_OPTIONAL_DERIVE: &str = "bedrock_addon_macros";
 
 /// What the JSON crate's manifest names that it may not: a `bedrock_addon*` crate in
 /// `[dependencies]` (or a build table) other than [`JSON_OPTIONAL_DERIVE`] with
@@ -904,7 +904,7 @@ fn json_violations(manifest: &str) -> Vec<String> {
     violations
 }
 
-/// The JSON crate sits below core: no add-on crate is its dependency, but the derive behind
+/// The JSON crate sits below core: no add-on crate is its dependency, but the macros crate behind
 /// the optional `derive` feature, which is how a crate that derives only `Json` reaches the
 /// macro without core.
 #[test]
@@ -930,7 +930,7 @@ fn the_json_crate_depends_on_no_addon_crate_but_the_optional_derive() {
 #[test]
 fn the_json_scan_reads_manifests() {
     let manifest = "[package]\nname = \"bedrock_addon_json\"\n\n[dependencies]\n\
-        bedrock_addon_derive = { path = \"../derive\", optional = true }\n\
+        bedrock_addon_macros = { path = \"../macros\", optional = true }\n\
         bedrock_addon_core = { path = \"../core\" }\nuuid = { workspace = true }\n\n\
         [dev-dependencies]\nbedrock_addon_core = { path = \"../core\" }\n\n\
         [target.'cfg(unix)'.dependencies]\nbedrock_addon_shared_shapes = { path = \"x\" }\n";
@@ -941,11 +941,11 @@ fn the_json_scan_reads_manifests() {
             "json/Cargo.toml:13 depends on bedrock_addon_shared_shapes",
         ]
     );
-    let required = "[dependencies]\nbedrock_addon_derive = { path = \"../derive\" }\n";
+    let required = "[dependencies]\nbedrock_addon_macros = { path = \"../macros\" }\n";
     assert_eq!(
         json_violations(required),
-        ["json/Cargo.toml:2 depends on bedrock_addon_derive"],
-        "the derive must be optional"
+        ["json/Cargo.toml:2 depends on bedrock_addon_macros"],
+        "the macros crate must be optional"
     );
 }
 

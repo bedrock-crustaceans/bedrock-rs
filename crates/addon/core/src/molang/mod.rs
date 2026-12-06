@@ -78,7 +78,7 @@ pub enum MolangList {
 }
 
 // The derive of the trait of the same name, in the macro namespace.
-pub use bedrock_addon_derive::MolangFields;
+pub use bedrock_addon_macros::MolangFields;
 // Internal to the crate family: the readers, the field specs and the two passes.
 #[cfg(feature = "molang")]
 // hidden: Molang pass machinery of the crate family, outside SemVer

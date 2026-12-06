@@ -10,9 +10,9 @@ use bedrock_addon_core::molang::{MolangFields, MolangVisitor};
 use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::UnknownRule;
 use bedrock_addon_core::shared::{EventTrigger, IntRange};
-use bedrock_addon_derive::Components;
 use bedrock_addon_json::descriptor::Kind;
 use bedrock_addon_json::{Described, Descriptor, descriptor_of};
+use bedrock_addon_macros::Components;
 use bedrock_addon_shared_shapes::{BlockDescriptor, ItemDescriptor};
 use indexmap::IndexMap;
 

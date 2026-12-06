@@ -48,8 +48,8 @@ use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::CustomComponent;
 use bedrock_addon_core::load::{LoadContext, LoadRequirement};
 use bedrock_addon_core::versioning::ConvertMode;
-use bedrock_addon_derive::Components;
 use bedrock_addon_json::{JsonSlice, Value};
+use bedrock_addon_macros::Components;
 
 use super::Entity;
 use super::goal;

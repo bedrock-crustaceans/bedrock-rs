@@ -37,7 +37,7 @@ pub use types::{
 
 use bedrock_addon_core::diagnostic::Class;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_derive::Components;
+use bedrock_addon_macros::Components;
 
 use super::codes;
 use super::derived::{kit_read, legacy, legacy_spec, note, object, walk_in};

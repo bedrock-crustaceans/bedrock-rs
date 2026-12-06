@@ -41,8 +41,8 @@ use bedrock_addon_core::load::{LoadContext, LoadRequirement};
 use bedrock_addon_core::molang::{MolangFieldSpec, MolangVersionSource};
 use bedrock_addon_core::schema::FromJson;
 use bedrock_addon_core::versioning::{ConvertMode, read_component_with};
-use bedrock_addon_derive::Components;
 use bedrock_addon_json::{JsonSlice, Value};
+use bedrock_addon_macros::Components;
 
 use crate::history::ItemFamily;
 

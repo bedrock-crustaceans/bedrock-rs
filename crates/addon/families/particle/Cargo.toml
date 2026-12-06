@@ -17,7 +17,7 @@ molang = ["bedrock_addon_core/molang"]
 [dependencies]
 bedrock_addon_core = { path = "../../core" }
 bedrock_addon_shared_shapes = { path = "../../shared/shapes" }
-bedrock_addon_derive = { path = "../../derive" }
+bedrock_addon_macros = { path = "../../macros" }
 bedrock_addon_json = { path = "../../json" }
 indexmap = { workspace = true }
 uuid = { workspace = true }

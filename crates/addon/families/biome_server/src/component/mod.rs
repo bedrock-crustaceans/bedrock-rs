@@ -31,9 +31,9 @@ use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::schema::FromJson;
 use bedrock_addon_core::versioning::ConvertMode;
-use bedrock_addon_derive::Components;
 use bedrock_addon_json::JsonPath;
 use bedrock_addon_json::{JsonSlice, ToJson};
+use bedrock_addon_macros::Components;
 
 use super::history::BiomeFamily;
 use bedrock_addon_core::molang::{

@@ -17,7 +17,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 molang = ["dep:molang"]
 # The `Json` derive macro, re-exported as `bedrock_addon_json::Json` (serde's pattern): a crate
 # that derives only `Json` needs this crate and nothing else.
-derive = ["dep:bedrock_addon_derive"]
+derive = ["dep:bedrock_addon_macros"]
 
 [dependencies]
 thiserror = { workspace = true }
@@ -25,7 +25,7 @@ indexmap = { workspace = true }
 bytes = { workspace = true }
 uuid = { workspace = true }
 molang = { workspace = true, optional = true }
-bedrock_addon_derive = { path = "../derive", optional = true }
+bedrock_addon_macros = { path = "../macros", optional = true }
 
 # No thread of WebAssembly has a stack to grow from within: there the stack is the embedder's
 # to size (`MAX_JSON_DEPTH`).

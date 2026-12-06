@@ -1,7 +1,7 @@
 //! What a derived writer needs beside [`ToJson`]: the members a value writes into an object
 //! its owner holds open (a flattened field: a struct's members, a tagged enum's tag and its
 //! variant's members, a map's entries), and the unknown members an object writes after its
-//! own. The derive of `bedrock_addon_derive` emits the impls and the calls; hidden, and not
+//! own. The derive of `bedrock_addon_macros` emits the impls and the calls; hidden, and not
 //! covered by semantic versioning.
 
 use std::borrow::Cow;
