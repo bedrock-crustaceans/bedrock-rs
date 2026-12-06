@@ -8,7 +8,7 @@ use std::io::{Cursor, Read, Write};
 
 use ::zip::result::ZipError;
 use ::zip::write::SimpleFileOptions;
-use ::zip::{CompressionMethod, DateTime, ZipArchive, ZipWriter};
+use ::zip::{CompressionMethod, DateTime, System, ZipArchive, ZipWriter};
 use bedrock_addon_core::load::Limits;
 use bytes::Bytes;
 
@@ -252,8 +252,9 @@ impl ZipIndex {
 }
 
 /// Zip bytes of `files`: `manifest.json` first, the rest in the order given; every entry
-/// deflated and dated 1980-01-01 (`DateTime::DEFAULT`), so the same files always give the same
-/// bytes: the wall clock never enters the archive.
+/// deflated, dated 1980-01-01 (`DateTime::DEFAULT`) and made on Unix with mode 0o644, so the
+/// same files always give the same bytes: neither the wall clock nor the host enters the
+/// archive.
 pub fn encode<'a>(
     files: impl IntoIterator<Item = (&'a PackPath, &'a [u8])>,
 ) -> Result<Bytes, StorageError> {
@@ -263,7 +264,8 @@ pub fn encode<'a>(
     let options = SimpleFileOptions::default()
         .compression_method(CompressionMethod::Deflated)
         .last_modified_time(DateTime::DEFAULT)
-        .unix_permissions(0o644);
+        .unix_permissions(0o644)
+        .system(System::Unix);
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
     for (path, bytes) in first.into_iter().chain(rest) {
         writer

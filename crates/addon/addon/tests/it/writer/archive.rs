@@ -28,20 +28,14 @@ fn writer_of(files: impl IntoIterator<Item = (&'static str, &'static [u8])>) -> 
     writer
 }
 
-/// The entries of `zip`, in archive order: name, bytes, method, time and mode.
+/// The entries of `zip`, in archive order: name, bytes and method. The date and mode of an
+/// entry are `bedrock_addon_storage`'s, and its tests pin them.
 fn entries(zip: &[u8]) -> Vec<(String, Vec<u8>, zip::CompressionMethod)> {
     let mut archive = zip::ZipArchive::new(Cursor::new(zip)).unwrap();
     (0..archive.len())
         .map(|index| {
             let mut entry = archive.by_index(index).unwrap();
             let name = entry.name().unwrap().into_owned();
-            // Nothing of the host or of the clock: 1980-01-01 and plain file permissions.
-            assert_eq!(
-                entry.last_modified(),
-                Some(zip::DateTime::default()),
-                "{name}"
-            );
-            assert_eq!(entry.unix_mode(), Some(0o100_644), "{name}");
             let mut bytes = Vec::new();
             entry.read_to_end(&mut bytes).unwrap();
             (name, bytes, entry.compression())

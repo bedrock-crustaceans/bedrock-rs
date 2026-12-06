@@ -4,7 +4,7 @@
 use std::io::{Cursor, Read, Write};
 
 use ::zip::write::SimpleFileOptions;
-use ::zip::{CompressionMethod, DateTime, ZipArchive, ZipWriter};
+use ::zip::{CompressionMethod, DateTime, System, ZipArchive, ZipWriter};
 use bedrock_addon_core::load::Limits;
 use bytes::Bytes;
 
@@ -588,6 +588,19 @@ mod writer {
             let name = file.name().unwrap();
             assert_eq!(file.last_modified(), Some(DateTime::DEFAULT), "{name}");
             assert_eq!(file.compression(), CompressionMethod::Deflated, "{name}");
+        }
+    }
+
+    /// The host never enters the archive: every entry says it was made on Unix and holds
+    /// mode 0o100644 in the high half of its external attributes, whatever system wrote it.
+    #[test]
+    fn every_entry_is_made_on_unix_with_mode_644() {
+        let mut archive = ZipArchive::new(Cursor::new(encode_sample())).unwrap();
+        for i in 0..archive.len() {
+            let file = archive.by_index(i).unwrap();
+            let name = file.name().unwrap();
+            assert_eq!(file.system(), System::Unix, "{name}");
+            assert_eq!(file.external_attributes() >> 16, 0o100_644, "{name}");
         }
     }
 
