@@ -85,7 +85,7 @@ mod test {
     use bedrock_addon_json::JsonType;
 
     #[test]
-    fn custom_form() {
+    fn custom_form_matches_its_json_document() {
         let json = r#"
         {
             "type": "custom_form",
@@ -131,7 +131,7 @@ mod test {
     }
 
     #[test]
-    fn modal_form() {
+    fn modal_form_matches_its_json_document() {
         let json = r#"
         {
             "type": "modal",
@@ -169,7 +169,7 @@ mod test {
     }
 
     #[test]
-    fn simple_form() {
+    fn simple_form_matches_its_json_document() {
         let json = r#"
         {
             "type": "form",
@@ -224,9 +224,9 @@ mod test {
     #[test]
     fn documents_read_back_unchanged_from_what_they_write() {
         for text in [
-            include_str!("../../tests/documents/custom.json"),
-            include_str!("../../tests/documents/modal.json"),
-            include_str!("../../tests/documents/simple.json"),
+            include_str!("../../tests/fixtures/documents/custom.json"),
+            include_str!("../../tests/fixtures/documents/modal.json"),
+            include_str!("../../tests/fixtures/documents/simple.json"),
         ] {
             let form = Form::try_from(text).unwrap();
             let written = String::try_from(form.clone()).unwrap();
@@ -248,26 +248,37 @@ mod test {
     }
 
     #[test]
-    fn errors_name_their_variant() {
-        let read = |text: &str| Form::try_from(text).unwrap_err();
-        assert!(matches!(read("{"), FormError::Syntax(_)));
+    fn invalid_json_reports_a_syntax_error() {
+        assert!(matches!(Form::try_from("{"), Err(FormError::Syntax(_))));
+    }
+    #[test]
+    fn missing_content_reports_the_missing_member() {
         assert!(matches!(
-            read(r#"{"type":"modal","title":"t"}"#),
-            FormError::MissingMember { key: "content", .. }
+            Form::try_from(r#"{"type":"modal","title":"t"}"#),
+            Err(FormError::MissingMember { key: "content", .. })
         ));
+    }
+    #[test]
+    fn unknown_form_type_reports_the_unknown_variant() {
         assert!(matches!(
-            read(r#"{"type":"menu"}"#),
-            FormError::UnknownVariant { .. }
+            Form::try_from(r#"{"type":"menu"}"#),
+            Err(FormError::UnknownVariant { .. })
         ));
+    }
+    #[test]
+    fn unknown_form_member_is_refused() {
         assert!(matches!(
-            read(r#"{"type":"form","title":"t","content":"b","buttons":[],"x":1}"#),
-            FormError::UnknownMember { .. }
+            Form::try_from(r#"{"type":"form","title":"t","content":"b","buttons":[],"x":1}"#),
+            Err(FormError::UnknownMember { .. })
         ));
+    }
+    #[test]
+    fn fractional_dropdown_default_is_refused() {
         assert!(matches!(
-            read(
+            Form::try_from(
                 r#"{"type":"custom_form","title":"t","content":[{"type":"dropdown","text":"d","options":[],"default":0.5}]}"#
             ),
-            FormError::NotAnI32 { .. }
+            Err(FormError::NotAnI32 { .. })
         ));
     }
 

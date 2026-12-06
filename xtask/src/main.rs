@@ -440,17 +440,28 @@ mod tests {
         let before = files_under(dir.path());
         let failing = |_: &str| Err(io::Error::other("no formatter"));
 
+        assert!(write_protocol(dir.path(), failing).is_err());
+        assert_eq!(files_under(dir.path()), before);
+    }
+
+    /// The text of the message is the point: the error is an `io::Error` built from a string,
+    /// with no variant to match, and a user needs the file the formatter was given and why it
+    /// failed.
+    #[test]
+    fn a_formatter_that_fails_names_the_file_it_was_given_and_why() {
+        let dir = new_protocol_dir();
+        let failing = |_: &str| Err(io::Error::other("no formatter"));
+
         let error = write_protocol(dir.path(), failing).unwrap_err();
-        // The error says which file the formatter was given.
         let message = error.to_string();
         assert!(
             message.contains("versions/traits/src/generated.rs"),
             "{message}"
         );
         assert!(message.contains("no formatter"), "{message}");
-        assert_eq!(files_under(dir.path()), before);
     }
 
+    /// The text of the message is the point: it is what tells a user how to install `rustfmt`.
     #[test]
     fn a_rustfmt_that_cannot_be_run_says_how_to_install_it() {
         let error = format_with(OsStr::new("no-such-rustfmt-binary"), "fn main() {}").unwrap_err();
@@ -461,8 +472,22 @@ mod tests {
         );
     }
 
+    /// The crate of `v1` once the generator has made it and its author has taken the `lib.rs`
+    /// over: the module of a source written by hand and a `lib.rs` that no longer reads as the
+    /// scaffold. Returns the crate's directory and the scaffold's text.
+    fn version_crate_taken_over_by_its_author(dir: &Path) -> (PathBuf, String) {
+        let v1 = dir.join(protocol::VERSIONS).join("v1");
+        write_protocol(dir, unformatted).unwrap();
+        let lib = fs::read_to_string(v1.join("src/lib.rs")).unwrap();
+
+        fs::create_dir_all(v1.join("src/packets")).unwrap();
+        fs::write(v1.join("src/packets/mod.rs"), "use uuid::Uuid;").unwrap();
+        fs::write(v1.join("src/lib.rs"), format!("// mine\n{lib}")).unwrap();
+        (v1, lib)
+    }
+
     #[test]
-    fn a_new_version_gets_a_crate_that_is_then_left_to_its_author() {
+    fn a_new_version_gets_a_crate_with_a_lib_rs_to_start_from() {
         let dir = new_protocol_dir();
         let v1 = dir.path().join(protocol::VERSIONS).join("v1");
 
@@ -472,28 +497,42 @@ mod tests {
         assert!(v1.join("src/generated.rs").is_file());
         let lib = fs::read_to_string(v1.join("src/lib.rs")).unwrap();
         assert!(lib.contains("pub mod packets;"), "{lib}");
+    }
 
-        // The author writes the module the `lib.rs` declares and makes the `lib.rs` their own.
-        fs::create_dir_all(v1.join("src/packets")).unwrap();
-        fs::write(v1.join("src/packets/mod.rs"), "use uuid::Uuid;").unwrap();
-        fs::write(v1.join("src/lib.rs"), format!("// mine\n{lib}")).unwrap();
+    #[test]
+    fn the_manifest_of_a_version_crate_follows_the_sources_its_author_wrote() {
+        let dir = new_protocol_dir();
+        let (v1, _) = version_crate_taken_over_by_its_author(dir.path());
 
-        // The manifest follows the sources; the `lib.rs` is not written again.
         assert_eq!(
             write_protocol(dir.path(), unformatted).unwrap(),
             ["versions/v1/Cargo.toml"]
         );
         let manifest = fs::read_to_string(v1.join("Cargo.toml")).unwrap();
         assert!(manifest.contains("uuid.workspace = true"), "{manifest}");
+    }
 
-        // A tree that is what the generator renders is not written at all.
-        assert!(write_protocol(dir.path(), unformatted).unwrap().is_empty());
+    #[test]
+    fn the_lib_rs_of_a_version_crate_is_not_written_again() {
+        let dir = new_protocol_dir();
+        let (v1, _) = version_crate_taken_over_by_its_author(dir.path());
+
+        write_protocol(dir.path(), unformatted).unwrap();
         let lib = fs::read_to_string(v1.join("src/lib.rs")).unwrap();
         assert!(lib.starts_with("// mine\n"), "{lib}");
     }
 
     #[test]
-    fn a_definition_error_writes_nothing() {
+    fn a_tree_that_is_what_the_generator_renders_is_not_written_at_all() {
+        let dir = new_protocol_dir();
+        let _ = version_crate_taken_over_by_its_author(dir.path());
+        write_protocol(dir.path(), unformatted).unwrap();
+
+        assert!(write_protocol(dir.path(), unformatted).unwrap().is_empty());
+    }
+
+    /// A tree whose definition names an owner that is no version.
+    fn new_protocol_dir_with_a_wrong_definition() -> tempfile::TempDir {
         let dir = new_protocol_dir();
         let definition = dir.path().join(protocol::DEFINITION);
         let text = fs::read_to_string(&definition).unwrap();
@@ -502,21 +541,45 @@ mod tests {
             text.replace("in v1::packets", "in v2::packets"),
         )
         .unwrap();
+        dir
+    }
 
-        let error = write_protocol(dir.path(), unformatted).unwrap_err();
-        assert!(error.to_string().contains("versions.def.rs:6:"), "{error}");
+    #[test]
+    fn a_definition_error_writes_nothing() {
+        let dir = new_protocol_dir_with_a_wrong_definition();
+
+        assert!(write_protocol(dir.path(), unformatted).is_err());
         assert!(!dir.path().join(protocol::VERSIONS).join("v1").exists());
         assert!(!dir.path().join("protocol/src").exists());
     }
 
+    /// The text of the message is the point: the error is an `io::Error` built from a string,
+    /// with no variant to match, and a user needs the line of the definition it points at.
     #[test]
-    fn a_directory_that_is_no_version_is_reported_once_the_files_are_written() {
-        // A crate left behind by a version that was removed, and what is left of one whose
-        // files were deleted: a directory without a `src/` counts as well.
-        for left_behind in ["v0/src", "v0"] {
-            let dir = new_protocol_dir();
-            let versions = dir.path().join(protocol::VERSIONS);
-            fs::create_dir_all(versions.join(left_behind)).unwrap();
+    fn a_definition_error_points_at_the_line_of_the_definition() {
+        let dir = new_protocol_dir_with_a_wrong_definition();
+
+        let error = write_protocol(dir.path(), unformatted).unwrap_err();
+        assert!(error.to_string().contains("versions.def.rs:6:"), "{error}");
+    }
+
+    /// The two shapes a crate left behind by a removed version takes: with its sources and
+    /// without (a directory without a `src/` counts as well).
+    const LEFT_BEHIND: [&str; 2] = ["v0/src", "v0"];
+
+    /// A tree with the directory `left_behind` below `versions/`.
+    fn new_protocol_dir_with_a_directory_left_behind(left_behind: &str) -> tempfile::TempDir {
+        let dir = new_protocol_dir();
+        fs::create_dir_all(dir.path().join(protocol::VERSIONS).join(left_behind)).unwrap();
+        dir
+    }
+
+    /// The text of the message is the point: the error is an `io::Error` built from a string,
+    /// with no variant to match, and a user needs the directory to delete.
+    #[test]
+    fn a_directory_that_is_no_version_is_named_in_the_error() {
+        for left_behind in LEFT_BEHIND {
+            let dir = new_protocol_dir_with_a_directory_left_behind(left_behind);
 
             let error = write_protocol(dir.path(), unformatted).unwrap_err();
             let message = error.to_string();
@@ -524,19 +587,39 @@ mod tests {
                 message.starts_with("crates/network/versions/v0: "),
                 "{message}"
             );
-            // The files are written all the same: the directory can only be deleted once no
-            // generated manifest names it.
+        }
+    }
+
+    #[test]
+    fn the_files_are_written_whatever_directory_is_left_behind() {
+        // The directory can only be deleted once no generated manifest names it.
+        for left_behind in LEFT_BEHIND {
+            let dir = new_protocol_dir_with_a_directory_left_behind(left_behind);
+            let versions = dir.path().join(protocol::VERSIONS);
+
+            assert!(write_protocol(dir.path(), unformatted).is_err());
             assert!(versions.join("v1/Cargo.toml").is_file(), "{left_behind}");
             let facade = fs::read_to_string(dir.path().join(protocol::FACADE_MANIFEST)).unwrap();
             assert!(facade.contains("bedrock_network_version_v1 ="), "{facade}");
+        }
+    }
 
-            // It is reported until it is gone, and nothing is left to write by then.
+    #[test]
+    fn a_directory_that_is_no_version_is_reported_until_it_is_gone() {
+        for left_behind in LEFT_BEHIND {
+            let dir = new_protocol_dir_with_a_directory_left_behind(left_behind);
+            let versions = dir.path().join(protocol::VERSIONS);
+            assert!(write_protocol(dir.path(), unformatted).is_err());
+
             assert!(write_protocol(dir.path(), unformatted).is_err());
             fs::remove_dir_all(versions.join("v0")).unwrap();
+            // Nothing is left to write by then.
             assert!(write_protocol(dir.path(), unformatted).unwrap().is_empty());
         }
+    }
 
-        // A file beside the crates is not a directory of a version.
+    #[test]
+    fn a_file_beside_the_version_crates_is_not_a_directory_of_a_version() {
         let dir = new_protocol_dir();
         fs::write(dir.path().join(protocol::VERSIONS).join("notes.md"), "").unwrap();
         assert!(write_protocol(dir.path(), unformatted).is_ok());

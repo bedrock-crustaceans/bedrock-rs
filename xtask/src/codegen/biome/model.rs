@@ -90,7 +90,7 @@ mod tests {
     }
 
     #[test]
-    fn sorts_by_id() {
+    fn biomes_are_sorted_by_id() {
         let raw = dump(vec![(5, "minecraft:z"), (1, "minecraft:a")]);
         let biomes = build("test", (1, 0, 0), raw).unwrap();
         assert_eq!(biomes.biomes[0].id, 1);
@@ -98,21 +98,21 @@ mod tests {
     }
 
     #[test]
-    fn rejects_duplicate_id() {
+    fn a_duplicate_biome_id_is_rejected() {
         let raw = dump(vec![(1, "minecraft:a"), (1, "minecraft:b")]);
         let err = build("test", (1, 0, 0), raw).unwrap_err();
         assert!(matches!(err, GeneratorError::DuplicateBiomeId { .. }));
     }
 
     #[test]
-    fn rejects_duplicate_name() {
+    fn a_duplicate_biome_name_is_rejected() {
         let raw = dump(vec![(1, "minecraft:a"), (2, "minecraft:a")]);
         let err = build("test", (1, 0, 0), raw).unwrap_err();
         assert!(matches!(err, GeneratorError::DuplicateBiomeName { .. }));
     }
 
     #[test]
-    fn rejects_empty_name() {
+    fn an_empty_biome_name_is_rejected() {
         let raw = dump(vec![(1, "")]);
         let err = build("test", (1, 0, 0), raw).unwrap_err();
         assert!(matches!(err, GeneratorError::EmptyBiomeName { .. }));

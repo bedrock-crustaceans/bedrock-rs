@@ -370,6 +370,35 @@ fn splice(text: &str, begin: &'static str, end: &'static str, body: &str) -> Res
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::codegen::protocol::testing::{
+        FACADE, HOTFIX, THREE_VERSIONS, assert_has, definition, dependencies, feature, is_optional,
+        sources_of, table, version_of,
+    };
+
+    /// The `Cargo.toml` of the version `module` of `text`, over the sources `files` as the
+    /// crate's own.
+    fn manifest_text(text: &str, module: &str, files: &[(&str, &str)]) -> Result<String, Error> {
+        let definition = definition(text);
+        let version_of_module = version_of(&definition, module);
+        version(version_of_module, &definition.versions, &sources_of(files))
+    }
+
+    /// The manifest of the crate of `v3` of [`THREE_VERSIONS`], whose one source is `text`.
+    fn v3_manifest(text: &str) -> toml::Table {
+        let source = [("packets/login.rs", text)];
+        table(&manifest_text(THREE_VERSIONS, "v3", &source).unwrap())
+    }
+
+    /// The manifest of the crate of `module` of [`THREE_VERSIONS`], which has no source.
+    fn bare_manifest(module: &str) -> toml::Table {
+        table(&manifest_text(THREE_VERSIONS, module, &[]).unwrap())
+    }
+
+    /// The facade's manifest for the versions of `text`, over the stale [`FACADE`].
+    fn facade_manifest(text: &str) -> toml::Table {
+        let definition = definition(text);
+        table(&facade(&definition.versions, FACADE).unwrap())
+    }
 
     #[test]
     fn the_manifest_header_names_the_file_that_has_the_list() {
@@ -377,5 +406,431 @@ mod tests {
         assert!(WHERE_THE_RULES_ARE.contains(&this_file), "{this_file}");
         assert!(WHERE_THE_RULES_ARE.contains(" EXTERNAL "));
         assert!(!WHERE_THE_RULES_ARE.contains('\n'));
+    }
+
+    #[test]
+    fn a_dependency_only_the_generated_code_needs_is_optional_and_behind_version() {
+        let source = [("lib.rs", "pub mod packets;")];
+        let manifest = table(&manifest_text(THREE_VERSIONS, "v3", &source).unwrap());
+        for name in [
+            "bedrock_network_version_traits",
+            "bedrock_network_version_v2",
+        ] {
+            assert!(is_optional(&manifest, name), "{name} is not optional");
+        }
+        let enabled = feature(&manifest, "version");
+        assert!(enabled.contains(&"dep:bedrock_network_version_traits"));
+        assert!(enabled.contains(&"dep:bedrock_network_version_v2"));
+    }
+
+    #[test]
+    fn core_is_optional_in_a_crate_whose_sources_use_neither_it_nor_the_derive() {
+        let source = [("lib.rs", "pub mod packets;")];
+        let manifest = table(&manifest_text(THREE_VERSIONS, "v3", &source).unwrap());
+        assert!(is_optional(&manifest, "bedrock_network_core"));
+        assert_eq!(
+            feature(&manifest, "version"),
+            [
+                "dep:bedrock_network_core",
+                "dep:bedrock_network_version_traits",
+                "dep:bedrock_network_version_v2"
+            ]
+        );
+        for forwarded in ["packet-dyn", "packet-meta"] {
+            assert_eq!(
+                feature(&manifest, forwarded)[0],
+                format!("bedrock_network_core?/{forwarded}")
+            );
+        }
+    }
+
+    #[test]
+    fn core_is_plain_where_the_sources_name_it_or_the_derive_that_expands_to_it() {
+        for source in [
+            "use bedrock_network_core::ProtoCodec;",
+            "use bedrock_network_macros::ProtoCodec;",
+        ] {
+            let manifest = v3_manifest(source);
+            assert!(!is_optional(&manifest, "bedrock_network_core"), "{source}");
+            assert!(!feature(&manifest, "version").contains(&"dep:bedrock_network_core"));
+            assert_eq!(
+                feature(&manifest, "packet-dyn")[0],
+                "bedrock_network_core/packet-dyn"
+            );
+        }
+    }
+
+    #[test]
+    fn a_dependency_the_sources_name_is_plain() {
+        let manifest = v3_manifest(
+            "use bedrock_network_core::ProtoCodec;\nuse bedrock_network_version_v2::types::math::Vec3;\nuse bedrock_network_version_traits::ProtoVersion;",
+        );
+        for name in [
+            "bedrock_network_core",
+            "bedrock_network_version_traits",
+            "bedrock_network_version_v2",
+        ] {
+            assert!(!is_optional(&manifest, name), "{name} is optional");
+        }
+        assert!(feature(&manifest, "version").is_empty());
+    }
+
+    #[test]
+    fn a_version_crate_is_a_dependency_without_its_default_feature() {
+        let manifest = v3_manifest("use bedrock_network_version_v1::packets::TextPacket;");
+        for name in ["bedrock_network_version_v1", "bedrock_network_version_v2"] {
+            let default_features = &manifest["dependencies"][name]["default-features"];
+            assert_eq!(default_features.as_bool(), Some(false), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_version_crate_neither_the_sources_nor_the_items_name_is_no_dependency() {
+        let v3 = bare_manifest("v3");
+        assert!(!dependencies(&v3).contains("bedrock_network_version_v1"));
+        let v1 = bare_manifest("v1");
+        assert_eq!(
+            dependencies(&v1),
+            BTreeSet::from(["bedrock_network_core", "bedrock_network_version_traits"])
+        );
+    }
+
+    #[test]
+    fn a_version_crate_the_in_path_of_an_item_names_is_a_dependency_whatever_the_numbers() {
+        // The version after a hotfix goes back to an item of the version before the hotfix: its
+        // owner is the module the `in` path says.
+        let v6 = table(&manifest_text(HOTFIX, "v6", &[]).unwrap());
+        assert!(dependencies(&v6).contains("bedrock_network_version_v5"));
+        assert!(!dependencies(&v6).contains("bedrock_network_version_v5hotfix"));
+    }
+
+    #[test]
+    fn features_forward_weakly_to_an_optional_dependency() {
+        // Core and `v1` are named by the source and so plain; `v2` is there for the generated code
+        // alone.
+        let manifest = v3_manifest(
+            "use bedrock_network_core::ProtoCodec;\nuse bedrock_network_version_v1::packets::TextPacket;",
+        );
+        assert_eq!(
+            feature(&manifest, "packet-dyn"),
+            [
+                "bedrock_network_core/packet-dyn",
+                "bedrock_network_version_v1/packet-dyn",
+                "bedrock_network_version_v2?/packet-dyn",
+            ]
+        );
+        assert_eq!(
+            feature(&manifest, "packet-meta"),
+            [
+                "bedrock_network_core/packet-meta",
+                "bedrock_network_version_v1/packet-meta",
+                "bedrock_network_version_v2?/packet-meta",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_version_crate_turns_its_version_feature_on_by_default() {
+        assert_eq!(feature(&bare_manifest("v2"), "default"), ["version"]);
+    }
+
+    #[test]
+    fn naming_bedrock_network_macros_brings_tracing_and_nbtx() {
+        let manifest = v3_manifest("use bedrock_network_macros::ProtoCodec;");
+        let dependencies = dependencies(&manifest);
+        for name in ["bedrock_network_macros", "nbtx", "tracing"] {
+            assert!(dependencies.contains(name), "no {name}");
+        }
+        assert_eq!(
+            manifest["dependencies"]["nbtx"]["workspace"].as_bool(),
+            Some(true)
+        );
+    }
+
+    #[test]
+    fn naming_strum_macros_brings_strum() {
+        let manifest = v3_manifest("#[derive(strum_macros::Display)]\npub enum Mode {}");
+        let dependencies = dependencies(&manifest);
+        assert!(dependencies.contains("strum_macros"));
+        assert!(dependencies.contains("strum"));
+    }
+
+    #[test]
+    fn an_external_crate_nobody_names_is_absent() {
+        let manifest = v3_manifest("use uuid::Uuid;");
+        let dependencies = dependencies(&manifest);
+        assert!(dependencies.contains("uuid"));
+        for name in [
+            "bedrock_network_macros",
+            "byteorder",
+            "nbtx",
+            "strum",
+            "strum_macros",
+            "tracing",
+        ] {
+            assert!(!dependencies.contains(name), "{name} is a dependency");
+        }
+    }
+
+    #[test]
+    fn a_word_that_only_contains_or_resembles_a_crate_name_is_not_a_use_of_it() {
+        // A longer identifier, a field of the crate's name, and a path that only ends in it.
+        let manifest = v3_manifest(
+            "use bedrock_network_version_v12::X;\npub uuid: String,\nmy_nbtx::read();\nuse types::tracing;",
+        );
+        let dependencies = dependencies(&manifest);
+        for name in ["bedrock_network_version_v1", "uuid", "nbtx", "tracing"] {
+            assert!(!dependencies.contains(name), "{name} is a dependency");
+        }
+    }
+
+    #[test]
+    fn a_name_in_generated_rs_alone_is_not_a_need_of_the_sources() {
+        let text = "use bedrock_network_version_v1::packets::TextPacket;\nuse uuid::Uuid;";
+        let manifest =
+            table(&manifest_text(THREE_VERSIONS, "v3", &[("generated.rs", text)]).unwrap());
+        let dependencies = dependencies(&manifest);
+        assert!(!dependencies.contains("bedrock_network_version_v1"));
+        assert!(!dependencies.contains("uuid"));
+    }
+
+    #[test]
+    fn a_name_in_a_line_comment_is_not_a_use() {
+        // A later version in a `//!`, the crate itself in a `///` example, an external path after
+        // the code of a line.
+        let code = "pub struct TextPacket;\n";
+        let commented = "//! Replaced in `bedrock_network_version_v3`.\n\
+                         /// use bedrock_network_version_v2::packets::TextPacket;\n\
+                         pub struct TextPacket; // see uuid::Uuid\n";
+        let with_code = manifest_text(THREE_VERSIONS, "v2", &[("packets/text.rs", code)]).unwrap();
+        let with_comments =
+            manifest_text(THREE_VERSIONS, "v2", &[("packets/text.rs", commented)]).unwrap();
+        assert_eq!(with_comments, with_code);
+        assert!(!dependencies(&table(&with_comments)).contains("uuid"));
+    }
+
+    #[test]
+    fn a_name_outside_a_line_comment_is_a_use_whatever_comments_surround_it() {
+        let source = |code: &str| format!("// a comment\n{code} // and another\n// the last\n");
+        let v2_with = |code: &str| {
+            manifest_text(
+                THREE_VERSIONS,
+                "v2",
+                &[("packets/text.rs", source(code).as_str())],
+            )
+        };
+
+        let later = v2_with("use bedrock_network_version_v3::packets::LoginPacket;").unwrap_err();
+        assert!(
+            matches!(later, Error::SourceNamesLaterVersion { .. }),
+            "{later:?}"
+        );
+        let own = v2_with("use bedrock_network_version_v2::types::math::Vec3;").unwrap_err();
+        assert!(matches!(own, Error::SourceNamesOwnCrate { .. }), "{own:?}");
+        let external = table(&v2_with("use uuid::Uuid;").unwrap());
+        assert!(dependencies(&external).contains("uuid"));
+    }
+
+    #[test]
+    fn a_source_that_names_a_later_version_crate_is_rejected() {
+        let text = "use bedrock_network_version_v3::packets::LoginPacket;";
+        let error = manifest_text(THREE_VERSIONS, "v2", &[("packets/text.rs", text)]).unwrap_err();
+        assert!(
+            matches!(
+                &error,
+                Error::SourceNamesLaterVersion { module, file, name }
+                    if module == "v2" && file == "packets/text.rs" && name == "bedrock_network_version_v3"
+            ),
+            "{error:?}"
+        );
+    }
+
+    #[test]
+    fn a_later_version_crate_named_in_generated_rs_alone_is_no_error() {
+        let text = "use bedrock_network_version_v3::packets::LoginPacket;";
+        assert!(manifest_text(THREE_VERSIONS, "v2", &[("generated.rs", text)]).is_ok());
+    }
+
+    #[test]
+    fn a_source_may_name_the_crate_of_an_older_version() {
+        let text = "use bedrock_network_version_v2::packets::LoginPacket;";
+        assert!(manifest_text(THREE_VERSIONS, "v3", &[("packets/login.rs", text)]).is_ok());
+    }
+
+    #[test]
+    fn a_hotfix_is_later_than_the_version_of_the_same_number_before_it() {
+        let text = "use bedrock_network_version_v5hotfix::packets::ScorePacket;";
+        let error = manifest_text(HOTFIX, "v5", &[("packets/score.rs", text)]).unwrap_err();
+        assert!(
+            matches!(&error, Error::SourceNamesLaterVersion { module, .. } if module == "v5"),
+            "{error:?}"
+        );
+
+        let text = "use bedrock_network_version_v5::packets::ScorePacket;";
+        assert!(manifest_text(HOTFIX, "v5hotfix", &[("packets/score.rs", text)]).is_ok());
+    }
+
+    #[test]
+    fn a_source_that_names_its_own_crate_is_rejected() {
+        let text = "use bedrock_network_version_v2::types::math::Vec3;";
+        let error = manifest_text(THREE_VERSIONS, "v2", &[("packets/text.rs", text)]).unwrap_err();
+        assert!(
+            matches!(
+                &error,
+                Error::SourceNamesOwnCrate { module, file }
+                    if module == "v2" && file == "packets/text.rs"
+            ),
+            "{error:?}"
+        );
+    }
+
+    #[test]
+    fn the_manifest_of_a_version_crate_is_this_text() {
+        let source = [(
+            "packets/login.rs",
+            "use bedrock_network_macros::ProtoCodec;\nuse bedrock_network_version_v1::packets::TextPacket;",
+        )];
+        let expected = r#"# Generated by `cargo xtask` from crates/network/versions/versions.def.rs. Do not edit.
+# Dependencies follow the names the sources use; the external crates the generator knows are EXTERNAL in xtask/src/codegen/protocol/manifest.rs.
+[package]
+name = "bedrock_network_version_v3"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[dependencies]
+bedrock_network_core = { path = "../../core" }
+bedrock_network_version_traits = { path = "../traits", optional = true }
+bedrock_network_macros = { path = "../../macros" }
+bedrock_network_version_v1 = { path = "../v1", default-features = false }
+bedrock_network_version_v2 = { path = "../v2", default-features = false, optional = true }
+nbtx.workspace = true
+tracing.workspace = true
+
+[features]
+default = ["version"]
+# The `V3` packet enum and its `ProtoVersion` impls (`src/generated.rs`).
+version = [
+    "dep:bedrock_network_version_traits",
+    "dep:bedrock_network_version_v2",
+]
+packet-dyn = [
+    "bedrock_network_core/packet-dyn",
+    "bedrock_network_version_v1/packet-dyn",
+    "bedrock_network_version_v2?/packet-dyn",
+]
+packet-meta = [
+    "bedrock_network_core/packet-meta",
+    "bedrock_network_version_v1/packet-meta",
+    "bedrock_network_version_v2?/packet-meta",
+]
+"#;
+        assert_eq!(
+            manifest_text(THREE_VERSIONS, "v3", &source).unwrap(),
+            expected
+        );
+    }
+
+    #[test]
+    fn a_version_feature_that_enables_nothing_is_an_empty_array_on_one_line() {
+        let source = [(
+            "packets/text.rs",
+            "use bedrock_network_core::ProtoCodec;\nuse bedrock_network_version_traits::ProtoVersion;",
+        )];
+        let text = manifest_text(THREE_VERSIONS, "v1", &source).unwrap();
+        assert_has(&text, "\nversion = []\n");
+    }
+
+    #[test]
+    fn the_facade_defaults_to_the_newest_version() {
+        let facade = facade_manifest(THREE_VERSIONS);
+        assert_eq!(feature(&facade, "default"), ["v3"]);
+    }
+
+    #[test]
+    fn the_facade_feature_all_is_every_version() {
+        let facade = facade_manifest(THREE_VERSIONS);
+        assert_eq!(feature(&facade, "all"), ["v1", "v2", "v3"]);
+    }
+
+    #[test]
+    fn the_facade_feature_all_keeps_two_versions_of_one_number_in_the_order_of_the_file() {
+        let facade = facade_manifest(HOTFIX);
+        assert_eq!(feature(&facade, "all"), ["v5", "v5hotfix", "v6"]);
+    }
+
+    #[test]
+    fn the_facade_feature_of_a_version_turns_on_the_version_feature_of_its_crate() {
+        let facade = facade_manifest(THREE_VERSIONS);
+        assert_eq!(
+            feature(&facade, "v2"),
+            ["bedrock_network_version_v2/version"]
+        );
+    }
+
+    #[test]
+    fn the_facade_depends_on_every_version_crate_without_its_default_feature() {
+        let facade = facade_manifest(THREE_VERSIONS);
+        for name in [
+            "bedrock_network_version_v1",
+            "bedrock_network_version_v2",
+            "bedrock_network_version_v3",
+        ] {
+            let dependency = &facade["dependencies"][name];
+            assert_eq!(dependency["default-features"].as_bool(), Some(false));
+            assert!(!is_optional(&facade, name), "{name} is optional");
+        }
+    }
+
+    #[test]
+    fn the_facade_forwards_the_packet_features_to_core_and_every_version_crate() {
+        let facade = facade_manifest(THREE_VERSIONS);
+        assert_eq!(
+            feature(&facade, "packet-meta"),
+            [
+                "bedrock_network_core/packet-meta",
+                "bedrock_network_version_v1/packet-meta",
+                "bedrock_network_version_v2/packet-meta",
+                "bedrock_network_version_v3/packet-meta",
+            ]
+        );
+        assert_eq!(feature(&facade, "packet-dyn").len(), 4);
+    }
+
+    #[test]
+    fn the_facade_manifest_keeps_what_is_outside_its_markers() {
+        let definition = definition(THREE_VERSIONS);
+        let facade = facade(&definition.versions, FACADE).unwrap();
+        let (head, _) = FACADE.split_once("bedrock_network_version_v0").unwrap();
+        assert!(facade.starts_with(head), "{facade}");
+        assert_has(
+            &facade,
+            "packet-trace = [\"bedrock_network_core/packet-trace\"]\n",
+        );
+        assert!(
+            facade.ends_with("\n[[test]]\nname = \"trace\"\n"),
+            "{facade}"
+        );
+        assert!(!facade.contains("v0"), "a stale line survived:\n{facade}");
+    }
+
+    #[test]
+    fn a_facade_manifest_without_a_marker_line_is_an_error() {
+        let definition = definition(THREE_VERSIONS);
+        let manifest = FACADE.replace("# end generated: the version features\n", "");
+        let result = facade(&definition.versions, &manifest);
+        assert!(matches!(
+            result,
+            Err(Error::MissingMarker(
+                "# end generated: the version features"
+            ))
+        ));
     }
 }

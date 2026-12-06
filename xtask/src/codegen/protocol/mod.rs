@@ -26,6 +26,8 @@ pub mod input;
 mod manifest;
 mod rust;
 #[cfg(test)]
+mod testing;
+#[cfg(test)]
 mod tests;
 
 mod kw {

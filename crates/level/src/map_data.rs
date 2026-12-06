@@ -12,7 +12,7 @@
 //!
 //! The corpus (65 real records across `v1_12`, `v1_18_30`, and `v1_19_30`
 //! -- `v1_16` through `v1_20_81` otherwise carry none) shows the same
-//! phenomenon Phase 1 found in a palette entry's field order: the field
+//! phenomenon earlier corpus analysis found in a palette entry's field order: the field
 //! *set* is uniform (all 65 records carry exactly the same thirteen
 //! fields), but the field *order* is not, and not even consistently per
 //! world -- `v1_18_30` and `v1_19_30` each mix two different orderings
@@ -467,17 +467,15 @@ mod tests {
     }
 
     #[test]
-    fn key_and_id_from_key_round_trip_negative_ids() {
-        let k = key(-64_424_509_182);
-        assert_eq!(k, b"map_-64424509182".to_vec());
-        assert_eq!(id_from_key(&k), Some(-64_424_509_182));
-    }
-
-    #[test]
-    fn key_and_id_from_key_round_trip_positive_ids() {
-        let k = key(42);
-        assert_eq!(k, b"map_42".to_vec());
-        assert_eq!(id_from_key(&k), Some(42));
+    fn key_and_id_from_key_round_trip_negative_and_positive_ids() {
+        for (id, expected) in [
+            (-64_424_509_182, b"map_-64424509182".as_slice()),
+            (42, b"map_42".as_slice()),
+        ] {
+            let k = key(id);
+            assert_eq!(k, expected.to_vec());
+            assert_eq!(id_from_key(&k), Some(id));
+        }
     }
 
     #[test]
@@ -631,7 +629,7 @@ mod tests {
     fn decode_rejects_trailing_bytes() {
         let mut bytes = nbtx::to_le_bytes(&sample_record()).unwrap();
         bytes.push(0xff);
-        assert!(decode(&bytes).is_err());
+        assert!(matches!(decode(&bytes), Err(Error::Invalid(_))));
     }
 
     #[test]

@@ -573,7 +573,7 @@ impl LevelSettings {
     /// therefore semantically faithful — `LevelSettings::read` on the freshly written
     /// file, compared with `PartialEq` against a version of the original
     /// with every defaulted field materialized, matches — but not always
-    /// byte-identical to the original file. See `tests/settings_write.rs`
+    /// byte-identical to the original file. See the integration tests
     /// for exactly which fixtures do and do not survive as identical bytes,
     /// and why.
     ///

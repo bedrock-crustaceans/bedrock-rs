@@ -98,7 +98,7 @@ pub enum BiomeEncoding {
 /// 4-block boundaries, which a true 4x4x4 quantization would rule out.
 ///
 /// **The fragment count is presence-driven, not derived from a dimension's height
-/// range.** A corpus survey (`tests/biomes3d_write.rs`) found that real records carry the
+/// range.** A corpus survey (the integration tests) found that real records carry the
 /// same fragment count across every dimension of one world, keyed on the world/version,
 /// not on the writing record's own dimension: a v1.18-family world's Nether (8 sections)
 /// and End (16 sections) records both carry 25 fragments, the same count its Overworld
@@ -119,7 +119,7 @@ pub struct Biomes3d {
 }
 
 /// A [`Biomes3d::new`] fragment list that violates the write-semantics rule the corpus
-/// survey in `tests/biomes3d_write.rs` confirmed (see that test's module doc for the
+/// survey in the integration tests confirmed (see that test's module doc for the
 /// numbers): the fragment list may not be empty, and its first entry may never be
 /// [`BiomeEncoding::Inherit`] (there is nothing below the bottom subchunk to inherit
 /// from — zero of 44,245 real fragments across the corpus put one there). There is no
@@ -267,7 +267,7 @@ impl Biomes3d {
     /// [`Self::fragments`]' length (a storage omitted from the tail, or simply a query
     /// higher than this record happens to stock) resolves against the topmost *stored*
     /// fragment, per this format's fill-up rule -- unexercised by real writes (the corpus
-    /// survey found `tail_omitted == 0`, pinned in `tests/biomes3d_write.rs`), but a
+    /// survey found `tail_omitted == 0`, pinned in the integration tests), but a
     /// decode-time affordance this method still honors.
     ///
     /// Returns `None` when any coordinate in `position` is out of range, the fragment
@@ -648,17 +648,22 @@ mod tests {
     }
 
     #[test]
-    fn biomes_wraps_both_layouts_and_compares_across_variants() {
+    fn biomes_wraps_both_layouts_into_their_variants() {
         let columns: Biomes = sample_2d().into();
         assert!(matches!(columns, Biomes::Columns(_)));
 
+        let volumes: Biomes = sample_3d().into();
+        assert!(matches!(volumes, Biomes::Volumes(_)));
+    }
+
+    #[test]
+    fn biomes_compare_equal_within_a_layout_and_unequal_across_layouts() {
+        let columns: Biomes = sample_2d().into();
         let other_columns: Biomes = sample_2d().into();
         assert_eq!(columns, other_columns);
 
-        let volumes: Biomes = sample_3d().into();
-        assert!(matches!(volumes, Biomes::Volumes(_)));
-
         // The two layouts never compare equal to each other.
+        let volumes: Biomes = sample_3d().into();
         assert_ne!(columns, volumes);
     }
 }

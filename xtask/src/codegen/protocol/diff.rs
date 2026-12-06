@@ -192,3 +192,96 @@ impl Parse for DefineVersionsDiffEntry {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::codegen::protocol::testing::{
+        HOTFIX, THREE_VERSIONS, definition, pointed_at, version_of,
+    };
+
+    /// How the crate of the version `module` of `text` writes the type of the item `name`, with
+    /// the spaces of a token stream taken out.
+    fn path_of(text: &str, module: &str, name: &str) -> String {
+        let definition = definition(text);
+        let version = version_of(&definition, module);
+        let items = version
+            .packets
+            .iter()
+            .chain(&version.types)
+            .chain(&version.enums);
+        let (_, item) = items.into_iter().find(|(ident, _)| *ident == name).unwrap();
+        item.path_in(&version.module)
+            .to_string()
+            .split_whitespace()
+            .collect()
+    }
+
+    /// What applying the one `list` to no items at all says against it.
+    fn collapse_error(list: &str) -> syn::Error {
+        let list: DefineVersionsDiffList = syn::parse_str(list).unwrap();
+        list.collapse(&mut BTreeMap::new()).unwrap_err()
+    }
+
+    #[test]
+    fn an_item_of_the_version_itself_is_a_crate_path() {
+        assert_eq!(
+            path_of(THREE_VERSIONS, "v2", "Vec3"),
+            "crate::types::math::Vec3"
+        );
+        assert_eq!(
+            path_of(THREE_VERSIONS, "v3", "LoginPacket"),
+            "crate::packets::LoginPacket"
+        );
+    }
+
+    #[test]
+    fn a_carried_forward_item_is_a_path_into_its_owner_crate() {
+        assert_eq!(
+            path_of(THREE_VERSIONS, "v2", "LoginPacket"),
+            "bedrock_network_version_v1::packets::LoginPacket"
+        );
+        assert_eq!(
+            path_of(THREE_VERSIONS, "v3", "Vec3"),
+            "bedrock_network_version_v2::types::math::Vec3"
+        );
+    }
+
+    #[test]
+    fn a_versioned_item_is_generic_over_self() {
+        assert_eq!(
+            path_of(THREE_VERSIONS, "v1", "TextPacket"),
+            "crate::packets::TextPacket<Self>"
+        );
+        assert_eq!(
+            path_of(THREE_VERSIONS, "v3", "TextPacket"),
+            "bedrock_network_version_v2::packets::TextPacket<Self>"
+        );
+    }
+
+    #[test]
+    fn an_item_is_owned_by_the_module_its_in_path_names_whatever_the_protocol_numbers_are() {
+        // The hotfix has the number of the version before it, and the version after it goes back
+        // to that version's item.
+        assert_eq!(
+            path_of(HOTFIX, "v5hotfix", "ScorePacket"),
+            "crate::packets::ScorePacket"
+        );
+        assert_eq!(
+            path_of(HOTFIX, "v6", "ScorePacket"),
+            "bedrock_network_version_v5::packets::OldScorePacket"
+        );
+    }
+
+    #[test]
+    fn removing_an_item_no_version_added_is_rejected() {
+        let error = collapse_error(": [ - ChatPacket ] in v2::packets");
+        assert_eq!(pointed_at(&error), "ChatPacket");
+    }
+
+    #[test]
+    fn replacing_an_item_no_version_added_is_rejected() {
+        let error = collapse_error(": [ % ChatPacket: ChatPacket ] in v2::packets");
+        assert_eq!(pointed_at(&error), "ChatPacket");
+    }
+}

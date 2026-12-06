@@ -77,14 +77,15 @@ Narrow the loop while you work:
 ```sh
 cargo check -p bedrock_network_version_v2259                   # one version crate and the older ones it uses
 cargo nextest run -p bedrock_network_version_v2259 <test_name> # one test beside a packet of that version
-cargo nextest run -p bedrock_network_protocol <test_name>      # one test of the facade's tests/, default feature = newest version only
+cargo nextest run -p bedrock_network_protocol <test_name>      # one test of the facade's tests/it, default feature = newest version only
 cargo nextest run -p bedrock_network_protocol --all-features   # the packet enum of every version
 cargo run --example server --features network-tokio,protocol-v2259,protocol-unknown
 ```
 
-Each add-on crate has one integration test target, `tests/it/`, so a filter is a module path:
+Each crate has one integration test target, `tests/it/`, so a filter is a module path:
 
 ```sh
+cargo nextest run -p bedrock_level keys::                       # the key tests of the level crate
 cargo nextest run -p bedrock_addon_family_fog parse::           # one concern of one family
 cargo nextest run -p bedrock_addon fog::                        # the fog stack tests of the composing crate
 cargo nextest run -p bedrock_addon link::                       # the link pass
@@ -127,13 +128,13 @@ A new version, in the order that works:
 4. Run `cargo xtask` again, so the manifest lists what the new sources use.
 5. Add the `protocol-v<N>` feature to `bedrock/Cargo.toml`.
 6. The facade's default feature is now the new version. Move what named the old newest without a
-   feature gate to it: the tests in `crates/network/protocol/tests/` and
+   feature gate to it: the tests in `crates/network/protocol/tests/it/` and
    `crates/network/network`, the examples and their `required-features`.
 
 The external crates a version crate can use are the list `EXTERNAL` in
 `xtask/src/codegen/protocol/manifest.rs`; a new one is added there. The generated manifest has no
 `[dev-dependencies]`: a test that needs a crate of its own goes in
-`crates/network/protocol/tests/`.
+`crates/network/protocol/tests/it/`.
 
 To remove a version, delete its entry from `versions.def.rs` and run `cargo xtask`: it takes the
 version out of every generated manifest, then fails naming the directory left behind. Delete

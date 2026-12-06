@@ -246,8 +246,8 @@ mod tests {
         }
     }
 
-    #[test]
-    fn sorts_properties_and_blocks_by_name() {
+    /// The palette of two properties and two blocks, each pair listed in reverse order.
+    fn unsorted_palette() -> VersionPalette {
         let raw = dump(
             vec![bool_prop("z_prop"), bool_prop("a_prop")],
             vec![
@@ -255,11 +255,19 @@ mod tests {
                 item("minecraft:a_block", &[]),
             ],
         );
-        let palette = build("test", (1, 0, 0), raw).unwrap();
+        build("test", (1, 0, 0), raw).unwrap()
+    }
 
+    #[test]
+    fn properties_are_sorted_by_name() {
+        let palette = unsorted_palette();
         let prop_names: Vec<_> = palette.properties.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(prop_names, vec!["a_prop", "z_prop"]);
+    }
 
+    #[test]
+    fn blocks_are_sorted_by_name() {
+        let palette = unsorted_palette();
         let block_names: Vec<_> = palette.blocks.iter().map(|b| b.name.as_str()).collect();
         assert_eq!(block_names, vec!["minecraft:a_block", "minecraft:z_block"]);
     }

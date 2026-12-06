@@ -1,5 +1,5 @@
 //! Optional, off-by-default normalization helpers for `~local_player`'s
-//! coordinate and armor-slot layout -- see the Phase 6 "`~local_player`
+//! coordinate and armor-slot layout -- see the raw-record support "`~local_player`
 //! slot/coordinate normalization helpers" task in `TODO.md`.
 //!
 //! Nothing here is wired into [`crate::player::PlayerData`] or called by

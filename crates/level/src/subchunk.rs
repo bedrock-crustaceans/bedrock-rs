@@ -162,7 +162,7 @@ struct LegacyBlockDef {
 ///
 /// `val` and `(id, data)` are carried opaquely -- not interpreted as a block/data-value
 /// pair or resolved against any table. Deciding what either one actually means is the
-/// upgrade provider's job (Phase 3, whose numeric lookup is keyed on exactly the `(id,
+/// upgrade provider's job (content upgrade, whose numeric lookup is keyed on exactly the `(id,
 /// data)` pair [`Numeric`](Self::Numeric) preserves), not this type's.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PaletteEntry {
@@ -940,510 +940,6 @@ where
     }
 }
 
-#[cfg(test)]
-mod palette_tests {
-    use super::*;
-    use crate::Greedy;
-
-    /// A palette length of `u32::MAX` with no entries after it is an error at the end of the
-    /// input. The reader used to reserve room for every claimed entry first, hundreds of GB,
-    /// and the process aborted instead.
-    #[test]
-    fn palette_length_beyond_the_input_is_an_error_not_an_allocation() {
-        let mut bytes = vec![SubChunkVersion::Legacy.raw(), 1 << 1];
-        bytes.extend(std::iter::repeat_n(0u8, 128 * 4));
-        bytes.extend(u32::MAX.to_le_bytes());
-
-        let result = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice()));
-        assert!(result.is_err(), "read as {result:?}");
-    }
-
-    /// Builds a one-layer legacy subchunk whose 4096 indices are all zero and
-    /// whose palette is the single entry `palette_entry`.
-    fn subchunk_with_palette(palette_entry: &nbtx::Value) -> Vec<u8> {
-        let mut out = vec![SubChunkVersion::Legacy.raw()];
-        // One bit per index, so 4096 indices pack into 128 words, all zero.
-        out.push(1 << 1);
-        out.extend(std::iter::repeat_n(0u8, 128 * 4));
-        out.extend_from_slice(&1u32.to_le_bytes());
-        out.extend(nbtx::to_le_bytes(palette_entry).unwrap());
-        out
-    }
-
-    fn entry_with_version(version: nbtx::Value) -> nbtx::Value {
-        nbtx::Value::Compound(nbtx::Compound::from_iter([
-            ("name".into(), nbtx::Value::String("minecraft:stone".into())),
-            ("version".into(), version),
-            (
-                "states".into(),
-                nbtx::Value::Compound(nbtx::Compound::new()),
-            ),
-        ]))
-    }
-
-    /// The tag the game actually writes, read on the fast path.
-    #[test]
-    fn palette_entry_with_int_version() {
-        let bytes = subchunk_with_palette(&entry_with_version(nbtx::Value::Int(17_959_425)));
-        let chunk = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-        let entry = &chunk.get_layer(0).unwrap().palette()[0];
-        assert_eq!(entry.as_block().unwrap().version, Some(17_959_425));
-    }
-
-    /// A narrower tag than `version`'s declared `Int` width is rejected: no
-    /// real palette entry has ever been observed writing it any other way, so
-    /// there is no `lenient_width` accepting one.
-    #[test]
-    fn palette_entry_with_narrow_version_tag_still_fails() {
-        let bytes = subchunk_with_palette(&entry_with_version(nbtx::Value::Short(1)));
-        assert!(SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).is_err());
-    }
-
-    /// A genuinely broken entry still fails, rather than the retry hiding it.
-    #[test]
-    fn palette_entry_with_wrong_name_type_still_fails() {
-        let entry = nbtx::Value::Compound(nbtx::Compound::from_iter([(
-            "name".into(),
-            nbtx::Value::Int(3),
-        )]));
-        let bytes = subchunk_with_palette(&entry);
-        assert!(SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).is_err());
-    }
-
-    /// A palette entry compound with `name`, `version` and `states` in the given order --
-    /// unlike [`entry_with_version`], which always writes `BlockDef`'s own struct order.
-    fn entry_with_order(
-        order: FieldOrder,
-        version: nbtx::Value,
-        states: nbtx::Compound,
-    ) -> nbtx::Value {
-        let mut c = nbtx::Compound::new();
-        c.insert("name".into(), nbtx::Value::String("minecraft:stone".into()));
-        match order {
-            FieldOrder::StatesThenVersion => {
-                c.insert("states".into(), nbtx::Value::Compound(states));
-                c.insert("version".into(), version);
-            }
-            FieldOrder::VersionThenStates => {
-                c.insert("version".into(), version);
-                c.insert("states".into(), nbtx::Value::Compound(states));
-            }
-        }
-        nbtx::Value::Compound(c)
-    }
-
-    /// Both real on-disk orders of the top-level `version`/`states` keys round-trip
-    /// byte-identically -- not just the order that happens to match `BlockDef`'s own
-    /// struct field order.
-    #[test]
-    fn palette_entry_round_trips_byte_identical_regardless_of_field_order() {
-        for order in [FieldOrder::StatesThenVersion, FieldOrder::VersionThenStates] {
-            let entry =
-                entry_with_order(order, nbtx::Value::Int(17_959_425), nbtx::Compound::new());
-            let bytes = subchunk_with_palette(&entry);
-
-            let chunk =
-                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-            let mut out = Cursor::new(Vec::new());
-            chunk.to_disk::<Greedy, _>(&mut out).unwrap();
-
-            assert_eq!(
-                out.into_inner(),
-                bytes,
-                "{order:?} did not round-trip byte-identically"
-            );
-        }
-    }
-
-    /// A `states` compound with more than one key keeps the exact key order it was read
-    /// in, in both directions -- `states` being order-preserving (see its doc comment) is
-    /// what makes this possible, not anything specific to the top-level field order.
-    #[test]
-    fn states_inner_key_order_round_trips_byte_identical() {
-        for keys in [
-            ["persistent_bit", "update_bit"],
-            ["update_bit", "persistent_bit"],
-        ] {
-            let mut states = nbtx::Compound::new();
-            for k in keys {
-                states.insert(k.into(), nbtx::Value::Byte(1));
-            }
-            let entry =
-                entry_with_order(FieldOrder::StatesThenVersion, nbtx::Value::Int(1), states);
-            let bytes = subchunk_with_palette(&entry);
-
-            let chunk =
-                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-            let mut out = Cursor::new(Vec::new());
-            chunk.to_disk::<Greedy, _>(&mut out).unwrap();
-
-            assert_eq!(
-                out.into_inner(),
-                bytes,
-                "{keys:?} states order did not round-trip byte-identically"
-            );
-        }
-    }
-
-    /// An entry never read from disk -- built directly through [`Layer::set`] -- writes
-    /// in the dominant real-world order, not `BlockDef`'s own struct order.
-    #[test]
-    fn freshly_set_entry_gets_the_default_field_order() {
-        let mut layer = Layer {
-            array: BitArray::Empty,
-            palette: Vec::new(),
-            hashes: HashMap::with_hasher(BuildNoHashHasher::default()),
-            entry_order: Vec::new(),
-        };
-        layer.set(
-            (0u8, 0u8, 0u8),
-            BlockDef {
-                name: "minecraft:test".into(),
-                version: Some(1),
-                states: indexmap::IndexMap::new(),
-            },
-        );
-        assert_eq!(layer.entry_order, vec![FieldOrder::StatesThenVersion]);
-    }
-
-    /// Directly exercises `Layer::set`'s verify-on-hit fallback. Forcing a genuine 64-bit
-    /// `FxHasher` collision between two live `BlockDef`s is impractical, so the collision is
-    /// fabricated instead: `hashes` is seeded to map `dirt`'s *real* hash to the index that
-    /// actually holds `stone` -- exactly the state a true collision would leave behind (the
-    /// first entry claims the bucket, and the map has no room for a second index under the
-    /// same key). `set` must not trust that hit at face value.
-    #[test]
-    fn set_falls_back_to_a_linear_scan_on_a_hash_collision() {
-        let stone = BlockDef {
-            name: "minecraft:stone".into(),
-            version: Some(1),
-            states: indexmap::IndexMap::new(),
-        };
-        let dirt = BlockDef {
-            name: "minecraft:dirt".into(),
-            version: Some(1),
-            states: indexmap::IndexMap::new(),
-        };
-
-        let mut layer = Layer {
-            array: BitArray::Greedy(GreedyArray::from(Box::new([0u16; 4096]))),
-            palette: vec![PaletteEntry::Modern(stone.clone())],
-            hashes: HashMap::with_hasher(BuildNoHashHasher::default()),
-            entry_order: vec![FieldOrder::default()],
-        };
-        let dirt_hash = Layer::hash_def(&dirt);
-        layer.hashes.insert(dirt_hash, 0); // Points at `stone`'s slot -- the forced collision.
-
-        layer.set((0u8, 0u8, 0u8), dirt.clone());
-
-        // A distinct palette slot was pushed for `dirt` rather than the hash hit silently
-        // resolving to `stone` -- the two entries never merge.
-        assert_eq!(layer.palette().len(), 2);
-        assert_eq!(layer.get((0u8, 0u8, 0u8)).unwrap().as_block(), Some(&dirt));
-        assert_eq!(layer.palette()[0].as_block(), Some(&stone));
-
-        // The fallback push deliberately does not touch `hashes`: the bucket is already
-        // claimed by `stone`'s index, and overwriting it would corrupt lookups for `stone`.
-        assert_eq!(layer.hashes.get(&dirt_hash), Some(&0));
-
-        // Setting `dirt` again finds the fallback entry via the linear scan rather than
-        // pushing a second duplicate.
-        layer.set((1u8, 0u8, 0u8), dirt.clone());
-        assert_eq!(layer.palette().len(), 2);
-        assert_eq!(layer.get((1u8, 0u8, 0u8)).unwrap().as_block(), Some(&dirt));
-    }
-
-    /// Builds a one-layer legacy subchunk with a zero bits-per-index header: no index
-    /// words, no palette-length word, just the single entry directly after the header.
-    fn subchunk_with_zero_bit_layer(palette_entry: &nbtx::Value) -> Vec<u8> {
-        let mut out = vec![SubChunkVersion::Legacy.raw()];
-        out.push(0); // header byte: 0 bits per index, `>> 1` gives 0x00 (Empty).
-        out.extend(nbtx::to_le_bytes(palette_entry).unwrap());
-        out
-    }
-
-    /// Confirmed against 23 real zero-bit block/liquid layers across the fixture worlds
-    /// (`tests/bit_layers.rs`): the header byte is followed directly by one NBT compound,
-    /// with no palette-length word and no index words at all.
-    #[test]
-    fn zero_bit_header_decodes_a_single_entry_palette_and_every_index_is_zero() {
-        let entry = entry_with_version(nbtx::Value::Int(17_959_425));
-        let bytes = subchunk_with_zero_bit_layer(&entry);
-        let chunk = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-        let layer = chunk.get_layer(0).unwrap();
-
-        assert_eq!(layer.palette().len(), 1);
-        assert_eq!(
-            layer.palette()[0].as_block().unwrap().version,
-            Some(17_959_425)
-        );
-        for offset in [0usize, 1, 2048, 4095] {
-            assert_eq!(layer.array.get(offset), Some(0));
-        }
-    }
-
-    /// Decoding a zero-bit layer and writing it back out reproduces the original bytes
-    /// exactly -- no index words or palette-length word get synthesized on the way out.
-    #[test]
-    fn zero_bit_header_round_trips_byte_identical() {
-        let entry = entry_with_version(nbtx::Value::Int(17_959_425));
-        let bytes = subchunk_with_zero_bit_layer(&entry);
-        let chunk = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-
-        let mut out = Cursor::new(Vec::new());
-        chunk.to_disk::<Greedy, _>(&mut out).unwrap();
-        assert_eq!(out.into_inner(), bytes);
-    }
-
-    /// A block/liquid layer never carries the biome-only inherit sentinel (header `0x7f`
-    /// after `>> 1`) -- confirmed by scanning every subchunk layer of all 14 fixture worlds
-    /// in `tests/bit_layers.rs` (zero occurrences). Rejecting it is still checked here, and
-    /// the message names the header value that triggered it.
-    #[test]
-    fn inherit_header_is_rejected_and_names_the_header_value() {
-        let mut out = vec![SubChunkVersion::Legacy.raw()];
-        out.push(0x7f << 1); // header byte: `>> 1` gives the 0x7f inherit sentinel.
-        let err = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(out.as_slice())).unwrap_err();
-        assert!(
-            err.to_string().contains("0x7f"),
-            "error message should name the header value: {err}"
-        );
-    }
-
-    /// A legacy (version 1) subchunk carries no layer-count byte on disk -- `from_disk`
-    /// never reads one for this version, so `to_disk` must not write one either, or the
-    /// record grows an extra byte on every round trip.
-    #[test]
-    fn legacy_subchunk_round_trip_writes_no_layer_count_byte() {
-        let entry = entry_with_version(nbtx::Value::Int(17_959_425));
-        let bytes = subchunk_with_palette(&entry);
-        let chunk = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-
-        let mut out = Cursor::new(Vec::new());
-        chunk.to_disk::<Greedy, _>(&mut out).unwrap();
-        let out = out.into_inner();
-
-        // Byte 1 is the packed-array header in a legacy record (no layer-count byte
-        // between it and the version byte); if a layer-count byte had been written, byte 1
-        // would be `1` (one layer) instead.
-        assert_eq!(out.len(), bytes.len());
-        assert_eq!(
-            out[1],
-            1 << 1,
-            "byte 1 should be the header, not a layer count"
-        );
-        assert_eq!(out, bytes);
-    }
-
-    /// Two `BlockDef`s whose `states` maps hold the same entries, inserted in opposite
-    /// order, must be equal and hash equal -- the `Hash` impl must not depend on
-    /// `states`' insertion order, even though that order is preserved for re-encoding.
-    #[test]
-    fn identical_states_hash_equal_regardless_of_insertion_order() {
-        use std::collections::hash_map::DefaultHasher;
-
-        let keys = ["a", "b", "c", "d", "e", "f", "g"];
-
-        let mut forward = indexmap::IndexMap::new();
-        for (k, i) in keys.iter().zip(0..) {
-            forward.insert(k.to_string(), nbtx::Value::Int(i));
-        }
-        let mut backward = indexmap::IndexMap::new();
-        for (i, k) in keys.iter().enumerate().rev() {
-            #[expect(clippy::cast_possible_truncation, reason = "there are seven keys")]
-            #[expect(clippy::cast_possible_wrap, reason = "there are seven keys")]
-            let i = i as i32;
-            backward.insert(k.to_string(), nbtx::Value::Int(i));
-        }
-
-        let a = BlockDef {
-            name: "minecraft:test".into(),
-            version: Some(1),
-            states: forward,
-        };
-        let b = BlockDef {
-            name: "minecraft:test".into(),
-            version: Some(1),
-            states: backward,
-        };
-
-        assert_eq!(a, b);
-
-        let mut ha = DefaultHasher::new();
-        a.hash(&mut ha);
-        let mut hb = DefaultHasher::new();
-        b.hash(&mut hb);
-        assert_eq!(ha.finish(), hb.finish());
-    }
-
-    /// A pre-flattening `{name, val}` compound, in the order every real record uses (see
-    /// [`LegacyBlockDef`]'s doc comment).
-    fn legacy_entry(name: &str, val: i16) -> nbtx::Value {
-        nbtx::Value::Compound(nbtx::Compound::from_iter([
-            ("name".into(), nbtx::Value::String(name.into())),
-            ("val".into(), nbtx::Value::Short(val)),
-        ]))
-    }
-
-    /// The shape confirmed against real `v1_12` records (`tests/bit_layers.rs`): a legacy
-    /// entry decodes into `PaletteEntry::Legacy` with its name and opaque `val` intact, no
-    /// `states`/`version` synthesized for it.
-    #[test]
-    fn legacy_palette_entry_decodes_name_and_val() {
-        let bytes = subchunk_with_palette(&legacy_entry("minecraft:wool", 4));
-        let chunk = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-        let entry = &chunk.get_layer(0).unwrap().palette()[0];
-
-        assert_eq!(entry.name(), Some("minecraft:wool"));
-        assert_eq!(entry.legacy_val(), Some(4));
-        assert!(entry.as_block().is_none());
-    }
-
-    /// A legacy entry decodes and re-encodes to the exact original bytes -- no `states` or
-    /// `version` key gets added, and the field order stays `name, val`.
-    #[test]
-    fn legacy_palette_entry_round_trips_byte_identical() {
-        let bytes = subchunk_with_palette(&legacy_entry("minecraft:wood", 3));
-        let chunk = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-
-        let mut out = Cursor::new(Vec::new());
-        chunk.to_disk::<Greedy, _>(&mut out).unwrap();
-        assert_eq!(out.into_inner(), bytes);
-    }
-
-    /// A legacy entry through the zero-bits-per-index layout (header `0x00`) -- the same
-    /// compact layer layout `zero_bit_header_round_trips_byte_identical` confirms for a
-    /// modern entry, but with a legacy palette entry following the header.
-    #[test]
-    fn legacy_palette_entry_round_trips_through_a_zero_bit_layer() {
-        let bytes = subchunk_with_zero_bit_layer(&legacy_entry("minecraft:sapling", 0));
-        let chunk = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-        let entry = &chunk.get_layer(0).unwrap().palette()[0];
-        assert_eq!(entry.legacy_val(), Some(0));
-
-        let mut out = Cursor::new(Vec::new());
-        chunk.to_disk::<Greedy, _>(&mut out).unwrap();
-        assert_eq!(out.into_inner(), bytes);
-    }
-
-    /// `val`'s type is checked like every other field -- a narrower or wider tag than the
-    /// `Short` every real record uses is rejected outright rather than coerced.
-    #[test]
-    fn legacy_palette_entry_with_wrong_val_type_still_fails() {
-        let entry = nbtx::Value::Compound(nbtx::Compound::from_iter([
-            ("name".into(), nbtx::Value::String("minecraft:wool".into())),
-            ("val".into(), nbtx::Value::Int(4)),
-        ]));
-        let bytes = subchunk_with_palette(&entry);
-        assert!(SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).is_err());
-    }
-
-    /// Builds a one-layer legacy subchunk whose palette holds two entries (indices packed
-    /// at 1 bit each) and whose 4096 indices are all zero, i.e. every block resolves to
-    /// `entries[0]`. Used to build a palette mixing a modern and a legacy entry -- the
-    /// crate's decode/encode path must handle that even though no fixture in the corpus
-    /// happens to contain one (checked: `v1_12`'s 6,246 legacy entries never sit beside a
-    /// modern one in the same record).
-    fn subchunk_with_two_entry_palette(entries: [&nbtx::Value; 2]) -> Vec<u8> {
-        let mut out = vec![SubChunkVersion::Legacy.raw()];
-        out.push(1 << 1); // 1 bit per index.
-        out.extend(std::iter::repeat_n(0u8, 128 * 4));
-        out.extend_from_slice(&2u32.to_le_bytes());
-        for entry in entries {
-            out.extend(nbtx::to_le_bytes(entry).unwrap());
-        }
-        out
-    }
-
-    /// A palette holding one modern and one legacy entry, in the same layer, decodes both
-    /// correctly and re-encodes byte-identically -- the two forms are first-class members
-    /// of one palette, not mutually exclusive per layer.
-    #[test]
-    fn mixed_modern_and_legacy_palette_round_trips_byte_identical() {
-        let modern = entry_with_version(nbtx::Value::Int(17_959_425));
-        let legacy = legacy_entry("minecraft:wool", 4);
-        let bytes = subchunk_with_two_entry_palette([&modern, &legacy]);
-
-        let chunk = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-        let palette = chunk.get_layer(0).unwrap().palette();
-        assert_eq!(palette.len(), 2);
-        assert!(palette[0].as_block().is_some());
-        assert_eq!(palette[1].name(), Some("minecraft:wool"));
-        assert_eq!(palette[1].legacy_val(), Some(4));
-
-        let mut out = Cursor::new(Vec::new());
-        chunk.to_disk::<Greedy, _>(&mut out).unwrap();
-        assert_eq!(out.into_inner(), bytes);
-    }
-
-    /// Two legacy entries with the same name but different `val` are distinct palette
-    /// entries -- `val` is part of a legacy entry's identity (pre-flattening,
-    /// `minecraft:wool` at different `val`s is a different colour), so the palette must not
-    /// collapse them the way it would if only `name` were hashed.
-    #[test]
-    fn legacy_entries_with_different_val_are_distinct_palette_entries() {
-        let bytes = subchunk_with_two_entry_palette([
-            &legacy_entry("minecraft:wool", 0),
-            &legacy_entry("minecraft:wool", 4),
-        ]);
-        let chunk = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-        let palette = chunk.get_layer(0).unwrap().palette();
-
-        assert_eq!(palette.len(), 2);
-        assert_eq!(palette[0].legacy_val(), Some(0));
-        assert_eq!(palette[1].legacy_val(), Some(4));
-    }
-
-    /// A glass pane connected to one side, as a palette entry in the game's field order.
-    fn glass_pane(north: i8, west: i8) -> nbtx::Value {
-        let states = nbtx::Compound::from_iter([
-            ("minecraft:connection_east".into(), nbtx::Value::Byte(0)),
-            (
-                "minecraft:connection_north".into(),
-                nbtx::Value::Byte(north),
-            ),
-            ("minecraft:connection_south".into(), nbtx::Value::Byte(0)),
-            ("minecraft:connection_west".into(), nbtx::Value::Byte(west)),
-        ]);
-        nbtx::Value::Compound(nbtx::Compound::from_iter([
-            (
-                "name".into(),
-                nbtx::Value::String("minecraft:glass_pane".into()),
-            ),
-            ("states".into(), nbtx::Value::Compound(states)),
-            ("version".into(), nbtx::Value::Int(18_168_865)),
-        ]))
-    }
-
-    /// Two different blocks in one palette are each found at their own index, and `set`
-    /// writes the block it was given. A real 1.26 world holds exactly this pair in one
-    /// layer: the pane connected north and the pane connected west.
-    #[test]
-    fn different_blocks_in_one_palette_are_found_at_their_own_index() {
-        let bytes = subchunk_with_two_entry_palette([&glass_pane(1, 0), &glass_pane(0, 1)]);
-        let mut chunk =
-            SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-        let layer = chunk.get_layer_mut(0).unwrap();
-        let north = layer.palette()[0].as_block().unwrap().clone();
-        let west = layer.palette()[1].as_block().unwrap().clone();
-        assert_ne!(north, west);
-
-        assert_eq!(layer.palette_index(&north), Some(0));
-        assert_eq!(layer.palette_index(&west), Some(1));
-
-        layer.set((0, 0, 0), west.clone());
-        assert_eq!(
-            layer.get((0, 0, 0)).and_then(PaletteEntry::as_block),
-            Some(&west)
-        );
-        assert_eq!(
-            layer.palette().len(),
-            2,
-            "set added an entry already in the palette"
-        );
-    }
-}
-
 /// The most palette entries a layer or biome reader reserves room for up front: a 16x16x16
 /// storage cannot use more distinct values. A longer palette still reads, it just grows as it
 /// goes.
@@ -1619,148 +1115,6 @@ pub(crate) fn encode_nonpaletted_column<W: Write>(writer: &mut W, layers: &[Laye
     writer.write_all(&ids)?;
     writer.write_all(&nibbles)?;
     Ok(())
-}
-
-#[cfg(test)]
-mod nonpaletted_tests {
-    use super::*;
-
-    /// Builds a raw non-paletted subchunk record: the version byte, then 4096 ids and 2048
-    /// nibble bytes, each set from `id_at`/`data_at` (called with the on-disk raw index,
-    /// `0..4096`) so a test can place a known value at a hand-computed offset.
-    fn nonpaletted_bytes(
-        version: u8,
-        id_at: impl Fn(usize) -> u8,
-        data_at: impl Fn(usize) -> u8,
-    ) -> Vec<u8> {
-        let mut out = vec![version];
-        for i in 0..4096 {
-            out.push(id_at(i));
-        }
-        for pair in 0..2048 {
-            let low = data_at(pair * 2) & 0x0f;
-            let high = data_at(pair * 2 + 1) & 0x0f;
-            out.push(low | (high << 4));
-        }
-        out
-    }
-
-    /// Every non-paletted version byte round-trips through `SubChunk::from_disk`/`to_disk`
-    /// byte-identically, with a palette built from every id/data pair actually present.
-    #[test]
-    fn every_nonpaletted_version_byte_round_trips_byte_identical() {
-        for version in [0u8, 2, 3, 4, 5, 6, 7] {
-            #[expect(
-                clippy::cast_possible_truncation,
-                reason = "both values are reduced below 256 first"
-            )]
-            let bytes = nonpaletted_bytes(version, |i| (i % 251) as u8, |i| (i % 13) as u8);
-
-            let chunk =
-                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-            assert_eq!(chunk.version(), SubChunkVersion::NonPaletted(version));
-            assert_eq!(chunk.version().raw(), version);
-
-            let mut out = Cursor::new(Vec::new());
-            chunk.to_disk::<Greedy, _>(&mut out).unwrap();
-            assert_eq!(
-                out.into_inner(),
-                bytes,
-                "version {version} did not round-trip"
-            );
-        }
-    }
-
-    /// Hand-computed order pin: a block at `(x, y, z) = (1, 2, 3)` sits at raw on-disk index
-    /// `x*256 + z*16 + y` -- X-major, then Z, then Y fastest -- which is `1*256 + 3*16 + 2 =
-    /// 306`, matching `to_offset`. The id placed at that raw index must resolve back at
-    /// exactly that block position and nowhere else.
-    #[test]
-    fn order_convention_places_a_known_id_at_the_hand_computed_offset() {
-        let (x, y, z) = (1usize, 2usize, 3usize);
-        let target = x * 256 + z * 16 + y;
-        assert_eq!(target, to_offset(BlockPosition(1, 2, 3)));
-
-        let bytes = nonpaletted_bytes(0, |i| if i == target { 0xab } else { 0x00 }, |_| 0);
-
-        let chunk = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-        let layer = chunk.get_layer(0).unwrap();
-
-        assert_eq!(
-            layer.get((1u8, 2u8, 3u8)).unwrap().numeric(),
-            Some((0xab, 0))
-        );
-        // A neighbouring position (Y off by one) must not see the same id.
-        assert_eq!(layer.get((1u8, 1u8, 3u8)).unwrap().numeric(), Some((0, 0)));
-        assert_eq!(layer.get((1u8, 3u8, 3u8)).unwrap().numeric(), Some((0, 0)));
-    }
-
-    /// Nibble-packing pin: raw index 10 (even) is the low nibble of nibble byte 5, raw index
-    /// 11 (odd) is its high nibble. Setting them to different values and decoding must not
-    /// cross-contaminate the two positions.
-    #[test]
-    fn nibble_packing_pins_even_low_odd_high() {
-        let bytes = nonpaletted_bytes(
-            0,
-            |_| 1,
-            |i| {
-                if i == 10 {
-                    3
-                } else if i == 11 {
-                    9
-                } else {
-                    0
-                }
-            },
-        );
-
-        let chunk = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-        let layer = chunk.get_layer(0).unwrap();
-
-        let pos_10 = from_offset(10);
-        let pos_11 = from_offset(11);
-        assert_eq!(layer.get(pos_10).unwrap().numeric(), Some((1, 3)));
-        assert_eq!(layer.get(pos_11).unwrap().numeric(), Some((1, 9)));
-
-        // The packed byte itself carries the low nibble in the low bits.
-        assert_eq!(bytes[1 + 4096 + 5], 0x93);
-    }
-
-    /// A record too short to hold the full 4096 ids and 2048 nibbles errors rather than
-    /// silently decoding a partial or zero-filled layer.
-    #[test]
-    fn truncated_nonpaletted_record_errors() {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "ids wrap on purpose; data is reduced below 16 first"
-        )]
-        let mut bytes = nonpaletted_bytes(0, |i| i as u8, |i| (i % 16) as u8);
-        bytes.truncate(bytes.len() - 1);
-        assert!(SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).is_err());
-    }
-
-    /// A record with nothing but the version byte errors -- there is no id/nibble data to
-    /// read at all.
-    #[test]
-    fn empty_nonpaletted_record_errors() {
-        let bytes = vec![2u8];
-        assert!(SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).is_err());
-    }
-
-    /// Two positions sharing the same `(id, data)` pair collapse to one palette entry, and
-    /// the round trip still reproduces both original bytes exactly -- palette deduplication
-    /// does not lose which position had which value.
-    #[test]
-    fn duplicate_id_data_pairs_share_a_palette_entry_and_still_round_trip() {
-        let bytes = nonpaletted_bytes(0, |_| 7, |_| 5);
-        let chunk = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-        let layer = chunk.get_layer(0).unwrap();
-        assert_eq!(layer.palette().len(), 1);
-
-        let mut out = Cursor::new(Vec::new());
-        chunk.to_disk::<Greedy, _>(&mut out).unwrap();
-        assert_eq!(out.into_inner(), bytes);
-    }
 }
 
 /// A Minecraft sub chunk.
@@ -2007,5 +1361,713 @@ impl SubChunk {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    mod palette {
+        use super::super::*;
+        use crate::Greedy;
+
+        /// A palette length of `u32::MAX` with no entries after it is an error at the end of the
+        /// input. The reader used to reserve room for every claimed entry first, hundreds of GB,
+        /// and the process aborted instead.
+        #[test]
+        fn palette_length_beyond_the_input_is_an_error_not_an_allocation() {
+            let mut bytes = vec![SubChunkVersion::Legacy.raw(), 1 << 1];
+            bytes.extend(std::iter::repeat_n(0u8, 128 * 4));
+            bytes.extend(u32::MAX.to_le_bytes());
+
+            let result = SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice()));
+            assert!(
+                matches!(result, Err(Error::NbtError(_))),
+                "read as {result:?}"
+            );
+        }
+
+        /// Builds a one-layer legacy subchunk whose 4096 indices are all zero and
+        /// whose palette is the single entry `palette_entry`.
+        fn subchunk_with_palette(palette_entry: &nbtx::Value) -> Vec<u8> {
+            let mut out = vec![SubChunkVersion::Legacy.raw()];
+            // One bit per index, so 4096 indices pack into 128 words, all zero.
+            out.push(1 << 1);
+            out.extend(std::iter::repeat_n(0u8, 128 * 4));
+            out.extend_from_slice(&1u32.to_le_bytes());
+            out.extend(nbtx::to_le_bytes(palette_entry).unwrap());
+            out
+        }
+
+        fn entry_with_version(version: nbtx::Value) -> nbtx::Value {
+            nbtx::Value::Compound(nbtx::Compound::from_iter([
+                ("name".into(), nbtx::Value::String("minecraft:stone".into())),
+                ("version".into(), version),
+                (
+                    "states".into(),
+                    nbtx::Value::Compound(nbtx::Compound::new()),
+                ),
+            ]))
+        }
+
+        /// The tag the game actually writes, read on the fast path.
+        #[test]
+        fn palette_entry_with_an_int_version_reads_it() {
+            let bytes = subchunk_with_palette(&entry_with_version(nbtx::Value::Int(17_959_425)));
+            let chunk =
+                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
+            let entry = &chunk.get_layer(0).unwrap().palette()[0];
+            assert_eq!(entry.as_block().unwrap().version, Some(17_959_425));
+        }
+
+        /// A narrower tag than `version`'s declared `Int` width is rejected: no
+        /// real palette entry has ever been observed writing it any other way, so
+        /// there is no `lenient_width` accepting one.
+        #[test]
+        fn palette_entry_with_narrow_version_tag_still_fails() {
+            let bytes = subchunk_with_palette(&entry_with_version(nbtx::Value::Short(1)));
+            assert!(matches!(
+                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())),
+                Err(Error::NbtError(_))
+            ));
+        }
+
+        /// A genuinely broken entry still fails, rather than the retry hiding it.
+        #[test]
+        fn palette_entry_with_wrong_name_type_still_fails() {
+            let entry = nbtx::Value::Compound(nbtx::Compound::from_iter([(
+                "name".into(),
+                nbtx::Value::Int(3),
+            )]));
+            let bytes = subchunk_with_palette(&entry);
+            assert!(matches!(
+                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())),
+                Err(Error::NbtError(_))
+            ));
+        }
+
+        /// A palette entry compound with `name`, `version` and `states` in the given order --
+        /// unlike [`entry_with_version`], which always writes `BlockDef`'s own struct order.
+        fn entry_with_order(
+            order: FieldOrder,
+            version: nbtx::Value,
+            states: nbtx::Compound,
+        ) -> nbtx::Value {
+            let mut c = nbtx::Compound::new();
+            c.insert("name".into(), nbtx::Value::String("minecraft:stone".into()));
+            match order {
+                FieldOrder::StatesThenVersion => {
+                    c.insert("states".into(), nbtx::Value::Compound(states));
+                    c.insert("version".into(), version);
+                }
+                FieldOrder::VersionThenStates => {
+                    c.insert("version".into(), version);
+                    c.insert("states".into(), nbtx::Value::Compound(states));
+                }
+            }
+            nbtx::Value::Compound(c)
+        }
+
+        /// Both real on-disk orders of the top-level `version`/`states` keys round-trip
+        /// byte-identically -- not just the order that happens to match `BlockDef`'s own
+        /// struct field order.
+        #[test]
+        fn palette_entry_round_trips_byte_identical_regardless_of_field_order() {
+            for order in [FieldOrder::StatesThenVersion, FieldOrder::VersionThenStates] {
+                let entry =
+                    entry_with_order(order, nbtx::Value::Int(17_959_425), nbtx::Compound::new());
+                let bytes = subchunk_with_palette(&entry);
+
+                let chunk =
+                    SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
+                let mut out = Cursor::new(Vec::new());
+                chunk.to_disk::<Greedy, _>(&mut out).unwrap();
+
+                assert_eq!(
+                    out.into_inner(),
+                    bytes,
+                    "{order:?} did not round-trip byte-identically"
+                );
+            }
+        }
+
+        /// A `states` compound with more than one key keeps the exact key order it was read
+        /// in, in both directions -- `states` being order-preserving (see its doc comment) is
+        /// what makes this possible, not anything specific to the top-level field order.
+        #[test]
+        fn states_inner_key_order_round_trips_byte_identical() {
+            for keys in [
+                ["persistent_bit", "update_bit"],
+                ["update_bit", "persistent_bit"],
+            ] {
+                let mut states = nbtx::Compound::new();
+                for k in keys {
+                    states.insert(k.into(), nbtx::Value::Byte(1));
+                }
+                let entry =
+                    entry_with_order(FieldOrder::StatesThenVersion, nbtx::Value::Int(1), states);
+                let bytes = subchunk_with_palette(&entry);
+
+                let chunk =
+                    SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
+                let mut out = Cursor::new(Vec::new());
+                chunk.to_disk::<Greedy, _>(&mut out).unwrap();
+
+                assert_eq!(
+                    out.into_inner(),
+                    bytes,
+                    "{keys:?} states order did not round-trip byte-identically"
+                );
+            }
+        }
+
+        /// An entry never read from disk -- built directly through [`Layer::set`] -- writes
+        /// in the dominant real-world order, not `BlockDef`'s own struct order.
+        #[test]
+        fn freshly_set_entry_gets_the_default_field_order() {
+            let mut layer = Layer {
+                array: BitArray::Empty,
+                palette: Vec::new(),
+                hashes: HashMap::with_hasher(BuildNoHashHasher::default()),
+                entry_order: Vec::new(),
+            };
+            layer.set(
+                (0u8, 0u8, 0u8),
+                BlockDef {
+                    name: "minecraft:test".into(),
+                    version: Some(1),
+                    states: indexmap::IndexMap::new(),
+                },
+            );
+            assert_eq!(layer.entry_order, vec![FieldOrder::StatesThenVersion]);
+        }
+
+        /// Exercises `Layer::set`'s verify-on-hit fallback. Forcing a genuine 64-bit `FxHasher`
+        /// collision between two live `BlockDef`s is impractical, so the collision is fabricated
+        /// instead: `hashes` is seeded to map `dirt`'s *real* hash to the index that actually
+        /// holds `stone` -- exactly the state a true collision would leave behind (the first
+        /// entry claims the bucket, and the map has no room for a second index under the same
+        /// key). `set` must not trust that hit at face value.
+        ///
+        /// Returns the layer, `stone` (its only palette entry), `dirt`, and `dirt`'s hash.
+        fn layer_with_a_forged_hash_collision() -> (Layer, BlockDef, BlockDef, u64) {
+            let stone = BlockDef {
+                name: "minecraft:stone".into(),
+                version: Some(1),
+                states: indexmap::IndexMap::new(),
+            };
+            let dirt = BlockDef {
+                name: "minecraft:dirt".into(),
+                version: Some(1),
+                states: indexmap::IndexMap::new(),
+            };
+
+            let mut layer = Layer {
+                array: BitArray::Greedy(GreedyArray::from(Box::new([0u16; 4096]))),
+                palette: vec![PaletteEntry::Modern(stone.clone())],
+                hashes: HashMap::with_hasher(BuildNoHashHasher::default()),
+                entry_order: vec![FieldOrder::default()],
+            };
+            let dirt_hash = Layer::hash_def(&dirt);
+            layer.hashes.insert(dirt_hash, 0); // Points at `stone`'s slot -- the forced collision.
+            (layer, stone, dirt, dirt_hash)
+        }
+
+        /// A distinct palette slot is pushed for `dirt` rather than the hash hit silently
+        /// resolving to `stone` -- the two entries never merge.
+        #[test]
+        fn set_pushes_a_distinct_palette_entry_on_a_hash_collision() {
+            let (mut layer, stone, dirt, _) = layer_with_a_forged_hash_collision();
+
+            layer.set((0u8, 0u8, 0u8), dirt.clone());
+
+            assert_eq!(layer.palette().len(), 2);
+            assert_eq!(layer.get((0u8, 0u8, 0u8)).unwrap().as_block(), Some(&dirt));
+            assert_eq!(layer.palette()[0].as_block(), Some(&stone));
+        }
+
+        /// The fallback push deliberately does not touch `hashes`: the bucket is already claimed
+        /// by `stone`'s index, and overwriting it would corrupt lookups for `stone`.
+        #[test]
+        fn set_leaves_the_claimed_hash_bucket_alone_on_a_hash_collision() {
+            let (mut layer, _, dirt, dirt_hash) = layer_with_a_forged_hash_collision();
+
+            layer.set((0u8, 0u8, 0u8), dirt);
+
+            assert_eq!(layer.hashes.get(&dirt_hash), Some(&0));
+        }
+
+        /// Setting `dirt` again finds the fallback entry via the linear scan rather than pushing
+        /// a second duplicate.
+        #[test]
+        fn set_finds_the_fallback_entry_again_by_linear_scan() {
+            let (mut layer, _, dirt, _) = layer_with_a_forged_hash_collision();
+            layer.set((0u8, 0u8, 0u8), dirt.clone());
+
+            layer.set((1u8, 0u8, 0u8), dirt.clone());
+            assert_eq!(layer.palette().len(), 2);
+            assert_eq!(layer.get((1u8, 0u8, 0u8)).unwrap().as_block(), Some(&dirt));
+        }
+
+        /// Builds a one-layer legacy subchunk with a zero bits-per-index header: no index
+        /// words, no palette-length word, just the single entry directly after the header.
+        fn subchunk_with_zero_bit_layer(palette_entry: &nbtx::Value) -> Vec<u8> {
+            let mut out = vec![SubChunkVersion::Legacy.raw()];
+            out.push(0); // header byte: 0 bits per index, `>> 1` gives 0x00 (Empty).
+            out.extend(nbtx::to_le_bytes(palette_entry).unwrap());
+            out
+        }
+
+        /// Confirmed against 23 real zero-bit block/liquid layers across the fixture worlds
+        /// (see the integration tests): the header byte is followed directly by one NBT compound,
+        /// with no palette-length word and no index words at all.
+        #[test]
+        fn zero_bit_header_decodes_a_single_entry_palette_and_every_index_is_zero() {
+            let entry = entry_with_version(nbtx::Value::Int(17_959_425));
+            let bytes = subchunk_with_zero_bit_layer(&entry);
+            let chunk =
+                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
+            let layer = chunk.get_layer(0).unwrap();
+
+            assert_eq!(layer.palette().len(), 1);
+            assert_eq!(
+                layer.palette()[0].as_block().unwrap().version,
+                Some(17_959_425)
+            );
+            for offset in [0usize, 1, 2048, 4095] {
+                assert_eq!(layer.array.get(offset), Some(0));
+            }
+        }
+
+        /// Decoding a zero-bit layer and writing it back out reproduces the original bytes
+        /// exactly -- no index words or palette-length word get synthesized on the way out.
+        #[test]
+        fn zero_bit_header_round_trips_byte_identical() {
+            let entry = entry_with_version(nbtx::Value::Int(17_959_425));
+            let bytes = subchunk_with_zero_bit_layer(&entry);
+            let chunk =
+                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
+
+            let mut out = Cursor::new(Vec::new());
+            chunk.to_disk::<Greedy, _>(&mut out).unwrap();
+            assert_eq!(out.into_inner(), bytes);
+        }
+
+        /// A block/liquid layer never carries the biome-only inherit sentinel (header `0x7f`
+        /// after `>> 1`) -- confirmed by scanning every subchunk layer of all 14 fixture worlds
+        /// in the integration tests (zero occurrences). Rejecting it is still checked here, and
+        /// the message names the header value that triggered it (the message text is the point
+        /// of the second half of this test).
+        #[test]
+        fn inherit_header_is_rejected_and_names_the_header_value() {
+            let mut out = vec![SubChunkVersion::Legacy.raw()];
+            out.push(0x7f << 1); // header byte: `>> 1` gives the 0x7f inherit sentinel.
+            let err =
+                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(out.as_slice())).unwrap_err();
+            assert!(
+                matches!(err, Error::Invalid(message) if message.contains("0x7f")),
+                "error should be Invalid and name the header value: {err}"
+            );
+        }
+
+        /// A legacy (version 1) subchunk carries no layer-count byte on disk -- `from_disk`
+        /// never reads one for this version, so `to_disk` must not write one either, or the
+        /// record grows an extra byte on every round trip.
+        #[test]
+        fn legacy_subchunk_round_trip_writes_no_layer_count_byte() {
+            let entry = entry_with_version(nbtx::Value::Int(17_959_425));
+            let bytes = subchunk_with_palette(&entry);
+            let chunk =
+                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
+
+            let mut out = Cursor::new(Vec::new());
+            chunk.to_disk::<Greedy, _>(&mut out).unwrap();
+            let out = out.into_inner();
+
+            // Byte 1 is the packed-array header in a legacy record (no layer-count byte
+            // between it and the version byte); if a layer-count byte had been written, byte 1
+            // would be `1` (one layer) instead.
+            assert_eq!(out.len(), bytes.len());
+            assert_eq!(
+                out[1],
+                1 << 1,
+                "byte 1 should be the header, not a layer count"
+            );
+            assert_eq!(out, bytes);
+        }
+
+        /// Two `BlockDef`s whose `states` maps hold the same entries, inserted in opposite
+        /// order, must be equal and hash equal -- the `Hash` impl must not depend on
+        /// `states`' insertion order, even though that order is preserved for re-encoding.
+        #[test]
+        fn identical_states_hash_equal_regardless_of_insertion_order() {
+            use std::collections::hash_map::DefaultHasher;
+
+            let keys = ["a", "b", "c", "d", "e", "f", "g"];
+
+            let mut forward = indexmap::IndexMap::new();
+            for (k, i) in keys.iter().zip(0..) {
+                forward.insert(k.to_string(), nbtx::Value::Int(i));
+            }
+            let mut backward = indexmap::IndexMap::new();
+            for (i, k) in keys.iter().enumerate().rev() {
+                #[expect(clippy::cast_possible_truncation, reason = "there are seven keys")]
+                #[expect(clippy::cast_possible_wrap, reason = "there are seven keys")]
+                let i = i as i32;
+                backward.insert(k.to_string(), nbtx::Value::Int(i));
+            }
+
+            let a = BlockDef {
+                name: "minecraft:test".into(),
+                version: Some(1),
+                states: forward,
+            };
+            let b = BlockDef {
+                name: "minecraft:test".into(),
+                version: Some(1),
+                states: backward,
+            };
+
+            assert_eq!(a, b);
+
+            let mut ha = DefaultHasher::new();
+            a.hash(&mut ha);
+            let mut hb = DefaultHasher::new();
+            b.hash(&mut hb);
+            assert_eq!(ha.finish(), hb.finish());
+        }
+
+        /// A pre-flattening `{name, val}` compound, in the order every real record uses (see
+        /// [`LegacyBlockDef`]'s doc comment).
+        fn legacy_entry(name: &str, val: i16) -> nbtx::Value {
+            nbtx::Value::Compound(nbtx::Compound::from_iter([
+                ("name".into(), nbtx::Value::String(name.into())),
+                ("val".into(), nbtx::Value::Short(val)),
+            ]))
+        }
+
+        /// The shape confirmed against real `v1_12` records (see the integration tests): a legacy
+        /// entry decodes into `PaletteEntry::Legacy` with its name and opaque `val` intact, no
+        /// `states`/`version` synthesized for it.
+        #[test]
+        fn legacy_palette_entry_decodes_name_and_val() {
+            let bytes = subchunk_with_palette(&legacy_entry("minecraft:wool", 4));
+            let chunk =
+                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
+            let entry = &chunk.get_layer(0).unwrap().palette()[0];
+
+            assert_eq!(entry.name(), Some("minecraft:wool"));
+            assert_eq!(entry.legacy_val(), Some(4));
+            assert!(entry.as_block().is_none());
+        }
+
+        /// A legacy entry decodes and re-encodes to the exact original bytes -- no `states` or
+        /// `version` key gets added, and the field order stays `name, val`.
+        #[test]
+        fn legacy_palette_entry_round_trips_byte_identical() {
+            let bytes = subchunk_with_palette(&legacy_entry("minecraft:wood", 3));
+            let chunk =
+                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
+
+            let mut out = Cursor::new(Vec::new());
+            chunk.to_disk::<Greedy, _>(&mut out).unwrap();
+            assert_eq!(out.into_inner(), bytes);
+        }
+
+        /// A legacy entry through the zero-bits-per-index layout (header `0x00`) -- the same
+        /// compact layer layout `zero_bit_header_round_trips_byte_identical` confirms for a
+        /// modern entry, but with a legacy palette entry following the header.
+        #[test]
+        fn legacy_palette_entry_round_trips_through_a_zero_bit_layer() {
+            let bytes = subchunk_with_zero_bit_layer(&legacy_entry("minecraft:sapling", 0));
+            let chunk =
+                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
+            let entry = &chunk.get_layer(0).unwrap().palette()[0];
+            assert_eq!(entry.legacy_val(), Some(0));
+
+            let mut out = Cursor::new(Vec::new());
+            chunk.to_disk::<Greedy, _>(&mut out).unwrap();
+            assert_eq!(out.into_inner(), bytes);
+        }
+
+        /// `val`'s type is checked like every other field -- a narrower or wider tag than the
+        /// `Short` every real record uses is rejected outright rather than coerced.
+        #[test]
+        fn legacy_palette_entry_with_wrong_val_type_still_fails() {
+            let entry = nbtx::Value::Compound(nbtx::Compound::from_iter([
+                ("name".into(), nbtx::Value::String("minecraft:wool".into())),
+                ("val".into(), nbtx::Value::Int(4)),
+            ]));
+            let bytes = subchunk_with_palette(&entry);
+            assert!(matches!(
+                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())),
+                Err(Error::NbtError(_))
+            ));
+        }
+
+        /// Builds a one-layer legacy subchunk whose palette holds two entries (indices packed
+        /// at 1 bit each) and whose 4096 indices are all zero, i.e. every block resolves to
+        /// `entries[0]`. Used to build a palette mixing a modern and a legacy entry -- the
+        /// crate's decode/encode path must handle that even though no fixture in the corpus
+        /// happens to contain one (checked: `v1_12`'s 6,246 legacy entries never sit beside a
+        /// modern one in the same record).
+        fn subchunk_with_two_entry_palette(entries: [&nbtx::Value; 2]) -> Vec<u8> {
+            let mut out = vec![SubChunkVersion::Legacy.raw()];
+            out.push(1 << 1); // 1 bit per index.
+            out.extend(std::iter::repeat_n(0u8, 128 * 4));
+            out.extend_from_slice(&2u32.to_le_bytes());
+            for entry in entries {
+                out.extend(nbtx::to_le_bytes(entry).unwrap());
+            }
+            out
+        }
+
+        /// A palette holding one modern and one legacy entry, in the same layer, decodes both
+        /// correctly and re-encodes byte-identically -- the two forms are first-class members
+        /// of one palette, not mutually exclusive per layer.
+        #[test]
+        fn mixed_modern_and_legacy_palette_round_trips_byte_identical() {
+            let modern = entry_with_version(nbtx::Value::Int(17_959_425));
+            let legacy = legacy_entry("minecraft:wool", 4);
+            let bytes = subchunk_with_two_entry_palette([&modern, &legacy]);
+
+            let chunk =
+                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
+            let palette = chunk.get_layer(0).unwrap().palette();
+            assert_eq!(palette.len(), 2);
+            assert!(palette[0].as_block().is_some());
+            assert_eq!(palette[1].name(), Some("minecraft:wool"));
+            assert_eq!(palette[1].legacy_val(), Some(4));
+
+            let mut out = Cursor::new(Vec::new());
+            chunk.to_disk::<Greedy, _>(&mut out).unwrap();
+            assert_eq!(out.into_inner(), bytes);
+        }
+
+        /// Two legacy entries with the same name but different `val` are distinct palette
+        /// entries -- `val` is part of a legacy entry's identity (pre-flattening,
+        /// `minecraft:wool` at different `val`s is a different colour), so the palette must not
+        /// collapse them the way it would if only `name` were hashed.
+        #[test]
+        fn legacy_entries_with_different_val_are_distinct_palette_entries() {
+            let bytes = subchunk_with_two_entry_palette([
+                &legacy_entry("minecraft:wool", 0),
+                &legacy_entry("minecraft:wool", 4),
+            ]);
+            let chunk =
+                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
+            let palette = chunk.get_layer(0).unwrap().palette();
+
+            assert_eq!(palette.len(), 2);
+            assert_eq!(palette[0].legacy_val(), Some(0));
+            assert_eq!(palette[1].legacy_val(), Some(4));
+        }
+
+        /// A glass pane connected to one side, as a palette entry in the game's field order.
+        fn glass_pane(north: i8, west: i8) -> nbtx::Value {
+            let states = nbtx::Compound::from_iter([
+                ("minecraft:connection_east".into(), nbtx::Value::Byte(0)),
+                (
+                    "minecraft:connection_north".into(),
+                    nbtx::Value::Byte(north),
+                ),
+                ("minecraft:connection_south".into(), nbtx::Value::Byte(0)),
+                ("minecraft:connection_west".into(), nbtx::Value::Byte(west)),
+            ]);
+            nbtx::Value::Compound(nbtx::Compound::from_iter([
+                (
+                    "name".into(),
+                    nbtx::Value::String("minecraft:glass_pane".into()),
+                ),
+                ("states".into(), nbtx::Value::Compound(states)),
+                ("version".into(), nbtx::Value::Int(18_168_865)),
+            ]))
+        }
+
+        /// A real 1.26 world holds exactly this pair in one layer: the pane connected north and
+        /// the pane connected west.
+        fn glass_pane_pair_subchunk() -> SubChunk {
+            let bytes = subchunk_with_two_entry_palette([&glass_pane(1, 0), &glass_pane(0, 1)]);
+            SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap()
+        }
+
+        /// Two different blocks in one palette are each found at their own index.
+        #[test]
+        fn different_blocks_in_one_palette_are_found_at_their_own_index() {
+            let mut chunk = glass_pane_pair_subchunk();
+            let layer = chunk.get_layer_mut(0).unwrap();
+            let north = layer.palette()[0].as_block().unwrap().clone();
+            let west = layer.palette()[1].as_block().unwrap().clone();
+            assert_ne!(north, west);
+
+            assert_eq!(layer.palette_index(&north), Some(0));
+            assert_eq!(layer.palette_index(&west), Some(1));
+        }
+
+        /// `set` writes the block it was given, reusing the palette entry that already holds it.
+        #[test]
+        fn set_with_a_block_already_in_the_palette_adds_no_entry() {
+            let mut chunk = glass_pane_pair_subchunk();
+            let layer = chunk.get_layer_mut(0).unwrap();
+            let west = layer.palette()[1].as_block().unwrap().clone();
+
+            layer.set((0, 0, 0), west.clone());
+            assert_eq!(
+                layer.get((0, 0, 0)).and_then(PaletteEntry::as_block),
+                Some(&west)
+            );
+            assert_eq!(
+                layer.palette().len(),
+                2,
+                "set added an entry already in the palette"
+            );
+        }
+    }
+
+    mod nonpaletted {
+        use super::super::*;
+
+        /// Builds a raw non-paletted subchunk record: the version byte, then 4096 ids and 2048
+        /// nibble bytes, each set from `id_at`/`data_at` (called with the on-disk raw index,
+        /// `0..4096`) so a test can place a known value at a hand-computed offset.
+        fn nonpaletted_bytes(
+            version: u8,
+            id_at: impl Fn(usize) -> u8,
+            data_at: impl Fn(usize) -> u8,
+        ) -> Vec<u8> {
+            let mut out = vec![version];
+            for i in 0..4096 {
+                out.push(id_at(i));
+            }
+            for pair in 0..2048 {
+                let low = data_at(pair * 2) & 0x0f;
+                let high = data_at(pair * 2 + 1) & 0x0f;
+                out.push(low | (high << 4));
+            }
+            out
+        }
+
+        /// Every non-paletted version byte round-trips through `SubChunk::from_disk`/`to_disk`
+        /// byte-identically, with a palette built from every id/data pair actually present.
+        #[test]
+        fn every_nonpaletted_version_byte_round_trips_byte_identical() {
+            for version in [0u8, 2, 3, 4, 5, 6, 7] {
+                #[expect(
+                    clippy::cast_possible_truncation,
+                    reason = "both values are reduced below 256 first"
+                )]
+                let bytes = nonpaletted_bytes(version, |i| (i % 251) as u8, |i| (i % 13) as u8);
+
+                let chunk =
+                    SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
+                assert_eq!(chunk.version(), SubChunkVersion::NonPaletted(version));
+                assert_eq!(chunk.version().raw(), version);
+
+                let mut out = Cursor::new(Vec::new());
+                chunk.to_disk::<Greedy, _>(&mut out).unwrap();
+                assert_eq!(
+                    out.into_inner(),
+                    bytes,
+                    "version {version} did not round-trip"
+                );
+            }
+        }
+
+        /// Hand-computed order pin: a block at `(x, y, z) = (1, 2, 3)` sits at raw on-disk index
+        /// `x*256 + z*16 + y` -- X-major, then Z, then Y fastest -- which is `1*256 + 3*16 + 2 =
+        /// 306`, matching `to_offset`. The id placed at that raw index must resolve back at
+        /// exactly that block position and nowhere else.
+        #[test]
+        fn order_convention_places_a_known_id_at_the_hand_computed_offset() {
+            let (x, y, z) = (1usize, 2usize, 3usize);
+            let target = x * 256 + z * 16 + y;
+            assert_eq!(target, to_offset(BlockPosition(1, 2, 3)));
+
+            let bytes = nonpaletted_bytes(0, |i| if i == target { 0xab } else { 0x00 }, |_| 0);
+
+            let chunk =
+                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
+            let layer = chunk.get_layer(0).unwrap();
+
+            assert_eq!(
+                layer.get((1u8, 2u8, 3u8)).unwrap().numeric(),
+                Some((0xab, 0))
+            );
+            // A neighbouring position (Y off by one) must not see the same id.
+            assert_eq!(layer.get((1u8, 1u8, 3u8)).unwrap().numeric(), Some((0, 0)));
+            assert_eq!(layer.get((1u8, 3u8, 3u8)).unwrap().numeric(), Some((0, 0)));
+        }
+
+        /// Nibble-packing pin: raw index 10 (even) is the low nibble of nibble byte 5, raw index
+        /// 11 (odd) is its high nibble. Setting them to different values and decoding must not
+        /// cross-contaminate the two positions.
+        #[test]
+        fn even_raw_index_is_the_low_nibble_and_odd_the_high() {
+            let bytes = nonpaletted_bytes(
+                0,
+                |_| 1,
+                |i| {
+                    if i == 10 {
+                        3
+                    } else if i == 11 {
+                        9
+                    } else {
+                        0
+                    }
+                },
+            );
+
+            let chunk =
+                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
+            let layer = chunk.get_layer(0).unwrap();
+
+            let pos_10 = from_offset(10);
+            let pos_11 = from_offset(11);
+            assert_eq!(layer.get(pos_10).unwrap().numeric(), Some((1, 3)));
+            assert_eq!(layer.get(pos_11).unwrap().numeric(), Some((1, 9)));
+
+            // The packed byte itself carries the low nibble in the low bits.
+            assert_eq!(bytes[1 + 4096 + 5], 0x93);
+        }
+
+        /// A record too short to hold the full 4096 ids and 2048 nibbles errors rather than
+        /// silently decoding a partial or zero-filled layer: one a byte short, and one with
+        /// nothing but the version byte, so no id/nibble data to read at all.
+        #[test]
+        fn a_nonpaletted_record_too_short_errors() {
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "ids wrap on purpose; data is reduced below 16 first"
+            )]
+            let mut one_byte_short = nonpaletted_bytes(0, |i| i as u8, |i| (i % 16) as u8);
+            one_byte_short.truncate(one_byte_short.len() - 1);
+            let version_only = vec![2u8];
+
+            for bytes in [one_byte_short, version_only] {
+                assert!(
+                    matches!(
+                        SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())),
+                        Err(Error::IoError(_))
+                    ),
+                    "a record of {} bytes was not refused",
+                    bytes.len()
+                );
+            }
+        }
+
+        /// Two positions sharing the same `(id, data)` pair collapse to one palette entry, and
+        /// the round trip still reproduces both original bytes exactly -- palette deduplication
+        /// does not lose which position had which value.
+        #[test]
+        fn duplicate_id_data_pairs_share_a_palette_entry_and_still_round_trip() {
+            let bytes = nonpaletted_bytes(0, |_| 7, |_| 5);
+            let chunk =
+                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
+            let layer = chunk.get_layer(0).unwrap();
+            assert_eq!(layer.palette().len(), 1);
+
+            let mut out = Cursor::new(Vec::new());
+            chunk.to_disk::<Greedy, _>(&mut out).unwrap();
+            assert_eq!(out.into_inner(), bytes);
+        }
     }
 }

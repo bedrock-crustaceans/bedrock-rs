@@ -353,42 +353,71 @@ mod tests {
         out
     }
 
-    /// Runs the generator twice against the real pinned dumps and the real output
-    /// location, and checks two things: that the two runs produce byte-identical
-    /// output (the determinism the schema-generator task requires), and that the
-    /// result matches what is already checked in (so a stale commit is caught the same
-    /// way an uncommitted regeneration would be, rather than only failing in CI's own
-    /// "run the generator and diff" step).
-    #[test]
-    fn generation_is_deterministic_and_matches_the_checked_in_output() {
-        let root = project_root();
-        let out_dir = root.join("crates/vanilla_data/src/generated");
+    /// A copy of the pinned dumps in a temporary project root, so that a generator run writes
+    /// into the copy and never into the checked-in tree.
+    fn project_with_the_pinned_dumps() -> tempfile::TempDir {
+        fn copy(from: &Path, to: &Path) {
+            std::fs::create_dir_all(to).unwrap();
+            for entry in std::fs::read_dir(from).unwrap() {
+                let entry = entry.unwrap();
+                let target = to.join(entry.file_name());
+                if entry.path().is_dir() {
+                    copy(&entry.path(), &target);
+                } else {
+                    std::fs::copy(entry.path(), target).unwrap();
+                }
+            }
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let dumps = "xtask/dumps/bedrock-samples";
+        copy(&project_root().join(dumps), &tmp.path().join(dumps));
+        tmp
+    }
 
-        let before = snapshot(&out_dir);
-        generate(&root).expect("generation against the pinned dumps should succeed");
+    /// The directory the generator writes below a project root.
+    fn generated_dir(root: &Path) -> PathBuf {
+        root.join("crates/vanilla_data/src/generated")
+    }
+
+    /// Two generator runs against the real pinned dumps produce byte-identical output.
+    #[test]
+    fn generation_is_deterministic() {
+        let project = project_with_the_pinned_dumps();
+        let out_dir = generated_dir(project.path());
+
+        generate(project.path()).expect("generation against the pinned dumps should succeed");
         let first_run = snapshot(&out_dir);
-        generate(&root).expect("a second generation run should also succeed");
+        generate(project.path()).expect("a second generation run should also succeed");
         let second_run = snapshot(&out_dir);
 
         assert_eq!(
             first_run, second_run,
             "two generator runs produced different output"
         );
+    }
+
+    /// The output of a run against the real pinned dumps is what is already checked in, so a
+    /// stale commit is caught the same way an uncommitted regeneration would be, rather than
+    /// only failing in CI's own "run the generator and diff" step.
+    #[test]
+    fn the_generated_output_is_what_is_checked_in() {
+        let project = project_with_the_pinned_dumps();
+        generate(project.path()).expect("generation against the pinned dumps should succeed");
+
         assert_eq!(
-            before, first_run,
+            snapshot(&generated_dir(&project_root())),
+            snapshot(&generated_dir(project.path())),
             "generated output differs from what's checked in -- run `cargo xtask \
              generate-palette` and commit the result"
         );
     }
 
-    /// Parses the real pinned `v1.20.10.1` dump (the earliest version this generator
-    /// covers) and checks a handful of facts against it directly, rather than only
-    /// against the generated Rust -- this is the check that the *parser* understood
-    /// the real input, independent of whether emission is also correct.
-    #[test]
-    fn parses_known_facts_from_the_earliest_pinned_dump() {
-        let root = project_root();
-        let dumps_dir = root.join("xtask/dumps/bedrock-samples");
+    /// The pinned `v1.20.10.1` dump (the earliest version this generator covers), parsed:
+    /// the facts below are checked against it directly, rather than only against the generated
+    /// Rust, so that they say the *parser* understood the real input, independent of whether
+    /// emission is also correct.
+    fn earliest_pinned_palette() -> model::VersionPalette {
+        let dumps_dir = project_root().join("xtask/dumps/bedrock-samples");
         let manifest = manifest::read(&dumps_dir).unwrap();
         let entry = manifest
             .entries
@@ -398,15 +427,21 @@ mod tests {
 
         let text = manifest::read_pinned_file(&dumps_dir, entry).unwrap();
         let raw: input::RawDump = serde_json::from_str(&text).unwrap();
-        let palette = model::build(&entry.tag, (1, 20, 10), raw).unwrap();
+        model::build(&entry.tag, (1, 20, 10), raw).unwrap()
+    }
 
-        // A block with no properties at all.
+    #[test]
+    fn a_block_with_no_properties_has_none_in_the_earliest_pinned_dump() {
+        let palette = earliest_pinned_palette();
         let fence = palette
             .block("minecraft:acacia_fence")
             .expect("acacia_fence should be present");
         assert!(fence.properties.is_empty());
+    }
 
-        // A block with more than one property, sorted.
+    #[test]
+    fn the_properties_of_a_block_are_sorted_in_the_earliest_pinned_dump() {
+        let palette = earliest_pinned_palette();
         let stairs = palette
             .block("minecraft:acacia_stairs")
             .expect("acacia_stairs should be present");
@@ -414,8 +449,11 @@ mod tests {
             stairs.properties,
             vec!["upside_down_bit", "weirdo_direction"]
         );
+    }
 
-        // A string-typed property with its real value domain.
+    #[test]
+    fn a_string_property_has_its_real_value_domain_in_the_earliest_pinned_dump() {
+        let palette = earliest_pinned_palette();
         let attachment = palette
             .property("attachment")
             .expect("attachment should be a known property");
@@ -428,7 +466,11 @@ mod tests {
                 "standing".to_string(),
             ])
         );
+    }
 
+    #[test]
+    fn a_block_the_earliest_pinned_dump_lacks_is_not_found() {
+        let palette = earliest_pinned_palette();
         assert!(
             palette
                 .block("minecraft:this_block_does_not_exist")

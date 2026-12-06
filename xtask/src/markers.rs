@@ -55,13 +55,25 @@ mod tests {
     }
 
     #[test]
-    fn a_marker_ends_its_line_and_the_end_follows_the_begin() {
-        // `# end` before the begin line does not close the block, and `# begin here` is not it.
-        let text = "# end\n# begin here\n# begin\nold\n# end\n";
+    fn a_line_that_only_starts_with_the_marker_is_not_the_marker() {
+        let text = "# begin here\n# begin\nold\n# end\n";
         assert_eq!(
             splice(text, "# begin", "# end", "new\n").unwrap(),
-            "# end\n# begin here\n# begin\nnew\n# end\n"
+            "# begin here\n# begin\nnew\n# end\n"
         );
+    }
+
+    #[test]
+    fn an_end_marker_before_the_begin_does_not_close_the_block() {
+        let text = "# end\n# begin\nold\n# end\n";
+        assert_eq!(
+            splice(text, "# begin", "# end", "new\n").unwrap(),
+            "# end\n# begin\nnew\n# end\n"
+        );
+    }
+
+    #[test]
+    fn a_begin_marker_with_no_end_marker_after_it_lacks_the_end() {
         assert_eq!(
             splice("# begin\nold\n", "# begin", "# end", ""),
             Err(MissingMarker("# end"))

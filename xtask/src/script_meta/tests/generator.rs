@@ -255,13 +255,18 @@ fn version_line<'a>(generated: &'a Generated, module: &str, version: &str) -> &'
 }
 
 #[test]
-fn the_tiny_tag_generates() {
+fn the_versions_table_names_the_samples_tag() {
     let generated = tiny_tag().generate().unwrap();
     assert!(
         generated
             .versions
             .contains("SAMPLES_TAG: &str = \"v0.0.1\"")
     );
+}
+
+#[test]
+fn the_versions_table_says_it_comes_from_the_script_module_metadata() {
+    let generated = tiny_tag().generate().unwrap();
     assert!(
         generated
             .versions
@@ -270,7 +275,7 @@ fn the_tiny_tag_generates() {
 }
 
 #[test]
-fn rule_1_one_entry_per_module_sorted_by_name() {
+fn one_entry_per_module_sorted_by_name() {
     let generated = tiny_tag().generate().unwrap();
     let names: Vec<&str> = generated
         .versions
@@ -291,7 +296,7 @@ fn rule_1_one_entry_per_module_sorted_by_name() {
 }
 
 #[test]
-fn rule_2_the_shape_comes_from_the_discriminator_and_agrees_across_files() {
+fn the_shape_comes_from_the_discriminator() {
     let generated = tiny_tag().generate().unwrap();
     assert!(generated.versions.contains(
         "name: \"@minecraft/server\", uuid: 0xb26a_4d4c_afdf_4690_88f8_9318_4631_2678, // b26a4d4c-afdf-4690-88f8-931846312678\nshape: ModuleShape::Stub { parent: \"@minecraft/server-bindings\" }"
@@ -301,6 +306,10 @@ fn rule_2_the_shape_comes_from_the_discriminator_and_agrees_across_files() {
             .versions
             .contains("// 77ec12b4-1b2b-4c98-8d34-d1cd63f849d5\nshape: ModuleShape::Native")
     );
+}
+
+#[test]
+fn the_files_of_a_module_agree_on_whether_it_is_a_stub_or_native() {
     // A server version that is a native module: the module's files disagree.
     let mut tag = tiny_tag();
     tag.script_modules.insert(
@@ -311,7 +320,7 @@ fn rule_2_the_shape_comes_from_the_discriminator_and_agrees_across_files() {
 }
 
 #[test]
-fn rule_3_a_stub_version_points_at_its_parents_version() {
+fn a_stub_version_points_at_its_parents_version() {
     let generated = tiny_tag().generate().unwrap();
     assert!(
         version_line(&generated, "@minecraft/server", "1.0.0").contains("parent_version: Some(0)")
@@ -327,7 +336,7 @@ fn rule_3_a_stub_version_points_at_its_parents_version() {
 }
 
 #[test]
-fn rule_4_a_native_version_keeps_its_own_peers() {
+fn a_native_version_keeps_its_own_peers() {
     let generated = tiny_tag().generate().unwrap();
     assert!(
         version_line(&generated, "@minecraft/server-bindings", "1.0.0")
@@ -336,13 +345,18 @@ fn rule_4_a_native_version_keeps_its_own_peers() {
 }
 
 #[test]
-fn rule_5_a_stub_takes_its_parents_peers_with_its_own_replacing_them() {
+fn a_stub_without_peers_takes_those_of_its_parent() {
     let generated = tiny_tag().generate().unwrap();
     // `server` stubs have no peers of their own: the bindings' peers.
     assert!(
         version_line(&generated, "@minecraft/server", "2.0.0-beta")
             .contains("peers: &[P_COMMON_1_0_0, P_VANILLA_DATA_1_20_70]")
     );
+}
+
+#[test]
+fn a_stub_peer_replaces_the_parents_peer_of_that_module() {
+    let generated = tiny_tag().generate().unwrap();
     // `server-ui` replaces the bindings' `server` peer with its own, keeping `wrapperName`.
     assert!(
         version_line(&generated, "@minecraft/server-ui", "1.0.0")
@@ -358,7 +372,7 @@ fn rule_5_a_stub_takes_its_parents_peers_with_its_own_replacing_them() {
 }
 
 #[test]
-fn rule_6_from_module_does_not_feed_the_peers() {
+fn from_module_does_not_feed_the_peers() {
     let mut tag = tiny_tag();
     let foreign = r#"{ "base_types": [], "constants": [], "functions": [], "name": "Thing", "properties": [ { "get_privilege": [ { "name": "default" } ],
         "is_baked": false, "is_read_only": true, "name": "world", "type": { "from_module": { "name": "@minecraft/server-bindings",
@@ -380,7 +394,7 @@ fn rule_6_from_module_does_not_feed_the_peers() {
 }
 
 #[test]
-fn rule_7_types_only_peers_stay_in_the_table() {
+fn types_only_peers_stay_in_the_table() {
     let generated = tiny_tag().generate().unwrap();
     assert!(generated.versions.contains(
         "const P_VANILLA_DATA_1_20_70: PeerReq = PeerReq { module: \"@minecraft/vanilla-data\", versions: &[\"1.20.70\"], types_only: true, wrapper_name: None };"
@@ -388,7 +402,7 @@ fn rule_7_types_only_peers_stay_in_the_table() {
 }
 
 #[test]
-fn a_beta_file_is_the_beta_channel_and_sorts_last() {
+fn a_beta_file_is_the_beta_channel() {
     let generated = tiny_tag().generate().unwrap();
     assert!(
         version_line(&generated, "@minecraft/server-bindings", "2.0.0-beta")
@@ -398,6 +412,10 @@ fn a_beta_file_is_the_beta_channel_and_sorts_last() {
         version_line(&generated, "@minecraft/server-bindings", "1.0.0")
             .contains("channel: Channel::Stable")
     );
+}
+
+#[test]
+fn versions_are_in_semantic_version_order_and_not_file_name_order() {
     let mut tag = tiny_tag();
     tag.script_modules.insert(
         "common_1.10.0.json".to_owned(),
@@ -418,15 +436,11 @@ fn a_beta_file_is_the_beta_channel_and_sorts_last() {
         .skip(1)
         .map(|rest| rest.split(',').next().unwrap())
         .collect();
-    assert_eq!(
-        minors,
-        ["0", "2", "10"],
-        "SemVersion order, not file-name order"
-    );
+    assert_eq!(minors, ["0", "2", "10"]);
 }
 
 #[test]
-fn check_15_engine_only_versions_are_listed() {
+fn engine_only_versions_are_listed() {
     let tag = tiny_tag();
     let generated = tag.generate().unwrap();
     assert!(
@@ -443,7 +457,7 @@ fn check_15_engine_only_versions_are_listed() {
 }
 
 #[test]
-fn model_an_unknown_key_fails_the_run() {
+fn an_unknown_key_in_a_file_fails_the_model_check() {
     let mut tag = tiny_tag();
     let text = tag.module("common_1.0.0.json");
     *text = text.replacen("\"module_type\"", "\"brand_new\": 1, \"module_type\"", 1);
@@ -452,7 +466,7 @@ fn model_an_unknown_key_fails_the_run() {
 }
 
 #[test]
-fn model_a_descriptor_that_does_not_lower_fails_the_run() {
+fn a_descriptor_that_does_not_lower_fails_the_model_check() {
     let mut tag = tiny_tag();
     let broken = r#"{ "base_types": [], "constants": [], "functions": [], "name": "Bad", "properties": [ { "get_privilege": [ { "name": "default" } ],
         "is_baked": false, "is_read_only": true, "name": "p", "type": { "is_bind_type": false, "is_errorable": false, "name": "optional" } } ],
@@ -463,7 +477,7 @@ fn model_a_descriptor_that_does_not_lower_fails_the_run() {
 }
 
 #[test]
-fn model_a_privilege_list_out_of_order_fails_the_run() {
+fn a_privilege_list_out_of_order_fails_the_model_check() {
     let mut tag = tiny_tag();
     let broken = r#"{ "base_types": [], "constants": [], "functions": [ { "arguments": [],
         "call_privilege": [ { "name": "early_execution" }, { "name": "restricted_execution" } ], "is_constructor": false,
@@ -475,7 +489,7 @@ fn model_a_privilege_list_out_of_order_fails_the_run() {
 }
 
 #[test]
-fn check_1_the_file_name_matches_name() {
+fn a_file_whose_name_differs_from_its_module_fails_the_file_name_check() {
     let mut tag = tiny_tag();
     let text = tag.script_modules.remove("common_1.0.0.json").unwrap();
     tag.script_modules
@@ -484,7 +498,7 @@ fn check_1_the_file_name_matches_name() {
 }
 
 #[test]
-fn check_2_a_stub_parent_is_shipped_with_the_stubs_version() {
+fn a_stub_parent_is_shipped_with_the_stubs_version() {
     // A shipped parent version that is not the stub's own.
     let mut tag = tiny_tag();
     let text = tag.module("server_2.0.0-beta.json");
@@ -501,7 +515,7 @@ fn check_2_a_stub_parent_is_shipped_with_the_stubs_version() {
 }
 
 #[test]
-fn check_3_declarations_on_a_stub_warn() {
+fn declarations_on_a_stub_warn() {
     let mut tag = tiny_tag();
     let text = tag.module("server_1.0.0.json");
     *text = text.replacen("\"module_type\"", "\"enums\": [], \"module_type\"", 1);
@@ -514,7 +528,7 @@ fn check_3_declarations_on_a_stub_warn() {
 }
 
 #[test]
-fn check_4_from_module_names_a_shipped_declaring_file_with_its_uuid() {
+fn from_module_names_a_shipped_declaring_file_with_its_uuid() {
     let with_from = |module: &str, uuid: &str, version: &str, type_name: &str| {
         let property = format!(
             r#"{{ "base_types": [], "constants": [], "functions": [], "name": "Thing", "properties": [ {{ "get_privilege": [ {{ "name": "default" }} ],
@@ -543,7 +557,7 @@ fn check_4_from_module_names_a_shipped_declaring_file_with_its_uuid() {
 }
 
 #[test]
-fn check_5_an_unqualified_bind_type_is_declared_in_the_module() {
+fn an_unqualified_bind_type_is_declared_in_the_module() {
     let mut tag = tiny_tag();
     let broken = r#"{ "base_types": [ { "is_bind_type": true, "is_errorable": false, "name": "Missing" } ], "constants": [],
         "functions": [], "name": "Thing", "properties": [], "type": { "is_bind_type": true, "is_errorable": false, "name": "Thing" } }"#;
@@ -553,7 +567,7 @@ fn check_5_an_unqualified_bind_type_is_declared_in_the_module() {
 }
 
 #[test]
-fn check_5_an_unqualified_member_type_is_declared_in_the_module() {
+fn an_unqualified_member_type_is_declared_in_the_module() {
     let with_members = |property_type: &str, argument_type: &str| {
         let class = format!(
             r#"{{ "base_types": [], "constants": [], "functions": [ {{ "arguments": [ {{ "details": null, "name": "a",
@@ -592,7 +606,7 @@ fn check_5_an_unqualified_member_type_is_declared_in_the_module() {
 }
 
 #[test]
-fn check_6_no_duplicate_declarations_or_members() {
+fn a_declaration_listed_twice_fails_the_duplicate_check() {
     let mut tag = tiny_tag();
     *tag.module("common_1.0.0.json") = native(
         "@minecraft/common",
@@ -601,6 +615,10 @@ fn check_6_no_duplicate_declarations_or_members() {
         "",
     );
     assert_eq!(failed(&tag), [Check::Duplicate]);
+}
+
+#[test]
+fn a_member_listed_twice_fails_the_duplicate_check() {
     let mut tag = tiny_tag();
     let doubled = r#"{ "base_types": [], "constants": [], "functions": [], "name": "Thing", "properties": [
         { "get_privilege": [ { "name": "default" } ], "is_baked": false, "is_read_only": true, "name": "p",
@@ -614,7 +632,7 @@ fn check_6_no_duplicate_declarations_or_members() {
 }
 
 #[test]
-fn check_7_every_peer_version_is_shipped_but_vanilla_data() {
+fn every_peer_version_is_shipped_but_vanilla_data() {
     let mut tag = tiny_tag();
     let text = tag.module("server-bindings_1.0.0.json");
     *text = text.replace(
@@ -625,7 +643,7 @@ fn check_7_every_peer_version_is_shipped_but_vanilla_data() {
 }
 
 #[test]
-fn check_8_error_types_need_is_errorable() {
+fn error_types_need_is_errorable() {
     let mut tag = tiny_tag();
     let broken = r#"{ "base_types": [], "constants": [], "functions": [], "name": "Thing", "properties": [ { "get_privilege": [ { "name": "default" } ],
         "is_baked": false, "is_read_only": true, "name": "p", "type": { "error_types": [], "is_bind_type": false, "is_errorable": true,
@@ -635,37 +653,40 @@ fn check_8_error_types_need_is_errorable() {
     assert_eq!(failed(&tag), [Check::ErrorTypes]);
 }
 
-#[test]
-fn check_9_argument_bounds_are_ordered_and_exact() {
-    let with_details = |details: &str| {
-        let function = format!(
-            r#"{{ "base_types": [], "constants": [], "functions": [ {{ "arguments": [ {{ "details": {details}, "name": "a",
-            "type": {{ "is_bind_type": false, "is_errorable": false, "name": "float" }} }} ],
-            "call_privilege": [ {{ "name": "default" }} ], "is_constructor": false, "is_static": false, "name": "f",
-            "return_type": {{ "is_bind_type": false, "is_errorable": false, "name": "undefined" }} }} ],
-            "name": "Thing", "properties": [], "type": {{ "is_bind_type": true, "is_errorable": false, "name": "Thing" }} }}"#
-        );
-        let mut tag = tiny_tag();
-        *tag.module("common_1.0.0.json") = native("@minecraft/common", COMMON, &[function], "");
-        tag
-    };
-    assert!(
-        with_details(r#"{ "max_value": 15, "min_value": 0 }"#)
-            .generate()
-            .is_ok()
+/// The tag whose one function has an argument with the JSON `details`.
+fn tag_with_argument_details(details: &str) -> Tag {
+    let function = format!(
+        r#"{{ "base_types": [], "constants": [], "functions": [ {{ "arguments": [ {{ "details": {details}, "name": "a",
+        "type": {{ "is_bind_type": false, "is_errorable": false, "name": "float" }} }} ],
+        "call_privilege": [ {{ "name": "default" }} ], "is_constructor": false, "is_static": false, "name": "f",
+        "return_type": {{ "is_bind_type": false, "is_errorable": false, "name": "undefined" }} }} ],
+        "name": "Thing", "properties": [], "type": {{ "is_bind_type": true, "is_errorable": false, "name": "Thing" }} }}"#
     );
-    assert_eq!(
-        failed(&with_details(r#"{ "max_value": 0, "min_value": 15 }"#)),
-        [Check::DetailBounds]
-    );
-    assert_eq!(
-        failed(&with_details(r#"{ "max_value": 9007199254740993 }"#)),
-        [Check::DetailBounds]
-    );
+    let mut tag = tiny_tag();
+    *tag.module("common_1.0.0.json") = native("@minecraft/common", COMMON, &[function], "");
+    tag
 }
 
 #[test]
-fn check_10_one_beta_per_module_and_no_other_pre_release() {
+fn argument_bounds_in_order_pass() {
+    let tag = tag_with_argument_details(r#"{ "max_value": 15, "min_value": 0 }"#);
+    assert!(tag.generate().is_ok());
+}
+
+#[test]
+fn argument_bounds_out_of_order_fail_the_bounds_check() {
+    let tag = tag_with_argument_details(r#"{ "max_value": 0, "min_value": 15 }"#);
+    assert_eq!(failed(&tag), [Check::DetailBounds]);
+}
+
+#[test]
+fn an_argument_bound_a_double_cannot_hold_exactly_fails_the_bounds_check() {
+    let tag = tag_with_argument_details(r#"{ "max_value": 9007199254740993 }"#);
+    assert_eq!(failed(&tag), [Check::DetailBounds]);
+}
+
+#[test]
+fn a_second_beta_of_a_module_fails_the_pre_release_check() {
     let mut tag = tiny_tag();
     tag.script_modules.insert(
         "common_1.1.0-beta.json".to_owned(),
@@ -676,6 +697,10 @@ fn check_10_one_beta_per_module_and_no_other_pre_release() {
         native("@minecraft/common", COMMON, &[], ""),
     );
     assert_eq!(failed(&tag), [Check::PreRelease]);
+}
+
+#[test]
+fn a_pre_release_that_is_not_a_beta_fails_the_pre_release_check() {
     let mut tag = tiny_tag();
     tag.script_modules.insert(
         "common_1.1.0-rc.json".to_owned(),
@@ -685,7 +710,7 @@ fn check_10_one_beta_per_module_and_no_other_pre_release() {
 }
 
 #[test]
-fn check_11_one_uuid_per_module() {
+fn one_uuid_per_module() {
     let mut tag = tiny_tag();
     tag.script_modules.insert(
         "common_1.1.0.json".to_owned(),
@@ -694,10 +719,9 @@ fn check_11_one_uuid_per_module() {
     assert_eq!(failed(&tag), [Check::Uuid]);
 }
 
-#[test]
-fn checks_12_and_13_from_module_outside_the_peers_is_information() {
-    // `server-ui-bindings` peers `server` 1.0.0; a type from `server-bindings` (not a peer) and
-    // one from `common` 1.0.0 at another version would both be information only.
+/// The report of a tag in which `server-ui-bindings`, which peers `server` 1.0.0, uses a type
+/// from `server-bindings` (not a peer) and one from `common` at a version that is not its peer.
+fn report_of_types_from_modules_outside_the_peers() -> Vec<Finding> {
     let mut tag = tiny_tag();
     tag.script_modules.insert(
         "common_1.1.0.json".to_owned(),
@@ -724,12 +748,22 @@ fn checks_12_and_13_from_module_outside_the_peers_is_information() {
             r#"{PEER_COMMON}, {{ "name": "@minecraft/server", "uuid": "{SERVER}", "versions": [ {{ "version": "1.0.0" }} ] }}"#
         ),
     );
-    let report = report(&tag);
+    report(&tag)
+}
+
+#[test]
+fn a_from_module_that_is_no_peer_is_information() {
+    let report = report_of_types_from_modules_outside_the_peers();
     assert!(
         report
             .iter()
             .any(|f| f.check == Check::FromModulePeer && f.level == Level::Info)
     );
+}
+
+#[test]
+fn a_from_module_at_a_version_that_is_not_the_peers_is_information() {
+    let report = report_of_types_from_modules_outside_the_peers();
     assert!(
         report
             .iter()
@@ -738,7 +772,7 @@ fn checks_12_and_13_from_module_outside_the_peers_is_information() {
 }
 
 #[test]
-fn check_14_after_events_are_classes_of_the_bindings_file() {
+fn after_events_are_classes_of_the_bindings_file() {
     let mut tag = tiny_tag();
     tag.after_events =
         tag.after_events
@@ -747,7 +781,7 @@ fn check_14_after_events_are_classes_of_the_bindings_file() {
 }
 
 #[test]
-fn check_16_block_states_name_a_block_property() {
+fn block_states_name_a_block_property() {
     let mut tag = tiny_tag();
     let blocks = tag.vanilla_data.get_mut("mojang-blocks.json").unwrap();
     *blocks = blocks.replacen(
@@ -759,7 +793,7 @@ fn check_16_block_states_name_a_block_property() {
 }
 
 #[test]
-fn check_16_unused_block_properties_are_information() {
+fn unused_block_properties_are_information() {
     let mut tag = tiny_tag();
     let blocks = tag.vanilla_data.get_mut("mojang-blocks.json").unwrap();
     *blocks = blocks.replacen(
@@ -775,10 +809,14 @@ fn check_16_unused_block_properties_are_information() {
 }
 
 #[test]
-fn check_17_command_parameter_types_are_enums_or_tokens() {
+fn a_parameter_type_that_is_no_enum_or_token_fails_the_command_types_check() {
     let mut tag = tiny_tag();
     tag.commands = tag.commands.replacen("\"SELECTION\"", "\"SELECTOR\"", 1);
     assert_eq!(failed(&tag), [Check::CommandTypes]);
+}
+
+#[test]
+fn an_unreferenced_command_enum_is_information() {
     let mut tag = tiny_tag();
     tag.commands = tag.commands.replacen(
         "\"command_enums\": [",
@@ -793,7 +831,7 @@ fn check_17_command_parameter_types_are_enums_or_tokens() {
 }
 
 #[test]
-fn check_18_schema_refs_resolve_after_percent_decoding() {
+fn schema_refs_resolve_after_percent_decoding() {
     let tag = tiny_tag();
     let found = report(&tag)
         .into_iter()
@@ -812,7 +850,7 @@ fn check_18_schema_refs_resolve_after_percent_decoding() {
 }
 
 #[test]
-fn headers_vanilla_data_type_matches_the_file() {
+fn a_vanilla_data_type_that_does_not_match_its_file_fails_the_headers_check() {
     let mut tag = tiny_tag();
     let effects = tag.vanilla_data.get_mut("mojang-effects.json").unwrap();
     *effects = effects.replace("\"effect\"", "\"potionEffect\"");
@@ -820,7 +858,7 @@ fn headers_vanilla_data_type_matches_the_file() {
 }
 
 #[test]
-fn headers_block_properties_only_on_blocks_and_typed() {
+fn block_properties_in_a_file_that_is_not_the_blocks_fail_the_headers_check() {
     let mut tag = tiny_tag();
     let items = tag.vanilla_data.get_mut("mojang-items.json").unwrap();
     *items = items.replacen(
@@ -829,6 +867,10 @@ fn headers_block_properties_only_on_blocks_and_typed() {
         1,
     );
     assert_eq!(failed(&tag), [Check::Headers]);
+}
+
+#[test]
+fn a_block_property_value_of_the_wrong_type_fails_the_headers_check() {
     let mut tag = tiny_tag();
     let blocks = tag.vanilla_data.get_mut("mojang-blocks.json").unwrap();
     *blocks = blocks.replacen("\"value\": \"granite\"", "\"value\": 3", 1);
@@ -836,10 +878,14 @@ fn headers_block_properties_only_on_blocks_and_typed() {
 }
 
 #[test]
-fn headers_a_missing_or_unknown_vanilla_data_file_fails() {
+fn a_missing_vanilla_data_file_fails_the_headers_check() {
     let mut tag = tiny_tag();
     tag.vanilla_data.remove("mojang-features.json");
     assert!(failed(&tag).contains(&Check::Headers));
+}
+
+#[test]
+fn an_unknown_vanilla_data_file_fails_the_headers_check() {
     let mut tag = tiny_tag();
     tag.vanilla_data.insert(
         "mojang-fogs.json".to_owned(),
@@ -850,7 +896,7 @@ fn headers_a_missing_or_unknown_vanilla_data_file_fails() {
 }
 
 #[test]
-fn headers_unseen_data_is_information() {
+fn data_the_model_has_not_seen_is_information() {
     // A `dependencies` entry and a string module constant parse, and are reported.
     let mut tag = tiny_tag();
     let text = tag.module("common_1.0.0.json");
@@ -875,7 +921,7 @@ fn headers_unseen_data_is_information() {
 }
 
 #[test]
-fn the_vanilla_tables_render_lists_in_file_order_and_commands_sorted() {
+fn the_blocks_list_is_the_file_then_the_unlisted_blocks_then_the_games_list() {
     let generated = tiny_tag().generate().unwrap();
     // The file's blocks, then the blocks the game registers and the file leaves out.
     let unlisted: Vec<String> = super::step::UNLISTED_BLOCKS
@@ -897,8 +943,18 @@ fn the_vanilla_tables_render_lists_in_file_order_and_commands_sorted() {
             .vanilla_ids
             .contains(&format!("blocks: &[{}],", blocks.join(", ")))
     );
-    assert!(unlisted.contains(&"\"minecraft:end_gateway\"".to_owned()));
+}
+
+#[test]
+fn a_block_the_game_registers_and_the_metadata_lacks_is_listed() {
+    let generated = tiny_tag().generate().unwrap();
+    assert!(generated.vanilla_ids.contains("\"minecraft:end_gateway\""));
+}
+
+#[test]
+fn the_items_and_potions_of_the_games_lists_follow_those_of_the_metadata() {
     // The items and potions of the game's lists the metadata lacks follow theirs.
+    let generated = tiny_tag().generate().unwrap();
     for name in [
         "\"minecraft:element_0\"",
         "\"minecraft:frostbite_spawn_egg\"",
@@ -907,6 +963,11 @@ fn the_vanilla_tables_render_lists_in_file_order_and_commands_sorted() {
     ] {
         assert!(generated.vanilla_ids.contains(name), "{name}");
     }
+}
+
+#[test]
+fn an_enchantment_with_a_value_is_an_alias_of_that_value() {
+    let generated = tiny_tag().generate().unwrap();
     assert!(
         generated
             .vanilla_ids
@@ -917,14 +978,29 @@ fn the_vanilla_tables_render_lists_in_file_order_and_commands_sorted() {
             "enchantment_aliases: &[(\"minecraft:bow_infinity\", \"minecraft:infinity\")],"
         )
     );
+}
+
+#[test]
+fn the_potion_types_are_the_potion_deliveries() {
+    let generated = tiny_tag().generate().unwrap();
     assert!(
         generated
             .vanilla_ids
             .contains("potion_types: &[\"Consume\"],")
     );
+}
+
+#[test]
+fn the_commands_are_sorted_by_name() {
+    let generated = tiny_tag().generate().unwrap();
     let gamemode = generated.commands.find("name: \"gamemode\"").unwrap();
     let list = generated.commands.find("name: \"list\"").unwrap();
     assert!(gamemode < list);
+}
+
+#[test]
+fn a_command_renders_its_parameters_aliases_and_permissions() {
+    let generated = tiny_tag().generate().unwrap();
     assert!(
         generated
             .commands
@@ -935,12 +1011,21 @@ fn the_vanilla_tables_render_lists_in_file_order_and_commands_sorted() {
             .commands
             .contains("aliases: &[\"gm\"], permission_level: 1, requires_cheats: true")
     );
+}
+
+#[test]
+fn a_command_enum_renders_its_values() {
+    let generated = tiny_tag().generate().unwrap();
     assert!(
         generated
             .commands
             .contains("CommandEnum { name: \"GameMode\", values: &[\"survival\"] },")
     );
-    // Descriptions are Mojang text and are not generated.
+}
+
+#[test]
+fn command_descriptions_are_mojang_text_and_are_not_generated() {
+    let generated = tiny_tag().generate().unwrap();
     assert!(!generated.commands.contains("Sets a game mode."));
 }
 

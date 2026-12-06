@@ -151,10 +151,13 @@ mod tests {
 
     #[test]
     fn rejects_lengths_other_than_one_or_four() {
-        assert!(decode_finalized_state(&[]).is_err());
-        assert!(decode_finalized_state(&[0, 0]).is_err());
-        assert!(decode_finalized_state(&[0, 0, 0]).is_err());
-        assert!(decode_finalized_state(&[0, 0, 0, 0, 0]).is_err());
+        for bytes in [&[][..], &[0, 0], &[0, 0, 0], &[0, 0, 0, 0, 0]] {
+            assert!(
+                matches!(decode_finalized_state(bytes), Err(Error::Invalid(_))),
+                "{} bytes were accepted",
+                bytes.len()
+            );
+        }
     }
 
     #[test]

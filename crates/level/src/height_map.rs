@@ -148,26 +148,26 @@ mod tests {
         assert_eq!(decoded, original);
     }
 
+    /// A payload that is not exactly the heights plus the biome ids is refused, whether it is
+    /// cut short after the heights or carries one byte too many.
     #[test]
-    fn rejects_truncated_payload() {
+    fn rejects_a_payload_of_the_wrong_size() {
         let mut buf = Cursor::new(Vec::new());
         sample().to_disk(&mut buf).unwrap();
-        let mut bytes = buf.into_inner();
-        bytes.truncate(HEIGHTS_SIZE);
+        let exact = buf.into_inner();
 
-        let mut reader = Cursor::new(bytes.as_slice());
-        assert!(HeightMap::from_disk(&mut reader).is_err());
-    }
+        let mut truncated = exact.clone();
+        truncated.truncate(HEIGHTS_SIZE);
+        let mut oversized = exact;
+        oversized.push(0);
 
-    #[test]
-    fn rejects_oversized_payload() {
-        let mut buf = Cursor::new(Vec::new());
-        sample().to_disk(&mut buf).unwrap();
-        let mut bytes = buf.into_inner();
-        bytes.push(0);
-
-        let mut reader = Cursor::new(bytes.as_slice());
-        assert!(HeightMap::from_disk(&mut reader).is_err());
+        for (what, bytes) in [("truncated", truncated), ("oversized", oversized)] {
+            let mut reader = Cursor::new(bytes.as_slice());
+            assert!(
+                matches!(HeightMap::from_disk(&mut reader), Err(Error::Invalid(_))),
+                "{what} payload was accepted"
+            );
+        }
     }
 
     #[test]

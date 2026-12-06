@@ -472,23 +472,31 @@ mod tests {
     }
 
     #[test]
-    fn legacy_lookup_found_and_unknown() {
+    fn legacy_lookup_finds_a_known_entry() {
         let provider = TestProvider;
         let found = provider.legacy_block_state("legacy:wood", 0).unwrap();
         assert_eq!(found.block.name, "minecraft:oak_planks");
         assert_eq!(found.version, 1);
+    }
 
+    #[test]
+    fn legacy_lookup_of_an_unknown_entry_is_none() {
+        let provider = TestProvider;
         assert!(provider.legacy_block_state("legacy:wood", 1).is_none());
         assert!(provider.legacy_block_state("legacy:nothing", 0).is_none());
     }
 
     #[test]
-    fn numeric_lookup_found_and_unknown() {
+    fn numeric_lookup_finds_a_known_entry() {
         let provider = TestProvider;
         let found = provider.numeric_block_state(5, 0).unwrap();
         assert_eq!(found.block.name, "minecraft:oak_planks");
         assert_eq!(found.version, 1);
+    }
 
+    #[test]
+    fn numeric_lookup_of_an_unknown_entry_is_none() {
+        let provider = TestProvider;
         assert!(provider.numeric_block_state(5, 1).is_none());
         assert!(provider.numeric_block_state(255, 255).is_none());
     }
@@ -650,9 +658,8 @@ mod tests {
     }
 
     /// A provider that implements only the non-defaulted `ContentProvider` methods --
-    /// shared by [`default_neighbour_hooks_opt_out`] and [`default_is_air_opts_out`] so
-    /// both can exercise the trait's default-method opt-outs against the same minimal
-    /// implementation.
+    /// shared by the `default_*` tests so each can exercise a trait default-method opt-out
+    /// against the same minimal implementation.
     struct Minimal;
 
     impl ContentProvider for Minimal {
@@ -674,10 +681,16 @@ mod tests {
     }
 
     #[test]
-    fn default_neighbour_hooks_opt_out() {
+    fn default_needs_neighbours_opts_out() {
         let provider = Minimal;
         let state = block("minecraft:oak_stairs", Some(1));
         assert!(!provider.needs_neighbours(&state));
+    }
+
+    #[test]
+    fn default_resolve_with_neighbours_returns_the_state_as_no_entry() {
+        let provider = Minimal;
+        let state = block("minecraft:oak_stairs", Some(1));
         match provider.resolve_with_neighbours(state.clone(), &mut |_offset| None) {
             ContextResolution::NoEntry(returned) => assert_eq!(returned, state),
             other => panic!("expected NoEntry, got {other:?}"),
@@ -694,9 +707,14 @@ mod tests {
     }
 
     #[test]
-    fn biome_name_reports_unknown_as_none() {
+    fn biome_name_finds_a_known_id() {
         let provider = TestProvider;
         assert_eq!(provider.biome_name(1), Some("minecraft:plains"));
+    }
+
+    #[test]
+    fn biome_name_reports_an_unknown_id_as_none() {
+        let provider = TestProvider;
         assert_eq!(provider.biome_name(9999), None);
     }
 }

@@ -85,7 +85,7 @@
 //! big-endian. **Every candidate matches zero of the 23 real entries in the
 //! fixture corpus** -- pinned by
 //! `dictionary_key_candidates_match_no_real_entry` in
-//! `tests/metadata_dictionary_write.rs`, which also prints every real key
+//! the integration tests, which also prints every real key
 //! for inspection.
 //!
 //! Neither reference checkout offers a mechanism either: one only *reads*
@@ -106,7 +106,7 @@
 //! The corpus has no pair of *independently generated* worlds sharing
 //! identical entry content to distinguish the two, so this is not treated
 //! as evidence of content-derivation. See
-//! `tests/metadata_dictionary_write.rs`'s module docs for the full
+//! the integration tests' module docs for the full
 //! writeup, including the per-dimension `0x3f`-presence finding that
 //! motivated checking this in the first place.
 //!
@@ -499,7 +499,7 @@ mod tests {
     #[test]
     fn unknown_field_survives_decode_then_encode() {
         // A field this crate has no accessor for must not be dropped on
-        // re-encode (architecture decision 7).
+        // re-encode.
         let mut compound = nbtx::Compound::new();
         compound.insert(
             "DimensionName".into(),
@@ -523,7 +523,10 @@ mod tests {
 
     #[test]
     fn decode_rejects_truncated_count() {
-        assert!(MetadataDictionary::decode(&[0u8; 3]).is_err());
+        assert!(matches!(
+            MetadataDictionary::decode(&[0u8; 3]),
+            Err(Error::IoError(_))
+        ));
     }
 
     #[test]
@@ -531,7 +534,10 @@ mod tests {
         let mut bytes = Vec::new();
         bytes.extend_from_slice(&1u32.to_le_bytes());
         bytes.extend_from_slice(&[0u8; 4]); // only 4 of the required 8 key bytes
-        assert!(MetadataDictionary::decode(&bytes).is_err());
+        assert!(matches!(
+            MetadataDictionary::decode(&bytes),
+            Err(Error::IoError(_))
+        ));
     }
 
     #[test]
@@ -540,7 +546,10 @@ mod tests {
         bytes.extend_from_slice(&1u32.to_le_bytes());
         bytes.extend_from_slice(&[0u8; 8]);
         bytes.push(0x0a); // Compound tag, then nothing -- truncated mid-header
-        assert!(MetadataDictionary::decode(&bytes).is_err());
+        assert!(matches!(
+            MetadataDictionary::decode(&bytes),
+            Err(Error::NbtError(_))
+        ));
     }
 
     #[test]
@@ -550,7 +559,10 @@ mod tests {
         bytes.extend_from_slice(&[0u8; 8]);
         bytes.extend_from_slice(&nbtx::to_le_bytes(&nbtx::Value::Byte(0)).unwrap());
         // Only one entry actually follows.
-        assert!(MetadataDictionary::decode(&bytes).is_err());
+        assert!(matches!(
+            MetadataDictionary::decode(&bytes),
+            Err(Error::IoError(_))
+        ));
     }
 
     #[test]
@@ -559,7 +571,10 @@ mod tests {
         dict.insert([1; 8], sample_entry("Overworld", -64, 320));
         let mut bytes = dict.encode().unwrap();
         bytes.push(0xff); // stray trailing byte
-        assert!(MetadataDictionary::decode(&bytes).is_err());
+        assert!(matches!(
+            MetadataDictionary::decode(&bytes),
+            Err(Error::Invalid(_))
+        ));
     }
 
     #[test]

@@ -61,7 +61,7 @@ pub enum KeyVariant {
     /// cache: a value read here is carried through this raw layer verbatim
     /// like everything else in a [`crate::chunk::ChunkRecords`] group, but a
     /// write path that edits actors must regenerate it rather than trust a
-    /// stale copy (Phase 5's GC/maintenance work, not this layer's).
+    /// stale copy (actor maintenance's GC/maintenance work, not this layer's).
     ActorDigest,
 }
 
@@ -559,8 +559,26 @@ mod tests {
         assert_eq!(&decoded, key);
     }
 
+    /// Whether `bytes` is refused with [`Error::Invalid`]: neither a chunk key nor a known
+    /// string key.
+    fn is_not_a_key(bytes: &[u8]) -> bool {
+        matches!(
+            Key::deserialize(&mut Cursor::new(bytes)),
+            Err(Error::Invalid(_))
+        )
+    }
+
+    /// Whether `bytes` is refused as text that is not UTF-8, the error a key of no chunk-key
+    /// length gets when its bytes cannot even be a string key.
+    fn is_not_utf8_text(bytes: &[u8]) -> bool {
+        matches!(
+            Key::deserialize(&mut Cursor::new(bytes)),
+            Err(Error::IoError(e)) if e.kind() == std::io::ErrorKind::InvalidData
+        )
+    }
+
     #[test]
-    fn overworld_chunk_key_9_bytes() {
+    fn nine_byte_key_reads_as_an_overworld_chunk_key() {
         let mut buf = Vec::new();
         buf.extend_from_slice(&1i32.to_le_bytes());
         buf.extend_from_slice(&2i32.to_le_bytes());
@@ -577,7 +595,7 @@ mod tests {
     }
 
     #[test]
-    fn legacy_block_extra_data_and_conversion_data_are_recognized_tags() {
+    fn legacy_block_extra_data_and_conversion_data_tags_read_as_chunk_keys() {
         for (tag, variant) in [
             (0x34u8, KeyVariant::LegacyBlockExtraData),
             (0x37u8, KeyVariant::ConversionData),
@@ -599,7 +617,7 @@ mod tests {
     }
 
     #[test]
-    fn overworld_subchunk_key_10_bytes() {
+    fn ten_byte_key_reads_as_an_overworld_subchunk_key() {
         let mut buf = Vec::new();
         buf.extend_from_slice(&(-4i32).to_le_bytes());
         buf.extend_from_slice(&5i32.to_le_bytes());
@@ -617,7 +635,7 @@ mod tests {
     }
 
     #[test]
-    fn nether_chunk_key_13_bytes() {
+    fn thirteen_byte_key_reads_as_a_nether_chunk_key() {
         let mut buf = Vec::new();
         buf.extend_from_slice(&10i32.to_le_bytes());
         buf.extend_from_slice(&20i32.to_le_bytes());
@@ -635,7 +653,7 @@ mod tests {
     }
 
     #[test]
-    fn end_subchunk_key_14_bytes() {
+    fn fourteen_byte_key_reads_as_an_end_subchunk_key() {
         let mut buf = Vec::new();
         buf.extend_from_slice(&(-1i32).to_le_bytes());
         buf.extend_from_slice(&(-2i32).to_le_bytes());
@@ -654,7 +672,7 @@ mod tests {
     }
 
     #[test]
-    fn undefined_dimension_chunk_key_13_bytes_round_trips() {
+    fn undefined_dimension_chunk_key_round_trips() {
         // `serialize` can emit dimension id 3 (Undefined), so `deserialize` must accept it.
         let key = Key {
             chunk: ChunkPosition(3, -8),
@@ -666,7 +684,7 @@ mod tests {
     }
 
     #[test]
-    fn undefined_dimension_subchunk_key_14_bytes_round_trips() {
+    fn undefined_dimension_subchunk_key_round_trips() {
         let key = Key {
             chunk: ChunkPosition(-9, 12),
             dimension: Dimension::Undefined,
@@ -677,18 +695,15 @@ mod tests {
     }
 
     #[test]
-    fn local_player_string_key() {
+    fn local_player_string_key_reads_as_local_player() {
         let mut cursor = Cursor::new(LOCAL_PLAYER.as_bytes());
         let key = Key::deserialize(&mut cursor).unwrap();
 
         assert_eq!(key.data, KeyVariant::LocalPlayer);
     }
 
-    /// `Key::serialize` previously fell through to the generic tag-byte shape
-    /// for `LocalPlayer` (writing 8 zero coordinate bytes plus a `0xff` tag
-    /// rather than `~local_player`'s 13 ASCII bytes), so it never actually
-    /// round-tripped -- nothing exercised `serialize` on this variant before.
-    /// Fixed alongside `digp`'s equally string-shaped key.
+    /// `LocalPlayer` is written as the 13 ASCII bytes of `~local_player`, not as
+    /// coordinates plus a tag byte, and reads back as the same key.
     #[test]
     fn local_player_key_round_trips() {
         let key = Key {
@@ -706,7 +721,7 @@ mod tests {
     }
 
     #[test]
-    fn overworld_digp_key_12_bytes() {
+    fn twelve_byte_digp_key_reads_as_an_overworld_actor_digest() {
         let mut buf = Vec::new();
         buf.extend_from_slice(ACTOR_DIGEST_PREFIX);
         buf.extend_from_slice(&3i32.to_le_bytes());
@@ -729,7 +744,7 @@ mod tests {
     }
 
     #[test]
-    fn nether_digp_key_16_bytes() {
+    fn sixteen_byte_digp_key_reads_as_a_nether_actor_digest() {
         let mut buf = Vec::new();
         buf.extend_from_slice(ACTOR_DIGEST_PREFIX);
         buf.extend_from_slice(&11i32.to_le_bytes());
@@ -751,22 +766,20 @@ mod tests {
     }
 
     #[test]
-    fn digp_key_with_invalid_dimension_is_rejected() {
+    fn digp_key_with_a_dimension_past_the_accepted_bound_is_refused() {
         let mut buf = Vec::new();
         buf.extend_from_slice(ACTOR_DIGEST_PREFIX);
         buf.extend_from_slice(&1i32.to_le_bytes());
         buf.extend_from_slice(&2i32.to_le_bytes());
-        // Outside `MAX_ACCEPTED_DIMENSION_ID`, unlike the add-on-dimension-range case
-        // covered by `digp_key_with_an_add_on_dimension_id_round_trips` below.
+        // Outside `MAX_ACCEPTED_DIMENSION_ID`, unlike the add-on dimension id of
+        // `digp_key_with_an_add_on_dimension_id_round_trips`.
         buf.extend_from_slice(&(MAX_ACCEPTED_DIMENSION_ID + 1).to_le_bytes());
 
-        let mut cursor = Cursor::new(buf.as_slice());
-        assert!(Key::deserialize(&mut cursor).is_err());
+        assert!(is_not_a_key(&buf));
     }
 
-    /// A dimension id in the widened but still-bounded accepted range (here, a value in
-    /// the id space real add-on dimensions actually use) parses as [`Dimension::Other`]
-    /// rather than being rejected -- this is the behavior change this widening exists for.
+    /// A dimension id in the accepted range but outside 0-3 (here, a value in the id space
+    /// real add-on dimensions use) reads as [`Dimension::Other`] and re-encodes identically.
     #[test]
     fn digp_key_with_an_add_on_dimension_id_round_trips() {
         let mut buf = Vec::new();
@@ -788,12 +801,8 @@ mod tests {
         roundtrip(&key);
     }
 
-    /// A 12/16-byte key that merely starts with `digp` bytes but isn't
-    /// actually the digest prefix (i.e. a string key that happens to share
-    /// the first four bytes) must not be misparsed. This is a synthetic
-    /// stress on the length/prefix check, distinct from the existing
-    /// 8-byte `string_key_digp_prefix_is_not_a_chunk_key` case above, which
-    /// exercises a length neither shape accepts.
+    /// A 12-byte key whose first four bytes are not the digest prefix is not misread as a
+    /// `digp` key.
     #[test]
     fn twelve_byte_key_with_wrong_prefix_is_not_a_digp_key() {
         let mut buf = Vec::new();
@@ -801,36 +810,21 @@ mod tests {
         buf.extend_from_slice(&1i32.to_le_bytes());
         buf.extend_from_slice(&2i32.to_le_bytes());
 
-        let mut cursor = Cursor::new(buf.as_slice());
-        assert!(Key::deserialize(&mut cursor).is_err());
+        assert!(is_not_a_key(&buf));
     }
 
+    /// Each of these is the length of a real chunk key (or of the `digp` shape) but its tag
+    /// byte, or its missing coordinates, does not make it one.
     #[test]
-    fn string_key_biome_data_9_bytes_is_not_a_chunk_key() {
-        // "BiomeData" happens to be 9 bytes, the same length as an overworld chunk key,
-        // but its byte at the tag offset does not decode to a known `KeyVariant`.
-        let mut cursor = Cursor::new(b"BiomeData".as_slice());
-        assert!(Key::deserialize(&mut cursor).is_err());
-    }
-
-    #[test]
-    fn string_key_scoreboard_10_bytes_is_not_a_chunk_key() {
-        // "scoreboard" is 10 bytes, the same length as an overworld subchunk key, but its
-        // tag byte is not 0x2f (SubChunk), so it is correctly rejected.
-        let mut cursor = Cursor::new(b"scoreboard".as_slice());
-        assert!(Key::deserialize(&mut cursor).is_err());
-    }
-
-    #[test]
-    fn string_key_overworld_9_bytes_is_not_a_chunk_key() {
-        let mut cursor = Cursor::new(b"Overworld".as_slice());
-        assert!(Key::deserialize(&mut cursor).is_err());
-    }
-
-    #[test]
-    fn string_key_digp_prefix_is_not_a_chunk_key() {
-        let mut cursor = Cursor::new(b"digp\x00\x00\x00\x00".as_slice());
-        assert!(Key::deserialize(&mut cursor).is_err());
+    fn string_keys_are_not_read_as_chunk_keys() {
+        for name in [
+            b"BiomeData".as_slice(),
+            b"scoreboard",
+            b"Overworld",
+            b"digp\x00\x00\x00\x00",
+        ] {
+            assert!(is_not_a_key(name), "{name:?} read as a chunk key");
+        }
     }
 
     #[test]
@@ -841,34 +835,32 @@ mod tests {
         buf.push(0x2b); // Biome3d, not SubChunk
         buf.push(0x00); // stray trailing byte
 
-        let mut cursor = Cursor::new(buf.as_slice());
-        assert!(Key::deserialize(&mut cursor).is_err());
+        assert!(is_not_a_key(&buf));
     }
 
-    #[test]
-    fn thirteen_byte_key_with_invalid_dimension_is_rejected() {
+    /// A thirteen-byte `HeightMap` key of chunk (1, 2) in the dimension `dimension_id`.
+    fn thirteen_byte_height_map_key(dimension_id: i32) -> Vec<u8> {
         let mut buf = Vec::new();
         buf.extend_from_slice(&1i32.to_le_bytes());
         buf.extend_from_slice(&2i32.to_le_bytes());
-        // Negative ids are never valid: no real dimension id is negative, so
-        // `known_dimension_id` rejects them regardless of magnitude.
-        buf.extend_from_slice(&(-7i32).to_le_bytes());
+        buf.extend_from_slice(&dimension_id.to_le_bytes());
         buf.push(0x2d); // HeightMap
-
-        let mut cursor = Cursor::new(buf.as_slice());
-        assert!(Key::deserialize(&mut cursor).is_err());
+        buf
     }
 
+    /// A negative id is never a real dimension; its bytes are not UTF-8, so the key is not
+    /// even text.
     #[test]
-    fn thirteen_byte_key_just_past_the_accepted_dimension_bound_is_rejected() {
-        let mut buf = Vec::new();
-        buf.extend_from_slice(&1i32.to_le_bytes());
-        buf.extend_from_slice(&2i32.to_le_bytes());
-        buf.extend_from_slice(&(MAX_ACCEPTED_DIMENSION_ID + 1).to_le_bytes());
-        buf.push(0x2d); // HeightMap
+    fn thirteen_byte_key_with_a_negative_dimension_id_is_refused() {
+        assert!(is_not_utf8_text(&thirteen_byte_height_map_key(-7)));
+    }
 
-        let mut cursor = Cursor::new(buf.as_slice());
-        assert!(Key::deserialize(&mut cursor).is_err());
+    /// An id just past the accepted bound is too large to be a dimension.
+    #[test]
+    fn thirteen_byte_key_with_a_dimension_id_past_the_accepted_bound_is_refused() {
+        assert!(is_not_a_key(&thirteen_byte_height_map_key(
+            MAX_ACCEPTED_DIMENSION_ID + 1
+        )));
     }
 
     #[test]
@@ -888,10 +880,8 @@ mod tests {
         roundtrip(&key);
     }
 
-    /// A dimension id well inside the widened range but outside 0-3 parses as
-    /// [`Dimension::Other`] and re-encodes to the identical bytes -- the widened
-    /// round-trip pinned at the type level in `dimension.rs`, exercised here through
-    /// the actual key wire format.
+    /// A dimension id well inside the accepted range but outside 0-3 survives the key wire
+    /// format as [`Dimension::Other`].
     #[test]
     fn thirteen_byte_key_with_an_add_on_dimension_id_round_trips() {
         let key = Key {
@@ -1037,24 +1027,29 @@ mod tests {
     }
 
     #[test]
-    fn key_subchunk_absolute_index_uses_the_key_dimension() {
+    fn subchunk_absolute_index_applies_the_offset_to_an_overworld_key() {
         let overworld = Key {
             chunk: ChunkPosition(0, 0),
             dimension: Dimension::Overworld,
             data: KeyVariant::SubChunk { index: 4 },
         };
         assert_eq!(overworld.subchunk_absolute_index(25), Some(0));
+    }
 
-        // Same chunk version and raw index, but not the Overworld: the
-        // key's own dimension must reach the conversion, not just the
-        // window's chunk version, so no offset is applied here.
+    /// Same chunk version and raw index as the overworld case, but the key's own dimension
+    /// must reach the conversion, so no offset is applied here.
+    #[test]
+    fn subchunk_absolute_index_applies_no_offset_to_a_nether_key() {
         let nether = Key {
             chunk: ChunkPosition(0, 0),
             dimension: Dimension::Nether,
             data: KeyVariant::SubChunk { index: 4 },
         };
         assert_eq!(nether.subchunk_absolute_index(25), Some(4));
+    }
 
+    #[test]
+    fn subchunk_absolute_index_is_none_for_a_key_that_is_not_a_subchunk() {
         let non_subchunk = Key {
             chunk: ChunkPosition(0, 0),
             dimension: Dimension::Overworld,

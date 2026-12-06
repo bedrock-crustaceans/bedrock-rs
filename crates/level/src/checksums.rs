@@ -247,7 +247,7 @@ mod tests {
 
     #[test]
     fn round_trips_every_real_record_shape() {
-        let real_records: [&[u8]; 4] = [
+        let real_records: [&[u8]; 3] = [
             &[
                 0x06, 0x00, 0x00, 0x00, 0x2f, 0x00, 0x00, 0x2b, 0xbe, 0x41, 0x93, 0xf1, 0x63, 0xd6,
                 0xdd, 0x2f, 0x00, 0x01, 0x18, 0x21, 0x0b, 0x3c, 0xe2, 0xa8, 0xfa, 0x19, 0x2f, 0x00,
@@ -267,7 +267,6 @@ mod tests {
                 0x29, 0x15,
             ],
             &0i32.to_le_bytes(),
-            &[0x00, 0x00, 0x00, 0x00],
         ];
         for bytes in real_records {
             let records = decode_checksums(bytes).unwrap();
@@ -277,20 +276,20 @@ mod tests {
 
     #[test]
     fn decode_rejects_an_empty_value() {
-        assert!(decode_checksums(&[]).is_err());
+        assert!(matches!(decode_checksums(&[]), Err(Error::Invalid(_))));
     }
 
     #[test]
     fn decode_rejects_a_negative_count() {
         let bytes = (-1i32).to_le_bytes();
-        assert!(decode_checksums(&bytes).is_err());
+        assert!(matches!(decode_checksums(&bytes), Err(Error::Invalid(_))));
     }
 
     #[test]
     fn decode_rejects_a_count_that_overruns_the_value() {
         let mut bytes = 5i32.to_le_bytes().to_vec();
         bytes.extend_from_slice(&[0u8; RECORD_LEN]); // one record's worth, claims five
-        assert!(decode_checksums(&bytes).is_err());
+        assert!(matches!(decode_checksums(&bytes), Err(Error::Invalid(_))));
     }
 
     #[test]
@@ -298,6 +297,6 @@ mod tests {
         let mut bytes = 1i32.to_le_bytes().to_vec();
         bytes.extend_from_slice(&[0u8; RECORD_LEN]);
         bytes.push(0xaa);
-        assert!(decode_checksums(&bytes).is_err());
+        assert!(matches!(decode_checksums(&bytes), Err(Error::Invalid(_))));
     }
 }

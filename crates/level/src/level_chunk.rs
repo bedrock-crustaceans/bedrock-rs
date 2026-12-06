@@ -793,7 +793,7 @@ impl Chunk {
     /// here. This also does not address *when* migrating is appropriate:
     /// the digest scheme is understood to be tied to a chunk-version-era
     /// boundary, and this crate has no write-target machinery yet (see the
-    /// Phase 5 TODO entry) to know whether this chunk's own version is one
+    /// actor maintenance TODO entry) to know whether this chunk's own version is one
     /// the digest scheme applies to -- that judgment stays the caller's.
     ///
     /// On success, returns the number migrated.
@@ -968,7 +968,7 @@ impl Chunk {
     ///
     /// Only layer 0 (blocks) is considered -- every known neighbour-dependent case (stair
     /// shape, fence/wall connections, redstone routing, double-chest pairing, note-block
-    /// instrument, stem attachment) is a block-layer property; see the Phase 3 TODO entry
+    /// instrument, stem attachment) is a block-layer property; see the content upgrade TODO entry
     /// this pass implements.
     ///
     /// # Cross-chunk boundary: a documented gap, not a silent one
@@ -1400,7 +1400,7 @@ impl Chunk {
                 // The digest held entries at decode and holds none now --
                 // every actor this chunk had was removed. Delete the key
                 // entirely rather than leave a stale record with zero
-                // entries, per the Phase 5 "deleting empty digp" task.
+                // entries, per the actor maintenance "deleting empty digp" task.
                 records.take(KeyVariant::ActorDigest);
             }
             // Otherwise there was nothing to begin with -- no key, or a key
@@ -1625,34 +1625,28 @@ mod tests {
         );
     }
 
+    /// Source 25 is in family 25..=255. A target of 5 sits below it entirely, and a target of
+    /// 24 is just below the family floor the source already sits on. Neither may clamp up to
+    /// 25 (that would manufacture a version nobody asked for and silently enter the 25-28
+    /// offset window as a side effect): the source version is kept. This is the reverse of
+    /// promotion (3D source, 2D-family target), always a plain family-clamp refusal and
+    /// never attempted as a conversion.
     #[test]
     fn resolve_retarget_below_family_does_not_clamp_up_and_stays_unretargeted() {
-        // Source 25 is in family 25..=255; a target of 5 sits below it entirely. This must
-        // NOT clamp up to 25 (that would manufacture a version nobody asked for and, worse,
-        // silently enter the 25-28 offset window as a side effect -- see the SHOULD-FIX
-        // item this pins).
-        let decision = resolve_retarget(25, 5, None, false);
-        assert_eq!(decision.achieved, 25);
-        assert_eq!(decision.retarget, RetargetOutcome::Unretargeted);
-        assert_eq!(
-            decision.shortfall,
-            Some(StructuralShortfall::DifferentFamily)
-        );
-    }
-
-    #[test]
-    fn resolve_retarget_below_family_edge_case_lands_exactly_on_the_chunks_own_version() {
-        // Source already sits at its own family's floor (25); a target just below the
-        // family (24) must reproduce the source version untouched, not clamp anywhere. Note
-        // this is the *reverse* of promotion (3D source, 2D-family target) -- always a plain
-        // family-clamp refusal, never attempted as a conversion.
-        let decision = resolve_retarget(25, 24, None, false);
-        assert_eq!(decision.achieved, 25);
-        assert_eq!(decision.retarget, RetargetOutcome::Unretargeted);
-        assert_eq!(
-            decision.shortfall,
-            Some(StructuralShortfall::DifferentFamily)
-        );
+        for target in [5, 24] {
+            let decision = resolve_retarget(25, target, None, false);
+            assert_eq!(decision.achieved, 25, "target {target}");
+            assert_eq!(
+                decision.retarget,
+                RetargetOutcome::Unretargeted,
+                "target {target}"
+            );
+            assert_eq!(
+                decision.shortfall,
+                Some(StructuralShortfall::DifferentFamily),
+                "target {target}"
+            );
+        }
     }
 
     #[test]
@@ -1797,8 +1791,8 @@ mod tests {
 
     /// A synthetic, never-persisted chunk -- these tests are about the
     /// mutation surface and encode-time bookkeeping in this module, not
-    /// about real on-disk shapes (the fixture-driven suite in
-    /// `tests/actor_write.rs` covers those).
+    /// about real on-disk shapes (the fixture-driven integration tests
+    /// cover those).
     fn new_chunk() -> Chunk {
         Chunk::new(ChunkPosition(0, 0), Dimension::Overworld, 40)
     }
@@ -1984,10 +1978,10 @@ mod tests {
     /// A `Legacy` entry the provider resolves cleanly to `V`, whose *schema* step then
     /// reports `Malformed`: the legacy resolution's progress is real and kept (the palette
     /// slot becomes `Modern` at `V`, not left as `Legacy`), but the outcome reported is
-    /// `Unconverted` with the provider's reason, not `Converted` -- the blocker this test
-    /// pins: `finish_legacy_resolution` must not collapse `Malformed` into `NoEntry`'s
-    /// "still progress" treatment, since a malformed compound is a different, worse
-    /// situation than "no rule exists" (architecture decisions 6 and 11).
+    /// `Unconverted` with the provider's reason, not `Converted`.
+    /// `finish_legacy_resolution` must not collapse `Malformed` into `NoEntry`'s "still
+    /// progress" treatment, since a malformed compound is a different, worse situation
+    /// than "no rule exists".
     #[test]
     fn upgrade_content_legacy_resolution_then_malformed_schema_step_keeps_progress_but_reports_unconverted()
      {
@@ -2079,8 +2073,10 @@ mod tests {
         );
     }
 
-    #[test]
-    fn neighbour_pass_resolves_from_a_same_chunk_neighbour_above() {
+    /// Every position of the chunk holds the stairs entry except (0, 1, 0), which is air, so
+    /// the stairs at (0, 0, 0) have an air neighbour above them and every other stairs
+    /// position has stairs above it (or no neighbour at all).
+    fn chunk_of_stairs_with_air_above_the_origin() -> Chunk {
         let mut chunk = chunk_with_one_entry(&modern_entry_nbt("minecraft:oak_stairs", Some(1)));
         if let Terrain::SubChunks(subchunks) = chunk.terrain_mut() {
             let layer = subchunks.get_mut(&0).unwrap().get_layer_mut(0).unwrap();
@@ -2095,6 +2091,12 @@ mod tests {
                 },
             );
         }
+        chunk
+    }
+
+    #[test]
+    fn neighbour_pass_resolves_from_a_same_chunk_neighbour_above() {
+        let mut chunk = chunk_of_stairs_with_air_above_the_origin();
 
         chunk.upgrade_content(&TestProvider, 1);
 
@@ -2115,9 +2117,18 @@ mod tests {
                 .any(|(pos, outcome)| *pos == ChunkBlockPosition::new(0, 0, 0)
                     && *outcome == &NeighbourOutcome::Resolved)
         );
-        // A stairs position with another stairs block above it (the default everywhere
-        // else) has no `air` neighbour, so it is flagged and revisited but left
-        // unresolved.
+    }
+
+    /// A stairs position with another stairs block above it (the default everywhere else)
+    /// has no `air` neighbour, so it is flagged and revisited but left unresolved.
+    #[test]
+    fn neighbour_pass_reports_no_entry_without_an_air_neighbour_above() {
+        let mut chunk = chunk_of_stairs_with_air_above_the_origin();
+
+        chunk.upgrade_content(&TestProvider, 1);
+
+        let report = chunk.content_upgrade().unwrap();
+        let outcomes: Vec<_> = report.neighbour_resolutions().collect();
         assert!(
             outcomes
                 .iter()
@@ -2134,17 +2145,24 @@ mod tests {
     }
 
     #[test]
-    fn adding_an_actor_to_a_fresh_chunk_produces_a_digest_and_a_matching_upsert() {
+    fn adding_an_actor_to_a_fresh_chunk_encodes_a_digest_naming_it() {
         let mut chunk = new_chunk();
         let key: ActorStorageKey = [7; 8];
-        let value = nbtx::Value::Byte(1);
-        chunk.actors_mut().add(key, value.clone());
+        chunk.actors_mut().add(key, nbtx::Value::Byte(1));
 
         let encoded = chunk.encode().unwrap();
         let digest_bytes = encoded
             .get(KeyVariant::ActorDigest)
             .expect("digp key present after adding an actor");
         assert_eq!(decode_actor_digest(digest_bytes).unwrap(), vec![key]);
+    }
+
+    #[test]
+    fn adding_an_actor_to_a_fresh_chunk_encodes_one_upsert_for_its_record() {
+        let mut chunk = new_chunk();
+        let key: ActorStorageKey = [7; 8];
+        let value = nbtx::Value::Byte(1);
+        chunk.actors_mut().add(key, value.clone());
 
         let writes = chunk.encode_actor_writes().unwrap();
         assert_eq!(
@@ -2180,7 +2198,7 @@ mod tests {
 
         let result = chunk.migrate_legacy_entities([[1u8; 8]]);
 
-        assert!(result.is_err());
+        assert!(matches!(result, Err(Error::Invalid(_))));
         assert_eq!(chunk.actors().legacy, before);
         assert!(chunk.actors().resolved.is_empty());
     }
@@ -2202,7 +2220,7 @@ mod tests {
     }
 
     #[test]
-    fn heightmap_origin_is_always_preserved_in_this_wave() {
+    fn a_new_chunks_heightmap_origin_is_preserved() {
         let chunk = new_chunk();
         assert_eq!(chunk.heightmap_origin(), HeightmapOrigin::Preserved);
     }

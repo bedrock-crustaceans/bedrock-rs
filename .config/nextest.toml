@@ -91,6 +91,7 @@ filter = '''
           test(=actor_types::tests::the_generator_reproduces_the_committed_file)
         | test(=script_meta::tests::regenerate::the_generator_reproduces_the_committed_files)
         | test(=script_meta::tests::regenerate::the_samples_tag_has_no_warning)
+        | test(=script_meta::tests::regenerate::the_samples_tag_has_three_engine_only_versions)
     ))
 '''
 success-output = "final"

@@ -295,7 +295,7 @@ impl FormatProfile {
 /// dimension-derived count is wrong for a real record.
 ///
 /// Established by joining each corpus fixture's own chunk version with its own fragment-count
-/// histogram (`tests/biomes3d_write.rs`'s `corpus_survey_fragment_counts_vs_subchunk_counts`,
+/// histogram (the integration tests' `corpus_survey_fragment_counts_vs_subchunk_counts`,
 /// which this function's boundaries are pinned against by
 /// `fragment_count_for_matches_the_corpus_histogram`):
 ///
@@ -392,7 +392,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn legacy_terrain_boundary_at_2_3() {
+    fn terrain_moves_from_legacy_terrain_to_nonpaletted_subchunks_at_version_3() {
         assert_eq!(
             FormatProfile::for_version(2).terrain,
             TerrainLocation::LegacyTerrain
@@ -404,7 +404,7 @@ mod tests {
     }
 
     #[test]
-    fn paletted_terrain_boundary_at_7_8() {
+    fn terrain_moves_from_nonpaletted_to_paletted_subchunks_at_version_8() {
         assert_eq!(
             FormatProfile::for_version(7).terrain,
             TerrainLocation::NonPalettedSubChunks
@@ -416,7 +416,7 @@ mod tests {
     }
 
     #[test]
-    fn biome_and_key_offset_boundary_at_28_29() {
+    fn the_subchunk_key_offset_window_ends_after_version_28() {
         let v28 = FormatProfile::for_version(28);
         assert_eq!(v28.biomes, BiomeForm::Volumes3d);
         assert!(v28.subchunk_key_offset_window);
@@ -466,14 +466,6 @@ mod tests {
     }
 
     #[test]
-    fn decode_version_prefers_0x2c_over_0x76() {
-        assert_eq!(
-            DecodeVersion::select(Some(40), Some(7)),
-            DecodeVersion::Found(40)
-        );
-    }
-
-    #[test]
     fn decode_version_falls_back_to_0x76_when_0x2c_absent() {
         assert_eq!(
             DecodeVersion::select(None, Some(15)),
@@ -520,28 +512,22 @@ mod tests {
         assert_eq!(FormatProfile::version_family(7), 3..=7);
         assert_eq!(FormatProfile::version_family(8), 8..=24);
         assert_eq!(FormatProfile::version_family(24), 8..=24);
+        // 25-38 and 39-42 are one family: both are paletted-3D at the container-format
+        // level (negative-Y is a height-range fact, not a format-family split) -- see
+        // `version_family`'s doc comment.
         assert_eq!(FormatProfile::version_family(25), 25..=255);
+        assert_eq!(FormatProfile::version_family(27), 25..=255);
         assert_eq!(FormatProfile::version_family(38), 25..=255);
         assert_eq!(FormatProfile::version_family(39), 25..=255);
+        assert_eq!(FormatProfile::version_family(40), 25..=255);
         assert_eq!(FormatProfile::version_family(42), 25..=255);
         // Past the confirmed ceiling too -- the last family is open-ended.
         assert_eq!(FormatProfile::version_family(255), 25..=255);
     }
 
     #[test]
-    fn version_family_25_38_and_39_42_are_one_family() {
-        // The write-target task describes these as two chunk-version
-        // ranges, but both are paletted-3D at the container-format level (negative-Y is
-        // a height-range fact, not a format-family split) -- see `version_family`'s doc
-        // comment.
-        let a = FormatProfile::version_family(27);
-        let b = FormatProfile::version_family(40);
-        assert_eq!(a, b);
-    }
-
-    #[test]
     fn fragment_count_for_matches_the_corpus_histogram() {
-        // The four confirmed points from `tests/biomes3d_write.rs`'s corpus survey.
+        // The four confirmed points from the integration tests' corpus survey.
         assert_eq!(fragment_count_for(25).get(), 32);
         assert_eq!(fragment_count_for(31).get(), 32);
         assert_eq!(fragment_count_for(39).get(), 25);
@@ -565,12 +551,13 @@ mod tests {
     }
 
     #[test]
-    fn decode_version_disagreeing_case_still_prefers_0x2c() {
+    fn decode_version_prefers_0x2c_over_0x76() {
         // The exact shape a converter-stamped world takes: 0x76 pinned to a
         // fixed compatibility value while 0x2c carries the chunk's real
         // version. See the `converter_stamped_0x76_disagrees_with_0x2c`
         // fixture-driven test for the real on-disk example this models.
         let resolved = DecodeVersion::select(Some(40), Some(7));
+        assert_eq!(resolved, DecodeVersion::Found(40));
         assert_eq!(resolved.chunk_version(), 40);
         assert_eq!(resolved.format_profile().biomes, BiomeForm::Volumes3d);
     }

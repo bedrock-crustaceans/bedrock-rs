@@ -288,7 +288,10 @@ mod tests {
 
     #[test]
     fn rejects_a_value_shorter_than_the_header() {
-        assert!(decode_aabb_volumes(&[0u8; 11]).is_err());
+        assert!(matches!(
+            decode_aabb_volumes(&[0u8; 11]),
+            Err(Error::Invalid(_))
+        ));
     }
 
     #[test]
@@ -296,7 +299,10 @@ mod tests {
         let mut bytes = vec![0u8; 12];
         bytes.extend_from_slice(&100u16.to_le_bytes());
         bytes.extend_from_slice(b"short");
-        assert!(decode_aabb_volumes(&bytes).is_err());
+        assert!(matches!(
+            decode_aabb_volumes(&bytes),
+            Err(Error::Invalid(_))
+        ));
     }
 
     #[test]
@@ -305,7 +311,10 @@ mod tests {
         bytes.extend_from_slice(&0u16.to_le_bytes());
         bytes.extend_from_slice(&5i32.to_le_bytes()); // claims 5 entries
         // No entry bytes follow at all.
-        assert!(decode_aabb_volumes(&bytes).is_err());
+        assert!(matches!(
+            decode_aabb_volumes(&bytes),
+            Err(Error::Invalid(_))
+        ));
     }
 
     #[test]
@@ -313,7 +322,10 @@ mod tests {
         let mut bytes = vec![0u8; 12];
         bytes.extend_from_slice(&0u16.to_le_bytes());
         bytes.extend_from_slice(&(-1i32).to_le_bytes());
-        assert!(decode_aabb_volumes(&bytes).is_err());
+        assert!(matches!(
+            decode_aabb_volumes(&bytes),
+            Err(Error::Invalid(_))
+        ));
     }
 
     #[test]
@@ -322,6 +334,9 @@ mod tests {
         bytes.extend_from_slice(&0u16.to_le_bytes());
         bytes.extend_from_slice(&0i32.to_le_bytes()); // count = 0, expects 8-byte trailer
         bytes.extend_from_slice(&[0u8; 7]); // one byte short
-        assert!(decode_aabb_volumes(&bytes).is_err());
+        assert!(matches!(
+            decode_aabb_volumes(&bytes),
+            Err(Error::Invalid(_))
+        ));
     }
 }

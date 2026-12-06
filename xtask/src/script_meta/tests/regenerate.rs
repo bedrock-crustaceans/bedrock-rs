@@ -55,26 +55,35 @@ fn the_generator_reproduces_the_committed_files() {
     }
 }
 
-#[test]
-fn the_samples_tag_has_no_warning() {
-    // Check 3 finds no stub that has declarations from v1.26.30.5 on.
-    let Some(dir) = samples_dir() else {
-        return;
-    };
+/// The report of the generator over the metadata checkout, or `None` without one.
+fn samples_report() -> Option<Vec<step::Finding>> {
+    let dir = samples_dir()?;
     let generated = step::generate(&step::read_samples(&dir).unwrap()).unwrap();
     for finding in &generated.report {
         eprintln!("{finding}");
     }
+    Some(generated.report)
+}
+
+#[test]
+fn the_samples_tag_has_no_warning() {
+    // Check 3 finds no stub that has declarations from v1.26.30.5 on.
+    let Some(report) = samples_report() else {
+        return;
+    };
     assert!(
-        generated
-            .report
-            .iter()
-            .all(|finding| finding.level == Level::Info),
+        report.iter().all(|finding| finding.level == Level::Info),
         "a warning"
     );
+}
+
+#[test]
+fn the_samples_tag_has_three_engine_only_versions() {
     // Check 15: the three engine-only versions of v1.26.50.4.
-    let engine_only = generated
-        .report
+    let Some(report) = samples_report() else {
+        return;
+    };
+    let engine_only = report
         .iter()
         .filter(|finding| finding.check == Check::EngineOnly)
         .count();

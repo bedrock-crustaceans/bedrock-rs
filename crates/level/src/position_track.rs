@@ -362,13 +362,13 @@ mod tests {
         let mut entry = Entry::new(0, "0x00000001".to_string(), [1, 2, 3], 0, 1);
         entry.pos.pop();
         let bytes = nbtx::to_le_bytes(&entry).unwrap();
-        assert!(decode_entry(&bytes).is_err());
+        assert!(matches!(decode_entry(&bytes), Err(Error::Invalid(_))));
     }
 
     #[test]
     fn decode_rejects_malformed_bytes() {
-        assert!(decode_entry(&[0xff]).is_err());
-        assert!(decode_last_id(&[]).is_err());
+        assert!(matches!(decode_entry(&[0xff]), Err(Error::NbtError(_))));
+        assert!(matches!(decode_last_id(&[]), Err(Error::NbtError(_))));
     }
 
     #[test]
@@ -376,7 +376,7 @@ mod tests {
         let entry = Entry::new(0, "0x00000001".to_string(), [1, 2, 3], 0, 1);
         let mut bytes = nbtx::to_le_bytes(&entry).unwrap();
         bytes.push(0xff);
-        assert!(decode_entry(&bytes).is_err());
+        assert!(matches!(decode_entry(&bytes), Err(Error::Invalid(_))));
     }
 
     #[test]
@@ -387,7 +387,7 @@ mod tests {
         };
         let mut bytes = nbtx::to_le_bytes(&last_id).unwrap();
         bytes.push(0xff);
-        assert!(decode_last_id(&bytes).is_err());
+        assert!(matches!(decode_last_id(&bytes), Err(Error::Invalid(_))));
     }
 
     #[test]
@@ -396,10 +396,9 @@ mod tests {
         assert_eq!(entry.key(), None);
     }
 
-    /// Per architecture decision 11, a malformed entry in the middle of the
-    /// `1..=last_id` range must not discard the entries already collected
-    /// or abort the rest of the range -- it surfaces as that one item's
-    /// `Err`, and every other id still resolves.
+    /// A malformed entry in the middle of the `1..=last_id` range must not discard the
+    /// entries already collected or abort the rest of the range -- it surfaces as that
+    /// one item's `Err`, and every other id still resolves.
     #[test]
     fn read_all_yields_a_per_item_result_and_does_not_discard_other_entries() {
         let dir = tempfile::tempdir().unwrap();
@@ -428,7 +427,7 @@ mod tests {
         assert_eq!(results[0].1.as_ref().unwrap(), &entry_1);
 
         assert_eq!(results[1].0, 2);
-        assert!(results[1].1.is_err());
+        assert!(matches!(results[1].1, Err(Error::NbtError(_))));
 
         assert_eq!(results[2].0, 3);
         assert_eq!(results[2].1.as_ref().unwrap(), &entry_3);

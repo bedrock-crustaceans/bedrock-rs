@@ -180,6 +180,3 @@ packet-meta = [
 ]
 # end generated: the version features
 
-[[test]]
-name = "trace"
-required-features = ["packet-trace"]

@@ -121,7 +121,7 @@ pub const ACTOR_PREFIX_KEY_LEN: usize = ACTOR_PREFIX.len() + ACTOR_STORAGE_KEY_L
 /// ways this crate computes one instead of merely carrying bytes through.
 ///
 /// A fixed-size `[u8; 8]`, not [`bstr::BString`]: the settled NBT-string
-/// finding (`tests/nbt_actor_storage_key.rs`) is specifically that these
+/// finding (the integration tests) is specifically that these
 /// same 8 bytes *also* appear, verbatim, as the payload of an NBT string tag
 /// inside the resolved record --
 /// `internalComponents.EntityStorageKeyComponent.StorageKey` -- where they
@@ -168,7 +168,7 @@ pub fn parse_actorprefix_key(bytes: &[u8]) -> Option<ActorStorageKey> {
 /// four worlds; the fourth has no paintings). Both counts, and the fact that
 /// presence of `internalComponents` is the *only* thing that predicts which
 /// formula a real record uses (not the entity identifier -- paintings
-/// appear on both sides), are pinned in `tests/actor_storage_key.rs`.
+/// appear on both sides), are pinned in the integration tests.
 ///
 /// The dispatch itself is observed, not explained: nothing in this crate's
 /// corpus says what `internalComponents` *is* or why some paintings lack
@@ -240,7 +240,7 @@ pub fn storage_key_for_record(record: &nbtx::Value) -> Option<ActorStorageKey> {
 /// tag of `record`, if present in that shape and exactly 8 bytes long --
 /// the record's own embedded copy of its storage key. See
 /// [`storage_key_for_record`] for why this is preferred over recomputing
-/// one, and `tests/nbt_actor_storage_key.rs` for the raw-byte (frequently
+/// one, and the integration tests for the raw-byte (frequently
 /// non-UTF-8) nature of this field.
 fn embedded_storage_key(record: &nbtx::Value) -> Option<ActorStorageKey> {
     let internal_components = map_data::field(record, "internalComponents")?;
@@ -375,8 +375,8 @@ pub fn decode_actor_record(bytes: &[u8]) -> Result<nbtx::Value> {
 
 /// Encodes an `actorprefix` value: the inverse of [`decode_actor_record`].
 /// Round-trips byte-identically for every real record this crate's test
-/// suite has checked (`tests/nbt_actor_storage_key.rs`,
-/// `tests/actor.rs`) because `Value` preserves NBT compound field order and
+/// suite has checked (the integration tests `nbt::actor_storage_key` and
+/// `actors::read`) because `Value` preserves NBT compound field order and
 /// raw `BString` string payloads rather than normalizing either.
 ///
 /// # Errors
@@ -472,7 +472,7 @@ pub struct ChunkActors {
     /// independently of anything this crate did. Per decision 11 this is
     /// reported rather than silently dropped, and does not fail the rest of
     /// the chunk's actor read; per decision 13, a write path that
-    /// regenerates the digest (Phase 5) is what actually fixes it.
+    /// regenerates the digest (actor maintenance) is what actually fixes it.
     pub dangling: Vec<ActorStorageKey>,
     /// Entities from this chunk's legacy inline `0x32` record, if it has
     /// one, in on-disk order.
@@ -680,7 +680,7 @@ impl ChunkActors {
     /// [`Self::digest_keys`] means they are naturally covered by the
     /// deletion side below).
     ///
-    /// Per decision 13 and the Phase 5 GC task: [`ActorWriteSet::upserts`]
+    /// Per decision 13 and the actor maintenance GC task: [`ActorWriteSet::upserts`]
     /// covers exactly the keys [`Self::add`] touched -- untouched resolved
     /// actors are excluded, since their on-disk record is already correct;
     /// [`ActorWriteSet::deletions`] covers exactly the keys
@@ -819,7 +819,7 @@ impl ActorWriteSet {
 /// `v1_20_81`, the 1.26 seed world), the lowest low word any actor record
 /// uses is 1 in every one -- 0 appears in no session of any of those worlds,
 /// actor or (separately checked) `~local_player`. See
-/// `tests/actor_add_path.rs` for the per-world pin this is built on; nothing
+/// the integration tests for the per-world pin this is built on; nothing
 /// in either reference implementation's own source was found to corroborate
 /// or contradict `1` specifically, since neither reference's write path
 /// numbers the player character through the same in-process counter it uses
@@ -920,7 +920,10 @@ mod tests {
     #[test]
     fn decode_actor_digest_rejects_length_not_a_multiple_of_eight() {
         let bytes = vec![0u8; 9];
-        assert!(decode_actor_digest(&bytes).is_err());
+        assert!(matches!(
+            decode_actor_digest(&bytes),
+            Err(Error::Invalid(_))
+        ));
     }
 
     #[test]
@@ -963,23 +966,25 @@ mod tests {
         assert_eq!(ChunkActors::default().len(), 0);
     }
 
-    #[test]
-    fn decode_actor_digest_version_accepts_the_observed_value() {
-        assert_eq!(decode_actor_digest_version(&[0x00]).unwrap(), 0);
-    }
-
+    /// Only the length is checked: the observed revision byte `0`, and any other
+    /// well-formed byte, is not rejected as malformed.
     #[test]
     fn decode_actor_digest_version_accepts_any_single_byte() {
-        // Only the length is asserted -- an unobserved but well-formed
-        // revision byte must not be rejected as malformed.
+        assert_eq!(decode_actor_digest_version(&[0x00]).unwrap(), 0);
         assert_eq!(decode_actor_digest_version(&[0x01]).unwrap(), 1);
         assert_eq!(decode_actor_digest_version(&[0xff]).unwrap(), 255);
     }
 
     #[test]
     fn decode_actor_digest_version_rejects_wrong_length() {
-        assert!(decode_actor_digest_version(&[]).is_err());
-        assert!(decode_actor_digest_version(&[0x00, 0x00]).is_err());
+        assert!(matches!(
+            decode_actor_digest_version(&[]),
+            Err(Error::Invalid(_))
+        ));
+        assert!(matches!(
+            decode_actor_digest_version(&[0x00, 0x00]),
+            Err(Error::Invalid(_))
+        ));
     }
 
     #[test]
@@ -1035,7 +1040,7 @@ mod tests {
     }
 
     #[test]
-    fn remove_takes_a_resolved_actor_out_and_unmarks_it_added() {
+    fn remove_takes_a_resolved_actor_out() {
         let mut actors = ChunkActors::default();
         actors.add([1; 8], nbtx::Value::Byte(9));
 
@@ -1049,10 +1054,18 @@ mod tests {
             })
         );
         assert!(actors.resolved.is_empty());
-        // Re-adding must write a fresh record again -- removing an
-        // actor that was `added` this session must not leave it
-        // permanently excluded from `write_plan`'s upsert list.
+    }
+
+    /// Removing an actor that was added this session must not leave it permanently
+    /// excluded from the upsert list of `write_plan`.
+    #[test]
+    fn re_adding_a_removed_actor_writes_a_fresh_record_again() {
+        let mut actors = ChunkActors::default();
         actors.add([1; 8], nbtx::Value::Byte(9));
+        actors.remove(&[1; 8]);
+
+        actors.add([1; 8], nbtx::Value::Byte(9));
+
         let plan = actors.write_plan(&[]).unwrap();
         assert_eq!(plan.upserts.len(), 1);
     }
@@ -1102,7 +1115,7 @@ mod tests {
     }
 
     #[test]
-    fn actor_write_set_is_empty_reports_correctly() {
+    fn actor_write_set_is_empty_only_without_upserts_and_deletions() {
         assert!(ActorWriteSet::default().is_empty());
         let non_empty = ActorWriteSet {
             upserts: vec![([1; 8], vec![0])],
@@ -1151,8 +1164,8 @@ mod tests {
     fn derive_storage_key_formula_a_wraps_rather_than_panics_on_an_i32_min_session() {
         // Session `i32::MIN` negates to `2^31`, which does not fit back into
         // an `i32` -- the final cast wraps it back to `i32::MIN` rather than
-        // panicking. Per decision 11 this is a wide but well-formed `i64`
-        // input, not malformed data, so it must never panic.
+        // panicking. This is a wide but well-formed `i64` input, not malformed
+        // data, so it must never panic.
         let unique_id = i64::from(i32::MIN) << 32;
         assert_eq!(
             derive_storage_key(unique_id, true),
@@ -1182,7 +1195,7 @@ mod tests {
 
     /// Builds a minimal synthetic `internalComponents` compound carrying an
     /// `EntityStorageKeyComponent.StorageKey` string tag, in the shape real
-    /// records use (see `tests/nbt_actor_storage_key.rs`).
+    /// records use (see the integration tests).
     fn internal_components_with_key(key: &[u8]) -> nbtx::Value {
         let mut component = nbtx::Compound::default();
         component.insert("StorageKey".into(), nbtx::Value::String(key.into()));
@@ -1267,22 +1280,21 @@ mod tests {
         let mut actors = ChunkActors::default();
         let record = nbtx::Value::Compound(nbtx::Compound::default());
 
-        assert!(actors.add_with_derived_key(record).is_err());
+        assert!(matches!(
+            actors.add_with_derived_key(record),
+            Err(Error::Invalid(_))
+        ));
         assert!(actors.is_empty());
     }
 
     /// [`ActorSession::next_unique_id`]'s exhaustion boundary
     /// (`next_low == u32::MAX`) is otherwise unreachable except by actually
-    /// allocating `u32::MAX` ids, so -- like
-    /// `tests/actor_counter.rs::reserve_actor_session_id_refuses_to_wrap_past_i32_min`
-    /// seeding `LevelSettings::world_start_count` directly at its own
-    /// boundary -- this seeds `ActorSession`'s private `next_low` field
-    /// directly rather than looping to it. `ActorSession`'s fields are
-    /// deliberately private everywhere else (C-STRUCT-PRIVATE: the type has
-    /// an invariant, "never hand out the same id twice," that a public field
-    /// would let a caller violate), so this boundary check lives here as a
-    /// unit test rather than in `tests/actor_add_path.rs`, which only has
-    /// the public API to drive it with.
+    /// allocating `u32::MAX` ids, so this seeds `ActorSession`'s private `next_low`
+    /// field directly rather than looping to it. `ActorSession`'s fields are
+    /// deliberately private (C-STRUCT-PRIVATE: the type has an invariant, "never
+    /// hand out the same id twice," that a public field would let a caller
+    /// violate), so this boundary check lives here as a unit test rather than in
+    /// the integration tests, which only have the public API to drive it with.
     #[test]
     fn actor_session_next_unique_id_refuses_to_wrap_past_u32_max() {
         let mut session = ActorSession {
@@ -1298,9 +1310,8 @@ mod tests {
     }
 
     /// One step below the boundary, the last valid id is handed out and the
-    /// call immediately after it hits the same refusal -- pins that the
-    /// boundary is `next_low == u32::MAX` exactly, not one off in either
-    /// direction.
+    /// call immediately after it hits the same refusal, so the boundary is
+    /// `next_low == u32::MAX` exactly, not one off in either direction.
     #[test]
     fn actor_session_next_unique_id_hands_out_the_last_id_below_the_boundary() {
         let mut session = ActorSession {

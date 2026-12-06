@@ -462,33 +462,77 @@ owner play_sound kind=event_response typed_since=-
     fn a_name_listed_twice_is_one_member_with_two_options() {
         let owners = parse(SAMPLE).unwrap();
         let b = &owners[0];
-        assert_eq!(b.typed_since, Some((1, 26, 60)));
         assert_eq!(b.members.len(), 3);
         assert_eq!(b.members[0].name, "items");
         assert_eq!(b.members[0].options.len(), 2);
-        assert_eq!(b.members[0].options[0].elements.len(), 2);
-        assert_eq!(
-            b.members[0].options[0].elements[0].members[0].name,
-            "heal_amount"
-        );
-        assert_eq!(b.members[1].options[0].values, ["easy"]);
-        assert_eq!(b.members[2].options[0].type_name, "");
+    }
+
+    #[test]
+    fn an_array_option_keeps_its_elements_and_their_members() {
+        let owners = parse(SAMPLE).unwrap();
+        let option = &owners[0].members[0].options[0];
+        assert_eq!(option.elements.len(), 2);
+        assert_eq!(option.elements[0].members[0].name, "heal_amount");
+    }
+
+    #[test]
+    fn an_owner_reads_the_version_it_is_typed_since() {
+        let owners = parse(SAMPLE).unwrap();
+        assert_eq!(owners[0].typed_since, Some((1, 26, 60)));
+        assert_eq!(owners[1].typed_since, None);
+    }
+
+    #[test]
+    fn an_enumerated_value_lists_the_values_under_it() {
+        let owners = parse(SAMPLE).unwrap();
+        assert_eq!(owners[0].members[1].options[0].values, ["easy"]);
+    }
+
+    #[test]
+    fn a_member_with_no_type_name_has_an_empty_one() {
+        let owners = parse(SAMPLE).unwrap();
+        assert_eq!(owners[0].members[2].options[0].type_name, "");
+    }
+
+    #[test]
+    fn a_name_followed_by_a_bang_is_required() {
+        let owners = parse(SAMPLE).unwrap();
         assert!(owners[2].members[0].required);
+    }
+
+    #[test]
+    fn an_owner_without_indented_lines_has_no_members() {
+        let owners = parse(SAMPLE).unwrap();
         assert!(owners[1].members.is_empty());
     }
 
     #[test]
-    fn the_table_sorts_owners_and_splits_the_event_responses() {
+    fn the_table_sorts_owners_by_name() {
         let table = generate(SAMPLE).unwrap();
         let a = table.find("\"minecraft:a\"").unwrap();
         let b = table.find("\"minecraft:b\"").unwrap();
         assert!(a < b, "{table}");
+    }
+
+    #[test]
+    fn the_table_splits_the_components_from_the_event_responses() {
+        let table = generate(SAMPLE).unwrap();
         assert!(table.contains("COMPONENTS: [Owner; 2]"), "{table}");
         assert!(table.contains("EVENT_RESPONSES: [Owner; 1]"), "{table}");
+    }
+
+    #[test]
+    fn the_table_renders_the_types_a_member_accepts() {
+        let table = generate(SAMPLE).unwrap();
         assert!(
             table.contains("n(\"int\", INT | UINT | REAL, &[], &[], &[])"),
             "{table}"
         );
+    }
+
+    #[test]
+    fn the_table_renders_a_required_member_as_required() {
+        let table = generate(SAMPLE).unwrap();
         assert!(
             table.contains("Member { name: \"sound\", required: true"),
             "{table}"

@@ -252,8 +252,7 @@ mod tests {
     }
 
     /// `to_disk` writes the *smallest* valid bit width that fits `palette_size`, not merely
-    /// a valid one large enough -- pins the direction of the header-byte fix (the prior
-    /// overwrite-loop picked the largest valid width for every non-trivial palette).
+    /// a valid one large enough.
     #[test]
     fn to_disk_writes_the_minimal_valid_width_for_the_palette_size() {
         let cases: [(usize, u8); 9] = [

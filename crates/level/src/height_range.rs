@@ -514,23 +514,10 @@ mod tests {
     /// found agrees with every other), but the format allows it and the
     /// multiple-entry policy needs to be pinned regardless. See the module
     /// docs for why the resolved range is their union rather than either
-    /// one alone.
+    /// one alone. The union picks up a wider `min` from one entry and a
+    /// wider `max` from a different entry -- neither entry alone spans it.
     #[test]
-    fn multiple_entries_naming_one_dimension_resolve_to_their_union() {
-        let mut dictionary = MetadataDictionary::new();
-        dictionary.insert([1; 8], entry_with_range("Overworld", 0, 256));
-        dictionary.insert([2; 8], entry_with_range("Overworld", -64, 320));
-
-        assert_eq!(
-            dictionary_height_range(Dimension::Overworld, &dictionary),
-            Some(HeightRange::new(-64, 320))
-        );
-    }
-
-    /// The union picks up a wider `min` from one entry and a wider `max`
-    /// from a different entry -- neither entry alone spans the union.
-    #[test]
-    fn multiple_entries_union_combines_the_widest_min_and_widest_max_independently() {
+    fn multiple_entries_naming_one_dimension_resolve_to_the_widest_min_and_widest_max() {
         let mut dictionary = MetadataDictionary::new();
         dictionary.insert([1; 8], entry_with_range("Overworld", -64, 100));
         dictionary.insert([2; 8], entry_with_range("Overworld", 0, 320));
@@ -610,13 +597,9 @@ mod tests {
         );
     }
 
-    /// An entry names the dimension but carries neither height-range field
-    /// (a shape no real record has, but nothing on disk rules it out) --
-    /// the entry contributes nothing to the union, so with no other entry
-    /// to fall back on, [`dictionary_height_range`] finds nothing to
-    /// reduce and [`resolve`] falls through to the era default.
-    #[test]
-    fn entry_with_neither_height_range_field_falls_through_to_default() {
+    /// A dictionary whose only entry names the Overworld but carries neither height-range
+    /// field (a shape no real record has, but nothing on disk rules it out).
+    fn dictionary_with_a_bare_overworld_entry() -> MetadataDictionary {
         let mut compound = nbtx::Compound::new();
         compound.insert(
             "DimensionName".into(),
@@ -627,11 +610,25 @@ mod tests {
             [1; 8],
             MetadataDictionaryEntry::new(nbtx::Value::Compound(compound)),
         );
+        dictionary
+    }
+
+    /// The entry contributes nothing to the union, so with no other entry there is nothing
+    /// for [`dictionary_height_range`] to reduce.
+    #[test]
+    fn entry_with_neither_height_range_field_contributes_no_range() {
+        let dictionary = dictionary_with_a_bare_overworld_entry();
 
         assert_eq!(
             dictionary_height_range(Dimension::Overworld, &dictionary),
             None
         );
+    }
+
+    /// With nothing in the dictionary to reduce, [`resolve`] falls through to the era default.
+    #[test]
+    fn entry_with_neither_height_range_field_falls_through_to_default() {
+        let dictionary = dictionary_with_a_bare_overworld_entry();
 
         let settings = base_settings(GameVersion::new(1, 20, 0, 0, 0), false);
         assert_eq!(

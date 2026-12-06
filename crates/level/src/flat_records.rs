@@ -1,9 +1,9 @@
 //! Structured decode for the flat, database-wide string-keyed records that
-//! [`crate::raw_keys`] exposes only as opaque NBT -- the Phase 8 stretch
+//! [`crate::raw_keys`] exposes only as opaque NBT -- the future structured decoding stretch
 //! goal named in `TODO.md`: `mobevents`, `schedulerWT`, `BiomeData`,
 //! `AutonomousEntities`, and the three dimension keys
 //! (`Overworld`/`Nether`/`TheEnd`). `scoreboard` is included too, per the
-//! Phase 8 list entry that names it directly above this one.
+//! structured-decoding list entry that names it directly above this one.
 //!
 //! Every type here layers typed accessors over `RetainedNbt` the way
 //! [`crate::map_data::MapRecord`] does: [`decode`] keeps the original bytes
@@ -13,7 +13,7 @@
 //! Nothing here models a field, a default, or a version gate the corpus
 //! scan below did not show.
 //!
-//! # Corpus scan (14 worlds: 13 imported fixtures + `tests/level.tar.gz`)
+//! # Corpus scan (14 worlds: 13 imported fixtures + `tests/fixtures/level.tar.gz`)
 //!
 //! | Key | Worlds | Typed | Raw (unmodelable from this corpus) |
 //! | --- | --- | --- | --- |
@@ -725,7 +725,7 @@ mod tests {
     }
 
     #[test]
-    fn biome_data_decode_then_encode_round_trips_byte_id() {
+    fn biome_data_decode_then_encode_round_trips_a_byte_id() {
         let mut root = nbtx::Compound::new();
         root.insert(
             "list".into(),
@@ -866,12 +866,19 @@ mod tests {
     fn decode_rejects_trailing_bytes() {
         let mut bytes = nbtx::to_le_bytes(&mob_events_sample()).unwrap();
         bytes.push(0xff);
-        assert!(decode_mob_events(&bytes).is_err());
+        assert!(matches!(decode_mob_events(&bytes), Err(Error::Invalid(_))));
     }
 
     #[test]
     fn write_dimension_record_rejects_dimension_with_no_key_name() {
-        let db_err = raw_keys::dimension_key(Dimension::Other(1000));
-        assert!(db_err.is_none());
+        let bytes = nbtx::to_le_bytes(&overworld_sample()).unwrap();
+        let record = decode_dimension_record(&bytes).unwrap();
+
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::open(dir.path().join("db").to_str().unwrap()).unwrap();
+
+        let result = write_dimension_record(&db, Dimension::Other(1000), &record);
+
+        assert!(matches!(result, Err(Error::Invalid(_))));
     }
 }

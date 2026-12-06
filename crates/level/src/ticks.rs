@@ -319,7 +319,7 @@ mod tests {
     #[test]
     fn unknown_field_survives_decode_then_encode() {
         // A field this crate has no accessor for must not be dropped on
-        // re-encode (architecture decision 7).
+        // re-encode.
         let mut compound = nbtx::Compound::new();
         compound.insert("currentTick".into(), nbtx::Value::Int(5));
         compound.insert("tickList".into(), nbtx::Value::List(nbtx::ValueList::End));
@@ -351,11 +351,14 @@ mod tests {
     fn decode_rejects_trailing_bytes() {
         let mut bytes = nbtx::to_le_bytes(&sample_tick_list()).unwrap();
         bytes.push(0xff);
-        assert!(decode_tick_list(&bytes).is_err());
+        assert!(matches!(decode_tick_list(&bytes), Err(Error::Invalid(_))));
     }
 
     #[test]
     fn decode_rejects_non_nbt_bytes() {
-        assert!(decode_tick_list(&[0xff, 0xff, 0xff]).is_err());
+        assert!(matches!(
+            decode_tick_list(&[0xff, 0xff, 0xff]),
+            Err(Error::NbtError(_))
+        ));
     }
 }

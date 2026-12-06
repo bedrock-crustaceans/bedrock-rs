@@ -457,19 +457,29 @@ mod tests {
     }
 
     #[test]
-    fn every_join_table_row_resolves_to_its_id() {
+    fn the_join_table_has_one_row_per_entity_of_the_metadata() {
         let table = parse_join_table(&committed(JOIN_TABLE)).unwrap();
         assert_eq!(
             table.types.len(),
             129,
             "one row per mojang-entities.json entry"
         );
+    }
+
+    #[test]
+    fn every_join_table_row_resolves_to_its_id() {
+        let table = parse_join_table(&committed(JOIN_TABLE)).unwrap();
         for (identifier, id) in &table.types {
             let actor_type = ActorType::from_identifier(identifier)
                 .unwrap_or_else(|| panic!("{identifier} has a type"));
             assert_eq!(actor_type.id(), *id, "{identifier}");
             assert_eq!(actor_type.identifier(), Some(identifier.as_str()));
         }
+    }
+
+    #[test]
+    fn the_join_table_defaults_to_mob() {
+        let table = parse_join_table(&committed(JOIN_TABLE)).unwrap();
         assert_eq!(table.default, ("Mob".to_owned(), ActorType::Mob.id()));
     }
 

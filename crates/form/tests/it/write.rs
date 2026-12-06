@@ -1,0 +1,184 @@
+//! The derived writer's text, byte for byte, against the goldens under `tests/fixtures/golden/`.
+
+use bedrock_addon_json::{WriteStyle, Writing, to_text_with};
+use bedrock_form::elems::Element;
+use bedrock_form::elems::button::{Button, ButtonImage};
+use bedrock_form::elems::dropdown::Dropdown;
+use bedrock_form::elems::input::Input;
+use bedrock_form::elems::label::Label;
+use bedrock_form::elems::slider::Slider;
+use bedrock_form::elems::step_slider::StepSlider;
+use bedrock_form::elems::toggle::Toggle;
+use bedrock_form::forms::Form;
+use bedrock_form::forms::custom::CustomForm;
+use bedrock_form::forms::modal::ModalForm;
+use bedrock_form::forms::simple::SimpleForm;
+
+fn ours(form: &Form) -> String {
+    to_text_with(form, WriteStyle::COMPACT, Writing::REAL).expect("the form writes")
+}
+
+fn button(text: &str, image: Option<ButtonImage>) -> Button {
+    Button {
+        text: text.to_string(),
+        image,
+    }
+}
+
+fn every_element() -> Vec<Element> {
+    vec![
+        Element::Dropdown(Dropdown {
+            text: "d".into(),
+            options: vec!["a".into(), "b".into()],
+            default: 1,
+        }),
+        Element::Input(Input {
+            text: "i".into(),
+            default: "x".into(),
+            placeholder: String::new(),
+        }),
+        Element::Label(Label { text: "l".into() }),
+        Element::Slider(Slider {
+            text: "s".into(),
+            min: 0.5,
+            max: 10.25,
+            step_size: 0.1,
+            default: 2.5,
+        }),
+        Element::StepSlider(StepSlider {
+            text: "ss".into(),
+            options: vec!["a".into()],
+            default: -1,
+        }),
+        Element::Toggle(Toggle {
+            text: "t".into(),
+            default: false,
+        }),
+    ]
+}
+
+/// A spread of forms: every element, every button image, escapes and non-ASCII text.
+fn spread() -> Vec<Form> {
+    vec![
+        Form::Custom(CustomForm {
+            title: "everything".into(),
+            elements: every_element(),
+        }),
+        Form::Custom(CustomForm {
+            title: String::new(),
+            elements: vec![],
+        }),
+        Form::Modal(ModalForm {
+            title: "m".into(),
+            body: "b".into(),
+            button1: button(
+                "yes",
+                Some(ButtonImage::Url("https://example.com/a.png".into())),
+            ),
+            button2: button("no", Some(ButtonImage::Path("textures/ui/x".into()))),
+        }),
+        Form::Simple(SimpleForm {
+            title: "é\"\\\n\t\u{1}</>😀".into(),
+            body: "line\r\nbreak §a".into(),
+            buttons: vec![
+                button("with", Some(ButtonImage::Path("p".into()))),
+                button("without", None),
+            ],
+        }),
+    ]
+}
+
+/// Sliders holding the floats whose spelling can differ: whole, tiny, huge, negative zero.
+fn floats() -> Form {
+    Form::Custom(CustomForm {
+        title: "floats".into(),
+        elements: [
+            0.0,
+            -0.0,
+            1.0,
+            0.1,
+            1e-7,
+            -1e21,
+            1e300,
+            f64::MAX,
+            f64::MIN_POSITIVE,
+            123_456.789,
+        ]
+        .into_iter()
+        .map(|x| {
+            Element::Slider(Slider {
+                text: "s".into(),
+                min: x,
+                max: x,
+                step_size: x,
+                default: x,
+            })
+        })
+        .collect(),
+    })
+}
+
+fn golden(name: &str) -> String {
+    let path = format!(
+        "{}/tests/fixtures/golden/{name}.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"))
+}
+
+#[test]
+fn a_spread_of_forms_writes_the_golden_text() {
+    for (index, form) in spread().iter().enumerate() {
+        assert_eq!(ours(form), golden(&format!("spread_{index}")), "{form:?}");
+    }
+}
+
+#[test]
+fn the_documents_of_the_form_tests_write_the_golden_text() {
+    for (name, text) in [
+        ("custom", include_str!("../fixtures/documents/custom.json")),
+        ("modal", include_str!("../fixtures/documents/modal.json")),
+        ("simple", include_str!("../fixtures/documents/simple.json")),
+    ] {
+        let form = Form::try_from(text).expect("the document reads");
+        assert_eq!(ours(&form), golden(&format!("document_{name}")), "{text}");
+    }
+}
+
+#[test]
+fn an_absent_image_is_left_out() {
+    let form = Form::Simple(SimpleForm {
+        title: "t".into(),
+        body: "b".into(),
+        buttons: vec![button("x", None)],
+    });
+    assert_eq!(
+        ours(&form),
+        r#"{"type":"form","title":"t","content":"b","buttons":[{"text":"x"}]}"#
+    );
+}
+
+#[test]
+fn floats_keep_their_real_form() {
+    let text = ours(&floats());
+    // A real stays a real, with an exponent where that is shorter.
+    assert!(text.contains(r#""min":0.0,"#), "{text}");
+    assert!(text.contains(r#""min":1.0,"#), "{text}");
+    assert!(text.contains(r#""min":1e-7,"#), "{text}");
+    assert_eq!(text, golden("floats"));
+}
+
+#[test]
+fn a_non_finite_float_is_refused() {
+    let form = Form::Custom(CustomForm {
+        title: "t".into(),
+        elements: vec![Element::Slider(Slider {
+            text: "s".into(),
+            min: f64::NAN,
+            max: 1.0,
+            step_size: 1.0,
+            default: 0.0,
+        })],
+    });
+    assert!(to_text_with(&form, WriteStyle::COMPACT, Writing::REAL).is_err());
+}

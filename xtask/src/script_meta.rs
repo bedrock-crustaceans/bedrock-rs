@@ -10,8 +10,8 @@
 //! and the vendoring checks run before anything is written: an error row fails the run, warnings
 //! and info rows are printed. The raw metadata files are never committed.
 //!
-//! `bedrock_addon`'s test `script_meta.rs` compiles this file with `#[path]` and runs
-//! [`generate`] and [`format`] in-process to check the committed output.
+//! The test module `tests::regenerate` runs [`generate`] and [`format`] in-process against that
+//! checkout to check the committed output.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{self, Write as _};

@@ -297,6 +297,7 @@ impl Database {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::Error;
     use leveldb::CompressorId;
 
     /// A value that shrinks well past the builder's keep-compressed threshold, so its block is
@@ -431,6 +432,6 @@ mod tests {
         std::fs::write(&table, &bytes).unwrap();
 
         let db = Database::open(path).unwrap();
-        assert!(db.get(&entries[0].0).is_err());
+        assert!(matches!(db.get(&entries[0].0), Err(Error::LevelDbError(_))));
     }
 }

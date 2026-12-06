@@ -3,16 +3,16 @@
 //! `schedulerWT`, `game_flatworldlayers`, the three dimension keys
 //! (`Overworld`/`Nether`/`TheEnd`), `AutonomousEntities`,
 //! `VILLAGE_<dimension>_*`/`mVillages`, `structuretemplate_<name>`, and
-//! `tickingarea_<id>`. Structured decode of any of these is a Phase 8
+//! `tickingarea_<id>`. Structured decode of any of these is a future structured decoding
 //! stretch goal (see `TODO.md`); this module is the guaranteed baseline
-//! Phase 6 asks for -- read and write the raw compound, unmodified, so a
+//! the raw-record API requires -- read and write the raw compound, unmodified, so a
 //! caller can inspect or edit these records without this crate
 //! understanding their content.
 //!
 //! # Corpus scan (evidence, not guesswork)
 //!
 //! A full key scan of all fourteen worlds (the thirteen imported fixtures
-//! plus the 1.26 seed world, `tests/level.tar.gz`) found:
+//! plus the 1.26 seed world, `tests/fixtures/level.tar.gz`) found:
 //!
 //! | Key | Worlds present | Shape |
 //! | --- | --- | --- |
@@ -33,7 +33,7 @@
 //! compound, exactly the shape [`crate::map_data`] and [`crate::portals`]
 //! already handle for their own flat keys, decoded here the same way:
 //! [`decode`]/[`encode`] round-trip real records byte-identically (pinned
-//! in `tests/raw_keys.rs` against all 78 real records the scan found across
+//! in the integration tests against all 78 real records the scan found across
 //! the five always-present keys (14 worlds each, 70 records) plus the two
 //! dimension keys with partial coverage (`Nether`: 3, `TheEnd`: 5, 8
 //! records)), backed by [`nbtx::Value`]'s order-preserving `Compound` (an
@@ -324,7 +324,7 @@ mod tests {
     fn decode_rejects_trailing_bytes() {
         let mut bytes = nbtx::to_le_bytes(&sample_value()).unwrap();
         bytes.push(0xff);
-        assert!(decode(&bytes).is_err());
+        assert!(matches!(decode(&bytes), Err(Error::Invalid(_))));
     }
 
     #[test]
@@ -371,11 +371,15 @@ mod tests {
     }
 
     #[test]
-    fn structure_template_and_ticking_area_keys_build_the_documented_shape() {
+    fn structure_template_key_builds_the_documented_shape() {
         assert_eq!(
             structure_template_key("mystructure"),
             b"structuretemplate_mystructure".to_vec()
         );
+    }
+
+    #[test]
+    fn ticking_area_key_builds_the_documented_shape() {
         assert_eq!(ticking_area_key("my area"), b"tickingarea_my area".to_vec());
     }
 }

@@ -343,9 +343,8 @@ mod tests {
 
     // The remote-player two-hop below has no corpus example to check
     // against -- every fixture's only player record is `~local_player`
-    // (see the module docs) -- so these are synthetic, marked as such by
-    // their names, built from the on-disk key/value shapes rather than from
-    // a real record.
+    // (see the module docs) -- so these are synthetic, built from the
+    // on-disk key/value shapes rather than from a real record.
 
     #[test]
     fn parse_player_client_key_accepts_the_client_prefix() {
@@ -392,18 +391,18 @@ mod tests {
         );
     }
 
-    /// End-to-end synthetic two-hop: a `player_<id>` record whose `ServerId`
-    /// names a `player_server_<...>` record holding a minimal but complete
-    /// [`PlayerData`] compound, resolved through a real (temp) database the
-    /// same way a caller would.
-    #[test]
-    fn read_remote_player_resolves_the_two_hop() {
+    const REMOTE_CLIENT_ID: &[u8] = b"11111111-2222-3333-4444-555555555555";
+
+    /// A real (temp) database holding a `player_<id>` record whose `ServerId` names a
+    /// `player_server_<...>` record holding a minimal but complete [`PlayerData`]
+    /// compound. The directory is returned so it outlives the database handle.
+    fn database_with_a_remote_player() -> (tempfile::TempDir, Database) {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("db");
         let db = Database::open(path.to_str().unwrap()).unwrap();
 
         let server_key = b"player_server_11111111-2222-3333-4444-555555555555";
-        let client_id = b"11111111-2222-3333-4444-555555555555";
+        let client_id = REMOTE_CLIENT_ID;
 
         let client_nbt = Value::Compound(Compound::from_iter([
             ("MsaId".into(), Value::String("msa-1".into())),
@@ -419,12 +418,25 @@ mod tests {
             .unwrap();
 
         db.insert(server_key, minimal_player_data_bytes()).unwrap();
+        (dir, db)
+    }
 
-        let found = read_remote_player(&db, client_id).unwrap();
+    #[test]
+    fn read_remote_player_resolves_the_two_hop() {
+        let (_dir, db) = database_with_a_remote_player();
+
+        let found = read_remote_player(&db, REMOTE_CLIENT_ID).unwrap();
+
         assert!(found.is_some());
+    }
+
+    #[test]
+    fn remote_player_client_ids_lists_the_client_id_of_a_remote_player() {
+        let (_dir, db) = database_with_a_remote_player();
 
         let ids = remote_player_client_ids(&db).unwrap();
-        assert_eq!(ids, vec![client_id.to_vec()]);
+
+        assert_eq!(ids, vec![REMOTE_CLIENT_ID.to_vec()]);
     }
 
     #[test]

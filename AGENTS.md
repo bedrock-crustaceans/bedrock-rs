@@ -15,9 +15,9 @@ a compile error is not red.
 
 1. **Locate the file that owns the behaviour.** Each crate section below says where its logic lives and what data it is
    checked against. Done when you can name the file and the item you will change.
-2. **Write the red test** in a `#[cfg(test)] mod tests` at the bottom of that file (or in the
-   crate's `tests/` for anything that needs a fixture on disk; in an add-on crate that is a
-   module of `tests/it/`), named for the behaviour:
+2. **Write the red test** in a `#[cfg(test)] mod tests` at the bottom of that file (or, for
+   anything that needs a fixture on disk, in a module of the crate's `tests/it/`), named for the
+   behaviour:
    `manifest_without_dependencies_imports`, not `test_manifest`. Run only it:
    `cargo nextest run -p <crate> <test_name>`. Done when it fails and the assertion message names the
    missing behaviour.
@@ -40,7 +40,7 @@ unchanged. Prefer, in order:
 
 1. **Round trip a capture**: decode real bytes or JSON, encode, assert identical output, then
    assert the fields you care about. Store short captures inline; larger ones under the crate's
-   `tests/`.
+   `tests/fixtures/`.
 2. **Golden value**: build the Rust value by hand and assert it equals the parsed capture
    (`PartialEq` on the type; derive it on anything new).
 3. **Error variant**: for bad input, `matches!` on the variant, never on `Display` text.
@@ -48,7 +48,13 @@ unchanged. Prefer, in order:
    `level`), the plain one is the oracle for the fast one over a spread of inputs.
 
 Fixtures are named for what they build (`open_test_db()`, `vanilla_manifest()`), not `setup()`.
-Nothing in a test touches the network.
+Nothing in a test touches the network. One test checks one behaviour and is named for it.
+
+Every crate with integration tests has one target, `tests/it/main.rs`: a `//!` line and `mod`
+lines, one module per concern, helpers in `common`. No other `.rs` file sits directly in
+`tests/`, and no test uses `#[path]` or compiles a file of another crate. Data is under
+`tests/fixtures/` of the crate whose format it is. A nextest filter is a module path
+(`cargo nextest run -p bedrock_level keys::`).
 
 ```rust
 #[cfg(test)]
@@ -77,7 +83,7 @@ mod tests {
 That test goes at the bottom of
 `crates/network/versions/v2193/src/packets/record_started.rs`: `crate::V2193` is the crate's own
 packet enum, generated behind its default `version` feature. A test that needs another version's
-enum, or a crate the packet does not use, goes in `crates/network/protocol/tests/`: a version
+enum, or a crate the packet does not use, goes in `crates/network/protocol/tests/it/`: a version
 crate's manifest has no dev-dependencies.
 
 The same shape serves JSON (`Form::try_from(text)` then `String::try_from(form)` in `form`) and LevelDB
@@ -115,7 +121,7 @@ creates the crate with a `src/lib.rs` to start from (a hand-made directory under
 without a `Cargo.toml` stops every cargo command); the modules that `lib.rs` declares;
 `cargo xtask` again; the `protocol-<mod>` feature in `bedrock/Cargo.toml`; then, the facade's
 default feature being the new version now, whatever named the old newest without a feature gate
-(tests in `network/protocol/tests/` and `network/network`, the examples). The external crates a
+(tests in `network/protocol/tests/it/` and `network/network`, the examples). The external crates a
 version crate can use are `EXTERNAL` in `xtask/src/codegen/protocol/manifest.rs`. An edit to one
 version rebuilds it and what depends on it (the later versions that use it, the facade), nothing
 older; `cargo check -p bedrock_network_version_v2259` checks one. The facade's default feature is
@@ -143,17 +149,19 @@ to both. Tests use a key generated in the test, an `AuthOIDC` built by hand arou
 `bedrock_addon_json`'s `derive` feature), the read is a hand `TryFrom<&Value>` per type over
 `read.rs`'s helpers, with `FormError` carrying the `JsonPath` of the member it refuses. Oracle: the
 JSON the client sends back or accepts. Tests in `forms/mod.rs` compare a parsed literal against a
-hand-built value; `tests/writer_golden.rs` pins the written text against `tests/golden/`, and
-`tests/read_cases.rs` pins what a spread of texts reads as or is refused with; add to them.
+hand-built value; `tests/it/write.rs` pins the written text against `tests/fixtures/golden/`,
+and `tests/it/read.rs` pins what a spread of texts reads as or is refused with; add to them.
 
 **`level`**: LevelDB keys (`key.rs`), sub-chunks, biomes, player and settings NBT. The LevelDB
 backend itself is `db.rs` and `iter.rs`, pure Rust on top of `rusty-leveldb`;
-`Database::keys()` is fallible (`Result<Keys<'_>>`). Oracle: a real world; `tests/level.tar.gz`
-is one, and the tests unpack it into a temp dir. Every reader has a writer; a test is
+`Database::keys()` is fallible (`Result<Keys<'_>>`). Oracle: real worlds, the 1.26 seed world
+`tests/fixtures/level.tar.gz` and the older ones beside it (listed in `index.json`); the helpers in
+`tests/it/common` unpack one into a temp dir. Every reader has a writer; a test is
 `from_disk`, `to_disk`, `from_disk`, equal. `greedy.rs` has a SIMD unpacker under `unsafe`;
-`unpack_nonsimd` is its oracle (`tests/simd.rs` shows the shape). The existing integration tests
-are `#[ignore]`d because the readers are incomplete: un-ignore one as your red test. Benches
-under `benches/` are Criterion; run one before and after a performance change and put the
+`unpack_nonsimd` is its oracle (`tests/it/subchunk/simd.rs` shows the shape). An integration
+test whose reader is incomplete is `#[ignore]`d with the reason
+(`world::seed_world_reads::seed_world_local_player_record_reads`): un-ignore one as your red test. Benches under
+`benches/` are Criterion; run one before and after a performance change and put the
 numbers in the commit body.
 
 **`shared`**: plain data: newtyped IDs, vectors, world enums. Nothing here reads a disk or a
@@ -168,9 +176,7 @@ file system. A family reads its JSON as typed structs with `#[derive(Schema)]`, 
 member by member by the derived `FromJson`; the `#[schema(..)]` keys are documented on the
 derive in `crates/addon/derive`. Oracle: the game's own files. Red tests are small JSON
 documents, asserting the typed value and the findings the game's content log would print; write
-the document back and require it to read the same. Every add-on crate has one integration test
-target, `tests/it/main.rs`, a list of `mod` lines: no other `.rs` file sits directly in `tests/`,
-and no test uses `#[path]` or compiles a file of another crate. A family's modules are named for
+the document back and require it to read the same. A family's `tests/it` modules are named for
 the concern: `parse`, `versions`, `upgrade`, `rules` (the findings), `molang`, `write`, `corpus`
 (gated on the game's files), with helpers in `common`; one test checks one behaviour and is named
 for it, and a finding is pinned by its code and path, not its text. A test lives in the crate

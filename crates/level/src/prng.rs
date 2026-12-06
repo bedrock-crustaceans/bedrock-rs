@@ -1,5 +1,4 @@
-//! MT19937, the 32-bit Mersenne Twister -- see the Phase 6 "Bedrock PRNG
-//! helpers" task in `TODO.md`.
+//! MT19937, the 32-bit Mersenne Twister.
 //!
 //! # Scope, and what this module deliberately does not implement
 //!
@@ -220,55 +219,50 @@ mod tests {
         }
     }
 
-    /// `init_by_array([5489])`'s first outputs, cross-checked against
-    /// `CPython`'s `random` module (`random.seed(5489)`;
-    /// `random.getrandbits(32)`) -- an independent implementation of the
-    /// same reference algorithm, not derived from this module's own code.
+    /// `init_by_array`'s first five outputs for the keys `[5489]`, `[0]` (the all-zero key
+    /// path through `from_seed_array`'s mixing loop) and `[1]`, cross-checked against
+    /// `CPython`'s `random` module (`random.seed(key)`; `random.getrandbits(32)`) -- an
+    /// independent implementation of the same reference algorithm, not derived from this
+    /// module's own code.
     #[test]
     fn init_by_array_matches_an_independent_implementation() {
-        let mut rng = Mt19937::from_seed_array(&[5489]);
-        let expected = [
-            3_382_763_572u32,
-            956_215_839,
-            417_760_592,
-            166_104_981,
-            4_181_578_304,
+        let cases: [(u32, [u32; 5]); 3] = [
+            (
+                5489,
+                [
+                    3_382_763_572,
+                    956_215_839,
+                    417_760_592,
+                    166_104_981,
+                    4_181_578_304,
+                ],
+            ),
+            (
+                0,
+                [
+                    3_626_764_237,
+                    1_654_615_998,
+                    3_255_389_356,
+                    3_823_568_514,
+                    1_806_341_205,
+                ],
+            ),
+            (
+                1,
+                [
+                    577_090_037,
+                    2_444_712_010,
+                    3_639_700_191,
+                    3_445_702_192,
+                    3_280_387_012,
+                ],
+            ),
         ];
-        for want in expected {
-            assert_eq!(rng.next_u32(), want);
-        }
-    }
-
-    /// Same cross-check, seed 0 -- covers the all-zero key path through
-    /// `from_seed_array`'s mixing loop.
-    #[test]
-    fn init_by_array_matches_an_independent_implementation_seed_zero() {
-        let mut rng = Mt19937::from_seed_array(&[0]);
-        let expected = [
-            3_626_764_237u32,
-            1_654_615_998,
-            3_255_389_356,
-            3_823_568_514,
-            1_806_341_205,
-        ];
-        for want in expected {
-            assert_eq!(rng.next_u32(), want);
-        }
-    }
-
-    /// Same cross-check, seed 1.
-    #[test]
-    fn init_by_array_matches_an_independent_implementation_seed_one() {
-        let mut rng = Mt19937::from_seed_array(&[1]);
-        let expected = [
-            577_090_037u32,
-            2_444_712_010,
-            3_639_700_191,
-            3_445_702_192,
-            3_280_387_012,
-        ];
-        for want in expected {
-            assert_eq!(rng.next_u32(), want);
+        for (key, expected) in cases {
+            let mut rng = Mt19937::from_seed_array(&[key]);
+            for want in expected {
+                assert_eq!(rng.next_u32(), want, "key [{key}]");
+            }
         }
     }
 

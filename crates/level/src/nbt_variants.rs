@@ -1,5 +1,5 @@
 //! Optional support for the two NBT wire encodings this crate's own disk
-//! format never uses, for callers that need them anyway -- see the Phase 6
+//! format never uses, for callers that need them anyway -- see the raw-record support
 //! "NBT format variants" task in `TODO.md`.
 //!
 //! # What this crate reads and writes on disk
@@ -38,7 +38,7 @@
 //! bytes (the path this crate's own strict-decode fields already use for
 //! the one real non-UTF-8 string tag found in the corpus, the actor
 //! storage key -- see `TODO.md`'s "Settle what a Bedrock NBT string
-//! actually encodes" task and `tests/nbt_actor_storage_key.rs`); a
+//! actually encodes" task and the integration tests); a
 //! `String`-typed field with invalid bytes simply fails to decode, with no
 //! attribute or fallback that widens it to raw bytes automatically the way
 //! [`nbtx::Attr::LenientWidth`] widens a numeric tag. This is a real gap in

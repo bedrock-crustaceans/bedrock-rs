@@ -211,20 +211,29 @@ mod tests {
 
     #[test]
     fn decode_rejects_an_empty_value() {
-        assert!(decode_hardcoded_spawn_areas(&[]).is_err());
+        assert!(matches!(
+            decode_hardcoded_spawn_areas(&[]),
+            Err(Error::Invalid(_))
+        ));
     }
 
     #[test]
     fn decode_rejects_a_negative_count() {
         let bytes = (-1i32).to_le_bytes();
-        assert!(decode_hardcoded_spawn_areas(&bytes).is_err());
+        assert!(matches!(
+            decode_hardcoded_spawn_areas(&bytes),
+            Err(Error::Invalid(_))
+        ));
     }
 
     #[test]
     fn decode_rejects_a_count_that_overruns_the_value() {
         let mut bytes = 5i32.to_le_bytes().to_vec();
         bytes.extend_from_slice(&[0u8; RECORD_LEN]); // only one record's worth, claims five
-        assert!(decode_hardcoded_spawn_areas(&bytes).is_err());
+        assert!(matches!(
+            decode_hardcoded_spawn_areas(&bytes),
+            Err(Error::Invalid(_))
+        ));
     }
 
     #[test]
@@ -232,6 +241,9 @@ mod tests {
         let mut bytes = 1i32.to_le_bytes().to_vec();
         bytes.extend_from_slice(&[0u8; RECORD_LEN]);
         bytes.push(0xaa); // one stray byte past the one record the count promises
-        assert!(decode_hardcoded_spawn_areas(&bytes).is_err());
+        assert!(matches!(
+            decode_hardcoded_spawn_areas(&bytes),
+            Err(Error::Invalid(_))
+        ));
     }
 }

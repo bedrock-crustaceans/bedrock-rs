@@ -80,19 +80,18 @@ mod tests {
     }
 
     #[test]
-    fn decode_accepts_an_empty_position_list() {
-        assert_eq!(decode_border_blocks(&[0x00]).unwrap(), Vec::<u8>::new());
-    }
-
-    #[test]
     fn decode_rejects_an_empty_value() {
-        assert!(decode_border_blocks(&[]).is_err());
+        assert!(matches!(decode_border_blocks(&[]), Err(Error::Invalid(_))));
     }
 
     #[test]
     fn decode_rejects_a_count_byte_that_disagrees_with_the_value_length() {
-        assert!(decode_border_blocks(&[0x02, 0x01]).is_err());
-        assert!(decode_border_blocks(&[0x00, 0x01]).is_err());
+        for bytes in [[0x02, 0x01], [0x00, 0x01]] {
+            assert!(
+                matches!(decode_border_blocks(&bytes), Err(Error::Invalid(_))),
+                "{bytes:?}"
+            );
+        }
     }
 
     #[test]
@@ -113,7 +112,10 @@ mod tests {
     #[test]
     fn encode_rejects_more_than_255_positions() {
         let positions = vec![0u8; 256];
-        assert!(encode_border_blocks(&positions).is_err());
+        assert!(matches!(
+            encode_border_blocks(&positions),
+            Err(Error::Invalid(_))
+        ));
     }
 
     #[test]

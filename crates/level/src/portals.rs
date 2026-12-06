@@ -267,14 +267,14 @@ mod tests {
 
     #[test]
     fn decode_rejects_malformed_bytes() {
-        assert!(decode(&[0xff]).is_err());
-        assert!(decode(&[]).is_err());
+        assert!(matches!(decode(&[0xff]), Err(Error::NbtError(_))));
+        assert!(matches!(decode(&[]), Err(Error::NbtError(_))));
     }
 
     #[test]
     fn decode_rejects_trailing_bytes() {
         let mut bytes = encode(&sample()).unwrap();
         bytes.push(0xff);
-        assert!(decode(&bytes).is_err());
+        assert!(matches!(decode(&bytes), Err(Error::Invalid(_))));
     }
 }
