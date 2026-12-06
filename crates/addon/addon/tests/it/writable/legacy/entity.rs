@@ -71,7 +71,11 @@ entity_band!(from_1_13_below_1_15, (1, 13, 0), (1, 15, 0));
 entity_band!(from_1_15_below_1_16_100, (1, 15, 0), (1, 16, 100));
 entity_band!(from_1_16_100_below_1_20, (1, 16, 100), (1, 20, 0));
 entity_band!(from_1_20_below_1_26, (1, 20, 0), (1, 26, 0));
-entity_band!(from_1_26_below_1_26_30, (1, 26, 0), (1, 26, 30));
+// 1.26.0 and 1.26.10 each hold vanilla entity files of 5 to 6 KiB, the largest documents the
+// probe has: each version is a test of its own.
+entity_band!(from_1_26_below_1_26_10, (1, 26, 0), (1, 26, 10));
+entity_band!(from_1_26_10_below_1_26_20, (1, 26, 10), (1, 26, 20));
+entity_band!(from_1_26_20_below_1_26_30, (1, 26, 20), (1, 26, 30));
 entity_band!(from_1_26_30_below_1_26_40, (1, 26, 30), (1, 26, 40));
 entity_band!(from_1_26_40_below_1_26_50, (1, 26, 40), (1, 26, 50));
 entity_band!(from_1_26_50, (1, 26, 50), (99, 0, 0));

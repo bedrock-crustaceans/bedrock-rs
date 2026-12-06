@@ -95,3 +95,10 @@ filter = '''
     ))
 '''
 success-output = "final"
+
+# The legacy probes spread each family's documents over every core (rayon). Run beside each
+# other they share the cores, and each takes as many times longer as there are probes running:
+# past the five minutes on CI's runners. Each one runs alone, with every core.
+[[profile.default.overrides]]
+filter = 'binary_id(=bedrock_addon::it) & test(/^writable::legacy::/)'
+threads-required = "num-cpus"
