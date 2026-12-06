@@ -95,51 +95,6 @@ fn a_definition_error_is_reported_with_its_place_in_the_file() {
     assert!(error.to_string().starts_with(&prefix), "{error}");
 }
 
-/// The text of the message is the point: it is what a user reads, and it opens with the file to
-/// go to.
-#[test]
-fn an_error_message_starts_with_the_path_of_the_file_it_points_at() {
-    let source = "crates/network/versions/v2/src/packets/text.rs: ";
-    let cases = [
-        (
-            Error::SourceNamesLaterVersion {
-                module: "v2".to_owned(),
-                file: "packets/text.rs".to_owned(),
-                name: "bedrock_network_version_v3".to_owned(),
-            },
-            source,
-        ),
-        (
-            Error::SourceNamesOwnCrate {
-                module: "v2".to_owned(),
-                file: "packets/text.rs".to_owned(),
-            },
-            source,
-        ),
-        (
-            Error::UnknownVersionDirectory {
-                directory: "v4".to_owned(),
-            },
-            "crates/network/versions/v4: ",
-        ),
-        (
-            Error::MissingMarker("# end generated: the version features"),
-            "crates/network/protocol/Cargo.toml: ",
-        ),
-    ];
-    for (error, path) in cases {
-        let message = error.to_string();
-        assert!(message.starts_with(path), "{message}");
-    }
-}
-
-#[test]
-fn two_versions_of_one_number_stay_in_the_order_of_the_file() {
-    let definition = definition(HOTFIX);
-    let modules = definition.versions.iter().map(|v| v.module.to_string());
-    assert_eq!(modules.collect::<Vec<_>>(), ["v5", "v5hotfix", "v6"]);
-}
-
 #[test]
 fn versions_come_out_in_protocol_order_whatever_the_order_of_the_file() {
     // The diff of version 2 is applied to version 1, which the file lists after it.

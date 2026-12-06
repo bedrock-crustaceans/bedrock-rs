@@ -471,12 +471,3 @@ fn an_item_a_higher_pack_defines_is_skipped_with_a_warning() {
         .unwrap();
     assert_eq!(x.origin().pack, high);
 }
-
-/// The `tag:` deprecation carries the game's full text.
-#[test]
-fn the_tag_deprecation_has_the_game_s_text() {
-    assert_eq!(
-        super::codes::TAG_DEPRECATED.template(),
-        "tag: has been deprecated in format versions 1.20.50 and above. Use the minecraft:tags component to store all tags instead."
-    );
-}

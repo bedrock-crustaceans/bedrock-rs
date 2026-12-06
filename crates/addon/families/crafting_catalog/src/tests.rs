@@ -656,19 +656,3 @@ fn the_floor_s_struct_warns_of_an_unknown_member_and_the_newest_refuses_it() {
         Some(NullRule::Rejected)
     );
 }
-
-/// The floor, the range model, the payload key and the folder the loader walks.
-#[test]
-fn the_family_reads_its_one_folder_from_1_21_60_to_the_engine() {
-    use bedrock_addon_core::versioning::{Family, RangeModel};
-    assert_eq!(crate::CatalogFamily::FLOOR, super::V1_21_60);
-    assert_eq!(
-        crate::CatalogFamily::RANGE_MODEL,
-        RangeModel::ClosedToEngine
-    );
-    assert_eq!(
-        crate::CatalogFamily::PAYLOAD_KEY,
-        "minecraft:crafting_items_catalog"
-    );
-    assert_eq!(super::LOADER.walk.directories, ["item_catalog"]);
-}

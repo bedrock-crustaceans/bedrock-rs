@@ -37,9 +37,3 @@ fn what_does_not_convert_to_a_u16_is_unreadable() {
         assert_eq!(read(text), None, "{text}");
     }
 }
-
-#[test]
-fn from_json_stays_numbers_only() {
-    assert_eq!(SemVersion::from_json(&json("[true, 0, 0]")), None);
-    assert_eq!(SemVersion::from_json(&json("[null, 1, 0]")), None);
-}

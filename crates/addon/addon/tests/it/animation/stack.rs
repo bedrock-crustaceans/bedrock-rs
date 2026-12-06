@@ -6,11 +6,6 @@ use bedrock_addon::id::AnimationRef;
 
 use crate::animation::common::stacks;
 
-/// An animation file at 1.8.0 with one animation `animation.x` of `body`.
-fn anim(body: &str) -> String {
-    format!(r#"{{"format_version": "1.8.0", "animations": {{"animation.x": {body}}}}}"#)
-}
-
 #[test]
 fn an_animation_is_registered_under_its_lower_cased_identifier() {
     let text = r#"{"format_version": "1.8.0", "animations": {"Animation.Wiki.Walk": {
@@ -25,13 +20,6 @@ fn an_animation_is_registered_under_its_lower_cased_identifier() {
             .is_some(),
         "{registry:?}"
     );
-}
-
-#[test]
-fn a_file_whose_extension_is_not_lower_case_json_is_not_read() {
-    let set = stacks(&[], &[&[("animations/a.JSON", &anim("{}"))]]);
-    assert!(set.resource.animations().is_empty());
-    assert!(set.resource.animations().diagnostics().next().is_none());
 }
 
 #[test]

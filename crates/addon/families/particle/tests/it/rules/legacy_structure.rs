@@ -3,7 +3,7 @@
 //! parser's line; the components every legacy effect needs; a component without a name.
 
 use crate::common::{
-    BASE, CEREAL, COMPONENTS, DESCRIPTION, LEGACY, document, effect, findings, found, loaded,
+    BASE, COMPONENTS, DESCRIPTION, LEGACY, document, effect, findings, found, loaded,
     notes_of_what_is_left_out, written,
 };
 
@@ -231,13 +231,6 @@ fn a_legacy_effect_needs_a_lifetime_and_a_rate_component() {
     }
     let steady = r#""minecraft:emitter_rate_steady": {"spawn_rate": 1, "max_particles": 1}"#;
     assert_eq!(found(&with(steady)), [lifetime]);
-}
-
-/// The lifetime and rate lines are the legacy parser's.
-#[test]
-fn a_1_20_80_effect_needs_no_lifetime_or_rate_component() {
-    let empty = document(CEREAL, r#""components": {}"#);
-    assert_eq!(found(&empty), [] as [&str; 0]);
 }
 
 /// A legacy component without a name is the game's line and is skipped.

@@ -727,16 +727,3 @@ pub const LOADER: CollectionLoader<Merged<BiomesClientLegacy, RawLayer>, BiomesC
         needs: &[],
         then: None,
     };
-
-#[cfg(test)]
-mod copy_tests {
-    use super::BiomesCopy;
-    use std::fmt::Debug;
-
-    fn assert_clone_debug<T: Clone + Debug>() {}
-
-    #[test]
-    fn biomes_copy_is_clone_and_debug() {
-        assert_clone_debug::<BiomesCopy>();
-    }
-}

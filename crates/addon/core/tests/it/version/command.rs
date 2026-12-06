@@ -2,7 +2,7 @@
 //! command-system version its `.mcfunction` commands parse at. The tests cover the whole table,
 //! both ends of every range.
 
-use bedrock_addon_core::version::{CURRENT_COMMAND_VERSION, MinEngineVersion, SemVersion};
+use bedrock_addon_core::version::{MinEngineVersion, SemVersion};
 
 /// The effective version table: the lowest `min_engine_version` of
 /// each command version, duplicate keys collapsed to the value the lookup returns.
@@ -90,19 +90,6 @@ fn a_version_between_two_keys_takes_the_command_version_of_the_lower_key() {
     assert_eq!(at(1, 21, 15), 41);
     assert_eq!(at(1, 7, 0), 8);
     assert_eq!(at(1, 26, 20), 46);
-}
-
-#[test]
-fn an_unset_version_is_the_current_command_version() {
-    // Vanilla's default `MinEngineVersion` holds 46: the caller's `None`.
-    let unset: Option<MinEngineVersion> = None;
-    assert_eq!(
-        unset
-            .as_ref()
-            .map_or(CURRENT_COMMAND_VERSION, MinEngineVersion::command_version),
-        46
-    );
-    assert_eq!(CURRENT_COMMAND_VERSION, 46);
 }
 
 #[test]

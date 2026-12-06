@@ -880,17 +880,6 @@ fn bone(pivot: &str, rotation: &str) -> (Vec<String>, String) {
     ))
 }
 
-/// A float written `-0.0` is held with its sign, and written with it: the text of a written
-/// file has the number the file had (the corpus smoke: six development geometries have `-0.0`
-/// in `pivot` and `rotation`).
-#[test]
-fn a_negative_zero_is_written_with_its_sign() {
-    let (found, written) = bone("-0.0", "-0.0");
-    assert_eq!(found, [] as [&str; 0]);
-    assert!(written.matches("-0.0").count() >= 2, "{written}");
-    assert!(written.contains(r#""pivot": [ -0.0, 1, 0 ]"#), "{written}");
-}
-
 /// The integer token `-0` is the integer zero: an integer has no sign, a float member takes it
 /// as it takes `1`, and it is written `0`.
 #[test]

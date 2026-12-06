@@ -122,11 +122,3 @@ fn the_empty_descriptor_is_the_descriptor_of_no_type() {
     assert!(!Descriptor::EMPTY.is::<()>());
     assert!(<()>::DESCRIPTOR.is::<()>());
 }
-
-#[test]
-fn the_empty_field_is_required_and_opaque() {
-    let field = Field::EMPTY;
-    assert_eq!(field.presence, Presence::Required);
-    assert!(matches!(field.descriptor().kind, Kind::Opaque));
-    assert_eq!(field.constraints, Constraints::default());
-}

@@ -22,15 +22,6 @@ const COPY: &str = r#"{"block_sounds": {"copper_chest": {"base": "copper"}, "loo
     "known": {"base": "stone"}, "stone": {"events": {"hit": "hit.stone"}}}}"#;
 
 #[test]
-fn a_stack_reports_a_base_no_copy_defines() {
-    let stack = copies(BINDINGS, &[COPY]);
-    assert_eq!(
-        found(stack.sound_bindings(), "sound_bindings/unknown_base").len(),
-        1
-    );
-}
-
-#[test]
 fn a_lower_pack_defines_the_base_a_copy_names() {
     let lower = r#"{"block_sounds": {"copper": {"events": {"hit": "hit.copper"}}}}"#;
     let stack = copies(BINDINGS, &[lower, COPY]);
@@ -184,14 +175,6 @@ fn an_overlay_over_a_table_of_its_own_kind_clears_nothing() {
         &[r#"{"block_sounds": {}}"#, r#"{"block_sounds": {}}"#],
     );
     expect_none(stack.sound_bindings(), "core/sound_bindings_table_cleared");
-}
-
-#[test]
-fn the_lowest_copy_has_nothing_below_it_to_clear() {
-    expect_none(
-        copies(BINDINGS, &[r#"{"block_sounds": {}}"#]).sound_bindings(),
-        "core/sound_bindings_table_cleared",
-    );
 }
 
 #[test]

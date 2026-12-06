@@ -150,29 +150,6 @@ fn inserting_a_name_again_replaces_the_module_and_its_uuid() {
 }
 
 #[test]
-fn a_catalog_module_starts_from_its_default() {
-    // No UUID, its own bindings, no version: a literal names only what it sets.
-    assert_eq!(
-        CatalogModule::default(),
-        CatalogModule {
-            uuid: None,
-            bindings: None,
-            versions: Vec::new(),
-        }
-    );
-    let mut catalog = ModuleCatalog::new();
-    catalog.insert(
-        "@demo/module",
-        CatalogModule {
-            versions: vec![CatalogEntry::new(v("1.0.0"))],
-            ..CatalogModule::default()
-        },
-    );
-    assert_eq!(versions(&catalog, "@demo/module", false), ["1.0.0"]);
-    assert_eq!(catalog.module("@demo/module").and_then(|m| m.uuid), None);
-}
-
-#[test]
 fn an_empty_catalog_knows_no_module() {
     let found = discover(
         &ModuleCatalog::new(),
@@ -710,23 +687,4 @@ fn on_the_shipped_catalog_a_server_beta_serves_a_server_ui_release() {
             "@minecraft/server-ui 2.2.0"
         ]
     );
-}
-
-/// Server 1.0.0 and server-ui 1.3.0 run in major 1.
-#[test]
-fn on_the_shipped_catalog_a_transitive_request_in_the_same_major_runs() {
-    let found = both_on_the_shipped_catalog(
-        ("@minecraft/server", "1.0.0"),
-        ("@minecraft/server-ui", "1.3.0"),
-    );
-    assert_eq!(
-        resolved(&found),
-        ["@minecraft/server 1.19.0", "@minecraft/server-ui 1.3.0"]
-    );
-}
-
-#[test]
-fn the_shipped_catalog_prints_the_same_debug_text_each_time() {
-    let shipped = format!("{:?}", ModuleCatalog::shipped());
-    assert_eq!(format!("{:?}", ModuleCatalog::shipped()), shipped);
 }

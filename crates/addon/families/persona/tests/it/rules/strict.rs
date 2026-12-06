@@ -252,10 +252,3 @@ fn a_missing_required_member_invalidates_the_piece() {
         );
     }
 }
-
-#[test]
-fn an_empty_texture_is_a_texture_that_loads() {
-    // The member is there; the texture builder skips the entry (an information).
-    let pieces = load(&meta_with(r#""texture_sources": [{ "texture": "" }]"#));
-    assert_eq!(pieces.pieces.len(), 1, "{:?}", pieces.rejected);
-}

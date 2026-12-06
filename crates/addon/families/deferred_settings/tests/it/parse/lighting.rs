@@ -176,42 +176,6 @@ fn a_lighting_description_without_an_identifier_is_refused() {
 }
 
 #[test]
-fn a_sun_key_outside_the_day_is_dropped_with_an_info() {
-    let document = loads::<LightingSettings>(&lighting(
-        "1.26.0",
-        r#""directional_lights": {"orbital": {"sun": {"illuminance": {"0.0": 1, "1.5": 5, "-0.1": 7}}}}"#,
-    ));
-    assert_eq!(
-        document
-            .directional_lights
-            .clone()
-            .unwrap()
-            .orbital
-            .unwrap()
-            .sun
-            .unwrap()
-            .illuminance,
-        Some(Keyframes::Keys(vec![Keyframe {
-            time: 0.0,
-            value: 1.0
-        }]))
-    );
-    assert_eq!(
-        at(&infos(document.diagnostics())),
-        [
-            (
-                "core/keyframe_out_of_domain",
-                "minecraft:lighting_settings/directional_lights/orbital/sun/illuminance/1.5"
-            ),
-            (
-                "core/keyframe_out_of_domain",
-                "minecraft:lighting_settings/directional_lights/orbital/sun/illuminance/-0.1"
-            ),
-        ]
-    );
-}
-
-#[test]
 fn the_game_s_lighting_values_stand_in_for_absent_members() {
     let document = loads::<LightingSettings>(&lighting("1.26.0", ""));
     let lights = document.directional_lights();

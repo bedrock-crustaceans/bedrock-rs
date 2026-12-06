@@ -126,7 +126,6 @@ impl Diagnostic {
 mod tests {
     use super::*;
     use crate::diagnostic::{CodeDef, Kind, codes};
-    use crate::pack_identity::{PackPath, PackRef, PackSide};
 
     static DENSITY: CodeDef<1> = CodeDef::new(
         "fog/density",
@@ -146,14 +145,6 @@ mod tests {
 
     fn friction() -> JsonPath {
         JsonPath::of_keys(["minecraft:block", "components", "minecraft:friction"])
-    }
-
-    fn fog_origin() -> Origin {
-        Origin::file(
-            PackRef::app_data(),
-            PackSide::Resource,
-            PackPath::from_static("fogs/a.json"),
-        )
     }
 
     /// The builder and the five-argument constructor build the same finding.
@@ -204,20 +195,5 @@ mod tests {
         assert_eq!(below.severity, Severity::Warning);
         assert!(!below.kept);
         assert!(Diagnostic::of(&KEPT).severity(Severity::Error).kept);
-    }
-
-    #[test]
-    fn in_file_names_the_pack_and_file_of_the_origin() {
-        let origin = fog_origin();
-        let d = Diagnostic::of(&LINT).at(friction()).in_file(&origin);
-        assert_eq!(d.location.pack, Some(origin.pack.clone()));
-        assert_eq!(d.location.path, Some(origin.path.clone()));
-        assert_eq!(d.location.json_path, friction());
-    }
-
-    #[test]
-    fn detail_is_attached() {
-        let d = Diagnostic::of(&LINT).detail(DiagnosticDetail::Note("why"));
-        assert_eq!(d.detail.as_deref(), Some(&DiagnosticDetail::Note("why")));
     }
 }

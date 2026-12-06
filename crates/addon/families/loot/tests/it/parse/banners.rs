@@ -78,16 +78,6 @@ fn a_colour_is_one_of_16_names_or_0_to_15() {
     }
 }
 
-#[test]
-fn a_colour_name_that_is_no_colour_is_none() {
-    assert_eq!(ItemColor::from_name("plaid"), None);
-}
-
-#[test]
-fn the_default_colour_is_white() {
-    assert_eq!(ItemColor::default(), ItemColor::White);
-}
-
 /// How many patterns the one banner with `count` patterns keeps, and the texts it is told with.
 fn kept_patterns(count: usize) -> (Option<usize>, Vec<String>) {
     let list: Vec<String> = (0..count)

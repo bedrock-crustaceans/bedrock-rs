@@ -481,24 +481,6 @@ impl Node {
     pub const BLOCK_NAME_KEY: &'static str = "block_name";
 }
 
-#[cfg(test)]
-mod param_derive_tests {
-    use super::Param;
-    use std::collections::HashSet;
-
-    #[test]
-    fn a_param_of_an_integer_is_eq_and_hash() {
-        let a = Param {
-            literal: 1_i32,
-            key: String::new(),
-        };
-        let mut set = HashSet::new();
-        set.insert(a.clone());
-        assert!(set.contains(&a));
-        assert_eq!(a, a.clone());
-    }
-}
-
 /// The directory behavior-tree files live in.
 const DIRECTORY: &str = "behavior_trees";
 

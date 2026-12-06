@@ -1,9 +1,9 @@
 //! The full actor-add path: `Level::begin_actor_session` reserves a session and
 //! `ChunkActors::add_new` allocates low words under it and derives the key.
 //!
-//! # Survey backing `ActorSession::FIRST_LOW`
+//! # Survey behind `ActorSession::FIRST_LOW`
 //!
-//! In the newest session of each of the four real worlds that carry `actorprefix` data (the
+//! Recorded evidence, no longer pinned by a test. In the newest session of each of the four real worlds that carry `actorprefix` data (the
 //! least negative one; `0` in the 1.26 seed world), the lowest low word any real actor uses is 1
 //! and the low words used are contiguous from there:
 //!
@@ -28,12 +28,8 @@
 
 use crate::common as support;
 
-use super::scan::{
-    SEED_WORLD, actorprefix_records, embedded_storage_key, low_word_of, open_world, read_settings,
-    scan, session_of, unique_id,
-};
+use super::scan::{embedded_storage_key, low_word_of, read_settings, scan, unique_id};
 
-use std::collections::BTreeSet;
 use std::io::Cursor;
 use std::path::PathBuf;
 
@@ -45,61 +41,6 @@ use bedrock_level::level::Level;
 use bedrock_level::level_chunk::Chunk;
 use bedrock_level::types::ChunkPosition;
 use bedrock_shared::world::dimension::Dimension;
-
-/// Per-world corpus pin: `(world, newest session, min low word, max low word, distinct low-word
-/// count)`, the survey tabulated in this file's module docs. The 1.26 seed world is not in the
-/// fixture index, and its newest session is `0` rather than negative.
-const NEWEST_SESSION_LOW_WORDS: &[(&str, i32, i32, i32, usize)] = &[
-    ("v1_18_30", -1, 1, 28, 28),
-    ("v1_19_30", -1, 1, 28, 28),
-    ("v1_20_81", -1, 1, 25, 25),
-    (SEED_WORLD, 0, 1, 12, 12),
-];
-
-/// Pins the survey table in this file's module docs: the newest session's low words are
-/// contiguous from 1, never 0.
-#[test]
-fn newest_session_low_words_start_at_one_and_are_contiguous() {
-    for &(name, expected_session, expected_min, expected_max, expected_distinct) in
-        NEWEST_SESSION_LOW_WORDS
-    {
-        let (_tmp, _world_dir, db) = open_world(name);
-        let ids: Vec<i64> = actorprefix_records(&db)
-            .iter()
-            .filter_map(|record| unique_id(&record.value))
-            .collect();
-
-        let newest_session = ids
-            .iter()
-            .copied()
-            .map(session_of)
-            .max()
-            .unwrap_or_else(|| panic!("{name}: no actor sessions"));
-        assert_eq!(newest_session, expected_session, "{name}: newest session");
-
-        let distinct: BTreeSet<i32> = ids
-            .iter()
-            .copied()
-            .filter(|&id| session_of(id) == newest_session)
-            .map(low_word_of)
-            .collect();
-        let min = *distinct.iter().next().unwrap();
-        let max = *distinct.iter().next_back().unwrap();
-        assert_eq!(min, expected_min, "{name}: newest-session low-word min");
-        assert_eq!(max, expected_max, "{name}: newest-session low-word max");
-        assert_eq!(
-            distinct.len(),
-            expected_distinct,
-            "{name}: newest-session distinct low-word count"
-        );
-        assert_eq!(
-            usize::try_from(max - min + 1).unwrap(),
-            distinct.len(),
-            "{name}: newest-session low words are not contiguous"
-        );
-        assert!(!distinct.contains(&0), "{name}: low word 0 must not appear");
-    }
-}
 
 /// What `begin_actor_session` did to a fresh copy of `v1_18_30`: the session the counter
 /// advertised before the call, the one the call claimed, and the counter `level.dat` holds

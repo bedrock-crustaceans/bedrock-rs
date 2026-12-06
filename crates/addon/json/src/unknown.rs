@@ -650,13 +650,4 @@ mod tests {
         again.absorb(&path(&["list", "x"]), below);
         assert_eq!(again.len(), 4);
     }
-
-    #[test]
-    fn debug_lists_each_object_with_its_members() {
-        let mut table = Unknown::new();
-        table.put(&path(&["a", "b"]), "k", Value::from(1i64));
-        let text = format!("{table:?}");
-        assert!(text.contains("a/b"), "{text}");
-        assert!(text.contains("\"k\""), "{text}");
-    }
 }

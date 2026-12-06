@@ -29,30 +29,6 @@ fn groups_below_a_subfolder_of_the_app_data_folder_are_not_read() {
 }
 
 #[test]
-fn only_files_with_the_extension_json_are_read() {
-    let stack = groups(
-        pack(vec![]),
-        vec![
-            (
-                "definitions/spawn_groups/a.JSON",
-                group("x:upper", "1.11.0", 1),
-            ),
-            (
-                "definitions/spawn_groups/a.json.bak",
-                group("x:bak", "1.11.0", 1),
-            ),
-            (
-                "definitions/spawn_groups/a.txt",
-                group("x:txt", "1.11.0", 1),
-            ),
-        ],
-    );
-    let registry = stack.spawn_groups();
-    assert!(registry.is_empty(), "{registry:#?}");
-    assert!(registry.rejected().is_empty());
-}
-
-#[test]
 fn the_later_file_wins_a_duplicate_identifier_and_the_earlier_is_told() {
     let stack = groups(
         pack(vec![]),

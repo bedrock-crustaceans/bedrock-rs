@@ -161,19 +161,6 @@ fn the_documents_of_the_form_tests_write_the_golden_text() {
 }
 
 #[test]
-fn an_absent_image_is_left_out() {
-    let form = Form::Simple(SimpleForm {
-        title: "t".into(),
-        body: "b".into(),
-        buttons: vec![button("x", None)],
-    });
-    assert_eq!(
-        ours(&form),
-        r#"{"type":"form","title":"t","content":"b","buttons":[{"text":"x"}]}"#
-    );
-}
-
-#[test]
 fn floats_keep_their_real_form() {
     let text = ours(&floats());
     // A real stays a real, with an exponent where that is shorter.

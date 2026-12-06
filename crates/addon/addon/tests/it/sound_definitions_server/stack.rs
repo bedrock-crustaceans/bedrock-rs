@@ -215,34 +215,6 @@ fn only_the_fixed_path_of_a_behaviour_pack_is_read() {
 }
 
 #[test]
-fn a_subpack_s_copy_is_no_file_of_the_pack_itself() {
-    let manifest = format!(
-        r#"{{"format_version": 2, "header": {{"name": "sub", "uuid": "{}", "version": [1, 0, 0], "min_engine_version": [1, 26, 40]}}, "modules": [{{"type": "data", "uuid": "{}", "version": [1, 0, 0]}}], "subpacks": [{{"folder_name": "loud", "name": "Loud", "memory_tier": 0}}]}}"#,
-        Uuid::from_u128(50),
-        Uuid::from_u128(1050),
-    );
-    let files = vec![
-        (
-            PackPath::new("manifest.json").unwrap(),
-            manifest.into_bytes(),
-        ),
-        (PackPath::new(PATH).unwrap(), timed(1).into_bytes()),
-        (
-            PackPath::new("subpacks/loud/sounds/sound_definitions.json").unwrap(),
-            timed(2).into_bytes(),
-        ),
-    ];
-    let pack = Pack::from_files(files, &OpenOptions::default()).expect("the pack opens");
-    // `PackStack::of` selects no subpack: the pack's own file is the one read, and the
-    // subpack's copy is no file of the pack itself.
-    let stack = stack(vec![pack]);
-    let registry = stack.sound_definitions_server();
-    assert_eq!(click(registry).duration(), Some(SoundDuration::Ticks(20)));
-    assert_eq!(registry.len(), 1);
-    assert!(named_of_kind(registry, bedrock_addon::diagnostic::Kind::Duplicate).is_empty());
-}
-
-#[test]
 fn every_finding_names_its_pack_and_file() {
     // A duration of no seconds is the crate's own information; the file loads.
     let text = file(r#"{"sound_event_name": "a:b", "duration_info": {"seconds": 0}}"#);

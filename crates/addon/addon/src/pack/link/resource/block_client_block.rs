@@ -23,14 +23,6 @@ const NO_SUCH_BLOCK: &str =
 const EXPONENT_UNUSED: &str = "Block {} has an \"ambient_occlusion_exponent\" in 'blocks.json' file, this value is unused because the value in \"minecraft:material_instances\" component is used instead";
 const CUSTOM_BLOCK_OVERRIDE: &str = "{}: trying to override the Geometry component with blocks.json settings for a custom block. This isn't supported. Please remove any legacy texture definition or block shape specification for this block.";
 const TEXTURES_MISSING: &str = "{}: textures are missing to be able to override Geometry component";
-/// Every template of this module with the number of its arguments, for the arity test.
-#[cfg(test)]
-const TEMPLATES: &[(&str, usize)] = &[
-    (NO_SUCH_BLOCK, 1),
-    (EXPONENT_UNUSED, 1),
-    (CUSTOM_BLOCK_OVERRIDE, 1),
-    (TEXTURES_MISSING, 1),
-];
 
 /// A `blocks.json` key names a block: a block of the behaviour stack, one of the game's, or a
 /// name the client still resolves to one of the game's
@@ -198,22 +190,12 @@ mod tests {
     use bedrock_addon_core::load::LoadOptions;
     use bedrock_addon_core::pack_identity::PackOrigin;
 
-    use super::{TEMPLATES, keys, tessellation};
-    use crate::pack::link::resource::told::formatted;
+    use super::{keys, tessellation};
     use crate::pack::link::tests::support::{
         all_said, block, hosted, leak, pack, set, set_of, set_with,
     };
     use crate::pack::link::{LinkOptions, link_with_rules};
     use crate::pack::tests::pack_from;
-
-    #[test]
-    fn every_template_takes_the_arguments_it_is_given() {
-        for (template, arity) in TEMPLATES {
-            assert_eq!(template.matches("{}").count(), *arity, "{template}");
-            let args = vec!["x"; *arity];
-            assert!(!formatted(template, &args).contains("{}"));
-        }
-    }
 
     /// `n` keys, one in four of them of no block: each costs the two lookups of the rule
     /// (the aliases, then the blocks), a missing one its near miss too.

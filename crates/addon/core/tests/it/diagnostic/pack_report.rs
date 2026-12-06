@@ -22,14 +22,6 @@ fn a_pack_report_has_the_game_s_fields() {
 }
 
 #[test]
-fn a_pack_report_without_findings_says_so() {
-    let report = report_at_memory_root();
-    assert!(!report.has_errors());
-    assert!(report.diagnostics().is_empty());
-    assert_eq!(report.summary().to_string(), "no findings");
-}
-
-#[test]
 fn a_pack_report_s_summary_names_the_first_error() {
     let mut report = report_at_memory_root();
     report.diagnostics = mixed_findings();

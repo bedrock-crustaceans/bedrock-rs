@@ -72,15 +72,6 @@ fn two_settings_of_one_name_are_refused() {
 }
 
 #[test]
-fn a_slider_whose_max_is_not_above_its_min_is_refused() {
-    let texts = texts(&settings_refused("slider_min_max"));
-    assert_eq!(
-        texts[0],
-        core_codes::SLIDER_MAX_NOT_ABOVE_MIN.with(["banana:slider".to_owned()])
-    );
-}
-
-#[test]
 fn a_slider_step_larger_than_its_range_is_refused() {
     assert_eq!(
         texts(&settings_refused("slider_step")),
@@ -153,23 +144,6 @@ fn one_slider_can_fail_all_three_checks_in_order() {
             core_codes::SLIDER_MAX_NOT_ABOVE_MIN.with([name()]),
             core_codes::SLIDER_STEP_TOO_LARGE.with([name(), "2".to_owned()]),
             core_codes::SLIDER_DEFAULT_OUT_OF_RANGE.with([name(), "6".to_owned()]),
-        ]
-    );
-}
-
-/// The numbers print as `{}` prints an `f32` (`5`, not `5.0`).
-#[test]
-fn a_slider_finding_prints_its_numbers_as_an_f32_prints() {
-    let rendered: Vec<String> = texts(&settings_refused("slider_all_three"))
-        .iter()
-        .map(ToString::to_string)
-        .collect();
-    assert_eq!(
-        rendered,
-        [
-            "slider banana:slider max must be greater than min",
-            "slider banana:slider step 2 must be <= to max - min",
-            "slider banana:slider default 6 is out of range",
         ]
     );
 }

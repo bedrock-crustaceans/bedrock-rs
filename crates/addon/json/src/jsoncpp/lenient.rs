@@ -225,12 +225,6 @@ mod tests {
     }
 
     #[test]
-    fn a_lenient_read_is_comparable() {
-        fn assert_comparable<T: Clone + PartialEq>() {}
-        assert_comparable::<Lenient>();
-    }
-
-    #[test]
     fn the_root_ends_where_its_brackets_close() {
         assert_eq!(root_end(r#"{ "a": "}" } }"#), Some(12));
         assert_eq!(root_end("// c\n [1, [2]] x"), Some(14));

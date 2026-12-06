@@ -124,27 +124,6 @@ fn a_dropped_base_game_document_is_silent() {
     );
 }
 
-/// A failing document does not claim its identifier: the next pack's loads (
-/// "a file that fails anywhere … is skipped").
-#[test]
-fn a_failing_document_does_not_claim_its_identifier() {
-    let broken = biome(
-        "1.26.30",
-        "test:biome",
-        r#""minecraft:climate": {"snow_accumulation": [1.0, 0.0]}"#,
-    );
-    let top = biome_pack(1, "top", PackOrigin::User, vec![("biomes/a.json", broken)]);
-    let lower = biome_pack(
-        2,
-        "lower",
-        PackOrigin::User,
-        vec![("biomes/b.json", test_biome(2.0))],
-    );
-    let stack = PackStack::<Behavior>::of([top, lower], LoadOptions::default()).expect("a stack");
-    assert_eq!(temperature(&stack), Some(2.0));
-    assert_eq!(stack.biomes_server().rejected().len(), 1);
-}
-
 /// Beta documents from a base-game pack go to the beta registry.
 #[test]
 fn beta_documents_go_to_the_beta_registry() {

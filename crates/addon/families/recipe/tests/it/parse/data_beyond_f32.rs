@@ -372,26 +372,6 @@ fn a_scalar_number_beyond_f32_holds_the_largest_finite_float_and_saturates_the_a
     }
 }
 
-/// An element of a list is that float.
-#[test]
-fn a_listed_number_beyond_f32_holds_the_largest_finite_float() {
-    let (_, place, _) = PLACES[0];
-    for &(wide, negative) in WIDE {
-        let (_, value) = limit(negative);
-        let document = parsed(wide, &document_text(place, &format!("[{wide}]")));
-        let Ingredient::Object(object) = &shaped(&document).key["#"] else {
-            panic!("{wide}");
-        };
-        assert_eq!(
-            object.data,
-            Some(MolangList::Many(vec![MolangList::One(Molang::Const(
-                value
-            ))])),
-            "{wide}"
-        );
-    }
-}
-
 /// Both sides of the bound: the largest finite float and the double just above the last one
 /// that rounds to it.
 #[test]

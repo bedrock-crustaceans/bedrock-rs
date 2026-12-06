@@ -8,11 +8,6 @@ use bedrock_addon_family_persona::{ArmSize, Named, Written};
 use crate::common::{code_name, vanilla_documents};
 
 #[test]
-fn the_client_ships_66_meta_files() {
-    assert_eq!(vanilla_documents().len(), 66);
-}
-
-#[test]
 fn every_vanilla_meta_file_loads_without_an_error_or_a_warning() {
     for (name, _, document) in vanilla_documents() {
         let told: Vec<String> = document

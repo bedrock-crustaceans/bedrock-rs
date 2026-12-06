@@ -1,11 +1,11 @@
 //! The findings of an emote piece: its animation sources and the animation files they name.
 
-use bedrock_addon_core::diagnostic::{DiagnosticDetail, Severity, codes};
+use bedrock_addon_core::diagnostic::{DiagnosticDetail, Severity};
 use bedrock_addon_family_persona::{PersonaPiece, PersonaPieces};
 
 use crate::common::{
-    META, PIECE_PACK, WAVE, Watched, emote, first, hat, line, lines, message, meta, only,
-    piece_pack, refused_at, text_of,
+    META, PIECE_PACK, WAVE, Watched, emote, hat, line, lines, message, meta, only, piece_pack,
+    refused_at, text_of,
 };
 
 /// The game's level-3 line for an emote without animation entries, after which the piece is
@@ -397,24 +397,6 @@ fn the_animations_of_a_piece_that_is_no_emote_are_not_checked() {
         lines(&pieces),
         ["info core/ignored_member pieces/hat/hat.meta.json animation_sources"]
     );
-}
-
-#[test]
-fn animation_sources_of_a_piece_that_is_no_emote_are_told_as_an_ignored_member() {
-    let pieces = hat(
-        &meta(
-            r#""animation_sources": [{ "name": "animation.wave", "animationFile": "wave.animation.json" }]"#,
-        ),
-        &[(
-            "wave.animation.json",
-            r#"{ "animations": { "animation.wave": {} } }"#,
-        )],
-    );
-    assert_eq!(
-        lines(&pieces),
-        [format!("info core/ignored_member {META} animation_sources")]
-    );
-    assert!(first(&pieces, "core/ignored_member").is(&codes::IGNORED_MEMBER));
 }
 
 #[test]

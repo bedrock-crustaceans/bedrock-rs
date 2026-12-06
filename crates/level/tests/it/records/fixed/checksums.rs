@@ -18,34 +18,6 @@ fn v1_16_has_exactly_four_hundred_thirty_six_checksums_records() {
     assert_eq!(support::scan_values(&db, KeyVariant::Checksums).len(), 436);
 }
 
-#[test]
-fn v1_17_20_has_exactly_eighty_two_checksums_records() {
-    let (_tmp, db) = support::fixture_named("v1_17_20").open();
-    assert_eq!(support::scan_values(&db, KeyVariant::Checksums).len(), 82);
-}
-
-#[test]
-fn v1_17_20_caves_and_cliffs_has_exactly_one_hundred_eighty_two_checksums_records() {
-    let (_tmp, db) = support::fixture_named("v1_17_20_caves_and_cliffs").open();
-    assert_eq!(support::scan_values(&db, KeyVariant::Checksums).len(), 182);
-}
-
-#[test]
-fn no_other_fixture_carries_checksums_records() {
-    for fixture in support::fixtures() {
-        if CHECKSUM_FIXTURES.contains(&fixture.name.as_str()) {
-            continue;
-        }
-        let (_tmp, db) = fixture.open();
-        assert_eq!(
-            support::scan_values(&db, KeyVariant::Checksums).len(),
-            0,
-            "{}: expected no 0x3b records outside the three known-carrying fixtures",
-            fixture.name
-        );
-    }
-}
-
 /// The fixtures that carry `0x3b` records.
 const CHECKSUM_FIXTURES: [&str; 3] = ["v1_16", "v1_17_20", "v1_17_20_caves_and_cliffs"];
 

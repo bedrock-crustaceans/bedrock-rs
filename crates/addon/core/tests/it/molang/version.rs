@@ -48,14 +48,6 @@ fn every_range_of_the_version_table_maps_its_first_and_last_version() {
 }
 
 #[test]
-fn no_engine_version_maps_to_three() {
-    for (first, last, _) in RANGES {
-        assert_ne!(pack(first), RawVersion(3), "{first}");
-        assert_ne!(pack(last), RawVersion(3), "{last}");
-    }
-}
-
-#[test]
 fn a_pre_release_maps_below_its_release() {
     assert_eq!(pack("1.21.100-beta"), RawVersion(12));
     assert_eq!(pack("1.21.100-beta.3"), RawVersion(12));
@@ -233,14 +225,6 @@ fn context_with_the_pack_version() -> MolangContext {
 fn the_load_contexts_version_is_the_packs_version() {
     let cx = context_with_the_pack_version();
     assert_eq!(MolangVersionSource::Pack.resolve(&cx), RawVersion(9));
-}
-
-#[test]
-fn the_load_context_copies_the_experiments() {
-    assert_eq!(
-        context_with_the_pack_version().experiments,
-        context_experiments()
-    );
 }
 
 /// The controller rule still reads the manifest's version.

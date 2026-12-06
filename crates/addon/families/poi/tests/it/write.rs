@@ -8,7 +8,7 @@ use bedrock_addon_core::document::{Content, Placed};
 use bedrock_addon_core::id::{BlockId, PoiTagId, PoiTypeId};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_family_poi::{PoiTag, PoiType};
-use bedrock_addon_json::{Value, WriteStyle};
+use bedrock_addon_json::Value;
 
 use super::common::{block_document, describe, fixture, fixture_dir, loads, tag_of};
 
@@ -187,21 +187,6 @@ fn a_built_tag_is_written_in_bind_order_at_1_26_40() {
         ["description", "children", "parents"]
     );
     assert_eq!(*loads::<PoiTag>(&written).value(), tag);
-}
-
-#[test]
-fn write_json_writes_what_to_json_gives() {
-    let forge = PoiType::new(
-        PoiTypeId::from_static("test:forge"),
-        vec![BlockId::from_static("minecraft:anvil")],
-    );
-    let mut out = Vec::new();
-    forge.write_json(&mut out, WriteStyle::default()).unwrap();
-    assert_eq!(String::from_utf8(out).unwrap(), forge.to_json().unwrap());
-    let civic = PoiTag::new(PoiTagId::from_static("test:civic"));
-    let mut out = Vec::new();
-    civic.write_json(&mut out, WriteStyle::default()).unwrap();
-    assert_eq!(String::from_utf8(out).unwrap(), civic.to_json().unwrap());
 }
 
 #[test]

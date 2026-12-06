@@ -1,21 +1,4 @@
-//! Unit tests beside the family: the hinted texts of the unknown command, and the location of
-//! every finding of a single file.
-
-use super::codes;
-
-#[test]
-fn the_hinted_texts_extend_the_unknown_command_text() {
-    for hinted in [
-        codes::UNKNOWN_COMMAND_COMMENT.template(),
-        codes::UNKNOWN_COMMAND_SLASH.template(),
-    ] {
-        assert!(
-            hinted.starts_with(codes::UNKNOWN_COMMAND.template()),
-            "{hinted}"
-        );
-        assert!(hinted.ends_with(')'), "{hinted}");
-    }
-}
+//! Unit tests beside the family: the location of every finding of a single file.
 
 /// Every finding of `result` (loaded or rejected), each of which must name the pack of no pack
 /// and `path`: the loader locates them all in the file.

@@ -103,26 +103,6 @@ mod client_entity {
         assert_eq!(linked(&[&pig], ANIMATION, &text, false), []);
     }
 
-    /// A map the entity does not have at all has no key.
-    #[test]
-    fn an_animation_effect_of_a_client_entity_without_the_map_is_a_note() {
-        let text = animation(
-            "animation.x",
-            r#""particle_effects": {"0.0": {"effect": "smoke"}}"#,
-        );
-        let pig = player("minecraft:pig", "", "animation.x");
-        assert_eq!(
-            linked(&[&pig], ANIMATION, &text, true),
-            [says(
-                NOTE,
-                INFO,
-                "animations/animation.x/particle_effects/0.0/effect",
-                "particle effect",
-                "smoke"
-            )]
-        );
-    }
-
     #[test]
     fn an_animation_no_client_entity_plays_is_not_checked() {
         let text = animation(

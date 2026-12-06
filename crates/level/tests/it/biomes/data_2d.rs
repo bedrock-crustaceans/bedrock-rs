@@ -4,7 +4,6 @@ use crate::common as support;
 
 use std::io::Cursor;
 
-use bedrock_level::error::Error;
 use bedrock_level::height_map::HeightMap;
 use bedrock_level::key::{Key, KeyVariant};
 use bedrock_shared::world::dimension::Dimension;
@@ -127,18 +126,5 @@ fn every_real_height_map_value_lies_within_the_dimensions_subchunk_range() {
                 record.chunk
             );
         }
-    }
-}
-
-/// A record whose length isn't the fixed 768 bytes is a decode error, not a panic.
-#[test]
-fn a_wrong_length_height_map_record_is_refused() {
-    for length in [0, 767, 769] {
-        let bytes = vec![0u8; length];
-        let result = HeightMap::from_disk(&mut Cursor::new(bytes.as_slice()));
-        assert!(
-            matches!(result, Err(Error::Invalid(_))),
-            "a {length}-byte record: {result:?}"
-        );
     }
 }

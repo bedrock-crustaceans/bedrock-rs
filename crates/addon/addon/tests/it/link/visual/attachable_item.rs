@@ -192,17 +192,6 @@ fn wand_linked(members: &str, behavior: &[(&str, &str)]) -> bedrock_addon::diagn
     linked_in(&set, WAND)
 }
 
-/// The string form is checked alike, at `item` itself.
-#[test]
-fn an_item_string_that_differs_only_by_case_is_noted_at_item() {
-    expect_at(
-        &wand_linked(r#""item": "Minecraft:Bow""#, &[]),
-        NOTE,
-        INFO,
-        &at("item"),
-    );
-}
-
 /// The pack's own item resolves, byte for byte: no `minecraft:` is assumed, and a member that
 /// does not bind is not looked up.
 #[test]

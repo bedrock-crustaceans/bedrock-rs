@@ -9,6 +9,5 @@ mod diagnostics;
 mod fields;
 mod list;
 mod read;
-mod spec_presets;
 mod version;
 mod write;

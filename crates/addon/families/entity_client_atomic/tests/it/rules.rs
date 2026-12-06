@@ -93,27 +93,3 @@ fn the_companion_floats_are_at_least_zero() {
         );
     }
 }
-
-/// The box keeps its two constraints under the 1.26.60 key: just below 0 is refused.
-#[test]
-fn a_box_side_just_below_zero_is_refused() {
-    for (members, at) in [
-        (r#""width": -0.001, "height": 0"#, "width"),
-        (r#""width": 0, "height": -0.001"#, "height"),
-    ] {
-        let text = with_components(&format!(r#""minecraft:aabb_dimensions": {{{members}}}"#));
-        let d = rejected(atomic(&text, &cx()));
-        expect(
-            &d,
-            "entity_client_atomic/not_negative_text",
-            Severity::Error,
-            NOT_NEGATIVE,
-        );
-        expect_at(
-            &d,
-            "entity_client_atomic/not_negative_text",
-            Severity::Error,
-            &format!("{COMPONENTS}/minecraft:aabb_dimensions/{at}"),
-        );
-    }
-}

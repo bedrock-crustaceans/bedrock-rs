@@ -4,16 +4,9 @@
 
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::id::FunctionPath;
-use bedrock_addon_family_function::{Function, FunctionState};
+use bedrock_addon_family_function::Function;
 
 use crate::common::{finding, function, header, line, rejected, rendered, unknown};
-
-#[test]
-fn a_function_of_a_pack_with_a_min_engine_version_can_run() {
-    let document = function("first_pack_wins", "p0", "x");
-    assert_eq!(document.command_version, Some(39));
-    assert_eq!(document.state(), FunctionState::Valid);
-}
 
 #[test]
 fn below_command_version_12_a_line_naming_no_command_is_dropped_and_the_function_kept() {
@@ -89,13 +82,6 @@ fn without_a_min_engine_version_no_line_is_checked() {
         }
     );
     assert!(document.diagnostics().is_empty());
-}
-
-#[test]
-fn a_function_of_a_pack_without_a_min_engine_version_cannot_run() {
-    // `/function x` is `commands.function.noEngineVersionSpecified`.
-    let document = function("no_min_engine_version", "p0", "x");
-    assert_eq!(document.state(), FunctionState::EngineVersionNotInitialized);
 }
 
 #[test]

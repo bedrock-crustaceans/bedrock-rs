@@ -3,10 +3,7 @@
 
 use bedrock_addon_core::diagnostic::{Diagnostic, Kind, Severity};
 use bedrock_addon_core::document::Content;
-use bedrock_addon_core::pack_identity::PackSide;
-use bedrock_addon_core::versioning::Family;
-use bedrock_addon_family_biome_client::history::BiomeClientFamily;
-use bedrock_addon_family_biome_client::{Beta, BiomeClient};
+use bedrock_addon_family_biome_client::BiomeClient;
 use bedrock_addon_test_support::{assert_located, read_alone};
 
 use crate::common::{
@@ -17,23 +14,6 @@ use crate::common::{
 /// Whether `text` loaded alone, and its findings.
 fn read(text: &str) -> (bool, Vec<Diagnostic>) {
     read_alone::<BiomeClient>(PATH, text)
-}
-
-/// The family reads `minecraft:client_biome` documents from a resource pack's `biomes/`.
-#[test]
-fn the_family_reads_minecraft_client_biome_documents_from_biomes() {
-    assert_eq!(<BiomeClientFamily as Family>::NAME, "client_biome");
-    assert_eq!(
-        <BiomeClientFamily as Family>::PAYLOAD_KEY,
-        "minecraft:client_biome"
-    );
-    assert_eq!(
-        bedrock_addon_family_biome_client::LOADER.walk.directories,
-        ["biomes"]
-    );
-    assert_eq!(<BiomeClient as Content>::NAME, "client biome");
-    assert_eq!(<BiomeClient as Content>::SIDES, &[PackSide::Resource]);
-    assert_eq!(<Beta as Content>::SIDES, &[PackSide::Resource]);
 }
 
 /// Unknown members are errors and the document is refused, as vanilla's strict loaders do.

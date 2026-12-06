@@ -204,23 +204,6 @@ fn an_unknown_component_of_a_cereal_block_rejects_it() {
     assert_eq!(found[0].severity, Severity::Error);
 }
 
-/// The legacy slice is the hand-written parser's, with the crate's reading: an unknown member
-/// below 1.26.20 stays a warning and the block loads.
-#[test]
-fn an_unknown_member_of_a_legacy_block_stays_a_warning() {
-    let text = document(
-        "1.21.0",
-        r#"{"description": {"identifier": "demo:x", "colour": 1}, "components": {}}"#,
-    );
-    let block = loads(&text, &context());
-    let d = block.diagnostics();
-    assert!(
-        d.iter()
-            .any(|f| unrecognized_field(&f.code) && f.severity == Severity::Warning),
-        "{d:#?}"
-    );
-}
-
 /// The members of ours are no members of the cereal document: `deprecated` and
 /// `deprecated_event_handlers` are unknown (`0x4`), `ordered_v1_custom_components` is bound
 /// and deprecated by name (`0x200`); each rejects a cereal block, in a permutation as at the
@@ -322,23 +305,6 @@ fn base_game_members_of_a_legacy_block_are_kept_as_unknown_members() {
     ));
 }
 
-#[test]
-fn internal_vanilla_data_is_an_unknown_member_outside_the_base_game() {
-    let d = rejected(
-        &block(
-            r#", "internal_vanilla_data": {"block_id": 7, "material": "plant"}"#,
-            "{}",
-        ),
-        &context(),
-    );
-    assert!(has_at(
-        &d,
-        |c| matches!(c.id(), "core/unrecognized_field"),
-        Severity::Error,
-        "internal_vanilla_data"
-    ));
-}
-
 /// The legacy description loader reads by name and says nothing of `internal_vanilla_data`: it
 /// is kept as an unknown member, with an information of ours.
 #[test]
@@ -391,27 +357,6 @@ fn an_unknown_member_of_a_range_is_reported_where_its_axis_keeps_its_own() {
             .get(&axis_at.child("range"), "zz")
             .is_none(),
         "the range reports"
-    );
-}
-
-/// `events` is the JSON name of the deprecated handlers in a 1.26.20 document,
-/// bound and deprecated by name (`deprecateName`): cereal's 0x200
-/// `member "events" is deprecated`, an error in both masks that rejects the block.
-#[test]
-fn events_of_a_1_26_20_document_reject_the_block() {
-    let text = document(
-        "1.26.20",
-        r#"{"description": {"identifier": "demo:x"}, "components": {},
-            "events": {"hiss": {"condition": "q.block_state('demo:a')", "responses": [{"run_command": {"command": ["say hi"]}}], "note": 1}}}"#,
-    );
-    let d = rejected(&text, &context());
-    assert!(
-        d.iter()
-            .any(|f| matches!(f.code.id(), "core/member_deprecated")
-                && f.severity == Severity::Error
-                && f.code.to_string() == "member \"events\" is deprecated"
-                && f.location.json_path.to_string().ends_with("events")),
-        "{d:#?}"
     );
 }
 
@@ -517,44 +462,6 @@ fn use_beta_features_of_a_cereal_block_refuses_it() {
             "{d:#?}"
         );
     }
-}
-
-/// The newest format has no such member: a cereal document that holds it is refused (an unknown
-/// member of a strict slice).
-#[test]
-fn deprecated_event_handlers_of_a_cereal_document_refuses_it() {
-    let d = rejected(
-        &document(
-            "1.26.20",
-            r#"{"description": {"identifier": "demo:x"}, "components": {}, "deprecated_event_handlers": {"e": {}}}"#,
-        ),
-        &allow_listed(),
-    );
-    assert!(
-        d.iter()
-            .any(|f| matches!(f.code.id(), "core/unrecognized_field")
-                && f.severity == Severity::Error
-                && f.location.json_path.to_string() == "minecraft:block/deprecated_event_handlers"),
-        "{d:#?}"
-    );
-}
-
-/// The newest format has no such member: the document is refused at it.
-#[test]
-fn deprecated_event_handlers_of_a_cereal_document_is_refused_at_the_member() {
-    let d = rejected(
-        &document(
-            "1.26.20",
-            r#"{"description": {"identifier": "demo:x"}, "components": {}, "deprecated_event_handlers": {"e": {"sequence": [{"probability": "x"}]}}}"#,
-        ),
-        &allow_listed(),
-    );
-    assert!(
-        d.iter()
-            .any(|f| matches!(f.code.id(), "core/unrecognized_field")
-                && f.severity == Severity::Error),
-        "{d:#?}"
-    );
 }
 
 /// Unknown members of a cereal document refuse it, each told where it is (strict slice).

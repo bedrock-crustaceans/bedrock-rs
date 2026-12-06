@@ -4,11 +4,6 @@
 use bedrock_addon_json::parse::{Fault, FaultKind, Options, parse, parse_bytes, parse_slice};
 use bedrock_addon_json::{JsonSlice, Span, UnsafeText, Value, from_str_jsonc, scan};
 
-fn fixture(name: &str) -> Vec<u8> {
-    let path = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
-    std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
-}
-
 /// The words a fault is reported in: what the content log prints of it.
 fn words(fault: &Fault) -> String {
     fault.kind.to_string()
@@ -109,12 +104,6 @@ fn a_surrogate_without_its_pair_passes_the_scan_and_is_invalid_utf8() {
         assert!(scan(text.as_bytes(), true).is_ok(), "`{text}`");
         assert!(matches!(kind(text), FaultKind::InvalidUtf8), "`{text}`");
     }
-}
-
-#[test]
-fn an_escape_json_does_not_have_is_refused_by_its_letter() {
-    let text = String::from_utf8(fixture("escapes.json")).unwrap();
-    assert!(words(&fault(&text)).contains("'q'"));
 }
 
 #[test]

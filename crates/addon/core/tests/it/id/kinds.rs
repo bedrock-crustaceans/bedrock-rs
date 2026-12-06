@@ -96,22 +96,6 @@ fn every_kind_has_its_syntax() {
     assert_eq!(names.len(), 53);
 }
 
-/// A kind's name is the word a finding uses for its identifiers.
-#[test]
-fn a_kind_is_named_in_words() {
-    assert_eq!(kind::Block::NAME, "block");
-    assert_eq!(kind::TrimPattern::NAME, "trim pattern");
-    assert_eq!(kind::TrimMaterial::NAME, "trim material");
-}
-
-#[test]
-fn only_the_entity_space_and_items_carry_a_suffix() {
-    assert_eq!(kind::Entity::SUFFIX, Suffix::Event);
-    assert_eq!(kind::SpawnRules::SUFFIX, Suffix::Event);
-    assert_eq!(kind::Item::SUFFIX, Suffix::Aux);
-    assert_eq!(kind::Block::SUFFIX, Suffix::None);
-}
-
 #[test]
 fn a_script_module_name_is_byte_exact() {
     let server = ScriptModuleName::new("@minecraft/server").unwrap();

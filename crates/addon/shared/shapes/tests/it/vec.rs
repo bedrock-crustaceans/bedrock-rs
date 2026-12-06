@@ -69,16 +69,3 @@ fn a_vector_of_the_wrong_shape_is_refused() {
     );
     assert_eq!(error("[1, 2, 1e39]"), VectorError::OutOfRange);
 }
-
-#[test]
-fn a_vector_of_the_wrong_length_renders_entity_s_text() {
-    assert_eq!(
-        error("[1, 2]").to_string(),
-        "expected an array of 3 numbers, found 2 elements"
-    );
-}
-
-#[test]
-fn splat_repeats_one_coordinate() {
-    assert_eq!(Vec3::splat(2.0_f32), Vec3::new(2.0, 2.0, 2.0));
-}

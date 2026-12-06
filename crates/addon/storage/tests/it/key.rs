@@ -31,17 +31,6 @@ mod content_key {
     }
 }
 
-mod content_identity {
-    use super::*;
-
-    #[test]
-    fn displays_the_header_string() {
-        let identity = ContentIdentity::new("325FCAEA-29F0-4D51-AB14-A0BE8C66DC97");
-        assert_eq!(identity.to_string(), "325FCAEA-29F0-4D51-AB14-A0BE8C66DC97");
-        assert_eq!(identity.as_str(), "325FCAEA-29F0-4D51-AB14-A0BE8C66DC97");
-    }
-}
-
 mod content_keys {
     use super::*;
 

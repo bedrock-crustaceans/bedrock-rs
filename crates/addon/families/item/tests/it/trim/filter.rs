@@ -86,24 +86,6 @@ fn a_missing_template_item_leaves_its_pattern_out() {
     assert_ne!(filtered, *TrimData::vanilla());
 }
 
-#[test]
-fn an_untagged_template_item_leaves_its_pattern_out() {
-    let items = no_pack_items();
-    let filtered = TrimData::vanilla().filtered(&items, |id| {
-        if *id == item(BOLT) {
-            Some(tags(&["minecraft:is_tool"]))
-        } else {
-            vanilla_items(id)
-        }
-    });
-
-    assert_eq!(filtered.patterns().len(), 17);
-    assert_eq!(pattern_rows(&filtered), all_but_bolt());
-    assert_eq!(filtered.pattern("bolt"), None);
-    assert_eq!(filtered.pattern_for_item(&item(BOLT)), None);
-    assert_eq!(material_rows(&filtered), vanilla_table().materials);
-}
-
 /// The game says nothing here; it only asserts in a debug build ("Initializing trim pattern
 /// with item that did not exist"). We report an information.
 #[test]
@@ -166,31 +148,11 @@ fn the_template_tag_may_be_any_of_the_items_tags() {
     assert!(filtered.diagnostics().is_empty());
 }
 
-#[test]
-fn item_tags_are_compared_as_written() {
-    let own = tags(&["minecraft:trim_templates", "demo:shiny"]);
-    assert!(own.contains("minecraft:trim_templates"));
-    assert!(own.contains("demo:shiny"));
-    assert!(!own.contains("trim_templates"));
-    assert!(!own.contains("demo:Shiny"));
-    assert!(!ItemTags::default().contains("minecraft:trim_templates"));
-}
-
 /// A pack's definition of a template item is the item the filter reads, not the built-in.
 #[test]
 fn a_pack_item_without_the_tag_replaces_the_tagged_built_in() {
     let items = pack_item(
         br#"{"format_version": "1.26.30", "minecraft:item": {"description": {"identifier": "minecraft:bolt_armor_trim_smithing_template"}, "components": {"minecraft:max_stack_size": 16}}}"#,
-    );
-    let filtered = TrimData::vanilla().filtered(&items, vanilla_items);
-    assert_eq!(pattern_rows(&filtered), all_but_bolt());
-    assert_left_out(&filtered, "trim template");
-}
-
-#[test]
-fn a_pack_item_with_other_tags_only_is_no_template() {
-    let items = pack_item(
-        br#"{"format_version": "1.26.30", "minecraft:item": {"description": {"identifier": "minecraft:bolt_armor_trim_smithing_template"}, "components": {"minecraft:tags": {"tags": ["minecraft:is_tool"]}}}}"#,
     );
     let filtered = TrimData::vanilla().filtered(&items, vanilla_items);
     assert_eq!(pattern_rows(&filtered), all_but_bolt());

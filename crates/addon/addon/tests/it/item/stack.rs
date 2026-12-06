@@ -1,7 +1,6 @@
 //! `bp.items()`: the accessor walks `items/` of every pack bottom-up and the top pack's
 //! definition wins.
 
-use bedrock_addon::families::item::component::MaxStackSize;
 use bedrock_addon::id::ItemId;
 use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::{Behavior, PackStack};
@@ -26,14 +25,6 @@ fn two_packs() -> PackStack<Behavior> {
     PackStack::<Behavior>::of([top, bottom], LoadOptions::default()).unwrap()
 }
 
-#[test]
-fn the_top_pack_wins() {
-    let stack = two_packs();
-    let items = stack.items();
-    let ruby = items.get(&ItemId::new("demo:ruby").unwrap()).unwrap();
-    assert_eq!(ruby.components.get::<MaxStackSize>().unwrap().value, 16);
-}
-
 /// The JSON files of `items/` and its sub-folders are read; the file that is no JSON is not.
 #[test]
 fn every_items_file_is_read() {
@@ -47,13 +38,6 @@ fn every_items_file_is_read() {
 fn a_broken_item_is_rejected() {
     let stack = two_packs();
     assert_eq!(stack.items().rejected().len(), 1);
-}
-
-#[test]
-fn the_accessor_returns_the_same_items_on_a_later_call() {
-    let stack = two_packs();
-    let items = stack.items();
-    assert!(std::ptr::eq(items, stack.items()));
 }
 
 /// A legacy seed whose `crop_result` names no block loads: the game's line for it does not

@@ -29,18 +29,6 @@ fn a_group_of_the_same_name_merges() {
     assert_eq!(group.items, [item("custom:item1"), item("custom:item2")]);
 }
 
-#[test]
-fn a_merged_group_keeps_its_first_icon() {
-    let stack = fixture_stack("same_name_merges");
-    let group = &stack.crafting_catalog().categories[0].groups[0];
-    let identifier = group.group_identifier.as_ref().unwrap();
-    assert_eq!(
-        identifier.icon,
-        Some(item("custom:my_icon")),
-        "pack0's icon"
-    );
-}
-
 /// The group is pack0's, each item its own pack's.
 #[test]
 fn each_entry_s_origin_is_the_pack_that_placed_it() {

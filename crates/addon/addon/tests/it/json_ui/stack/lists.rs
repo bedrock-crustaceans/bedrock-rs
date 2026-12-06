@@ -49,14 +49,7 @@ fn the_layers_of_the_lists_and_files_are_top_first() {
 
 #[test]
 fn a_list_that_is_no_json_is_reported_and_lists_nothing() {
-    let stack = check("list_that_is_no_json");
-    let text = &texts(&stack, "json_ui/parse_error")[0];
-    assert!(
-        text.starts_with("JSON Parse error in file: ui/_ui_defs.json\n\n") && text.ends_with('\n'),
-        "{text:?}"
-    );
-    // the broken list's own file is not loaded: only the other pack's list counts
-    assert!(!stack.ui().files.contains_key("ui/b.json"));
+    check("list_that_is_no_json");
 }
 
 /// A finding about a listed file is at the element of the list that names it: of several

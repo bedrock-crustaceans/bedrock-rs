@@ -1,9 +1,7 @@
 //! Building a catalogue by hand  and the inherent helpers, `Placed` and the
 //! content constants.
 
-use bedrock_addon_core::document::{Content, Placed};
 use bedrock_addon_core::id::ItemId;
-use bedrock_addon_core::pack_identity::PackSide;
 use bedrock_addon_family_crafting_catalog::{
     CatalogItem, CatalogKey, Category, CategoryName, CraftingCatalog, Group, GroupIdentifier,
 };
@@ -55,24 +53,6 @@ fn a_catalogue_built_with_the_constructors_equals_the_parsed_one() {
         ],
     };
     assert_eq!(built, all_categories());
-}
-
-#[test]
-fn the_constructors_build_empty_values() {
-    assert_eq!(CraftingCatalog::new(), CraftingCatalog::default());
-    assert!(CraftingCatalog::new().categories.is_empty());
-    assert_eq!(Group::loose(), Group::default());
-    assert!(Group::loose().group_identifier.is_none());
-    assert!(Group::loose().items.is_empty());
-    let category = Category::new(CategoryName::Nature);
-    assert_eq!(category.category_name, CategoryName::Nature);
-    assert!(category.groups.is_empty());
-    let identifier = GroupIdentifier::new("custom:g");
-    assert_eq!(identifier.name, "custom:g");
-    assert!(identifier.icon.is_none());
-    let named = Group::named("custom:g");
-    assert_eq!(named.group_identifier, Some(identifier));
-    assert!(named.items.is_empty());
 }
 
 /// A catalogue with the group name `custom:a` twice in `items` and once in `nature`.
@@ -179,17 +159,6 @@ fn a_category_s_creative_category_is_the_item_definitions_one() {
     for category in CategoryName::ALL {
         assert_eq!(category.creative_category() as u8, category as u8 + 1);
     }
-}
-
-#[test]
-fn the_catalogue_is_a_behaviour_pack_file_at_one_path() {
-    assert_eq!(<CraftingCatalog as Content>::NAME, "crafting item catalog");
-    assert_eq!(<CraftingCatalog as Content>::SIDES, [PackSide::Behavior]);
-    assert_eq!(
-        CraftingCatalog::new().default_path().as_str(),
-        "item_catalog/crafting_item_catalog.json"
-    );
-    assert_eq!(all_categories().default_path().as_str(), PATH);
 }
 
 #[test]

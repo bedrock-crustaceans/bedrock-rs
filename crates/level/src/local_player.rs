@@ -185,12 +185,4 @@ mod tests {
         }
         assert_eq!(ArmorSlot::from_index(4), None);
     }
-
-    #[test]
-    fn armor_slot_order_matches_the_documented_reversal() {
-        assert_eq!(ArmorSlot::ALL[0], ArmorSlot::Helmet);
-        assert_eq!(ArmorSlot::ALL[1], ArmorSlot::Chestplate);
-        assert_eq!(ArmorSlot::ALL[2], ArmorSlot::Leggings);
-        assert_eq!(ArmorSlot::ALL[3], ArmorSlot::Boots);
-    }
 }

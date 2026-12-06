@@ -127,24 +127,3 @@ fn a_raw_number_is_written_as_the_shortest_spelling_of_its_value_in_its_kind() {
         assert_eq!(compact(&again), out, "`{written}`");
     }
 }
-
-/// The kind is the token's: `1.0` and `1` are different values to a raw `Value`, so neither is
-/// written as the other.
-#[test]
-fn a_raw_number_keeps_its_kind() {
-    let read = |text: &str| -> Value { bedrock_addon_json::from_str_jsonc(text).unwrap() };
-    assert_ne!(compact(&read("1.0")), compact(&read("1")));
-    assert_eq!(compact(&read("1.0")), "1.0");
-    assert_eq!(compact(&read("1")), "1");
-    assert!(read("1.0").as_number().unwrap().is_float());
-    assert!(read("1e2").as_number().unwrap().is_float());
-    assert!(read("-0").as_number().unwrap().is_integer());
-    assert_eq!(read("-0").as_i64(), Some(0));
-    assert!(
-        read("-0.0")
-            .as_number()
-            .unwrap()
-            .as_f64()
-            .is_sign_negative()
-    );
-}

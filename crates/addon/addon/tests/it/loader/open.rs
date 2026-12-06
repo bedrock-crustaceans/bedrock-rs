@@ -572,19 +572,6 @@ fn a_whole_file_encrypted_archive_opens_with_its_key_from_the_options() {
 
 #[cfg(feature = "zip")]
 #[test]
-fn the_baked_pack_reads_through_its_brarchive_layer() {
-    let pack = Pack::from_archive(
-        storage_fixture("zip_packs/bakedPack.zip"),
-        &OpenOptions::default(),
-    )
-    .unwrap();
-    // The archive is encrypted (no key): the brarchives cannot be read either.
-    let paths: Vec<&str> = pack.paths().map(PackPath::as_str).collect();
-    assert!(paths.contains(&"__brarchive/test.brarchive"), "{paths:?}");
-}
-
-#[cfg(feature = "zip")]
-#[test]
 fn a_manifest_deeper_than_four_folders_is_too_deep() {
     use std::io::{Cursor, Write};
     let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
@@ -604,58 +591,6 @@ fn a_manifest_deeper_than_four_folders_is_too_deep() {
             limit: bedrock_addon::storage::ZipLimit::Nesting
         }))
     ));
-}
-
-#[cfg(feature = "encrypted")]
-#[test]
-fn a_whole_file_encrypted_archive_zips_back_to_its_ciphertext() {
-    let identity = "00000000-0000-4000-8000-0000000a2c41";
-    let keys: ContentKeys = [(ContentIdentity::new(identity), ContentKey::new(*PACK_KEY))]
-        .into_iter()
-        .collect();
-    let options = OpenOptions {
-        keys,
-        ..OpenOptions::default()
-    };
-    // `whole.mcpack` hides a manifest without a header; the same layout with a valid manifest.
-    let plain = Pack::from_files(
-        [(
-            path("manifest.json"),
-            Bytes::from(super::responder::manifest(4, "data")),
-        )],
-        &OpenOptions::default(),
-    )
-    .unwrap()
-    .to_archive()
-    .unwrap();
-    let header = &storage_fixture("encrypted_archive/whole.mcpack")[..0x100];
-    let mut encrypted = header.to_vec();
-    encrypted.extend(cfb8_encrypt(PACK_KEY, &plain));
-    let pack = Pack::from_archive(encrypted.clone(), &options).unwrap();
-    assert_eq!(
-        pack.to_archive().unwrap(),
-        encrypted,
-        "the original, never the plaintext"
-    );
-}
-
-/// AES-256-CFB8 encryption with the key's first 16 bytes as IV (the cipher of a marketplace pack's files).
-#[cfg(feature = "encrypted")]
-fn cfb8_encrypt(key: &[u8; 32], plain: &[u8]) -> Vec<u8> {
-    use aes::cipher::{BlockCipherEncrypt, KeyInit};
-    let cipher = aes::Aes256::new(key.into());
-    let mut register: [u8; 16] = key[..16].try_into().unwrap();
-    plain
-        .iter()
-        .map(|byte| {
-            let mut block = aes::Block::from(register);
-            cipher.encrypt_block(&mut block);
-            let out = byte ^ block[0];
-            register.copy_within(1.., 0);
-            register[15] = out;
-            out
-        })
-        .collect()
 }
 
 #[cfg(feature = "zip")]

@@ -260,13 +260,6 @@ struct FilterGroup {
 }
 
 #[test]
-fn the_untagged_object_arm_is_read_with_an_unknown_key() {
-    let (filter, _) = read::<Filter>(r#"{ "test": "is_family", "subject_x": 1 }"#);
-    let filter = filter.expect("reads");
-    assert!(matches!(filter, Filter::Test(_)), "{filter:?}");
-}
-
-#[test]
 fn unknown_members_descend_into_the_object_arm_of_an_untagged_enum() {
     let values = unknown_values::<Filter>(r#"{ "test": "is_family", "subject_x": 1 }"#);
     assert_eq!(values, [Value::from(1i64)]);

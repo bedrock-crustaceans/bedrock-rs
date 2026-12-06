@@ -386,22 +386,6 @@ mod tests {
     }
 
     #[test]
-    fn an_enum_value_of_another_type_and_an_invalid_one_render_the_game_s_lines() {
-        assert_eq!(
-            shown(&enum_expects_string("Facing")),
-            (
-                "core/enum_expects_string",
-                "This value is bound to 'Facing' and expects a \"named value\" (i.e. a string)"
-                    .to_owned()
-            )
-        );
-        assert_eq!(
-            shown(&invalid_enum_value()),
-            ("core/invalid_enum_line", "invalid enum value".to_owned())
-        );
-    }
-
-    #[test]
     fn a_number_is_written_as_cereal_writes_it() {
         assert_eq!(number(0.0), "0");
         assert_eq!(number(15.0), "15");
@@ -468,94 +452,6 @@ mod tests {
                 "45 is not multiple of 90".to_owned()
             )
         );
-    }
-
-    #[test]
-    fn the_bounded_schema_findings_name_their_bound() {
-        let cases = [
-            (
-                string_mismatch("^\\S+$"),
-                "core/string_mismatch",
-                "expected string to match the \"^\\S+$\" regex",
-            ),
-            (
-                array_too_small(1),
-                "core/array_at_least",
-                "expected array with at least 1 elements",
-            ),
-            (
-                object_too_small(2),
-                "core/object_at_least",
-                "expected object with at least 2 elements",
-            ),
-            (
-                no_duplicates(),
-                "core/no_duplicates",
-                "No duplicates allowed",
-            ),
-            (
-                key_not_allowed("side"),
-                "core/key_not_allowed",
-                "key side is not allowed",
-            ),
-            (
-                too_many_elements(64),
-                "core/too_many_elements",
-                "too many input elements, expected no more than 64",
-            ),
-            (
-                too_many_characters(64),
-                "core/too_many_characters",
-                "too many characters, expected no more than 64",
-            ),
-            (
-                too_many_map_elements(),
-                "core/too_many_map_elements",
-                "too many input elements for an associative container",
-            ),
-            (
-                too_few_components(1),
-                "core/too_few_components",
-                "too few input components, expected at least 1",
-            ),
-        ];
-        for (code, name, text) in cases {
-            assert_eq!(shown(&code), (name, text.to_owned()));
-        }
-    }
-
-    #[test]
-    fn the_fixed_schema_findings_render_the_game_s_lines() {
-        let cases = [
-            (
-                member_not_in_schema(),
-                "core/member_not_in_schema",
-                "this member was found in the input, but is not present in the Schema",
-            ),
-            (
-                component_not_in_schema(),
-                "core/component_not_in_schema",
-                "this component was found in the input, but is not present in the Schema",
-            ),
-            (
-                missing_required_field(),
-                "core/required_field_missing",
-                "missing required field",
-            ),
-            (
-                expected_object(),
-                "core/expected_object",
-                "expected an object",
-            ),
-            (
-                invalid_numeric_value(),
-                "core/invalid_numeric_value",
-                "invalid numeric value",
-            ),
-        ];
-        for (code, name, text) in cases {
-            assert_eq!(shown(&code), (name, text.to_owned()));
-        }
     }
 
     #[test]

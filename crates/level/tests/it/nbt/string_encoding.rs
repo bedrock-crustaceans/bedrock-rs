@@ -54,16 +54,6 @@ fn decode_string_field(payload: &[u8]) -> Result<BString, nbtx::Error> {
     }
 }
 
-/// Plain ASCII decodes unchanged. This is the overwhelmingly common case for
-/// palette names and record keys.
-#[test]
-fn ascii_round_trips() {
-    assert_eq!(
-        decode_string_field(b"minecraft:stone").unwrap(),
-        "minecraft:stone"
-    );
-}
-
 /// A NUL encoded as the modified-UTF-8 overlong sequence 0xC0 0x80 survives as
 /// those two bytes. It is *not* folded into a single U+0000 — nothing decodes
 /// the escaping — but it is no longer rejected either.

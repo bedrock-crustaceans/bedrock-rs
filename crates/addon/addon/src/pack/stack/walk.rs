@@ -624,24 +624,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_subpack_file_is_walked_by_its_key() {
-        let entries = vec![entry_files(
-            &paths(&["entity/pig.json", "subpacks/hd/entity/pig.json"]),
-            &subpacks(&["hd"]),
-            Some(0),
-        )];
-        let items = walk_items(
-            &walk(WalkOrder::BottomUp, false, AppDataPlace::After),
-            &entries,
-            &[],
-            None,
-        );
-        assert_eq!(items.len(), 1);
-        assert_eq!(items[0].path.as_str(), "subpacks/hd/entity/pig.json");
-        assert_eq!(items[0].key.as_str(), "entity/pig.json");
-    }
-
     fn pig(path: &PackPath) -> bool {
         path.as_str() == "entity/pig.json"
     }

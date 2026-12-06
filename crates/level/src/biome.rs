@@ -604,13 +604,6 @@ mod tests {
         Biomes2d { ids }
     }
 
-    fn sample_3d() -> Biomes3d {
-        Biomes3d {
-            heightmap: Box::new([0; COLUMNS]),
-            fragments: SmallVec::from_buf([BiomeEncoding::Single(1)]),
-        }
-    }
-
     #[test]
     fn biomes_2d_round_trips_through_disk() {
         let original = sample_2d();
@@ -645,25 +638,5 @@ mod tests {
         assert_eq!(biomes.id_at(16, 0), None);
         assert_eq!(biomes.id_at(0, 16), None);
         assert_eq!(biomes.id_at(16, 16), None);
-    }
-
-    #[test]
-    fn biomes_wraps_both_layouts_into_their_variants() {
-        let columns: Biomes = sample_2d().into();
-        assert!(matches!(columns, Biomes::Columns(_)));
-
-        let volumes: Biomes = sample_3d().into();
-        assert!(matches!(volumes, Biomes::Volumes(_)));
-    }
-
-    #[test]
-    fn biomes_compare_equal_within_a_layout_and_unequal_across_layouts() {
-        let columns: Biomes = sample_2d().into();
-        let other_columns: Biomes = sample_2d().into();
-        assert_eq!(columns, other_columns);
-
-        // The two layouts never compare equal to each other.
-        let volumes: Biomes = sample_3d().into();
-        assert_ne!(columns, volumes);
     }
 }

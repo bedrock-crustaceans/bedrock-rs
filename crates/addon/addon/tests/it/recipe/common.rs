@@ -69,14 +69,6 @@ fn fits(template: &str, line: &str) -> bool {
     rest.is_empty()
 }
 
-/// Exactly one finding with `template`, a kept error (the game's level-3
-/// line after which the recipe loads); returns it.
-pub fn one_kept<'d>(diagnostics: &'d Diagnostics, template_: &str) -> &'d Diagnostic {
-    let finding = one(diagnostics, template_, Severity::Error);
-    assert!(finding.kept, "{finding:#?}");
-    finding
-}
-
 /// Exactly one finding with `template`, at `severity`; returns it.
 pub fn one<'d>(
     diagnostics: &'d Diagnostics,

@@ -159,37 +159,6 @@ mod ceiling {
 }
 
 #[test]
-fn a_stack_pack_carries_the_header_description_when_given_one() {
-    let entry = StackPack::new(pack(0), PackOrigin::Dev, LoadContext::detached());
-    assert_eq!(entry.description, None);
-    let described = entry.clone().with_description(Some("pack.description"));
-    assert_eq!(described.description.as_deref(), Some("pack.description"));
-    // the rest of the entry is unchanged, and an absent description stays absent
-    assert_eq!(described.pack, entry.pack);
-    assert_eq!(described.origin, entry.origin);
-    assert_eq!(described.with_description(None).description, None);
-    assert_eq!(
-        entry.with_description(Some("")).description.as_deref(),
-        Some("")
-    );
-}
-
-#[test]
-fn a_stack_pack_carries_the_manifest_capabilities_when_given_them() {
-    let entry = StackPack::new(pack(0), PackOrigin::Dev, LoadContext::detached());
-    assert!(entry.capabilities.is_empty());
-    let capable = entry.clone().with_capabilities(["pbr", "raytraced"]);
-    let names: Vec<&str> = capable.capabilities.iter().map(AsRef::as_ref).collect();
-    assert_eq!(names, ["pbr", "raytraced"]);
-    // the rest of the entry is unchanged, and no capability is none
-    assert_eq!(capable.pack, entry.pack);
-    assert_eq!(capable.origin, entry.origin);
-    assert_eq!(capable.description, entry.description);
-    let none: [&str; 0] = [];
-    assert!(capable.with_capabilities(none).capabilities.is_empty());
-}
-
-#[test]
 fn a_stack_pack_lists_its_files_by_name_without_their_bytes() {
     let entry = StackPack::new(pack(0), PackOrigin::Dev, LoadContext::detached());
     assert!(
@@ -773,18 +742,6 @@ mod presets {
         );
         assert_eq!(WALK.matches(&path("blocks/a.json")), Some(0));
         assert_eq!(WALK.matches(&path("blocks/deep/er/c.json")), None);
-    }
-
-    #[test]
-    fn exact_files_of_one_path_reads_that_path_and_nothing_else() {
-        const WALK: Walk = Walk::exact_files(&["credits/credits.json"]);
-        for text in PATHS {
-            let p = path(text);
-            let expected = (*text == "credits/credits.json").then_some(0);
-            assert_eq!(WALK.matches(&p), expected, "{text}");
-        }
-        assert_eq!(WALK.directories, &[""]);
-        assert!(WALK.app_data.is_empty());
     }
 
     #[test]

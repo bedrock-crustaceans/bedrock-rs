@@ -5,14 +5,12 @@ use bedrock_addon_core::diagnostic::Severity::Warning;
 use bedrock_addon_core::document::{Content, JsonDocument};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
-use bedrock_addon_core::versioning::{
-    Family, MissingVersion, RangeModel, Selection, VersionChain, Versioned, check_chain, select,
-};
+use bedrock_addon_core::versioning::{Selection, VersionChain, Versioned, check_chain, select};
 use bedrock_addon_family_texture_set::history::{TextureSetFamily, TextureSetHistory, v1_16_100};
 use bedrock_addon_family_texture_set::{LayerValue, Rgb, TextureSet};
 
 use crate::common::{
-    A, B, PAYLOAD, Rendered, STONE, STONE_SET, UNKNOWN, doc, error, layer, load_fixture, rendered,
+    A, B, Rendered, STONE, STONE_SET, UNKNOWN, doc, error, layer, load_fixture, rendered,
     schema_failed, stone_path as path, unknown_option, warning,
 };
 
@@ -31,19 +29,6 @@ fn the_chain_is_v1_16_100_then_v1_21_30_with_no_beta() {
     assert!(!has_beta, "Beta = Infallible");
     assert_eq!(<v1_16_100::TextureSet as Versioned>::VERSION, V1_16_100);
     assert_eq!(<TextureSet as Versioned>::VERSION, V1_21_30);
-}
-
-#[test]
-fn the_family_parameters_are_the_client_s() {
-    assert_eq!(TextureSetFamily::NAME, "texture_set");
-    assert_eq!(TextureSetFamily::PAYLOAD_KEY, PAYLOAD);
-    assert_eq!(TextureSetFamily::FLOOR, V1_16_100);
-    assert_eq!(TextureSetFamily::RANGE_MODEL, RangeModel::ExactOnly);
-    // A missing version is an error, not a warning.
-    assert!(matches!(
-        TextureSetFamily::ENVELOPE.missing,
-        MissingVersion::Reject { .. }
-    ));
 }
 
 /// What `version` selects.

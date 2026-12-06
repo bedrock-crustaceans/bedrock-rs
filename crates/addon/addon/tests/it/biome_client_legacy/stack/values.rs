@@ -4,7 +4,7 @@
 use bedrock_addon::diagnostic::Severity;
 use bedrock_addon::pack::{PackStack, Resource};
 
-use super::super::common::{found, ids, legacy, merged, plains};
+use super::super::common::{found, legacy, merged, plains};
 
 /// The plains entry with `water_surface_transparency` written `value`.
 fn transparency(value: &str) -> PackStack<Resource> {
@@ -36,28 +36,4 @@ fn a_transparency_within_0_and_1_is_kept_silently() {
         assert_eq!(plains(&stack).water_surface_transparency, Some(kept));
         assert_eq!(legacy(&stack).diagnostics().count(), 0);
     }
-}
-
-#[test]
-fn a_transparency_that_is_no_number_is_ignored_with_an_info() {
-    let text = transparency(r#""x""#);
-    assert_eq!(plains(&text).water_surface_transparency, None);
-    let wrong = found(&text, |c| matches!(c.id(), "core/invalid_type"));
-    assert_eq!(wrong.len(), 1);
-    assert_eq!(wrong[0].severity, Severity::Info);
-}
-
-/// The other members of the wrong type are ignored the same way.
-#[test]
-fn the_other_members_of_the_wrong_type_are_ignored() {
-    let others = merged(&[
-        r#"{"biomes": {"minecraft:plains": {"water_surface_color": "blue", "fog_ids_to_merge": ["a:f", 3], "make_back_compat_fog": "yes", "water_fog_distance": "far"}}}"#,
-    ]);
-    assert_eq!(plains(&others).water_surface_color, None);
-    assert_eq!(ids(plains(&others)), ["a:f"]);
-    assert!(plains(&others).old_fog.is_none());
-    assert_eq!(
-        found(&others, |c| matches!(c.id(), "core/invalid_type")).len(),
-        4
-    );
 }

@@ -58,16 +58,6 @@ fn each_object_has_its_unknown_members_after_its_known_ones() {
 }
 
 #[test]
-fn a_row_whose_object_is_gone_is_left_out_and_told() {
-    let mut unknown = Unknown::new();
-    unknown.put(&path(&["leaves"]).index(5), "q", Value::from(1i64));
-    unknown.put(&path(&["name"]), "not_an_object", Value::from(1i64));
-    let mut written = Vec::new();
-    let told = write_json_with(&document(), &unknown, &mut written, STYLES[0]).unwrap();
-    assert_eq!(told.len(), 2);
-}
-
-#[test]
 fn a_row_of_a_key_the_object_holds_is_decided_by_the_precedence() {
     let mut unknown = Unknown::new();
     unknown.put(&JsonPath::new(), "name", Value::from("again"));

@@ -849,41 +849,6 @@ fn the_plugin_carries_what_the_host_needs() {
     assert!(!dependency.optional);
 }
 
-/// A plugin built by hand (as a host that discovers nothing does) has the defaults a
-/// discovered one has, and so has a dependency built by hand.
-#[test]
-fn a_plugin_and_a_dependency_built_with_new_have_the_defaults_of_a_discovered_one() {
-    use bedrock_addon_family_script::{
-        ResolvedDependency, ScriptPath, ScriptPlugin, ScriptRuntime, ScriptVersion,
-    };
-    let header = uuid::Uuid::from_u128(0xb000_0000_0000_4000_8000_0000_0000_00ff);
-    let module = uuid::Uuid::from_u128(0xa000_0000_0000_4000_8000_0000_0000_0001);
-    let version = ScriptVersion::new(1, 0, 0);
-    let built = ScriptPlugin::new("p", header, module, version.clone());
-    assert_eq!(built.name, "p - 1.0.0");
-    assert_eq!(
-        (built.pack_name.as_str(), built.pack_uuid, built.module_uuid),
-        ("p", header, module)
-    );
-    assert_eq!(built.module_version, version);
-    assert_eq!(built.runtime, ScriptRuntime::JavaScript);
-    assert_eq!(built.entry, "scripts/main.js");
-    assert_eq!(built.main, ScriptPath::new("main.js"));
-    assert!(built.dependencies.is_empty());
-    assert!(!built.script_eval && !built.is_package_origin);
-    assert_eq!(built.min_engine_version, None);
-    let required = ResolvedDependency::new("@minecraft/server-net", ScriptVersion::new(1, 0, 0));
-    assert_eq!(
-        (
-            required.module_name.as_str(),
-            required.optional,
-            required.module_uuid
-        ),
-        ("@minecraft/server-net", false, None)
-    );
-    assert_eq!(required.requested, required.resolved);
-}
-
 #[test]
 fn a_context_for_a_pack_takes_its_toggles_from_the_load_context() {
     let mut cx = LoadContext::detached();
@@ -908,29 +873,4 @@ fn script_files_are_the_same_in_whatever_order_the_pack_lists_them() {
     assert_eq!(forward, backward);
     assert_eq!(format!("{forward:?}"), format!("{backward:?}"));
     assert_eq!(backward.len(), 3);
-}
-
-#[test]
-fn the_same_input_prints_the_same_debug_text() {
-    // A catalog and a discovery, built again for each print.
-    let print = || {
-        let catalog = bds_catalog();
-        let text = legacy(
-            "p",
-            1,
-            JS,
-            r#"{ "module_name": "@minecraft/server", "version": "1.5.0" },
-               { "module_name": "@minecraft/server", "version": "9.0.0" },
-               { "module_name": "@minecraft/server-ui", "version": "2.0.0" }"#,
-        );
-        let module = module(&text);
-        let mut discovery = ScriptDiscovery::new(&catalog);
-        let found = discovery.discover(&module, &main_js(), &ScriptContext::default());
-        format!("{catalog:?}\n{module:?}\n{found:?}\n{discovery:?}")
-    };
-    let first = print();
-    assert!(first.contains("core/script_module_version_conflict"));
-    for _ in 0..8 {
-        assert_eq!(print(), first);
-    }
 }

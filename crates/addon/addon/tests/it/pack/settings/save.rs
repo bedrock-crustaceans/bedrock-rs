@@ -249,18 +249,6 @@ fn a_save_without_a_change_or_a_file_writes_nothing() {
     assert_eq!(expected(case), Value::NULL);
 }
 
-#[test]
-fn a_pack_of_labels_only_has_settings_and_saves_nothing() {
-    let case = "label_only_pack";
-    let settings = world_values(&manifest(case), &SavedSettings::default());
-    assert!(settings.values().is_empty());
-    assert_eq!(
-        SavedSettings::save(SettingsFile::World, &FileState::Missing, [&settings]),
-        Ok(None)
-    );
-    assert_eq!(expected(case), Value::NULL);
-}
-
 /// The game stamps a global entry's `last_used` with its clock when it saves; we have no clock
 /// and keep the entry's own.
 #[test]

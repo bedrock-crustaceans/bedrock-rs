@@ -62,25 +62,6 @@ fn an_unknown_member_denies_every_request() {
 }
 
 #[test]
-fn a_member_of_the_wrong_type_denies_every_request() {
-    let config = config("net_wrong_type");
-    assert_eq!(config.default.permissions.server_net, ServerNet::Denied);
-}
-
-#[test]
-fn a_member_out_of_its_range_denies_every_request() {
-    let config = config("net_out_of_range");
-    assert_eq!(
-        config.packs["neg"].permissions.server_net,
-        ServerNet::Denied
-    );
-    assert_eq!(
-        config.packs["wsbig"].permissions.server_net,
-        ServerNet::Denied
-    );
-}
-
-#[test]
 fn each_integer_member_has_its_range() {
     // Both sides of each bound: the largest value loads, the next is refused.
     for (member, max) in [

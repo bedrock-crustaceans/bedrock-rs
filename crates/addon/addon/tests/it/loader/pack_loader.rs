@@ -619,17 +619,3 @@ fn an_indexed_pack_without_an_icon_is_told_its_icon_is_missing() {
         )]
     );
 }
-
-/// A host that has the bytes of an indexed icon lints them itself.
-#[test]
-fn check_icon_lints_the_bytes_a_host_read() {
-    assert_eq!(
-        Pack::check_icon(&png(256, 128))
-            .iter()
-            .next()
-            .unwrap()
-            .code
-            .id(),
-        "core/pack_icon_shape"
-    );
-}

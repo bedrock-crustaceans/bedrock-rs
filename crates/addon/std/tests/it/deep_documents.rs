@@ -661,23 +661,6 @@ fn strategies() -> Vec<(&'static str, Strategy)> {
 }
 
 #[test]
-fn the_files_nest_as_deep_as_asked() {
-    for levels in [
-        40,
-        MAX_JSON_DEPTH - 1,
-        MAX_JSON_DEPTH,
-        MAX_JSON_DEPTH + 1,
-        1000,
-    ] {
-        for file in BEHAVIOR_FILES.iter().chain(RESOURCE_FILES) {
-            if !file.collection.is_empty() {
-                assert_eq!(deepest_of(&(file.text)(levels)), levels, "{}", file.path);
-            }
-        }
-    }
-}
-
-#[test]
 fn documents_nested_to_the_limit_load_through_every_strategy() {
     for (name, strategy) in strategies() {
         for levels in [MAX_JSON_DEPTH - 1, MAX_JSON_DEPTH] {

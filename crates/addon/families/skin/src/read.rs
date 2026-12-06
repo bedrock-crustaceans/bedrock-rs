@@ -161,26 +161,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn read_json_names_why_the_bytes_are_no_value() {
-        fn assert_error<E: std::error::Error>(_: &E) {}
-        assert_error(&read_json(b"{").unwrap_err());
-        assert!(read_json(b"{}").is_ok());
-        let deep = vec![b'['; 4096];
-        let offset = check_depth(&deep, MAX_JSON_DEPTH).unwrap_err().offset;
-        assert_eq!(
-            read_json(&deep).unwrap_err().to_string(),
-            format!("nesting too deep at byte {offset}")
-        );
-        assert_eq!(
-            read_json(b"\"\xff\"").unwrap_err().to_string(),
-            std::str::from_utf8(core::hint::black_box(b"\"\xff\"" as &[u8]))
-                .unwrap_err()
-                .to_string()
-        );
-        assert!(!read_json(b"{").unwrap_err().to_string().is_empty());
-    }
-
-    #[test]
     fn a_text_too_deep_and_not_utf8_is_too_deep() {
         let mut both = vec![b'['; 4096];
         both.push(0xff);

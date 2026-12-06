@@ -4,9 +4,7 @@
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::{ComponentRef, Placed};
 use bedrock_addon_core::id::EntityId;
-use bedrock_addon_family_entity_server::{
-    Entity, Event, PropertyDefault, PropertyType, SpawnCategory,
-};
+use bedrock_addon_family_entity_server::{Entity, PropertyDefault, PropertyType, SpawnCategory};
 
 use crate::common::{COW, codes, cx, doc, json, parse, reparse, stable};
 
@@ -174,10 +172,4 @@ fn a_new_entity_s_default_path_is_its_identifier_below_entities() {
 #[test]
 fn a_new_entity_is_not_spawnable() {
     assert!(!Entity::new(EntityId::parse("demo:wolf")).is_spawnable());
-}
-
-#[test]
-fn a_new_event_holds_its_name() {
-    let event = Event::new("demo:go", json("{}"));
-    assert_eq!(event.name(), "demo:go");
 }

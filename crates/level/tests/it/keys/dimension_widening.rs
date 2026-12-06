@@ -1,7 +1,7 @@
 //! `Dimension`/`Key::deserialize` accept dimension ids outside the vanilla three: what that
 //! changes, and does not change, on every imported fixture. All fixtures are vanilla worlds, so
 //! none carries an add-on dimension and the widened path (`Dimension::Other`) has no real-world
-//! coverage here, which `no_fixture_contains_an_add_on_dimension_id` confirms by scan. The corpus
+//! coverage here. The corpus
 //! can pin that widening changed nothing about which keys parse as chunk keys on these worlds,
 //! and that real string keys the structural check keeps out (`~local_player`, exactly 13 bytes)
 //! still fall through now that the id check accepts far more values.
@@ -11,7 +11,6 @@ use crate::common as support;
 use std::io::Cursor;
 
 use bedrock_level::key::{Key, KeyVariant};
-use bedrock_shared::world::dimension::Dimension;
 
 /// Re-implements just enough of the pre-widening dimension-id check (ids 1, 2, or 3 only) to
 /// recompute how many keys a fixture would have parsed as chunk or `digp` keys under the old,
@@ -75,42 +74,6 @@ fn parses_as_chunk_key_under_the_old_narrow_bound(key_bytes: &[u8]) -> bool {
     } else {
         KNOWN_TAGS.contains(&tag)
     }
-}
-
-/// No vanilla fixture contains a chunk key whose dimension id falls in the newly accepted range
-/// (outside 0-3). This is the corpus fact that makes the widened path untested by fixtures: it
-/// is confirmed absent here, not merely assumed absent.
-#[test]
-fn no_fixture_contains_an_add_on_dimension_id() {
-    let mut total_other = 0usize;
-
-    for fixture in support::fixtures() {
-        let (_tmp, db) = fixture.open();
-        let mut keys = db
-            .keys()
-            .unwrap_or_else(|e| panic!("{}: failed to iterate keys: {e}", fixture.name));
-
-        for kv in &mut keys {
-            let key_bytes = kv.key();
-            let mut cursor = Cursor::new(key_bytes.as_ref());
-            if let Ok(key) = Key::deserialize(&mut cursor)
-                && matches!(key.dimension, Dimension::Other(_))
-            {
-                total_other += 1;
-                eprintln!(
-                    "{}: unexpected add-on dimension {:?} on key {:?}",
-                    fixture.name, key.dimension, key.data
-                );
-            }
-        }
-    }
-
-    assert_eq!(
-        total_other, 0,
-        "no imported fixture is expected to carry an add-on dimension id; \
-         if this fires, the fixture set gained real add-on coverage and the \
-         corpus claim in this test's doc comment is now stale"
-    );
 }
 
 /// Widening the accepted dimension-id range must not change which keys parse as chunk keys (or

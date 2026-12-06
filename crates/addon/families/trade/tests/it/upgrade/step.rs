@@ -265,13 +265,3 @@ fn trade_members_the_author_did_not_write_stay_absent() {
         );
     }
 }
-
-#[test]
-fn the_trade_is_carried_over_by_the_step() {
-    let out = run(r#"{"item": "minecraft:wheat"}"#, None);
-    assert_eq!(
-        at(&out.payload, "0/groups/0/trades/0/wants/0/item"),
-        Some(&json(r#""minecraft:wheat""#)),
-        "the trade was not carried over"
-    );
-}

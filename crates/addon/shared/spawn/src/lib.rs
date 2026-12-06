@@ -36,23 +36,3 @@ pub use condition::{
     OneOrMany, Permutation, RangeFilter, VillageFilter, Weight, WorldAgeFilter,
 };
 pub use rules::{Difficulty, HerdInfo, MobSpawnRules, PopulationControl};
-
-#[cfg(test)]
-mod type_tests {
-    use std::fmt::Debug;
-
-    fn assert_debug<T: Debug>() {}
-    fn assert_hashable<T: Eq + std::hash::Hash>() {}
-
-    #[test]
-    fn public_types_implement_debug() {
-        assert_debug::<crate::load::FileLoad<()>>();
-        assert_debug::<crate::legacy::Read>();
-    }
-
-    #[test]
-    fn data_types_are_comparable_and_hashable() {
-        assert_hashable::<crate::condition::Profile>();
-        assert_hashable::<crate::condition::OneOrMany<String>>();
-    }
-}

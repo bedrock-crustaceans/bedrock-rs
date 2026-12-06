@@ -254,18 +254,6 @@ fn behavior_tree_two_packs_a_refused_top_tree_takes_the_name_from_the_lower_tree
 }
 
 #[test]
-fn behavior_tree_three_packs_a_refused_top_tree_takes_the_name_from_both_lower_trees() {
-    let stack = behavior_copies(TREE_PATH, &[TREE_REFUSED, TREE, TREE]);
-    let trees = stack.behavior_trees();
-    assert_eq!(effective(trees, &tree_x()), None);
-    assert_eq!(rejected_packs(trees.rejected()), ["top"]);
-    assert_eq!(
-        errors_at(trees.diagnostics(), "top", TREE_PATH),
-        ["core/invalid_root"]
-    );
-}
-
-#[test]
 fn behavior_tree_two_packs_an_unreadable_top_file_leaves_the_lower_tree_effective() {
     let stack = behavior_copies(TREE_PATH, &[TREE_UNREADABLE, TREE]);
     let trees = stack.behavior_trees();

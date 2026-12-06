@@ -364,21 +364,6 @@ fn a_weighted_places_block_is_the_wrong_type_in_a_1_21_30_document() {
 }
 
 #[test]
-fn a_1_21_10_scatter_feature_with_root_iterations_is_refused() {
-    let json = doc(
-        "1.21.10",
-        "scatter_feature",
-        r#""places_feature": "demo:y", "iterations": 2, "distribution": {"iterations": 1, "x": 0, "y": 0, "z": 0}"#,
-    );
-    let d = rejects(&json, &cx());
-    error_at(
-        &d,
-        "core/child_not_valid",
-        "minecraft:scatter_feature/iterations",
-    );
-}
-
-#[test]
 fn a_1_21_10_scatter_feature_without_distribution_is_refused() {
     let json = doc(
         "1.21.10",

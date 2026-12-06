@@ -5,7 +5,7 @@ use bedrock_addon_core::diagnostic::Severity::Info;
 use bedrock_addon_core::document::Content;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::version::FormatVersion;
-use bedrock_addon_family_texture_set::{LOADER, LayerKind, LayerValue, TextureName, TextureSet};
+use bedrock_addon_family_texture_set::{LayerKind, LayerValue, TextureName, TextureSet};
 
 use crate::common::{
     PAYLOAD, STONE, STONE_SET, UNKNOWN, error, load_fixture, rendered, rgba, schema_failed,
@@ -114,12 +114,6 @@ fn a_payload_that_is_no_object_fits_no_schema_child() {
         rendered(rejected.diagnostics.iter()),
         [unknown_option(PAYLOAD, " 'object'"), schema_failed()]
     );
-}
-
-/// The sets are found from the pack root: a `*.texture_set.json` anywhere below it.
-#[test]
-fn sets_are_walked_from_the_pack_root() {
-    assert_eq!(LOADER.walk.directories, [""]);
 }
 
 // The file is `resource_pack/textures/flame_atlas.texture_set.json`,

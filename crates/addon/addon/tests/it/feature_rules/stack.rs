@@ -76,18 +76,6 @@ fn the_higher_pack_s_rule_of_a_pass_wins_and_the_lower_is_shadowed() {
 }
 
 #[test]
-fn the_feature_rule_registry_is_built_once_per_stack() {
-    let pack = bp(1)
-        .file(
-            "feature_rules/x.json",
-            rule!("x", "surface_pass", "demo:high"),
-        )
-        .open();
-    let stack = PackStack::<Behavior>::of([pack], LoadOptions::default()).unwrap();
-    assert!(std::ptr::eq(stack.feature_rules(), stack.feature_rules()));
-}
-
-#[test]
 fn a_reference_to_feature_rules_iterates_every_rule_like_iter() {
     let top = bp(1)
         .file(

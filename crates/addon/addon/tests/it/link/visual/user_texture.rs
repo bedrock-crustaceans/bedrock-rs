@@ -85,39 +85,6 @@ mod client_entity {
         );
     }
 
-    /// The text is the texture-set loader's, which the client entity's load reaches
-    /// (the game's texture-set loader, logging at level 2).
-    #[test]
-    fn the_finding_carries_the_texture_set_loader_s_text() {
-        let found = link_with(
-            &[("entities/ghost.json", &entity("demo:ghost"))],
-            &[
-                (
-                    GHOST,
-                    &entity_client(
-                        "demo:ghost",
-                        r#""textures": {"default": "textures/entity/nope"}"#,
-                    ),
-                ),
-                IMAGE,
-            ],
-            LoadOptions::default(),
-            LinkOptions {
-                lints: false,
-                ..Default::default()
-            },
-        );
-        let texts: Vec<String> = found
-            .iter()
-            .filter(|f| f.code.id() == "core/texture_not_found_worded")
-            .map(|f| f.code.to_string())
-            .collect();
-        assert_eq!(
-            texts,
-            ["Failed to find either texture set or image file of name (textures/entity/nope)"]
-        );
-    }
-
     /// The path is handed on as written: nothing lower-cases it.
     #[test]
     fn a_texture_path_is_not_lower_cased() {

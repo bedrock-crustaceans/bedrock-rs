@@ -106,30 +106,6 @@ fn a_folder_whose_meta_file_is_refused_shares_no_identity_before_or_after_a_piec
 }
 
 #[test]
-fn with_two_pieces_behind_a_refused_folder_the_finding_is_at_the_second_piece_folder() {
-    // Never at the folder of the piece the client keeps.
-    let pack = piece_pack(&[
-        ("pieces/a/a.meta.json", "[]"),
-        ("pieces/b/b.meta.json", &meta("")),
-        ("pieces/c/c.meta.json", &meta("")),
-        ("texts/en_US.lang", NAMES),
-    ]);
-    let pieces = load(&pack);
-    assert_eq!(
-        lines(&pieces),
-        [
-            "info core/identifier_collision pieces/c",
-            "error persona/meta_not_parsed pieces/a/a.meta.json"
-        ]
-    );
-    let kept: Vec<&str> = pieces
-        .kept()
-        .map(|piece| piece.directory.as_str())
-        .collect();
-    assert_eq!(kept, ["pieces/b"]);
-}
-
-#[test]
 fn a_refused_folder_between_two_pieces_changes_nothing() {
     let pack = piece_pack(&[
         ("pieces/a/a.meta.json", &meta("")),

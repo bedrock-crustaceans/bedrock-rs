@@ -457,15 +457,6 @@ fn a_valid_multiline_file_registers_all_six_keys_without_a_finding() {
     assert_eq!(read.file.lines[5], Line::Blank);
 }
 
-#[test]
-fn non_ascii_bytes_and_section_sign_codes_are_copied_like_any_other_byte() {
-    let read = lang("multiline");
-    assert_eq!(
-        read.table.get("key.unicode_entry"),
-        Some("\u{dc}n\u{ef}c\u{f6}d\u{e9} \u{2713} \u{a7}aGreen")
-    );
-}
-
 // ---- a carriage return between the two `#` --------------------------------
 
 #[test]

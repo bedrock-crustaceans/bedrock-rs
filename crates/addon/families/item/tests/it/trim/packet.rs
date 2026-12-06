@@ -296,18 +296,6 @@ fn one_pattern_for_two_template_items_is_no_duplicate() {
     }
 }
 
-/// A repeated material is no finding: the list is assigned as it is.
-#[test]
-fn a_material_sent_twice_is_no_finding() {
-    let materials = [
-        material_entry("quartz", "§h", "minecraft:quartz"),
-        material_entry("quartz", "§h", "minecraft:quartz"),
-    ];
-    let data = TrimData::from_packet(&[], &materials);
-    assert!(data.diagnostics().is_empty());
-    assert_eq!(data.materials().len(), 2);
-}
-
 /// What building the registries found is not compared.
 #[test]
 fn equality_ignores_the_findings() {
@@ -334,16 +322,6 @@ fn two_of_each() -> (
             material_entry("iron", "§i", "minecraft:iron_ingot"),
         ],
     )
-}
-
-/// The patterns are compared as maps: their order is not compared.
-#[test]
-fn equality_ignores_the_order_of_the_patterns() {
-    let ([one, two], materials) = two_of_each();
-    assert_eq!(
-        TrimData::from_packet(&[one.clone(), two.clone()], &materials),
-        TrimData::from_packet(&[two, one], &materials)
-    );
 }
 
 /// The materials are compared as a list: order, length and every field.

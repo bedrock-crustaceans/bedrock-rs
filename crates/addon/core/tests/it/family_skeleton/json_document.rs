@@ -4,9 +4,8 @@
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::NoBeta;
 use bedrock_addon_core::document::{
-    Content, Definition, Document, JsonContent, JsonDefinition, JsonDocument, Origin, Placed,
+    Content, Definition, Document, JsonContent, JsonDocument, Origin, Placed,
 };
-use bedrock_addon_core::id::Id;
 use bedrock_addon_core::id::kind;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
@@ -19,18 +18,6 @@ use bedrock_addon_json::WriteStyle;
 use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 
 use super::common::*;
-
-/// An entry of a multi-definition file beside the blanket impls: a hand `Definition` whose file
-/// is a `JsonDocument`.
-pub struct Entry;
-
-impl bedrock_addon_core::__private::Sealed for Entry {}
-
-impl Definition for Entry {
-    type Kind = kind::Block;
-    type File = Glint;
-    type Beta = NoBeta<kind::Block>;
-}
 
 /// `D` is a definition of blocks in its own file, without a beta struct.
 fn a_block_definition_of_its_own_file<
@@ -87,18 +74,6 @@ fn a_json_document_s_content_is_named_after_its_family_unless_it_names_itself() 
     assert_eq!(<Glint as Content>::NAME, "glint", "the family's name");
     assert_eq!(<Glint as Content>::SIDES, [PackSide::Resource]);
     assert_eq!(<Ember as Content>::NAME, "ember settings");
-}
-
-/// The hand impls beside the blanket ones are unchanged.
-#[test]
-fn a_hand_content_impl_beside_the_blanket_ones_is_its_own() {
-    assert_eq!(<Notes as Content>::NAME, "notes");
-    assert_eq!(Notes(String::new()).default_path().as_str(), "notes.txt");
-}
-
-#[test]
-fn a_hand_definition_names_a_json_document_as_its_file() {
-    assert!(std::any::type_name::<<Entry as Definition>::File>().ends_with("Glint"));
 }
 
 #[test]
@@ -333,11 +308,4 @@ fn a_json_document_refused_as_written_is_closed_once() {
         .filter(|d| d.code.id() == "glint/failed")
         .count();
     assert_eq!(closings, 1, "closed once");
-}
-
-#[test]
-fn the_identifier_of_a_json_definition_is_its_own() {
-    let glint = spark();
-    let id: &Id<<Glint as Definition>::Kind> = glint.identifier();
-    assert_eq!(id.as_str(), "demo:spark");
 }

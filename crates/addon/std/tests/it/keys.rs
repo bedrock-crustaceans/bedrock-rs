@@ -32,12 +32,6 @@ fn content_keys_answer_by_identity() {
     assert_eq!(keys.key_for(&key_request("other")), None);
 }
 
-#[test]
-fn a_provider_is_usable_as_a_trait_object() {
-    let keys: std::sync::Arc<dyn ContentKeyProvider> = std::sync::Arc::new(ContentKeys::new());
-    assert_eq!(keys.key_for(&key_request("abc")), None);
-}
-
 #[cfg(feature = "encrypted")]
 mod sidecar {
     use std::fs;

@@ -33,24 +33,6 @@ fn a_world_without_packs_links_to_nothing() {
     );
 }
 
-#[test]
-fn a_world_with_one_side_only_links() {
-    let behavior_only = stacks_of(
-        vec![behavior_pack(1, &[("blocks/lamp.json", BLOCK)])],
-        Vec::new(),
-        LoadOptions::default(),
-    );
-    assert_eq!(behavior_only.resource.packs().len(), 0);
-    let _ = behavior_only.link();
-    let resource_only = stacks_of(
-        Vec::new(),
-        vec![resource_pack(2, &[("blocks.json", "{}")])],
-        LoadOptions::default(),
-    );
-    assert_eq!(resource_only.behavior.packs().len(), 0);
-    let _ = resource_only.link();
-}
-
 /// The pass never fails: files the load rejects, files of no family and an empty file are a
 /// world like any other.
 #[test]

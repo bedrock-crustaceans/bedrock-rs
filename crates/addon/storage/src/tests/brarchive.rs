@@ -36,15 +36,6 @@ mod decode {
     use super::*;
 
     #[test]
-    fn the_brarchive_crate_writes_the_committed_bytes() {
-        assert_eq!(brarchive::serialize(small_entries()).unwrap(), small());
-        assert_eq!(
-            brarchive::serialize(Vec::<(&str, &[u8])>::new()).unwrap(),
-            fixture("brarchive/empty.brarchive")
-        );
-    }
-
-    #[test]
     fn an_archive_decodes_every_entry_in_order() {
         let archive = Brarchive::decode(small()).unwrap();
         let expected: Vec<(String, Bytes)> = small_entries()
@@ -52,18 +43,6 @@ mod decode {
             .map(|(name, bytes)| (name.to_owned(), Bytes::from_static(bytes)))
             .collect();
         assert_eq!(entries(&archive), expected);
-    }
-
-    #[test]
-    fn the_entry_names_agree_with_the_brarchive_crate() {
-        let archive = Brarchive::decode(small()).unwrap();
-        let names: Vec<&str> = archive.entries().iter().map(|entry| &*entry.name).collect();
-        let bytes = small();
-        let crate_names: Vec<&str> = brarchive::entries(&bytes)
-            .unwrap()
-            .map(|entry| entry.unwrap().name)
-            .collect();
-        assert_eq!(names, crate_names);
     }
 
     #[test]

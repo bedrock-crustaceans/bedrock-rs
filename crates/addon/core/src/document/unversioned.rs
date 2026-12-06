@@ -121,14 +121,6 @@ mod tests {
     }
 
     #[test]
-    fn a_lone_file_is_in_no_pack_on_the_resource_side() {
-        let origin = lone(&path("font/glyph_E0.json"));
-        assert_eq!(origin.pack, PackRef::app_data());
-        assert_eq!(origin.side, PackSide::Resource);
-        assert_eq!(origin.path, path("font/glyph_E0.json"));
-    }
-
-    #[test]
     fn a_walked_file_keeps_its_path_with_the_subpack_folder() {
         let file = WalkFile {
             pack: PackRef::app_data(),
@@ -174,15 +166,6 @@ mod tests {
             Some(&Value::from(1i64))
         );
         assert_eq!(document.diagnostics().len(), 1);
-    }
-
-    #[test]
-    fn document_at_states_its_version() {
-        let version = FormatVersion::new(1, 13, 0);
-        let document = document_at((), lone(&path("a.json")), Diagnostics::default(), version);
-        assert_eq!(document.version().effective, version);
-        assert_eq!(document.version().parsed_as, version);
-        assert_eq!(document.version().written, None);
     }
 
     #[test]

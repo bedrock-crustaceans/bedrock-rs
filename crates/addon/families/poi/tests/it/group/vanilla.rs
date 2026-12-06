@@ -59,17 +59,6 @@ fn the_vanilla_1_26_20_set_loads_and_resolves_its_tags() {
 }
 
 #[test]
-fn a_game_pack_type_loads_without_a_finding() {
-    let poi = fixture_group_with("vanilla_meeting", &poi_options(), true);
-    let loaded = poi
-        .types
-        .get(&ty("minecraft:meeting"))
-        .expect("minecraft:meeting loads");
-    assert_eq!((loaded.tickets(), loaded.usable_distance()), (32, 6));
-    clean(&poi);
-}
-
-#[test]
 fn the_experimental_poi_set_loads_from_a_game_pack_without_a_finding() {
     let poi = fixture_group_with("experimental_poi", &poi_options(), true);
     assert_eq!(

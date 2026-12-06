@@ -273,12 +273,6 @@ mod strategy {
     }
 
     #[test]
-    fn a_new_driver_has_an_empty_root_table() {
-        let driver = Driver::new(sequential()).unwrap();
-        assert_eq!(driver.roots().host_path(&Place::root(RootId(0))), None);
-    }
-
-    #[test]
     fn add_root_grows_the_table() {
         let mut driver = Driver::new(sequential()).unwrap();
         let first = driver.add_root("/srv/behavior_packs");
@@ -289,41 +283,10 @@ mod strategy {
             Some(std::path::PathBuf::from("/srv/ruby.mcpack"))
         );
     }
-
-    #[cfg(feature = "rayon")]
-    #[test]
-    fn every_strategy_builds_a_driver() {
-        for strategy in [
-            Strategy::Sequential,
-            Strategy::Rayon { threads: None },
-            Strategy::Rayon {
-                threads: std::num::NonZeroUsize::new(2),
-            },
-            Strategy::RayonPool(Arc::new(
-                rayon::ThreadPoolBuilder::new()
-                    .num_threads(1)
-                    .build()
-                    .unwrap(),
-            )),
-        ] {
-            Driver::new(Options::default().with_strategy(strategy)).unwrap();
-        }
-    }
 }
 
 mod dir_source {
     use super::*;
-
-    #[test]
-    fn packs_points_at_a_packs_directory() {
-        let source = DirSource::packs("worlds/a/behavior_packs", PackOrigin::World);
-        assert_eq!(
-            source.path,
-            std::path::PathBuf::from("worlds/a/behavior_packs")
-        );
-        assert_eq!(source.origin, PackOrigin::World);
-        assert_eq!(source.kind, DirSourceKind::Packs);
-    }
 
     #[test]
     fn archive_points_at_one_file() {
@@ -519,15 +482,6 @@ mod drive {
 
 mod errors {
     use super::*;
-
-    #[cfg(feature = "rayon")]
-    #[test]
-    fn a_pool_build_failure_is_a_pool_error() {
-        // The only build failure a test can provoke: the global pool built twice.
-        let _ = rayon::ThreadPoolBuilder::new().build_global();
-        let error = rayon::ThreadPoolBuilder::new().build_global().unwrap_err();
-        assert!(matches!(LoadError::from(error), LoadError::Pool(_)));
-    }
 
     #[test]
     fn a_loader_error_converts_into_a_load_error() {

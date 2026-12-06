@@ -945,14 +945,6 @@ pub fn rewrite(packs: Vec<Pack>, options: &LoadOptions) -> Rewritten {
     }
 }
 
-/// The document types of the rows, for the test that no type is named twice.
-pub fn kind_names() -> Vec<&'static str> {
-    rows::rows()
-        .iter()
-        .flat_map(|row| row.kinds.iter().map(|kind| kind.name))
-        .collect()
-}
-
 // ---- the checks of a tree -------------------------------------------------------------------
 
 /// One world at a time in this file too: the packs of a client install are a gigabyte in memory.

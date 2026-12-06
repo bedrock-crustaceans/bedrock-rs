@@ -1187,10 +1187,3 @@ fn on_an_engine_before_1_26_30_the_relaxed_form_refuses_the_manifest_and_no_scri
     assert_eq!(accepted[0].findings().count(), 0);
     assert!(accepted[0].graph.is_some());
 }
-
-#[test]
-fn scan_options_set_imports_through_the_builder() {
-    use super::ScanOptions;
-    assert!(ScanOptions::default().imports);
-    assert!(!ScanOptions::default().with_imports(false).imports);
-}

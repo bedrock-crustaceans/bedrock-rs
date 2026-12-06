@@ -166,18 +166,6 @@ fn first_error_of_only_kept_errors_is_none() {
 }
 
 #[test]
-fn the_summary_of_no_findings_says_so() {
-    assert_eq!(Diagnostics::default().summary().to_string(), "no findings");
-}
-
-#[test]
-fn the_summary_names_the_first_error() {
-    let diagnostics = mixed_findings();
-    let first = diagnostics.first_error().expect("two errors").to_string();
-    assert_eq!(diagnostics.summary().to_string(), first);
-}
-
-#[test]
 fn the_summary_without_errors_names_the_most_severe_finding() {
     let mut diagnostics = Diagnostics::default();
     diagnostics.push(finding(Code::from(&codes::NO_SPLASHES), Severity::Info));

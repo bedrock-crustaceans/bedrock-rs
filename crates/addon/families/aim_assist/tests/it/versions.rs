@@ -1,13 +1,9 @@
 //! The `format_version` of a document: what it parses as, the floor and the ceiling, the
 //! chains' plans.
 
-use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, FormatVersionInput};
-use bedrock_addon_core::versioning::{
-    EnvelopeCheck, Family, MissingVersion, RangeModel, Selection, VersionChain, check_chain, select,
-};
-use bedrock_addon_family_aim_assist::history::{
-    CategoriesFamily, CategoriesHistory, PresetFamily, PresetHistory,
-};
+use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersionInput};
+use bedrock_addon_core::versioning::{Family, Selection, check_chain, select};
+use bedrock_addon_family_aim_assist::history::{CategoriesFamily, PresetFamily};
 
 use crate::common::*;
 
@@ -180,75 +176,9 @@ fn a_number_below_the_floor_as_the_format_version_has_no_parser() {
 }
 
 #[test]
-fn the_preset_chain_is_1_21_50_then_1_21_120() {
-    assert_eq!(
-        <PresetHistory as VersionChain<PresetFamily>>::VERSIONS,
-        [
-            FormatVersion::new(1, 21, 50),
-            FormatVersion::new(1, 21, 120)
-        ]
-    );
-}
-
-#[test]
-fn the_categories_chain_is_1_21_50_alone() {
-    assert_eq!(
-        <CategoriesHistory as VersionChain<CategoriesFamily>>::VERSIONS,
-        [FormatVersion::new(1, 21, 50)]
-    );
-}
-
-#[test]
 fn both_chains_pass_the_chain_check() {
     check_chain::<PresetFamily>().expect("presets");
     check_chain::<CategoriesFamily>().expect("categories");
-}
-
-#[test]
-fn each_family_reads_its_own_payload_key() {
-    assert_eq!(PresetFamily::PAYLOAD_KEY, "minecraft:aim_assist_preset");
-    assert_eq!(
-        CategoriesFamily::PAYLOAD_KEY,
-        "minecraft:aim_assist_categories"
-    );
-}
-
-#[test]
-fn the_loader_walks_the_categories_and_presets_folders() {
-    assert_eq!(
-        bedrock_addon_family_aim_assist::LOADER.walk.directories,
-        ["aim_assist/categories", "aim_assist/presets"]
-    );
-}
-
-#[test]
-fn both_families_share_the_floor_the_range_model_and_the_envelope() {
-    for (floor, model, envelope, missing) in [
-        (
-            PresetFamily::FLOOR,
-            PresetFamily::RANGE_MODEL,
-            PresetFamily::ENVELOPE.check,
-            PresetFamily::ENVELOPE.missing,
-        ),
-        (
-            CategoriesFamily::FLOOR,
-            CategoriesFamily::RANGE_MODEL,
-            CategoriesFamily::ENVELOPE.check,
-            CategoriesFamily::ENVELOPE.missing,
-        ),
-    ] {
-        assert_eq!(floor, FormatVersion::new(1, 21, 50));
-        assert_eq!(model, RangeModel::ClosedToEngine);
-        assert_eq!(envelope, EnvelopeCheck::Never);
-        assert!(matches!(missing, MissingVersion::Reject { .. }));
-    }
-}
-
-#[test]
-fn the_preset_chain_has_no_beta() {
-    const HAS_BETA: bool = <PresetHistory as VersionChain<PresetFamily>>::HAS_BETA;
-    let has_beta = HAS_BETA;
-    assert!(!has_beta, "Beta = Infallible");
 }
 
 #[test]

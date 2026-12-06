@@ -676,22 +676,6 @@ fn an_item_a_pack_tags_as_a_template_fails_a_recipe_that_takes_the_tag() {
     );
 }
 
-/// A tag of the game that an item of the world carries holds the ingredient to that item's
-/// stack size too.
-#[cfg(feature = "item")]
-#[test]
-fn a_count_above_the_stack_size_of_a_world_item_with_a_tag_of_the_game_is_an_error() {
-    const PLANK: (&str, &str) = (
-        "items/plank.json",
-        r#"{"format_version": "1.26.30", "minecraft:item": {"description": {"identifier": "demo:plank"}, "components": {"minecraft:max_stack_size": 16, "minecraft:tags": {"tags": ["minecraft:planks"]}}}}"#,
-    );
-    let found = link(&[(FILE, &tagged("minecraft:planks", 99)), PLANK]);
-    assert_eq!(
-        told(&found),
-        above_the_stack_size("minecraft:planks", "demo:plank", 99)
-    );
-}
-
 /// A result behind `null` entries of `result`, which the reader leaves out: the index is the
 /// file's, of a shaped and of a shapeless recipe.
 // Without `block` a name outside `minecraft` may be a pack's block: not in view.

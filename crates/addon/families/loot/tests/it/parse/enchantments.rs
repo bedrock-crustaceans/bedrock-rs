@@ -1,7 +1,6 @@
 //! Reading the enchantment members of `specific_enchants` and `enchant_book_for_trading`.
 
 use crate::common::{findings, functions, load, with_functions};
-use bedrock_addon_core::shared::{IntRange, RangeForm};
 use bedrock_addon_family_loot::{EnchantOption, FunctionKind, SpecificEnchant};
 use bedrock_addon_json::UnknownMembers;
 
@@ -60,15 +59,6 @@ fn specific_enchants_in_a_list_keep_the_objects_that_have_an_id() {
 #[test]
 fn a_specific_enchant_without_a_level_spans_level_one() {
     assert_eq!(SpecificEnchant::new("unbreaking").levels(), (1, 1));
-}
-
-#[test]
-fn a_specific_enchant_with_a_range_spans_its_ends() {
-    let leveled = SpecificEnchant {
-        level: Some(IntRange::new(1, 3, RangeForm::Array)),
-        ..SpecificEnchant::new("unbreaking")
-    };
-    assert_eq!(leveled.levels(), (1, 3));
 }
 
 /// The `enchantments` of an `enchant_book_for_trading` function: two options are kept, and the

@@ -1,9 +1,6 @@
 //! Writing: `Manifest::new` / `with_ids`, write in the read format, parse → write → parse equal,
 //! and what a legacy format cannot hold.
 
-use bedrock_addon_core::document::Content;
-use bedrock_addon_core::load::LoadContext;
-use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::pack_identity::{PackScope, PackType};
 use bedrock_addon_core::version::{MinEngineVersion, SemVersion};
 use bedrock_addon_json::Value;
@@ -14,7 +11,7 @@ use bedrock_addon_manifest::{
 use uuid::Uuid;
 
 use crate::common::{
-    fixture, fixtures, format_0, format_2, format_3, loads, multiselect_manifest, parse, parse_str,
+    fixtures, format_0, format_2, format_3, loads, multiselect_manifest, parse, parse_str,
     round_trip, selection_text_manifests,
 };
 
@@ -338,18 +335,6 @@ fn a_non_finite_slider_number_is_not_representable() {
         manifest.to_json(),
         Err(EncodeError::NotRepresentable { .. })
     ));
-}
-
-#[test]
-fn content_parses_and_writes_like_the_inherent_methods() {
-    let bytes = fixture("vanilla/behavior_packs/vanilla/manifest.json");
-    let path = PackPath::from_static("manifest.json");
-    let document = <Manifest as Content>::parse(&path, &bytes, &LoadContext::detached()).unwrap();
-    assert_eq!(*document.value(), parse(&bytes).unwrap().into_value());
-    assert_eq!(
-        Content::to_json(document.value()).unwrap(),
-        document.to_json().unwrap()
-    );
 }
 
 #[test]

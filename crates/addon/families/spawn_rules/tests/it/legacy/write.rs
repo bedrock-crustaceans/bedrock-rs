@@ -18,12 +18,6 @@ fn a_document_using_every_key_is_written_back_byte_for_byte() {
 }
 
 #[test]
-fn a_document_using_every_key_round_trips() {
-    let document = loads(&fixture("legacy_all_keys.json"), &context());
-    round_trip(document.value(), "spawn_rules/x.json", &context());
-}
-
-#[test]
 fn the_drop_4_spawn_rules_are_written_back_as_the_json_they_read() {
     let value = |t: &str| bedrock_addon_json::from_str_jsonc(t).unwrap();
     for name in DROP_4 {

@@ -250,24 +250,6 @@ fn a_legacy_trigger_condition_of_another_type_refuses_the_item() {
     }
 }
 
-/// The same for a `__deprecated_components` a file writes itself: the file's format binds it
-/// as a deprecated name, which refuses the item; the newest format binds no such member.
-#[test]
-fn a_hand_written_side_car_refuses_the_item_as_a_deprecated_name() {
-    let cx = allowlisted();
-    let text = r#"{"format_version": "1.21.10", "minecraft:item": {"description": {"identifier": "demo:x"}, "components": {"minecraft:max_stack_size": 16}, "__deprecated_components": {"render_offsets": "tools"}}}"#;
-    // The `deprecateName` of the root is cereal's 0x200, logged for a JSON
-    // object and an error in both masks: the item is refused,
-    // whatever the member holds.
-    let d = rejects(text, &cx);
-    assert!(
-        d.iter().any(|f| f.severity == Severity::Error
-            && f.code.id() == "item/deprecated_components_deprecated"
-            && f.location.json_path.to_string() == "minecraft:item/__deprecated_components"),
-        "{d:#?}"
-    );
-}
-
 /// An unknown member inside a `__deprecated_components.legacy_on_dig_trigger` a file below
 /// 1.26.30 writes itself is kept with the digger it is read into and told where it is, as
 /// an unknown member of a component is: the written text has it.

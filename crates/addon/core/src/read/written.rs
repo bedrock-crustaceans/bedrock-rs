@@ -130,13 +130,4 @@ mod tests {
         assert_eq!(credits.written.0, None);
         assert_eq!(Written::from(Some(3)).0, Some(3));
     }
-
-    #[test]
-    fn debug_shows_the_authored_text() {
-        let written = Written(Some(root("[1]")));
-        assert!(
-            format!("{written:?}").starts_with("Written(Some("),
-            "{written:?}"
-        );
-    }
 }

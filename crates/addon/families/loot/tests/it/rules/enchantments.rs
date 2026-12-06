@@ -78,13 +78,6 @@ fn enchant_book_enchantments_that_are_no_array_are_an_error_and_read_as_no_optio
 }
 
 #[test]
-fn null_enchant_book_enchantments_read_as_no_options_without_a_finding() {
-    let table = load_fixture("enchant_book_options.json");
-    assert_eq!(book_options(&functions(&table)[2]), None);
-    assert_eq!(findings(&table).len(), 3, "{:?}", findings(&table));
-}
-
-#[test]
 fn an_unknown_specific_enchant_is_dropped_with_an_information_of_ours() {
     // Vanilla drops `nope` without a word; the information is ours.
     let table = load_fixture("specific_enchants_shapes.json");

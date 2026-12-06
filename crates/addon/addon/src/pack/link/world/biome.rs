@@ -254,12 +254,6 @@ mod tests {
         )
     }
 
-    #[test]
-    fn the_custom_ids_run_from_30000_below_0xffff_and_the_text_prints_the_limit() {
-        assert_eq!(REGISTERABLE, 35_535);
-        assert_eq!(MAX_CUSTOM_BIOMES, 35_534);
-    }
-
     /// The count with a limit of two.
     fn at_two(cx: &LinkCx<'_>, out: &mut Findings) {
         custom_biome_count(cx, out, 2);

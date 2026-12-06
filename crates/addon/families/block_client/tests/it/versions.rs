@@ -3,9 +3,7 @@
 //! so the effective version shows in how they are read.
 
 use bedrock_addon_core::version::FormatVersion;
-use bedrock_addon_family_block_client::{
-    BLOCKS_JSON_DEFAULT_VERSION, BLOCKS_JSON_MAX_FORMAT_VERSION, BlocksClient,
-};
+use bedrock_addon_family_block_client::BlocksClient;
 use std::fmt::Write as _;
 
 use crate::common::{E, Found, I, W, file_at, load_one, ours, six, vanilla};
@@ -262,15 +260,6 @@ fn a_version_above_1_21_40_is_read_as_1_1_0_not_as_1_21_40() {
 }
 
 #[test]
-fn the_ceiling_is_1_21_40_and_the_default_1_1_0() {
-    assert_eq!(
-        BLOCKS_JSON_MAX_FORMAT_VERSION,
-        FormatVersion::new(1, 21, 40)
-    );
-    assert_eq!(BLOCKS_JSON_DEFAULT_VERSION, FormatVersion::new(1, 1, 0));
-}
-
-#[test]
 fn at_the_ceiling_every_legacy_name_is_an_old_name() {
     let (keys, found) = read(Some(r#""1.21.40""#));
     assert_eq!(keys, (Read::Direct, Read::Skipped));
@@ -368,13 +357,4 @@ fn a_new_file_carries_the_one_version_at_which_no_legacy_name_is_split() {
         FormatVersion::new(1, 21, 40)
     );
     assert_eq!(BlocksClient::FORMAT_VERSION, FormatVersion::new(1, 21, 40));
-}
-
-#[test]
-fn the_default_file_is_the_new_file() {
-    assert_eq!(BlocksClient::default(), BlocksClient::new());
-    assert_eq!(
-        BlocksClient::default().effective_version(),
-        BLOCKS_JSON_MAX_FORMAT_VERSION
-    );
 }

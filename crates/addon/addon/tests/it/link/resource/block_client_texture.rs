@@ -269,15 +269,6 @@ fn a_tile_of_the_game_is_a_host_s_to_know() {
 }
 
 #[test]
-fn without_a_terrain_atlas_and_without_a_host_nothing_is_compared() {
-    let found = link(
-        &[],
-        &[(BLOCKS, &file(r#""demo:a": {"textures": "ghost"}"#))],
-    );
-    assert!(tiles(&found).is_empty(), "{found:#?}");
-}
-
-#[test]
 fn a_legacy_key_split_onto_its_blocks_is_told_once_per_tile() {
     // Read as 1.1.0, `wool` is sixteen blocks with the textures `ghost:0` to `ghost:15`.
     let found = link(

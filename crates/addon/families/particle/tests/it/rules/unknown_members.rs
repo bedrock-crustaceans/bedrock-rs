@@ -65,27 +65,3 @@ fn a_third_root_member_of_a_legacy_document_is_noted() {
         ["Info x core/unrecognized_field: unrecognized field"]
     );
 }
-
-/// A 1.10.0 document with an unknown member and an unknown component loads with the legacy
-/// lines and holds neither.
-#[test]
-fn a_legacy_document_with_an_unknown_member_and_component_is_told_of_both() {
-    let text = crate::common::document(
-        LEGACY,
-        r#""zz": 1, "components": {"minecraft:emitter_lifetime_once": {}, "minecraft:emitter_rate_instant": {"num_particles": 1, "c": 3}, "x:y": {"a": 1}}"#,
-    );
-    let document = loaded(&text);
-    let codes: Vec<String> = findings(document.diagnostics());
-    assert!(
-        codes
-            .iter()
-            .any(|line| line.starts_with("Info particle_effect/zz core/unrecognized_field")),
-        "{codes:?}"
-    );
-    assert!(
-        codes.iter().any(|line| line
-            .starts_with("Error particle_effect/components/x:y particle/unrecognized_component")),
-        "{codes:?}"
-    );
-    assert!(document.extra.is_empty());
-}

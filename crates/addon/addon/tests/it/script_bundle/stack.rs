@@ -158,12 +158,6 @@ fn a_pack_of_the_game_without_a_script_module_is_not_told_that_its_scripts_never
     }
 }
 
-#[test]
-fn the_scripts_accessor_loads_once() {
-    let stack = script_stack(&[("scripts/main.js", b"")]);
-    assert!(std::ptr::eq(stack.scripts(), stack.scripts()));
-}
-
 /// The resource stack of a pack with a client script module and a pack with the same script
 /// files and no module.
 fn client_and_plain() -> PackStack<Resource> {

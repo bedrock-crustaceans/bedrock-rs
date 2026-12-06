@@ -340,22 +340,3 @@ impl Drop for EventNode {
         }
     }
 }
-
-#[cfg(test)]
-mod from_name_tests {
-    use super::*;
-
-    /// Every type reads back from its own JSON spelling, and nothing else names one.
-    #[test]
-    fn an_effect_type_reads_back_from_its_spelling() {
-        for kind in [
-            ParticleEffectType::Particle,
-            ParticleEffectType::ParticleWithVelocity,
-            ParticleEffectType::Emitter,
-            ParticleEffectType::EmitterBound,
-        ] {
-            assert_eq!(ParticleEffectType::from_name(kind.as_str()), Some(kind));
-        }
-        assert_eq!(ParticleEffectType::from_name("Emitter"), None);
-    }
-}

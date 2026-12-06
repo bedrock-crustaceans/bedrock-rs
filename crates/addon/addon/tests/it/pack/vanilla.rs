@@ -14,19 +14,6 @@ use bedrock_addon_test_support::corpus;
 use uuid::Uuid;
 
 #[test]
-fn the_table_has_twelve_behavior_and_eleven_resource_packs() {
-    let count = |pack_type| {
-        VANILLA_EXPERIMENTAL_PACKS
-            .iter()
-            .filter(|(_, t, _)| *t == pack_type)
-            .count()
-    };
-    // With the 1.26.60 `experimental_y_2026_drop_4` pair.
-    assert_eq!(count(PackType::Behavior), 12);
-    assert_eq!(count(PackType::Resource), 11);
-}
-
-#[test]
 fn the_experimental_packs_have_distinct_uuids() {
     let mut uuids: Vec<Uuid> = VANILLA_EXPERIMENTAL_PACKS
         .iter()

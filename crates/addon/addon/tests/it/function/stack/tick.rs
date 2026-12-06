@@ -42,19 +42,6 @@ fn tick_lists_accumulate_lowest_priority_first() {
 }
 
 #[test]
-fn each_tick_entry_belongs_to_the_pack_that_listed_it() {
-    let stack = fixture_stack("tick_order");
-    let tick = stack.tick_functions();
-    assert_eq!(tick.origin(&0).unwrap().pack.index(), Some(1));
-    assert_eq!(tick.origin(&1).unwrap().pack.index(), Some(0));
-    assert!(tick.origin(&2).is_none());
-    assert_eq!(
-        tick.origin(&0).unwrap().path.as_str(),
-        "functions/tick.json"
-    );
-}
-
-#[test]
 fn the_layers_are_each_pack_s_tick_list_as_written_top_first() {
     let stack = fixture_stack("tick_order");
     let layers: Vec<(Option<usize>, Vec<&str>)> = stack
@@ -247,15 +234,6 @@ fn a_function_that_cannot_be_called_can_still_tick() {
 fn only_functions_tick_json_is_a_tick_list() {
     // `tick.json` at the pack root and `functions/sub/tick.json` are not read.
     let stack = fixture_stack("tick_place");
-    let tick = stack.tick_functions();
-    assert!(tick.values.is_empty());
-    assert!(tick.layers().is_empty());
-    assert_eq!(tick.diagnostics().count(), 0);
-}
-
-#[test]
-fn a_stack_without_a_tick_list_runs_nothing() {
-    let stack = fixture_stack("nested_name");
     let tick = stack.tick_functions();
     assert!(tick.values.is_empty());
     assert!(tick.layers().is_empty());

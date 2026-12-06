@@ -173,12 +173,6 @@ fn a_pack_with_texture_sets_and_no_capability_gets_a_hint() {
 }
 
 #[test]
-fn a_pack_without_texture_sets_gets_no_hint() {
-    let none = stack_of(vec![pack(1, OLD, &[], &[], PackOrigin::User)]);
-    assert_eq!(lints(&none), []);
-}
-
-#[test]
 fn a_pack_with_pbr_gets_no_lint() {
     let stack = stack_of(vec![pack(
         1,

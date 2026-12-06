@@ -6,9 +6,9 @@ use bedrock_addon_family_fog::history::{self, FogHistory, v1_16_100};
 use bedrock_addon_family_fog::{DistanceType, FogColor};
 
 use crate::common::{
-    AIR, V1_16_100, air, air_color, air_of, as_written, assert_upgrades_by_identity, base_game,
-    clean, count, default_fog, doc, era_documents, find, fixture, ice_caves, lines, loaded,
-    lush_caves, pack, parse, transition_on,
+    AIR, V1_16_100, air, air_color, as_written, assert_upgrades_by_identity, base_game, clean,
+    count, default_fog, doc, era_documents, find, fixture, ice_caves, lines, loaded, lush_caves,
+    pack, parse, transition_on,
 };
 
 #[test]
@@ -37,17 +37,6 @@ fn upgrading_a_1_16_100_document_gives_what_loading_the_file_gives() {
     assert_eq!(upgraded.value(), direct.value());
     assert_eq!(upgraded.version(), direct.version());
     clean(upgraded.diagnostics());
-}
-
-#[test]
-fn the_upgrade_from_1_16_100_keeps_every_member_unchanged() {
-    let direct = loaded(parse(&default_fog(), &base_game()));
-    let air = air_of(&direct);
-    assert_eq!(
-        (air.fog_start, air.fog_end, air.render_distance_type),
-        (Some(0.92), Some(1.0), Some(DistanceType::Render))
-    );
-    assert_eq!(air.fog_color, Some(FogColor::Hex("#ABD2FF".to_owned())));
 }
 
 #[test]

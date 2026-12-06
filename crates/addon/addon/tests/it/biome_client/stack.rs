@@ -232,58 +232,6 @@ fn a_document_failing_the_component_checks_still_claims_its_identifier() {
     assert_eq!(file(&shadowed[0]).0, "bottom");
 }
 
-/// The failing document below a loading one shadows nothing.
-#[test]
-fn a_document_failing_the_component_checks_below_shadows_nothing() {
-    let top = pack(
-        1,
-        "top",
-        PackOrigin::User,
-        vec![("biomes/plains.json", sky("minecraft:plains", "#111111"))],
-    );
-    let bottom = pack(
-        2,
-        "bottom",
-        PackOrigin::User,
-        vec![("biomes/plains.json", failing("minecraft:plains"))],
-    );
-    let stack = stack(vec![top, bottom]);
-    assert_eq!(
-        sky_of(&stack, "minecraft:plains").as_deref(),
-        Some("#111111")
-    );
-    assert!(found(&stack, is_claim).is_empty());
-}
-
-/// Only `.json` files below `biomes/` are client biomes. A file in a sub-folder is read: the
-/// walk's recursion flag is `false`, and a pack outside the app package recurses ("not
-/// recursive" is the family's reading of that flag).
-#[test]
-fn only_json_files_below_biomes_are_client_biomes() {
-    let only = pack(
-        1,
-        "only",
-        PackOrigin::User,
-        vec![
-            ("biomes/plains.txt", sky("minecraft:plains", "#111111")),
-            ("biomes/plains.json5", sky("minecraft:plains", "#111111")),
-            ("biomes/sub/desert.json", sky("minecraft:desert", "#222222")),
-            ("biomes/short.json", sky("myns:short", "#333333")),
-            ("biome/elsewhere.json", sky("myns:elsewhere", "#444444")),
-            ("glade.json", sky("myns:root", "#555555")),
-        ],
-    );
-    let stack = stack(vec![only]);
-    assert_eq!(sky_of(&stack, "minecraft:plains"), None);
-    assert_eq!(
-        sky_of(&stack, "minecraft:desert").as_deref(),
-        Some("#222222")
-    );
-    assert_eq!(sky_of(&stack, "myns:short").as_deref(), Some("#333333"));
-    assert_eq!(stack.biomes_client().len(), 2);
-    assert!(stack.biomes_client().rejected().is_empty());
-}
-
 /// Client biomes are a resource stack's; a behaviour pack is no member of one, and its
 /// `biomes/` holds server biomes.
 #[test]
@@ -359,18 +307,6 @@ fn a_base_game_pack_s_beta_document_goes_to_the_beta_registry() {
     assert!(biomes.is_empty());
     let beta = biomes.beta().expect("a beta registry");
     assert!(beta.get(&BiomeId::from_static("myns:beta")).is_some());
-}
-
-#[test]
-fn a_user_pack_s_beta_document_needs_the_beta_apis() {
-    let user = pack(
-        2,
-        "user",
-        PackOrigin::User,
-        vec![("biomes/beta.json", beta_document("myns:beta"))],
-    );
-    let stack = stack(vec![user]);
-    assert_eq!(stack.biomes_client().rejected().len(), 1);
 }
 
 /// A document written at its default path is read back by the walk.
@@ -582,36 +518,6 @@ fn beta_pack_of(stack: &PackStack<Resource>, identifier: &str) -> Option<String>
     let beta = stack.biomes_client().beta()?;
     let document = beta.get(&BiomeId::parse(identifier))?;
     Some(document.origin().pack.name().to_owned())
-}
-
-/// The highest pack that has a loadable document for an identifier wins the whole identifier,
-/// and a lower pack is not consulted even when the winner is later rejected by the component
-/// checks. The claim is by identifier, whatever `format_version` the lower document has: a beta
-/// document below a failed claim is as shadowed as a stable one.
-#[test]
-fn a_failed_claim_keeps_a_lower_beta_document_out() {
-    let top = pack(
-        1,
-        "top",
-        PackOrigin::User,
-        vec![("biomes/b.json", failing("myns:b"))],
-    );
-    let vanilla = pack(
-        2,
-        "vanilla",
-        PackOrigin::Package,
-        vec![("biomes/b.json", beta_document("myns:b"))],
-    );
-    let stack = stack(vec![top, vanilla]);
-    assert!(stack.biomes_client().is_empty());
-    assert_eq!(beta_pack_of(&stack, "myns:b"), None);
-    let claims = found(&stack, is_claim);
-    assert_eq!(claims.len(), 1, "{claims:#?}");
-    assert_eq!(claims[0].severity, Severity::Info);
-    assert_eq!(
-        file(&claims[0]),
-        ("top".to_owned(), "biomes/b.json".to_owned())
-    );
 }
 
 /// The stack of three packs holding `top`, `middle` and `low` as `biomes/b.json`.

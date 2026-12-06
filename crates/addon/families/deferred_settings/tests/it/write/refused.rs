@@ -4,8 +4,8 @@
 use bedrock_addon_core::document::Content;
 use bedrock_addon_core::id::{BlockId, CubemapSettingsId, WaterSettingsId};
 use bedrock_addon_family_deferred_settings::{
-    AtmosphereSettings, Caustics, ColorGrading, ColorGradingSettings, CubemapLighting,
-    CubemapSettings, DirectionalLights, Flash, Keyframe, Keyframes, LightingSettings, LocalLight,
+    Caustics, ColorGrading, ColorGradingSettings, CubemapLighting, CubemapSettings,
+    DirectionalLights, Flash, Keyframe, Keyframes, LightingSettings, LocalLight,
     LocalLightSettings, Midtones, ShadowSettings, ShadowStyle, Temperature, Vec3, WaterSettings,
     Waves,
 };
@@ -174,18 +174,6 @@ fn keyframes_the_loader_refuses_are_not_written() {
             frame(0.5)
         ]))),
         AT
-    );
-}
-
-#[test]
-fn a_value_without_the_description_its_newest_format_requires_is_refused() {
-    assert_eq!(
-        refused(&WaterSettings::default()),
-        "minecraft:water_settings/description"
-    );
-    assert_eq!(
-        refused(&AtmosphereSettings::default()),
-        "minecraft:atmosphere_settings/description"
     );
 }
 

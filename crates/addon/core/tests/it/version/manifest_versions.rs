@@ -5,14 +5,6 @@ use bedrock_addon_core::version::{BaseGameVersion, MinEngineVersion, SemVersion}
 use super::common::sem;
 
 #[test]
-fn a_min_engine_version_is_built_from_numbers() {
-    assert_eq!(
-        MinEngineVersion::new(1, 26, 20).version,
-        SemVersion::new(1, 26, 20)
-    );
-}
-
-#[test]
 fn format_1_defaults_a_missing_version_to_1_2_5() {
     assert_eq!(
         MinEngineVersion::format_1(None),

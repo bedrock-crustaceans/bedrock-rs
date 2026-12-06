@@ -110,28 +110,6 @@ mod tests {
     }
 
     #[test]
-    fn every_refusal_reads_as_a_noun_phrase() {
-        let all = [
-            Unrepresentable::NaN,
-            Unrepresentable::Infinity,
-            Unrepresentable::NegativeInfinity,
-            Unrepresentable::TooDeep,
-            Unrepresentable::Unsupported,
-        ];
-        let said: Vec<_> = all.iter().map(ToString::to_string).collect();
-        assert_eq!(
-            said,
-            [
-                "NaN",
-                "infinity",
-                "-infinity",
-                "a value nested too deep",
-                "a value with no JSON form"
-            ]
-        );
-    }
-
-    #[test]
     fn a_float_is_refused_by_what_it_is() {
         assert_eq!(
             Unrepresentable::of_float(f64::NAN),

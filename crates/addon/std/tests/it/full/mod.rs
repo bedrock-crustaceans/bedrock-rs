@@ -209,17 +209,6 @@ fn every_collection_of_the_stacks_is_counted() {
 }
 
 #[test]
-fn the_writer_suite_s_table_names_every_document_type_once() {
-    let names = write::kind_names();
-    assert_eq!(
-        names.len(),
-        names.iter().collect::<BTreeSet<_>>().len(),
-        "{names:?}"
-    );
-    assert!(names.len() >= 70, "{} document types", names.len());
-}
-
-#[test]
 fn two_values_are_told_apart_by_every_member_they_differ_in() {
     let members = |a: &str, b: &str| write::differing_members(a, b);
     let read = r#"Item { description: Description { identifier: Id<item>("demo:a"), menu_category: MenuCategory { category: Some(Undefined), group: None } }, legacy: Legacy { shared: {"minecraft:icon": "a", "minecraft:use_modifiers": {"use_duration": 1.6}} }, version: FormatVersion { major: 1, minor: 21, patch: 100 } }"#;

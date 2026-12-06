@@ -123,16 +123,3 @@ fn each_water_range_is_checked_at_both_ends() {
         }
     }
 }
-
-#[test]
-fn the_water_sample_width_has_its_own_range() {
-    for value in ["0.009", "1.1"] {
-        out_of_range(
-            &one_error::<WaterSettings>(&water(
-                "1.21.40",
-                &format!(r#""waves": {{"sampleWidth": {value}}}"#),
-            )),
-            "minecraft:water_settings/waves/sampleWidth",
-        );
-    }
-}

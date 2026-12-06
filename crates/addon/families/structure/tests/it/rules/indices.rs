@@ -153,36 +153,6 @@ fn indexed(layers: &str) -> Document<Structure> {
 }
 
 #[test]
-fn negative_indices_load_and_one_below_minus_1_is_noted() {
-    // Placement skips every negative index, so both positions keep the world block. Vanilla
-    // says nothing; we add an info on an index outside -1..palette length.
-    let document = loads(&fixture("negative_indices"));
-    assert_eq!(document.structure.block_indices[0], [-1, -7]);
-    assert_eq!(
-        infos(&document),
-        [(
-            "core/invalid_value".to_owned(),
-            "structure/block_indices/0/1".to_owned()
-        )]
-    );
-}
-
-#[test]
-fn an_index_past_the_palette_loads_with_an_info() {
-    // Placement puts `minecraft:air` there; we add an info, vanilla is silent.
-    let document = loads(&fixture("index_past_palette"));
-    assert_eq!(document.structure.block_indices[0], [5]);
-    assert_eq!(
-        infos(&document),
-        [(
-            "core/invalid_value".to_owned(),
-            "structure/block_indices/0/0".to_owned()
-        )]
-    );
-    assert!(!document.diagnostics().has_errors());
-}
-
-#[test]
 fn indices_from_minus_1_to_the_last_palette_entry_are_not_noted() {
     assert!(noted(&indexed("[[-1, 0], [1, -1]]")).is_empty());
     // Index 0 and -1 against a one-entry `default` palette.

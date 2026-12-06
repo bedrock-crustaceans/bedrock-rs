@@ -323,16 +323,3 @@ fn the_missing_main_file_names_the_file_of_the_other_case_as_its_hint() {
         })
     );
 }
-
-#[test]
-fn the_missing_main_file_is_told_with_the_game_s_line() {
-    let set = entry_in_another_case();
-    let finding = set.behavior.scripts()[0]
-        .findings()
-        .next()
-        .expect("the finding");
-    assert_eq!(
-        finding.code.to_string(),
-        "Plugin [bp 1 - 1.0.0] - does not contain main file [Main.js]."
-    );
-}

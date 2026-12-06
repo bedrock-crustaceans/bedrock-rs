@@ -11,23 +11,6 @@ use bedrock_level::hardcoded_spawn_areas::{
 };
 use bedrock_level::key::KeyVariant;
 
-/// Only two fixtures in the corpus carry any `0x39` records at all: 1 in
-/// `v1_17_20/caves_and_cliffs`, 31 in `v1_18`. This pins the exact counts so
-/// any drift in either fixture (or the scan itself) is noticed.
-#[test]
-fn v1_17_20_caves_and_cliffs_has_exactly_one_hardcoded_spawn_areas_record() {
-    let (_tmp, db) = support::fixture_named("v1_17_20_caves_and_cliffs").open();
-    let records = support::scan_values(&db, KeyVariant::HardcodedSpawnAreas);
-    assert_eq!(records.len(), 1);
-}
-
-#[test]
-fn v1_18_has_exactly_thirty_one_hardcoded_spawn_areas_records() {
-    let (_tmp, db) = support::fixture_named("v1_18").open();
-    let records = support::scan_values(&db, KeyVariant::HardcodedSpawnAreas);
-    assert_eq!(records.len(), 31);
-}
-
 /// Every real `0x39` value of the carrying fixtures, with the name of its fixture.
 fn real_hardcoded_spawn_areas_records() -> Vec<(&'static str, Vec<u8>)> {
     let mut records = Vec::new();

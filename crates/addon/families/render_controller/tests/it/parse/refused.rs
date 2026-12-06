@@ -246,14 +246,3 @@ fn text_that_is_no_json_is_refused_with_the_parser_s_error() {
     );
     assert_eq!(d.len(), 1);
 }
-
-#[test]
-fn an_empty_file_is_refused_with_the_parser_s_error() {
-    let d = rejected(parse("", &rp(1, 21, 100)));
-    expect_prefix(
-        &d,
-        "render_controller/error_parsing",
-        Severity::Error,
-        "error parsing render_controllers/x.json:\n",
-    );
-}

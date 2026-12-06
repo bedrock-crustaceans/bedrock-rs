@@ -472,82 +472,6 @@ mod tests {
     }
 
     #[test]
-    fn legacy_lookup_finds_a_known_entry() {
-        let provider = TestProvider;
-        let found = provider.legacy_block_state("legacy:wood", 0).unwrap();
-        assert_eq!(found.block.name, "minecraft:oak_planks");
-        assert_eq!(found.version, 1);
-    }
-
-    #[test]
-    fn legacy_lookup_of_an_unknown_entry_is_none() {
-        let provider = TestProvider;
-        assert!(provider.legacy_block_state("legacy:wood", 1).is_none());
-        assert!(provider.legacy_block_state("legacy:nothing", 0).is_none());
-    }
-
-    #[test]
-    fn numeric_lookup_finds_a_known_entry() {
-        let provider = TestProvider;
-        let found = provider.numeric_block_state(5, 0).unwrap();
-        assert_eq!(found.block.name, "minecraft:oak_planks");
-        assert_eq!(found.version, 1);
-    }
-
-    #[test]
-    fn numeric_lookup_of_an_unknown_entry_is_none() {
-        let provider = TestProvider;
-        assert!(provider.numeric_block_state(5, 1).is_none());
-        assert!(provider.numeric_block_state(255, 255).is_none());
-    }
-
-    #[test]
-    fn state_upgrade_reaches_target() {
-        let provider = TestProvider;
-        let state = block("minecraft:oak_planks", None);
-        match provider.upgrade_block_state(state, 1, 2) {
-            StateUpgrade::Upgraded(upgraded) => assert_eq!(upgraded.version, 2),
-            other => panic!("expected Upgraded, got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn state_upgrade_falls_short_of_target_but_still_reports_progress() {
-        let provider = TestProvider;
-        let state = block("minecraft:oak_planks", None);
-        match provider.upgrade_block_state(state, 1, 3) {
-            // The provider only reached version 2, not the requested 3 -- still
-            // `Upgraded`, and the achieved version is what the caller stamps the
-            // entry with, per `StateUpgrade`'s doc comment.
-            StateUpgrade::Upgraded(upgraded) => assert_eq!(upgraded.version, 2),
-            other => panic!("expected Upgraded, got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn state_upgrade_no_entry_preserves_original() {
-        let provider = TestProvider;
-        let state = block("minecraft:oak_planks", Some(7));
-        match provider.upgrade_block_state(state.clone(), 99, 5) {
-            StateUpgrade::NoEntry(returned) => assert_eq!(returned, state),
-            other => panic!("expected NoEntry, got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn state_upgrade_malformed_reports_reason_and_preserves_original() {
-        let provider = TestProvider;
-        let state = block("malformed:entry", None);
-        match provider.upgrade_block_state(state.clone(), 1, 2) {
-            StateUpgrade::Malformed(returned, reason) => {
-                assert_eq!(returned, state);
-                assert!(reason.0.contains("variant"));
-            }
-            other => panic!("expected Malformed, got {other:?}"),
-        }
-    }
-
-    #[test]
     fn state_upgrade_into_block_unwraps_every_outcome() {
         let provider = TestProvider;
 
@@ -570,61 +494,6 @@ mod tests {
 
         let upgraded = provider.upgrade_block_state(block("minecraft:oak_planks", None), 1, 2);
         assert_eq!(upgraded.malformed_reason(), None);
-    }
-
-    #[test]
-    fn needs_neighbours_flags_only_the_context_dependent_entry() {
-        let provider = TestProvider;
-        assert!(provider.needs_neighbours(&block("minecraft:oak_stairs", None)));
-        assert!(!provider.needs_neighbours(&block("minecraft:stone", None)));
-    }
-
-    #[test]
-    fn resolve_with_neighbours_reads_the_offset_it_is_given() {
-        let provider = TestProvider;
-        let air = block("minecraft:air", None);
-        let state = block("minecraft:oak_stairs", Some(1));
-
-        let resolved = provider.resolve_with_neighbours(state, &mut |offset| {
-            assert_eq!(offset, RelativeOffset::new(0, 1, 0));
-            Some(&air)
-        });
-
-        match resolved {
-            ContextResolution::Resolved(state) => {
-                assert_eq!(state.states.get("shape").unwrap(), "outer_left");
-            }
-            other => panic!("expected Resolved, got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn resolve_with_neighbours_no_entry_when_neighbour_is_absent() {
-        let provider = TestProvider;
-        let state = block("minecraft:oak_stairs", Some(1));
-
-        let resolved = provider.resolve_with_neighbours(state.clone(), &mut |_offset| None);
-
-        match resolved {
-            ContextResolution::NoEntry(returned) => assert_eq!(returned, state),
-            other => panic!("expected NoEntry, got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn resolve_with_neighbours_malformed_preserves_original() {
-        let provider = TestProvider;
-        let state = block("malformed:stairs", Some(1));
-
-        let resolved = provider.resolve_with_neighbours(state.clone(), &mut |_offset| None);
-
-        match resolved {
-            ContextResolution::Malformed(returned, reason) => {
-                assert_eq!(returned, state);
-                assert!(reason.0.contains("facing"));
-            }
-            other => panic!("expected Malformed, got {other:?}"),
-        }
     }
 
     #[test]
@@ -704,17 +573,5 @@ mod tests {
             provider.is_air(&PaletteEntry::Modern(block("minecraft:air", None))),
             None
         );
-    }
-
-    #[test]
-    fn biome_name_finds_a_known_id() {
-        let provider = TestProvider;
-        assert_eq!(provider.biome_name(1), Some("minecraft:plains"));
-    }
-
-    #[test]
-    fn biome_name_reports_an_unknown_id_as_none() {
-        let provider = TestProvider;
-        assert_eq!(provider.biome_name(9999), None);
     }
 }

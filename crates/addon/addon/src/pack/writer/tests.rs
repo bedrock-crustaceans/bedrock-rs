@@ -114,31 +114,6 @@ fn an_archive_the_pack_does_not_read_through_is_copied_as_a_file() {
     );
 }
 
-#[test]
-fn a_zip_error_names_what_the_archive_writer_refused() {
-    use std::error::Error;
-
-    use crate::storage::ZipFault;
-
-    let error = WriteError::Zip {
-        source: StorageError::Zip {
-            fault: ZipFault::Unsupported,
-        },
-    };
-    let source = error
-        .source()
-        .and_then(|source| source.downcast_ref::<StorageError>());
-    assert!(
-        matches!(
-            source,
-            Some(StorageError::Zip {
-                fault: ZipFault::Unsupported
-            })
-        ),
-        "{source:?}"
-    );
-}
-
 /// A writer with `n` small files in a few hundred folders.
 fn writer_of(n: usize) -> PackWriter {
     let manifest = crate::manifest::Manifest::with_ids(

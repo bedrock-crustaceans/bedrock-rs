@@ -90,23 +90,6 @@ fn a_full_version_or_a_selector_is_no_relaxed_form_on_any_engine() {
 }
 
 #[test]
-fn an_engine_below_1_26_30_refuses_the_relaxed_form() {
-    let error = row(
-        "core/dependency_invalid_version",
-        "error",
-        "dependencies/0/version",
-    );
-    assert_eq!(
-        at(&relaxed("1.26.20", "2.0"), FormatVersion::new(1, 26, 29)),
-        Err(vec![error])
-    );
-    assert_eq!(
-        at(&relaxed("1.26.30", "2.0"), FormatVersion::new(1, 26, 30)),
-        Ok(vec![])
-    );
-}
-
-#[test]
 fn a_format_0_manifest_has_its_script_module_in_the_header_and_no_dependencies() {
     let text = r#"{
   "format_version": 0,

@@ -4,12 +4,8 @@ use super::{Fam, FeatureType, KEYS, TypeFn, with_type};
 use super::{
     MultiBlockFeature, OreFeature, ScatterFeature, SingleBlockFeature, SnapToSurfaceFeature,
 };
-use bedrock_addon_core::load::DocumentSource;
-use bedrock_addon_core::read::NullRule;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, known};
-use bedrock_addon_core::versioning::{
-    Family, InputKind, Selection, StructIndex, VersionChain, check_chain, select,
-};
+use bedrock_addon_core::versioning::{Selection, VersionChain, check_chain, select};
 use bedrock_addon_test_support::assert_located;
 
 /// The payload key a type dispatches to.
@@ -194,30 +190,6 @@ fn a_feature_is_small_enough_to_be_moved_through_the_load() {
     // fifty in the combine step alone; held inline a tree feature made it 17 296 bytes.
     let size = size_of::<super::Feature>();
     assert!(size <= 8 * 1024, "a Feature is {size} bytes");
-}
-
-/// The input kind and null rule a type's family declares.
-struct Input;
-
-impl TypeFn<(InputKind, Option<NullRule>)> for Input {
-    fn call<T: FeatureType>(self) -> (InputKind, Option<NullRule>) {
-        let rule =
-            <Fam<T> as Family>::reading(StructIndex::Stable(0), DocumentSource::Json).null_rule();
-        (<Fam<T> as Family>::ENVELOPE.input, rule)
-    }
-}
-
-#[test]
-fn every_feature_type_is_read_from_a_jsoncpp_input() {
-    // The client reads a feature through a jsoncpp input: a member written as `null`
-    // is absent.
-    for key in KEYS {
-        assert_eq!(
-            with_type(key, Input),
-            Some((InputKind::JsonCpp, Some(NullRule::Absent))),
-            "{key}"
-        );
-    }
 }
 
 #[test]

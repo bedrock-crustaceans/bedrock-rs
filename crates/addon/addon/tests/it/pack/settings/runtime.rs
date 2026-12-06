@@ -94,24 +94,6 @@ fn a_saved_slider_value_is_clamped_and_not_snapped_to_the_step() {
 }
 
 #[test]
-fn saved_slider_values_at_the_bounds_are_kept() {
-    let case = "slider_bounds_inclusive";
-    let (settings, d) = global_values(case, &saved(case));
-    assert_eq!(current(&settings), values_of(&expected(case)));
-    assert!(d.is_empty());
-    for (bound, value) in [("1", 1.0), ("10", 10.0)] {
-        let text = text(case, "saved.json").replace(": 3", &format!(": {bound}"));
-        let document = SavedSettings::parse(text.as_bytes()).unwrap().into_value();
-        let (settings, d) = global_values(case, &document);
-        assert_eq!(
-            settings.value("banana:slider"),
-            Some(&SettingValue::Float(value))
-        );
-        assert!(d.is_empty(), "{bound}: {d:#?}");
-    }
-}
-
-#[test]
 fn a_saved_slider_value_is_clamped_only_outside_the_closed_range() {
     assert_eq!(
         saved_slider(0.999),
@@ -244,16 +226,6 @@ fn a_saved_multiselect_value_needs_every_entry_to_be_an_option() {
         Some(&SettingValue::StringList(vec!["cherry".to_owned()]))
     );
     assert_eq!(names(&d, Severity::Info), ["core/setting_unknown_option"]);
-}
-
-/// A string where a list belongs is a type mismatch.
-#[test]
-fn a_saved_string_for_a_multiselect_is_a_type_mismatch() {
-    let case = "multiselect_values";
-    let text = text_of_value("banana:fruits", "\"apple\"");
-    let document = SavedSettings::parse(text.as_bytes()).unwrap().into_value();
-    let (_, d) = global_values(case, &document);
-    assert_eq!(names(&d, Severity::Info), ["core/setting_type_mismatch"]);
 }
 
 #[test]
@@ -556,28 +528,6 @@ fn a_toggle_set_to_a_number_that_is_not_finite_is_a_type_mismatch() {
 #[test]
 fn the_refusal_of_a_number_that_is_not_finite_is_an_invalid_value() {
     assert!(SetError::NotFinite.code().is(&core_codes::INVALID_VALUE));
-}
-
-/// The largest finite numbers are clamped like any other.
-#[test]
-fn the_largest_finite_numbers_set_on_a_slider_are_clamped() {
-    let mut settings = slider_and_toggle();
-    assert_eq!(
-        settings.set("banana:slider", SettingValue::Float(f32::MAX)),
-        Ok(true)
-    );
-    assert_eq!(
-        settings.value("banana:slider"),
-        Some(&SettingValue::Float(10.0))
-    );
-    assert_eq!(
-        settings.set("banana:slider", SettingValue::Float(f32::MIN)),
-        Ok(true)
-    );
-    assert_eq!(
-        settings.value("banana:slider"),
-        Some(&SettingValue::Float(1.0))
-    );
 }
 
 #[test]

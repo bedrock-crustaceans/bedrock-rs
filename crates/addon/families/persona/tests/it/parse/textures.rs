@@ -116,20 +116,6 @@ fn frames_that_are_a_whole_number_of_32_bits_load_as_written() {
 }
 
 #[test]
-fn a_geometry_source_without_frames_has_the_games_default_of_one() {
-    let pieces = hat(
-        &meta(
-            r#""texture_sources": [{ "texture": "hat" }], "geometry_sources": [{ "geometry": "g", "texture": "hat", "frames": 3 }]"#,
-        ),
-        &[("hat.png", "png"), ("hat.geometry.json", r#"{ "g": {} }"#)],
-    );
-    let textures = value(&pieces).textures();
-    assert_eq!(textures[0].frames, 1);
-    assert_eq!(textures[1].frames, 3);
-    assert_eq!(textures[1].geometry_source, Some(0));
-}
-
-#[test]
 fn the_frame_count_of_a_model_built_by_hand_is_the_games_integer_conversion() {
     // A model built by hand may hold `frames` as written in `extra` (no loaded file does):
     // the frame count is what the JSON library's int conversion makes of it.

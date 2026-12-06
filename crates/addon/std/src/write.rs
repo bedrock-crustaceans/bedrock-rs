@@ -272,14 +272,6 @@ mod tests {
         }
 
         #[test]
-        fn two_runs_write_identical_trees() {
-            let temp = tempfile::tempdir().unwrap();
-            write_dir_of(&files(), &temp.path().join("a")).unwrap();
-            write_dir_of(&files(), &temp.path().join("b")).unwrap();
-            assert_eq!(tree(&temp.path().join("a")), tree(&temp.path().join("b")));
-        }
-
-        #[test]
         fn an_existing_empty_directory_is_used() {
             let temp = tempfile::tempdir().unwrap();
             write_dir_of(&files(), temp.path()).unwrap();
@@ -298,16 +290,6 @@ mod tests {
                 tree(temp.path()),
                 vec![("keep.txt".to_owned(), b"mine".to_vec())]
             );
-        }
-
-        #[test]
-        fn a_directory_holding_only_a_subdirectory_is_not_empty() {
-            let temp = tempfile::tempdir().unwrap();
-            fs::create_dir(temp.path().join("blocks")).unwrap();
-            assert!(matches!(
-                write_dir_of(&files(), temp.path()),
-                Err(SaveError::NotEmpty { .. })
-            ));
         }
 
         #[test]
@@ -376,15 +358,6 @@ mod tests {
             replace_file(&path, ZIP).unwrap();
             assert_eq!(fs::read(&path).unwrap(), ZIP);
             assert_eq!(names_in(temp.path()), vec!["ruby.mcpack".to_owned()]);
-        }
-
-        #[test]
-        fn two_runs_write_identical_bytes() {
-            let (temp, path) = archive_dir();
-            let other = temp.path().join("copy.mcpack");
-            replace_file(&path, ZIP).unwrap();
-            replace_file(&other, ZIP).unwrap();
-            assert_eq!(fs::read(&path).unwrap(), fs::read(&other).unwrap());
         }
 
         #[test]

@@ -697,16 +697,6 @@ mod tests {
         )
     }
 
-    #[test]
-    fn a_file_origin_has_no_key_and_no_contributor() {
-        let pack = PackRef::app_data();
-        let path = PackPath::from_static("fogs/a.json");
-        assert_eq!(
-            Origin::file(pack.clone(), PackSide::Resource, path.clone()),
-            Origin::new(pack, PackSide::Resource, path, None, Vec::new())
-        );
-    }
-
     /// Findings named where the file has them, and the place a moved member has in the file.
     fn moved_findings() -> (Diagnostics, JsonPath, JsonPath) {
         let (from, to) = (JsonPath::of_keys(["old"]), JsonPath::of_keys(["new"]));

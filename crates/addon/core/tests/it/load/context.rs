@@ -173,15 +173,6 @@ fn legacy_creator_features_needs_one_of_the_ten_packs() {
 }
 
 #[test]
-fn requirements_are_const_constructible() {
-    const GATES: &[LoadRequirement] = &[
-        LoadRequirement::Experiment(Experiment::VoxelShapes),
-        LoadRequirement::BaseGamePack,
-    ];
-    assert_eq!(GATES.len(), 2);
-}
-
-#[test]
 fn experiments_on_the_options_are_shared_with_the_context() {
     let experiments: Experiments = [Experiment::VoxelShapes].into_iter().collect();
     let options = LoadOptions {

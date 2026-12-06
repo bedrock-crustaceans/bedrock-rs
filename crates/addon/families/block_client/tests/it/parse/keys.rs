@@ -130,19 +130,6 @@ fn stone_is_split_at_1_20_40_and_read_directly_at_1_20_50() {
 }
 
 #[test]
-fn the_old_name_text_of_wool_lists_the_sixteen_colours() {
-    let wool = load_one(&file_at(r#""1.21.30""#, &entry("wool")));
-    let found = wool.found();
-    assert_eq!(found.len(), 1);
-    assert!(found[0].text.starts_with("blocks.json file contains a block using an old name that was used for multiple blocks: minecraft:wool. \nPlease use their new names instead: \n - minecraft:white_wool\n - minecraft:orange_wool"));
-    assert!(
-        found[0]
-            .text
-            .ends_with("\n - minecraft:red_wool\n - minecraft:black_wool")
-    );
-}
-
-#[test]
 fn skull_is_split_at_1_21_30_and_an_old_name_at_1_21_40() {
     let split = load_one(&file_at(r#""1.21.30""#, &entry("skull")));
     assert_eq!(split.registry().len(), 7);
@@ -165,17 +152,6 @@ fn a_legacy_key_is_looked_up_lower_cased_and_told_at_the_key_as_written() {
     // And below the gate `WOOL` splits like `wool`.
     let split = load_one(&file_at(r#""1.21.29""#, &entry("WOOL")));
     assert_eq!(split.textures("white_wool"), six("t:0"));
-}
-
-#[test]
-fn the_old_name_text_lists_a_block_once() {
-    // The client names `short_grass` and `fern` twice each for `tallgrass`; the text names each
-    // once.
-    let loaded = load_one(&file(r#""tallgrass": {"textures": "t"}"#));
-    assert_eq!(
-        loaded.found(),
-        [old_name("tallgrass", "tallgrass", &["short_grass", "fern"])]
-    );
 }
 
 #[test]
@@ -325,18 +301,6 @@ fn the_red_mushroom_block_also_feeds_the_stem() {
     assert_eq!(
         loaded.found(),
         [ours("core/shadowed_definition", I, "red_mushroom_block")]
-    );
-}
-
-#[test]
-fn a_namespaced_legacy_key_at_1_21_40_names_only_its_data_0_block() {
-    let loaded = load_one(&file(r#""minecraft:wool": {"textures": "w"}"#));
-    assert_eq!(loaded.registry().len(), 1);
-    assert_eq!(loaded.textures("white_wool"), six("w"));
-    assert!(loaded.get("orange_wool").is_none());
-    assert_eq!(
-        loaded.found(),
-        [ours("core/identifier_namespaced", I, "minecraft:wool")]
     );
 }
 

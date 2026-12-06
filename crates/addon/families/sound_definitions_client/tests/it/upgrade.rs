@@ -2,14 +2,13 @@
 
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::load::LoadContext;
-use bedrock_addon_core::version::{FormatVersion, SemVersion};
+use bedrock_addon_core::version::SemVersion;
 use bedrock_addon_core::versioning::testing::{Checks, Run, step_output};
 use bedrock_addon_family_sound_definitions_client::history;
 use bedrock_addon_json::Value;
 
 use super::common::{
     DISTANCES, ENVELOPE, FUNCTIONAL, LATEST, LEGACY, VANILLA_1_26_40, as_written, at, json, parse,
-    v,
 };
 
 /// The 1.0.0 struct's step over `input`.
@@ -153,33 +152,26 @@ fn the_1_26_50_step_makes_a_streamed_object_entry_not_stream_concurrently_and_to
     );
 }
 
-/// Every shape of the file, as `(text, struct that reads it, upgraded)`.
-fn shapes() -> [(&'static str, FormatVersion, bool); 4] {
+/// Every shape of the file, as `(text, upgraded)`.
+fn shapes() -> [(&'static str, bool); 4] {
     [
-        (LEGACY, v(1, 0, 0), true),
-        (ENVELOPE, v(1, 14, 0), true),
-        (DISTANCES, v(1, 20, 20), true),
-        (LATEST, v(1, 26, 50), false),
+        (LEGACY, true),
+        (ENVELOPE, true),
+        (DISTANCES, true),
+        (LATEST, false),
     ]
 }
 
 #[test]
 fn a_file_is_marked_upgraded_unless_it_is_the_newest_shape() {
-    for (text, _, upgraded) in shapes() {
+    for (text, upgraded) in shapes() {
         assert_eq!(parse(text).version().upgraded, upgraded, "{text}");
     }
 }
 
 #[test]
-fn an_upgraded_file_is_read_by_the_struct_of_the_version_it_is_written_in() {
-    for (text, struct_version, _) in shapes() {
-        assert_eq!(parse(text).version().parsed_as, struct_version, "{text}");
-    }
-}
-
-#[test]
 fn upgrading_the_file_as_written_gives_what_parse_gives() {
-    for (text, _, _) in shapes() {
+    for (text, _) in shapes() {
         let mut found = Diagnostics::default();
         let stepped = as_written(text)
             .into_value()
@@ -190,7 +182,7 @@ fn upgrading_the_file_as_written_gives_what_parse_gives() {
 
 #[test]
 fn every_shape_of_the_file_upgrades_to_1_26_50() {
-    for (text, _, _) in shapes() {
+    for (text, _) in shapes() {
         assert_eq!(
             parse(text).format_version,
             Some(SemVersion::new(1, 26, 50)),

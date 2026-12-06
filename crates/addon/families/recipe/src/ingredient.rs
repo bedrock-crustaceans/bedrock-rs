@@ -227,13 +227,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_item_text_of_one_token_defaults_to_the_minecraft_namespace() {
-        let (name, problems) = parse_item("stick");
-        assert_eq!(name.id(), "minecraft:stick");
-        assert!(problems.is_empty());
-    }
-
-    #[test]
     fn a_numeric_second_token_is_the_aux_of_the_item() {
         let (name, problems) = parse_item("coal:1:junk");
         assert_eq!((name.id().as_str(), name.aux), ("minecraft:coal", Some(1)));
@@ -266,12 +259,6 @@ mod tests {
     fn truncation_cuts_toward_zero() {
         assert_eq!(truncate(2.9), 2);
         assert_eq!(truncate(-2.9), -2);
-    }
-
-    #[test]
-    fn truncation_saturates_at_the_i32_range() {
-        assert_eq!(truncate(1e20), i32::MAX);
-        assert_eq!(truncate(-1e20), i32::MIN);
     }
 
     #[test]

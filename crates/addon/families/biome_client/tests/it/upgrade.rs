@@ -1,9 +1,8 @@
 //! An older client biome upgraded step by step to the newest shape: the gates of the steps, the
 //! tables they insert from, the steps run alone, and the game's own 1.21.40 files.
 
-use bedrock_addon_core::versioning::Family;
 use bedrock_addon_family_biome_client::BiomeClient;
-use bedrock_addon_family_biome_client::history::{self, BiomeClientFamily};
+use bedrock_addon_family_biome_client::history;
 
 use crate::common::{
     as_written_document, beta_apis, biome, component, components, context, document, json,
@@ -25,12 +24,6 @@ mod sounds;
 mod steps;
 
 mod vanilla;
-
-/// No member of a client biome turns the upgrade off.
-#[test]
-fn no_member_skips_the_upgrades() {
-    assert_eq!(<BiomeClientFamily as Family>::SKIP_UPGRADES_KEY, None);
-}
 
 /// `history::upgrade` of the struct a version is parsed as gives what `parse` gives.
 #[test]

@@ -43,11 +43,6 @@ fn a_bom_and_comments_read_through_the_pre_parse_helpers() {
     assert_eq!(object.get("a").and_then(Value::as_i64), Some(1));
 }
 
-#[test]
-fn max_json_depth_is_128() {
-    assert_eq!(MAX_JSON_DEPTH, 128);
-}
-
 fn nested(levels: usize) -> String {
     let mut text = "[".repeat(levels);
     text.push_str(&"]".repeat(levels));

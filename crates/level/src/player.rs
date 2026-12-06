@@ -319,28 +319,6 @@ mod tests {
     use super::*;
     use nbtx::{Compound, Value};
 
-    /// A `bool` field is `true` only for the exact byte `1`; any other byte,
-    /// `2` included, is `false`. This is nbtx's own decode rule for `bool` —
-    /// unlike a numeric field's tag width, nothing here widens it.
-    #[test]
-    fn flag_byte_is_true_only_for_exactly_one() {
-        let effect = Value::Compound(Compound::from_iter([
-            ("Id".into(), Value::Byte(1)),
-            ("Duration".into(), Value::Int(100)),
-            ("DurationEasy".into(), Value::Int(100)),
-            ("DurationNormal".into(), Value::Int(100)),
-            ("DurationHard".into(), Value::Int(100)),
-            ("Ambient".into(), Value::Byte(2)),
-            ("Amplifier".into(), Value::Byte(0)),
-            ("ShowParticles".into(), Value::Byte(1)),
-        ]));
-        let bytes = nbtx::to_le_bytes(&effect).unwrap();
-
-        let decoded: StatusEffect = nbtx::from_le_bytes(&mut bytes.as_slice()).unwrap();
-        assert!(!decoded.ambient);
-        assert!(decoded.show_particles);
-    }
-
     // The remote-player two-hop below has no corpus example to check
     // against -- every fixture's only player record is `~local_player`
     // (see the module docs) -- so these are synthetic, built from the

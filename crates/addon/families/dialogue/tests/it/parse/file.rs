@@ -201,12 +201,6 @@ fn a_repeated_member_takes_its_last_value() {
 }
 
 #[test]
-fn the_family_is_named_dialogue_and_read_on_the_behaviour_side() {
-    assert_eq!(DialogueFile::NAME, "dialogue");
-    assert_eq!(DialogueFile::SIDES, [PackSide::Behavior]);
-}
-
-#[test]
 fn a_file_s_origin_is_its_path_on_the_behaviour_side() {
     let document =
         loads(r#"{"format_version": "1.14.0", "minecraft:npc_dialogue": {"scenes": []}}"#);

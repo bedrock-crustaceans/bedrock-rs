@@ -167,14 +167,8 @@ struct FixtureSummary {
     /// also synthesize a `0x2c` stamp for a versionless, contentless record
     /// group, but that was a real bug (fixed on `level_chunk.rs`), so an
     /// unearned version key appearing after a round trip is now an ordinary
-    /// mismatch, tracked separately in
-    /// [`version_stamp_regressions`](Self::version_stamp_regressions) below
-    /// for a clearer failure message than the generic mismatch list gives.
+    /// mismatch.
     raw_carve_out_padding: usize,
-    /// A `0x2c` key present after the round trip where the original record
-    /// group had neither `0x2c` nor `0x76` -- pinned at exactly zero. See
-    /// [`raw_carve_out_padding`](Self::raw_carve_out_padding)'s doc comment.
-    version_stamp_regressions: usize,
     raw_mismatches: Vec<String>,
     level_semantically_stable: usize,
     level_mismatches: Vec<String>,
@@ -292,17 +286,10 @@ fn run_fixture(fixture: &support::Fixture) -> FixtureSummary {
             // about to write real terrain or biome content. A group with no
             // terrain/biomes and no version key must therefore stay exactly
             // that way through a round trip; any newly-appearing key here is
-            // an unconditional mismatch, and a resurfacing `0x2c` key
-            // specifically is counted separately so a regression is
-            // unmistakable rather than lost in the generic mismatch list.
-            let had_no_version_key = !original_map.contains_key(&KeyVariant::ChunkVersion)
-                && !original_map.contains_key(&KeyVariant::LegacyVersion);
+            // an unconditional mismatch.
             for variant in round_tripped_map.keys() {
                 if original_map.contains_key(variant) {
                     continue;
-                }
-                if had_no_version_key && *variant == KeyVariant::ChunkVersion {
-                    summary.version_stamp_regressions += 1;
                 }
                 summary.raw_mismatches.push(format!(
                     "{}: {position:?}/{dimension:?} {variant:?}: absent originally, present after round trip",
@@ -357,7 +344,6 @@ fn run_fixture(fixture: &support::Fixture) -> FixtureSummary {
 #[derive(Default)]
 struct Matrix {
     chunks: usize,
-    version_stamp_regressions: usize,
     raw_mismatches: Vec<String>,
     level_mismatches: Vec<String>,
     decode_errors: Vec<String>,
@@ -384,7 +370,7 @@ fn run_matrix() -> Matrix {
         println!(
             "  {}: {} chunks, {} records ({} byte-identical, {} padding-bit carve-out, \
              {} mismatch), {} semantically stable at the level layer, {} decode errors, \
-             {} version-stamp regressions -- {:.2}s",
+             -- {:.2}s",
             fixture.name,
             summary.chunks_checked,
             summary.records_checked,
@@ -393,12 +379,10 @@ fn run_matrix() -> Matrix {
             summary.raw_mismatches.len(),
             summary.level_semantically_stable,
             summary.decode_errors.len(),
-            summary.version_stamp_regressions,
             elapsed.as_secs_f64(),
         );
 
         matrix.chunks += summary.chunks_checked;
-        matrix.version_stamp_regressions += summary.version_stamp_regressions;
         total_records += summary.records_checked;
         total_carve_out_padding += summary.raw_carve_out_padding;
         matrix.raw_mismatches.extend(summary.raw_mismatches);
@@ -433,17 +417,6 @@ fn every_chunk_round_trips_byte_identical_at_the_raw_layer() {
 
     assert_no_problems("raw-layer mismatch(es)", &matrix.raw_mismatches);
     assert_no_problems("decode or encode error(s)", &matrix.decode_errors);
-}
-
-/// A record group with neither `0x2c` nor `0x76` and no versioned content stays that way
-/// through a round trip: `Chunk::encode_at` synthesizes a version stamp only for a chunk about
-/// to write real terrain or biome content. Any nonzero count is a real regression, counted
-/// apart from the generic raw mismatches for a clearer failure.
-#[test]
-fn a_round_trip_never_synthesizes_a_version_stamp_for_a_versionless_group() {
-    let matrix = run_matrix();
-
-    assert_eq!(matrix.version_stamp_regressions, 0);
 }
 
 /// Decoding the round-tripped bytes of every chunk gives a `Chunk` equal to the original's

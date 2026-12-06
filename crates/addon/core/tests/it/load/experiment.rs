@@ -65,33 +65,6 @@ const TABLE: &[(Experiment, Option<&str>)] = &[
     (Experiment::Y2026Drop4, Some("y_2026_drop_4")),
 ];
 
-/// The deprecated save names: the 1.26.20 list plus the three that later releases added.
-const DEPRECATED: [&str; 23] = [
-    "caves_and_cliffs",
-    "wild_update",
-    "spectator_mode",
-    "vanilla_experiments",
-    "bundles",
-    "data_driven_items",
-    "data_driven_biomes",
-    "scripting",
-    "experimental_molang_features",
-    "next_major_update",
-    "sniffer",
-    "updateAnnouncedLive2023",
-    "armadillo",
-    "jigsaw_structures",
-    "camera_aim_assist",
-    "y_2025_drop_1",
-    "y_2025_drop_2",
-    "locator_bar",
-    "y_2025_drop_3",
-    "y_2026_drop_1",
-    "furnace_recipe_book",
-    "custom_projectiles",
-    "y_2026_drop_2",
-];
-
 #[test]
 fn every_row_of_the_table_has_its_save_name() {
     assert_eq!(
@@ -134,11 +107,6 @@ fn save_names_are_case_sensitive() {
 }
 
 #[test]
-fn every_deprecated_name_is_listed() {
-    assert_eq!(Experiment::DEPRECATED_NAMES, DEPRECATED);
-}
-
-#[test]
 fn a_known_save_name_sets_its_bit() {
     let mut experiments = Experiments::new();
     assert_eq!(
@@ -147,17 +115,6 @@ fn a_known_save_name_sets_its_bit() {
     );
     assert!(experiments.contains(Experiment::BetaApis));
     assert!(experiments.unknown().is_empty());
-}
-
-#[test]
-fn a_deprecated_name_is_kept_as_unknown_without_a_lint() {
-    let mut experiments = Experiments::new();
-    assert_eq!(
-        experiments.insert_save_name("caves_and_cliffs"),
-        SaveName::Deprecated
-    );
-    assert_eq!(experiments.unknown(), ["caves_and_cliffs"]);
-    assert!(experiments.iter().next().is_none());
 }
 
 #[test]

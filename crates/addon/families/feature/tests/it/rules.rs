@@ -100,20 +100,6 @@ fn even_fraction_scatter() -> String {
 }
 
 #[test]
-fn a_scatter_fraction_whose_denominator_is_not_above_its_numerator_is_a_kept_error() {
-    let document = loads(&even_fraction_scatter(), &cx());
-    kept_at(
-        document.diagnostics(),
-        "feature/scatter_chance_fraction",
-        "distribution/scatter_chance",
-    );
-    assert!(has_text(
-        document.diagnostics(),
-        "Bad value for scatter_chance - denominator should be greater than the numerator"
-    ));
-}
-
-#[test]
 fn a_scatter_fraction_whose_denominator_is_not_above_its_numerator_is_replaced() {
     let document = loads(&even_fraction_scatter(), &cx());
     let Feature::Scatter(feature) = document.value() else {

@@ -4,18 +4,6 @@
 use crate::common::*;
 
 #[test]
-fn a_root_without_a_description_is_refused() {
-    let text = demo_screen().replace(r#""description": { "identifier": "demo:screen" },"#, "");
-    assert_eq!(
-        refused(&text),
-        [error_at(
-            "core/missing_required_field",
-            "minecraft:ui-root/description"
-        )]
-    );
-}
-
-#[test]
 fn every_required_member_of_a_root_is_required() {
     let text = r#"{ "format_version": "1.21.130", "minecraft:ui-root": {} }"#;
     assert_eq!(

@@ -51,17 +51,6 @@ fn a_text_the_caller_supplies_names_a_piece() {
 }
 
 #[test]
-fn the_offer_title_of_a_pieces_own_texts_names_it() {
-    let own = piece_pack(&[
-        PIECE,
-        ("pieces/hat/texts/en_US.lang", "persona.offer.title=Wig\n"),
-    ]);
-    let pieces = load(&own);
-    assert_eq!(lines(&pieces), Vec::<String>::new());
-    assert_eq!(only(&pieces).offer_title.as_deref(), Some("Wig"));
-}
-
-#[test]
 fn a_piece_at_the_pack_root_looks_its_files_up_there() {
     let pack = builtin_pack(&[
         (

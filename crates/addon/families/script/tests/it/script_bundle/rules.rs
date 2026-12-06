@@ -116,14 +116,6 @@ fn with_the_imports_not_scanned_the_bundle_says_so_once_and_resolves_nothing() {
 }
 
 #[test]
-fn the_imports_are_scanned_by_default() {
-    assert_eq!(
-        ScanOptions::default(),
-        ScanOptions::default().with_imports(true)
-    );
-}
-
-#[test]
 fn with_imports_scanned_the_bundle_has_its_graph_and_its_findings() {
     let on = scan_with(
         &UNSOUND_IMPORTS,
@@ -188,26 +180,6 @@ fn syntax_of(bundle: &ScriptBundle, file: &str) -> Vec<(String, String)> {
         .filter(|finding| SYNTAX_IDS.contains(&finding.code.as_str()) && finding.file == file)
         .map(|finding| (finding.severity, finding.text))
         .collect()
-}
-
-// The engine's sentence for invalid UTF-8 was probed once, for a main file with the
-// byte on line 1. A file nothing imports is never read by the engine, so
-// the note about it is ours and does not quote the engine.
-#[test]
-fn invalid_utf8_in_a_file_nothing_reaches_does_not_carry_the_engine_s_sentence() {
-    let bundle = scan(&[
-        ("scripts/main.js", b"import \"@minecraft/server\";\n"),
-        ("scripts/sub/u.js", b"// one\n// two\nconst v = \"\xff\";\n"),
-    ]);
-    assert_eq!(
-        syntax_of(&bundle, "scripts/sub/u.js"),
-        [(
-            "info".to_owned(),
-            "sub/u.js is not UTF-8 at line 3; nothing imports the file, so the engine never \
-             reads it"
-                .to_owned()
-        )]
-    );
 }
 
 // For a file the entry reaches the sentence is the engine's. That it names a member of

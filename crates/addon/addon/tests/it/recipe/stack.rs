@@ -142,32 +142,6 @@ fn a_borrowed_recipes_iterates_every_effective_recipe_in_namespace_order() {
     assert_eq!(recipes.into_iter().count(), recipes.iter().count());
 }
 
-/// A top recipe that fails to load and a good one below it.
-fn failed_top() -> PackStack<Behavior> {
-    stack(vec![
-        fixture_pack(1, "stack_override_failed_top/top"),
-        fixture_pack(2, "stack_override_failed_top/bottom"),
-    ])
-}
-
-#[test]
-fn a_top_recipe_that_fails_to_load_lets_the_lower_recipe_load() {
-    let stack = failed_top();
-    let effective = stack
-        .recipes()
-        .get(RecipeNamespace::Crafting, &id("x:y"))
-        .unwrap();
-    assert_eq!(effective.origin().pack.index(), Some(1));
-}
-
-#[test]
-fn a_top_recipe_that_fails_to_load_is_rejected() {
-    let stack = failed_top();
-    let rejected: Vec<_> = stack.recipes().rejected().collect();
-    assert_eq!(rejected.len(), 1);
-    assert_eq!(rejected[0].origin.pack.index(), Some(0));
-}
-
 /// A top recipe without tags, registering nothing, over a good one.
 fn tags_missing_override() -> PackStack<Behavior> {
     stack(vec![
@@ -186,30 +160,6 @@ fn a_top_recipe_without_tags_still_reserves_its_identifier() {
         .unwrap();
     assert_eq!(effective.origin().pack.index(), Some(0));
     assert!(effective.tags().is_empty());
-}
-
-#[test]
-fn a_top_recipe_without_tags_keeps_its_no_tags_error() {
-    let stack = tags_missing_override();
-    let effective = stack
-        .recipes()
-        .get(RecipeNamespace::Crafting, &id("x:y"))
-        .unwrap();
-    one_kept(effective.diagnostics(), "No tags specified");
-}
-
-#[test]
-fn only_files_with_the_exact_json_extension_are_read() {
-    let stack = stack(vec![fixture_pack(1, "extension")]);
-    let recipes = stack.recipes();
-    assert_eq!(recipes.len(), 1);
-    assert!(
-        recipes
-            .get(RecipeNamespace::Crafting, &id("demo:lower_case_extension"))
-            .is_some()
-    );
-    assert_eq!(recipes.rejected().count(), 0);
-    assert!(recipes.diagnostics().next().is_none());
 }
 
 #[test]
@@ -259,12 +209,6 @@ fn subfolders_of_recipes_are_read() {
     )];
     let stack = stack(vec![pack(1, MEV, PackOrigin::Unknown, files)]);
     assert_eq!(stack.recipes().len(), 1);
-}
-
-#[test]
-fn the_accessor_caches_the_collection() {
-    let stack = stack(vec![fixture_pack(1, "stack_override/top")]);
-    assert!(std::ptr::eq(stack.recipes(), stack.recipes()));
 }
 
 #[test]

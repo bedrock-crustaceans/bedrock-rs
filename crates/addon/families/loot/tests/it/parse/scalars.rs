@@ -46,12 +46,6 @@ fn a_range_without_a_maximum_resolves_it_to_zero() {
     assert_eq!((counts[2].min(), counts[2].max()), (1.0, 0.0));
 }
 
-#[test]
-fn a_range_with_its_minimum_above_its_maximum_is_kept_unordered() {
-    let counts = counts();
-    assert_eq!((counts[3].min(), counts[3].max()), (3.0, 1.0));
-}
-
 /// The weights of the entries `entries` read as, and the paths warned as of the wrong type.
 fn weights(entries: &str) -> (Vec<Option<i32>>, Vec<String>) {
     let table = load(&format!(

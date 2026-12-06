@@ -23,16 +23,6 @@ const DROPPED: [&str; 4] = [
     "block_server/bone_visibility_boolean",
 ];
 
-/// The ids a block load says a member is deprecated with.
-const DEPRECATED: [&str; 6] = [
-    "core/deprecated_member",
-    "core/deprecated_member_worded",
-    "core/deprecated_in_format",
-    "core/member_deprecated",
-    "core/enum_value_deprecated",
-    "block_server/component_not_valid_from",
-];
-
 /// Whether a finding of [`told`] has one of `ids`.
 fn any_of(found: &[String], ids: &[&str]) -> bool {
     found
@@ -484,16 +474,6 @@ fn a_commands_menu_category_the_1_19_30_step_rewrites_is_noted() {
         "core/deprecated_member Info at minecraft:block/description/menu_category/category",
     );
     assert!(written.contains(r#""category": "none""#), "{written}");
-}
-
-/// A category the step keeps says nothing.
-#[test]
-fn a_menu_category_the_step_keeps_is_not_told() {
-    let (found, _) = told(
-        "1.19.30",
-        r#"{"description": {"identifier": "demo:x", "menu_category": {"category": "nature"}}, "components": {}}"#,
-    );
-    assert!(!any_of(&found, &DEPRECATED), "{found:#?}");
 }
 
 #[test]

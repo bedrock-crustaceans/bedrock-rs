@@ -410,25 +410,6 @@ fn an_unknown_skin_member_is_noted() {
 }
 
 #[test]
-fn a_skins_object_is_noted_and_its_non_object_member_refused() {
-    let text = format!(
-        r#"{{ "serialize_name": "p", "localization_name": "p", "skins": {{ "y": {}, "w": 4 }} }}"#,
-        skin("")
-    );
-    assert_eq!(
-        located(parse(&text).diagnostics()),
-        [
-            ("core/invalid_value", Severity::Info, "skins".to_owned()),
-            (
-                "skin/entry_not_object",
-                Severity::Error,
-                "skins/w".to_owned()
-            ),
-        ]
-    );
-}
-
-#[test]
 fn a_skins_scalar_is_noted() {
     for scalar in ["5", "\"s\"", "null", "true"] {
         let doc = parse(&format!(

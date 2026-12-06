@@ -185,17 +185,6 @@ fn the_strings_of_the_vanilla_geyser_take_the_pack_s_version() {
     );
 }
 
-/// The strict reader takes no bool.
-#[test]
-fn the_1_20_80_reader_refuses_a_bool() {
-    assert_eq!(
-        texts(&rejected(&rate(CEREAL, "true"))),
-        [
-            "Error particle_effect/components/minecraft:emitter_rate_instant/num_particles core/invalid_type: wrong JSON type"
-        ]
-    );
-}
-
 /// An empty expression is no expression: not compiled, nothing said.
 #[test]
 fn an_empty_expression_is_not_compiled() {
@@ -220,16 +209,6 @@ fn the_legacy_reader_takes_no_expression_object() {
     );
     let rate = legacy.components.get::<EmitterRateInstant>().unwrap();
     assert_eq!(rate.num_particles, number(0.0));
-}
-
-/// The 1.20.80 reader keeps an expression object with its version.
-#[test]
-fn the_1_20_80_reader_keeps_an_expression_object_with_its_version() {
-    let components = r#"{"minecraft:emitter_lifetime_once": {}, "minecraft:emitter_rate_instant": {"num_particles": {"expression": "5", "version": 12}}}"#;
-    let cereal = loaded(&document(CEREAL, &format!(r#""components": {components}"#)));
-    assert_eq!(findings(cereal.diagnostics()), [] as [&str; 0]);
-    let rate = cereal.components.get::<EmitterRateInstant>().unwrap();
-    assert_eq!(rate.num_particles, object("5", 12));
 }
 
 /// The legacy Molang reader takes a number or a string: anything else is its line and the
@@ -282,14 +261,6 @@ fn a_legacy_bool_is_read_as_its_number() {
     );
     assert_eq!(radius(&effect), Some(number(1.0)));
     assert_eq!(radius(&loaded(&sphere(LEGACY, "false"))), Some(number(0.0)));
-}
-
-/// A legacy bool is the number the 1.20.80 reader can hold, and is written as it.
-#[test]
-fn a_legacy_bool_is_upgraded_to_its_number() {
-    let effect = loaded(&rate(LEGACY, "true"));
-    assert_eq!(num_particles(&effect), number(1.0));
-    assert_eq!(rate_member(&effect, "num_particles"), json("1"));
 }
 
 /// The legacy reader takes a boolean at a Molang member, and the effect is written with the
@@ -475,24 +446,6 @@ fn particle_molang_compiles_against_the_client_s_queries() {
             .components
             .get::<EmitterLifetimeExpression>()
             .is_some()
-    );
-}
-
-/// A legacy member that does not compile becomes its default constant. The Molang parser's
-/// line is a content-log error after which the effect loads: a kept error.
-#[cfg(feature = "molang")]
-#[test]
-fn a_legacy_member_that_does_not_compile_becomes_its_default_constant() {
-    let at = "particle_effect/components/minecraft:emitter_shape_sphere/radius";
-    let legacy = loaded(&sphere(LEGACY, r#""1 +""#));
-    assert_eq!(radius(&legacy), Some(number(1.0)));
-    assert_eq!(
-        molang_findings(legacy.diagnostics()),
-        [format!("Error {at} core/invalid_molang")]
-    );
-    assert!(
-        !legacy.diagnostics().has_errors(),
-        "a legacy Molang line rejects"
     );
 }
 

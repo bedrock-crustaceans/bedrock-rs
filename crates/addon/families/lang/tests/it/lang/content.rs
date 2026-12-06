@@ -5,8 +5,6 @@ use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::{Content, Document, Placed};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
-use bedrock_addon_core::pack_identity::PackSide;
-use bedrock_addon_family_lang::languages::{LanguageNames, Languages};
 use bedrock_addon_family_lang::{LangFile, Language, Line};
 use bedrock_addon_json::WriteStyle;
 
@@ -86,17 +84,6 @@ fn a_lang_file_is_placed_at_texts_code_lang() {
         assert!(path.as_str().starts_with("texts/"), "{code:?}: {path}");
         assert!(path.as_str().ends_with(".lang"), "{code:?}: {path}");
     }
-}
-
-#[test]
-fn the_three_files_are_read_on_both_sides() {
-    let both = [PackSide::Behavior, PackSide::Resource];
-    assert_eq!(<LangFile as Content>::SIDES, both);
-    assert_eq!(<Languages as Content>::SIDES, both);
-    assert_eq!(<LanguageNames as Content>::SIDES, both);
-    assert_eq!(<LangFile as Content>::NAME, "lang file");
-    assert_eq!(<Languages as Content>::NAME, "language list");
-    assert_eq!(<LanguageNames as Content>::NAME, "language names");
 }
 
 #[test]

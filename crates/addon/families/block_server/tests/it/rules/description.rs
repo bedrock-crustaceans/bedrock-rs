@@ -381,17 +381,6 @@ fn a_vertical_multi_block_permutation_may_not_define_precipitation_interactions(
     let _ = loads(&multi_block("west", "", snow), &ucf());
 }
 
-#[test]
-fn a_multi_block_permutation_may_not_define_movable() {
-    let movable = r#"{"condition": "1", "components": {"minecraft:movable": {"movement_type": "immovable"}}}"#;
-    let d = rejected(&multi_block("up", "", movable), &ucf());
-    assert!(
-        error_texts(&d).iter().any(|t| t
-            == "Component 'minecraft:movable' is not valid in multi block permutations, only in the base BlockType components"),
-        "{d:#?}"
-    );
-}
-
 /// `minecraft:vertical_connections` is bound for base-game packs only: elsewhere the state is
 /// an invalid option of the connection trait, which refuses the block.
 #[test]

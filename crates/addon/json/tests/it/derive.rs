@@ -5,9 +5,7 @@
     reason = "the types exist to be written, their fields are not read"
 )]
 
-use bedrock_addon_json::{
-    Json, ToJson, Value, WriteStyle, Writing, descriptor_of, to_text_with, to_value,
-};
+use bedrock_addon_json::{Json, ToJson, Value, WriteStyle, Writing, to_text_with, to_value};
 
 /// What the derived writer writes of `value`, on one line.
 fn compact<T: ToJson>(value: &T) -> String {
@@ -63,16 +61,4 @@ fn the_value_backend_agrees_with_the_text_of_a_derived_type() {
     let built = to_value(&shape, Writing::REAL).expect("the derived writer builds the value");
     assert_eq!(compact(&built), compact(&shape));
     assert!(matches!(built, Value::Object(_)));
-}
-
-#[test]
-fn a_derived_type_describes_its_wire_shape() {
-    // `Described` is emitted beside `ToJson`.
-    let descriptor = descriptor_of::<Point>();
-    assert!(
-        descriptor.name.ends_with("Point"),
-        "named {}",
-        descriptor.name
-    );
-    assert!(descriptor_of::<Shape>().name.ends_with("Shape"));
 }

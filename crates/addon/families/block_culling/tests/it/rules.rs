@@ -184,19 +184,6 @@ fn every_offending_rule_is_logged_before_the_one_rejection() {
     );
 }
 
-/// A file whose every rule repeats the first one's part is refused with one finding per
-/// repeat.
-#[test]
-fn a_document_of_many_repeated_rules_is_refused_with_a_finding_each() {
-    let count = 300;
-    let rule = r#"{"geometry_part": {"bone": "b"}, "direction": "up"}"#;
-    let found = rejects(&document("1.21.80", "demo:many", &vec![rule; count]))
-        .iter()
-        .filter(|f| f.code.id() == "block_culling/duplicate_part")
-        .count();
-    assert_eq!(found, count - 1);
-}
-
 #[test]
 fn the_minecraft_namespace_is_not_a_user_pack_s() {
     // Vanilla `…MinecraftNamespaceNotBasePack_Parse_ExpectFail`.

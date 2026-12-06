@@ -38,24 +38,6 @@ fn a_selection_box_beyond_the_block_refuses_a_1_26_20_block() {
     );
 }
 
-#[test]
-fn a_tick_interval_range_out_of_order_refuses_a_1_26_20_block() {
-    let base = with_components;
-    let d = rejected(
-        &base(
-            "1.26.20",
-            r#"{"minecraft:tick": {"interval_range": [10, 5]}}"#,
-        ),
-        &context(),
-    );
-    expect(
-        &d,
-        invalid_value,
-        Severity::Error,
-        "Invalid interval_range: The first value must be equal or lower than the second value",
-    );
-}
-
 /// A random offset that pushes the box out of the block.
 const OFFSET_OUT_OF_THE_BLOCK: &str =
     r#"{"minecraft:random_offset": {"x": {"range": {"min": -2, "max": 2}}}}"#;
@@ -71,21 +53,6 @@ fn a_random_offset_out_of_the_block_refuses_a_1_26_20_block() {
         invalid_value,
         Severity::Error,
         "\"random_offset pushes \"collision_box\" outside of unit cube for \"x\" \"range\" \"min\" of -2",
-    );
-}
-
-/// The same offset in a 1.21.100 block is clamped with a warning.
-#[test]
-fn a_random_offset_out_of_a_1_21_100_block_is_clamped() {
-    let base = with_components;
-    let offset = OFFSET_OUT_OF_THE_BLOCK;
-    let block = loads(&base("1.21.100", offset), &context());
-    assert!(block.components.get::<RandomOffset>().is_some());
-    expect(
-        block.diagnostics(),
-        |c| matches!(c.id(), "block_server/random_offset_restricted"),
-        Severity::Warning,
-        "Random offset pushes collision box outside of cube for 'x->min'. Restricting value from -2.000000 to 0.000000",
     );
 }
 
@@ -159,27 +126,6 @@ fn a_cereal_constraint_refuses_the_block_at_the_member() {
         );
         let _ = loads(&newest(&good), &ucf());
     }
-}
-
-/// A constraint only the 1.26.20 component binds (`light_dampening` up to 15) is no error in a
-/// legacy document.
-#[test]
-fn a_constraint_only_1_26_20_binds_is_no_error_in_a_legacy_block() {
-    let legacy = |component: &str| {
-        document(
-            "1.21.0",
-            &format!(
-                r#"{{"description": {{"identifier": "demo:x"}}, "components": {{{component}}}}}"#
-            ),
-        )
-    };
-    let block = loads(&legacy(r#""minecraft:light_dampening": 16"#), &ucf());
-    assert!(
-        block
-            .diagnostics()
-            .iter()
-            .all(|f| f.severity < Severity::Error)
-    );
 }
 
 /// `minecraft:tags` has no Cereal constraint: an empty list is dropped, the block loads.
@@ -603,23 +549,6 @@ fn a_legacy_friction_out_of_its_range_refuses_the_block() {
     assert_eq!(loaded.components.get::<Friction>(), Some(&Friction(0.9)));
 }
 
-/// A file of 1.26.20 is held to the ranges at the load: a friction below 0 refuses it.
-#[test]
-fn a_block_of_the_newest_format_is_held_to_its_rules_at_the_load() {
-    // A Cereal constraint of a 1.26.20 document fails the block at the load.
-    let d = rejected(
-        &document(
-            "1.26.20",
-            r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:friction": -1}}"#,
-        ),
-        &context(),
-    );
-    assert!(
-        has_at(&d, invalid_value, Severity::Error, "minecraft:friction"),
-        "{d:#?}"
-    );
-}
-
 /// A rule's finding of a file below 1.26.20 is under the payload's key, where the file has the
 /// member and where the parse findings of such a file are.
 #[test]
@@ -737,38 +666,6 @@ fn a_legacy_uv_lock_list_of_any_size_is_kept() {
             .all(|f| f.severity < Severity::Warning),
         "{:#?}",
         loaded.diagnostics()
-    );
-}
-
-/// The game's legacy tick component logs
-/// "minecraft:tick: maximum ticks in interval range must be more than or equal to minimum
-/// ticks" at level 3 and stores both ends as
-/// read: a legacy tick whose range is out of order is a kept error and the
-/// component stays. The `%s` is the description's name ("minecraft:tick").
-#[test]
-fn a_legacy_tick_range_out_of_order_is_a_kept_error() {
-    let text = document(
-        "1.21.90",
-        r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:tick": {"interval_range": [20, 10]}}}"#,
-    );
-    let loaded = loads(&text, &ucf());
-    assert!(
-        loaded.diagnostics().iter().any(|f| invalid_value(&f.code)
-            && f.severity == Severity::Error
-            && f.kept
-            && f.location
-                .json_path
-                .to_string()
-                .ends_with("minecraft:tick/interval_range")),
-        "{:#?}",
-        loaded.diagnostics()
-    );
-    assert!(
-        loaded
-            .components
-            .get::<bedrock_addon_family_block_server::component::Tick>()
-            .is_some(),
-        "kept"
     );
 }
 

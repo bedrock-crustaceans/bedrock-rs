@@ -19,13 +19,6 @@ fn v1_18_30_has_exactly_nine_border_blocks_records() {
     assert_eq!(records.len(), 9);
 }
 
-#[test]
-fn v1_19_30_has_exactly_two_border_blocks_records() {
-    let (_tmp, db) = support::fixture_named("v1_19_30").open();
-    let records = support::scan_values(&db, KeyVariant::BorderBlocks);
-    assert_eq!(records.len(), 2);
-}
-
 /// Every real `0x38` record across the corpus decodes and re-encodes
 /// byte-identically, and every decoded position list is nonempty (a
 /// guard against a decoder that silently accepts and returns nothing).

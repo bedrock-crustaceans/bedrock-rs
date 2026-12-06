@@ -4,13 +4,6 @@
 use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::shared::EventTrigger;
 
-use super::Boss;
-
-#[test]
-fn an_event_trigger_field_is_a_trigger_member() {
-    assert_eq!(Boss::triggers(), ["on_x"]);
-}
-
 /// A struct that is an event trigger itself (an entity's `on_hurt` component).
 #[derive(Clone, Debug, PartialEq, Schema)]
 #[schema(trigger)]

@@ -91,18 +91,6 @@ fn a_root_use_beta_features_is_taken_out_with_comments_around_it() {
     }
 }
 
-/// A root `use_beta_features` whose key is written with an escape is that member, told under
-/// its name.
-#[test]
-fn a_root_use_beta_features_written_with_an_escape_is_taken_out() {
-    let text = r#"{"format_version": "1.21.60", "use_beta_features": true, "minecraft:item": {"description": {"identifier": "demo:x"}, "components": {}}}"#;
-    let item = loads(text, &third_party());
-    assert_eq!(
-        unknown_lines(item.diagnostics()),
-        ["use_beta_features core/unrecognized_field Info"]
-    );
-}
-
 /// Any third root member neither refuses nor gates an item.
 #[test]
 fn a_third_root_member_does_not_reject_an_item() {

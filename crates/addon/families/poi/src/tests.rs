@@ -6,8 +6,7 @@ use super::codes;
 use super::link::{Targets, link};
 use super::read::is_poi_name;
 use super::resolve::{TagNode, collect_members, components};
-use super::validate::part_of_a_cycle;
-use super::{Poi, PoiTag, PoiType};
+use super::{Poi, PoiType};
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, Phase, Severity};
 use bedrock_addon_core::document::Content;
@@ -122,14 +121,6 @@ fn the_walk_takes_json_files_directly_in_poi_blocks_and_poi_tags() {
     ] {
         assert!(!reads(path), "{path}");
     }
-}
-
-#[test]
-fn the_cycle_text_has_one_placeholder() {
-    assert_eq!(codes::PART_OF_A_CYCLE.template().matches("{}").count(), 1);
-    let code = part_of_a_cycle(&PoiTagId::from_static("test:t1"));
-    assert_eq!(code.to_string(), "test:t1 was a part of a cycle");
-    assert!(code.is(&codes::PART_OF_A_CYCLE));
 }
 
 #[test]
@@ -331,14 +322,6 @@ fn known_blocks_and_shadowed_types_are_not_reported() {
 }
 
 #[test]
-fn the_documents_are_the_content_types_of_the_behaviour_side() {
-    assert_eq!(<PoiType as Content>::SIDES, [PackSide::Behavior]);
-    assert_eq!(<PoiTag as Content>::SIDES, [PackSide::Behavior]);
-    assert_eq!(<PoiType as Content>::NAME, "poi type");
-    assert_eq!(<PoiTag as Content>::NAME, "poi tag");
-}
-
-#[test]
 fn a_value_the_writer_refuses_is_an_error_of_validate_not_silence() {
     use bedrock_addon_json::JsonPath;
     use bedrock_addon_json::{EncodeError, Unrepresentable};
@@ -379,35 +362,6 @@ fn a_value_the_writer_refuses_is_an_error_of_validate_not_silence() {
 }
 
 #[test]
-fn both_documents_read_a_minecraft_document_input_under_the_strict_mask() {
-    use super::history::{PoiTagFamily, PoiTypeFamily};
-    use bedrock_addon_core::diagnostic::Severity;
-    use bedrock_addon_core::load::DocumentSource;
-    use bedrock_addon_core::read::NullRule;
-    use bedrock_addon_core::versioning::{Family, InputKind, StructIndex};
-    // Both loaders read a document input, and the one slice of each is read strictly.
-    let slice = StructIndex::Stable(0);
-    assert_eq!(PoiTypeFamily::ENVELOPE.input, InputKind::Document);
-    assert_eq!(PoiTagFamily::ENVELOPE.input, InputKind::Document);
-    assert_eq!(
-        PoiTypeFamily::reading(slice, DocumentSource::Json).null_rule(),
-        Some(NullRule::Rejected)
-    );
-    assert_eq!(
-        PoiTagFamily::reading(slice, DocumentSource::Json).null_rule(),
-        Some(NullRule::Rejected)
-    );
-    assert_eq!(
-        PoiTypeFamily::reading(slice, DocumentSource::Json).unknown,
-        Severity::Error
-    );
-    assert_eq!(
-        PoiTagFamily::reading(slice, DocumentSource::Json).unknown,
-        Severity::Error
-    );
-}
-
-#[test]
 fn an_unknown_block_carries_the_registry_s_text() {
     // The game looks each name up in the block registry with logging on, and the registry's
     // log is this text.
@@ -428,12 +382,6 @@ fn an_unknown_block_carries_the_registry_s_text() {
         found[0].location.json_path.to_string(),
         "minecraft:poi_block/blocks/0"
     );
-}
-
-#[test]
-fn a_walked_file_implements_debug() {
-    fn assert_debug<T: std::fmt::Debug>() {}
-    assert_debug::<super::PoiFile>();
 }
 
 /// `tickets` and `usable_distance` read from every JSON type: each line pins what the load

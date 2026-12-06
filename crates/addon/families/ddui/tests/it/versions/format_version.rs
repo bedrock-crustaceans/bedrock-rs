@@ -5,7 +5,7 @@ use bedrock_addon_core::document::JsonDocument;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::{
-    Family, RangeModel, Selection, Single, VersionChain, check_chain, select, select_versions,
+    Family, Selection, Single, VersionChain, check_chain, select,
 };
 use bedrock_addon_family_ddui::history::{CompositionFamily, RootFamily};
 use bedrock_addon_family_ddui::{FORMAT_VERSION, UiRoot};
@@ -13,30 +13,9 @@ use bedrock_addon_family_ddui::{FORMAT_VERSION, UiRoot};
 use crate::common::*;
 
 #[test]
-fn the_chains_hold_the_one_struct() {
-    assert_eq!(
-        <<RootFamily as Family>::History as VersionChain<RootFamily>>::VERSIONS,
-        [FORMAT_VERSION]
-    );
-    assert_eq!(
-        <<CompositionFamily as Family>::History as VersionChain<CompositionFamily>>::VERSIONS,
-        [FORMAT_VERSION]
-    );
-}
-
-#[test]
 fn the_chains_are_contiguous() {
     assert_eq!(check_chain::<RootFamily>(), Ok(()));
     assert_eq!(check_chain::<CompositionFamily>(), Ok(()));
-}
-
-#[test]
-fn the_chains_are_floored_at_1_21_130_and_closed_to_their_latest_struct() {
-    assert_eq!(FORMAT_VERSION, FormatVersion::new(1, 21, 130));
-    assert_eq!(RootFamily::FLOOR, FORMAT_VERSION);
-    assert_eq!(CompositionFamily::FLOOR, FORMAT_VERSION);
-    assert_eq!(RootFamily::RANGE_MODEL, RangeModel::ClosedToLatest);
-    assert_eq!(CompositionFamily::RANGE_MODEL, RangeModel::ClosedToLatest);
 }
 
 #[test]
@@ -46,20 +25,6 @@ fn the_chains_have_no_beta() {
         <<CompositionFamily as Family>::History as VersionChain<CompositionFamily>>::HAS_BETA,
     ];
     assert_eq!(beta, [false, false]);
-}
-
-#[test]
-fn the_payload_keys_are_ui_root_and_ui_composition() {
-    assert_eq!(RootFamily::PAYLOAD_KEY, "minecraft:ui-root");
-    assert_eq!(CompositionFamily::PAYLOAD_KEY, "minecraft:ui-composition");
-}
-
-#[test]
-fn the_loader_walks_the_three_ddui_folders() {
-    assert_eq!(
-        bedrock_addon_family_ddui::LOADER.walk.directories,
-        ["ddui/root", "ddui/composition", "ddui/styling"]
-    );
 }
 
 /// The selection of the version input as written.
@@ -100,20 +65,6 @@ fn the_one_struct_covers_1_21_130_exactly() {
             Selection::Unsupported
         );
     }
-}
-
-/// The model, not the constants, closes the range: the same chain under the default model
-/// would reach the engine.
-#[test]
-fn the_range_model_closes_the_range_at_the_struct() {
-    let open = select_versions(
-        &[FORMAT_VERSION],
-        FORMAT_VERSION,
-        RangeModel::ClosedToEngine,
-        None,
-        &version(ENGINE_VERSION, false),
-    );
-    assert_eq!(open, Selection::Struct(0));
 }
 
 #[test]

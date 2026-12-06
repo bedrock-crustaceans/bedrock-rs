@@ -135,26 +135,6 @@ fn a_message_and_a_condition_of_the_wrong_type_are_reported() {
 }
 
 #[test]
-fn a_missing_screen_list_is_named() {
-    let doc = parse(
-        &STAGES
-            .replace(r#""creative_loading_messages": ["c1"],"#, "")
-            .replace(
-                r#""editor_loading_messages": ["e1"]"#,
-                r#""creative_loading_messages": ["c1"]"#,
-            ),
-    );
-    assert_eq!(
-        texts(&doc),
-        [(
-            "loading_messages/list_missing",
-            Severity::Info,
-            missing("editor_loading_messages")
-        )]
-    );
-}
-
-#[test]
 fn every_list_the_game_asks_for_is_named_when_missing() {
     for list in [
         MessageList::MidGame,

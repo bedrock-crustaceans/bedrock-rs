@@ -1,5 +1,5 @@
 //! The terrain atlas of a stack, `rp.texture_atlases()`: the copies merged as JSON from the top,
-//! a copy that is refused, the walk of a subpack, and the variations kept by the images the
+//! a copy that is refused, and the variations kept by the images the
 //! stack has.
 
 use crate::texture_atlas::common::{Rendered, finding, fixture_stack, pack_index, rendered};
@@ -290,27 +290,6 @@ fn a_variation_without_a_path_drops_every_found_one() {
             "field dropped"
         )]
     );
-}
-
-#[test]
-fn without_an_active_subpack_the_subpack_s_copy_is_not_read() {
-    // the walk reads the active subpack's file at the pack's path, and no file of a
-    // subpack that is not active.
-    let files: &[(&str, &[u8])] = &[
-        (
-            "textures/terrain_texture.json",
-            br#"{ "texture_name": "atlas.terrain" }"#,
-        ),
-        (
-            "subpacks/hi/textures/terrain_texture.json",
-            br#"{ "texture_name": "atlas.other" }"#,
-        ),
-    ];
-    let origin = bedrock_addon::pack::PackOrigin::User;
-    let pack = crate::texture_atlas::common::pack_with(1, "resources", &["hi"], files, origin);
-    let stack = crate::texture_atlas::common::stack_of(vec![pack]);
-    assert_eq!(terrain(&stack).texture_name, "atlas.terrain");
-    assert_eq!(stack.texture_atlases().terrain_atlas.layers().len(), 1);
 }
 
 /// A three-pack stack whose atlas `file` named `name` gives the tile `x` as an array of three

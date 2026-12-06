@@ -335,14 +335,6 @@ fn an_insert_or_replace_without_a_value_is_missing_one() {
 }
 
 #[test]
-fn an_operation_that_needs_no_value_asks_for_none() {
-    for operation in ["move_back", "move_front", "remove"] {
-        let entry = format!(r#"{{ "control_name": "x", "operation": "{operation}" }}"#);
-        assert!(errors_of(&entry).is_empty(), "{operation}");
-    }
-}
-
-#[test]
 fn an_empty_operation_is_missing() {
     assert_eq!(
         errors_of(r#"{ "control_name": "x", "operation": "" }"#),

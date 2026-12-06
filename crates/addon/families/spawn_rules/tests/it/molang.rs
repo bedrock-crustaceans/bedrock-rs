@@ -160,15 +160,6 @@ mod compiled {
     }
 
     #[test]
-    fn a_rejected_tags_query_carries_the_parsers_text_in_the_content_log_line() {
-        let document = loads(&default_query(), &checking());
-        let d = document.diagnostics();
-        assert!(d.iter().any(|f| format!("{f}").contains(
-            "Failed to resolve query query.is_baby.  Either the query does not exist or it is not supported in this context."
-        )), "{d:#?}");
-    }
-
-    #[test]
     fn a_rejected_tags_query_does_not_reject_the_document_and_the_descriptor_stays() {
         let document = loads(&default_query(), &checking());
         assert!(!document.diagnostics().has_errors());

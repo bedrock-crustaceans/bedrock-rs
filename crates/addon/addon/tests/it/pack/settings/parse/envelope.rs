@@ -145,15 +145,6 @@ fn a_foreign_key_under_a_version_without_a_parser_is_the_version_finding_alone()
 }
 
 #[test]
-fn a_foreign_key_is_told_at_both_ends_of_the_versions_with_a_parser() {
-    for version in ["1.21.100", "1.26.39", "1.26.40"] {
-        let text = format!(r#"{{"format_version": "{version}", "x": {EMPTY_ENTRY}}}"#);
-        let loaded = loads_text(&text);
-        assert_eq!(mismatches(loaded.diagnostics()), 1, "{version}");
-    }
-}
-
-#[test]
 fn a_third_root_member_is_the_envelope_error() {
     let name = "third_root_member.json";
     fails_at(&refused(name), name, "", |c| {

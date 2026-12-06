@@ -10,22 +10,6 @@ fn the_version_chain_is_well_formed() {
 }
 
 #[test]
-fn generator_type_converts_to_its_id() {
-    use crate::GeneratorType;
-    for generator in [
-        GeneratorType::Legacy,
-        GeneratorType::Overworld,
-        GeneratorType::Flat,
-        GeneratorType::Nether,
-        GeneratorType::TheEnd,
-        GeneratorType::Void,
-        GeneratorType::Undefined,
-    ] {
-        assert_eq!(u8::from(generator), generator.id(), "{generator:?}");
-    }
-}
-
-#[test]
 fn the_generator_ids_are_the_game_s() {
     use crate::GeneratorType;
     assert_eq!(GeneratorType::Void.id(), 5);

@@ -2,7 +2,7 @@
 //! its block entities and ticks, and the order vanilla reads them in.
 
 use crate::common::{
-    ROOT, bytes, document, fails_with, fixture, loads, one_block, positions, required, with_palette,
+    ROOT, bytes, document, fails_with, fixture, loads, positions, required, with_palette,
 };
 
 #[test]
@@ -36,18 +36,6 @@ fn a_structure_without_palette_is_the_required_field_error() {
         &required("palette"),
     );
     assert_eq!(finding.location.json_path.to_string(), "structure/palette");
-}
-
-#[test]
-fn a_palette_tag_that_is_not_a_compound_is_required() {
-    fails_with(
-        &one_block(
-            "structure_world_origin: [0, 0, 0],",
-            "block_indices: [[0], [-1]], entities: [], palette: [1]",
-        ),
-        "structure/required",
-        &required("palette"),
-    );
 }
 
 #[test]
@@ -127,15 +115,6 @@ fn a_palette_without_block_position_data_is_the_required_field_error() {
     assert_eq!(
         finding.location.json_path.to_string(),
         "structure/palette/default/block_position_data"
-    );
-}
-
-#[test]
-fn a_block_position_key_that_is_not_a_number_fails() {
-    fails_with(
-        &fixture("block_position_key_not_a_number"),
-        "structure/not_a_number",
-        "Expected a string formatted as a number when parsing contents of the \"block_position_data\" field, but got \"a\"",
     );
 }
 

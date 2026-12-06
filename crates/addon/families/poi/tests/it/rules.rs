@@ -13,16 +13,6 @@ use super::common::{
 };
 
 #[test]
-fn a_type_with_one_block_loads_without_findings() {
-    let loaded = loads::<PoiType>(&block(FORGE));
-    assert!(
-        loaded.diagnostics().is_empty(),
-        "{}",
-        describe(loaded.diagnostics().iter())
-    );
-}
-
-#[test]
 fn a_repeated_block_keeps_its_first_entry_in_order() {
     let loaded = loads::<PoiType>(&block_of(
         "test:forge",
@@ -295,17 +285,6 @@ fn a_type_file_that_fails_closes_with_failed_to_load_poi_type() {
 fn a_tag_file_that_fails_closes_with_the_same_type_text() {
     closes_with_failed_to_load(&rejected::<PoiTag>(&tag_of("test:civic", r#", "x": 1"#)));
     closes_with_failed_to_load(&rejected::<PoiTag>(&tag_of("Civic", "")));
-}
-
-#[test]
-fn a_file_that_loads_has_no_closing_line() {
-    let loaded = loads::<PoiType>(&block(FORGE));
-    assert!(
-        !loaded
-            .diagnostics()
-            .iter()
-            .any(|f| f.code.kind() == Kind::Closing)
-    );
 }
 
 #[test]

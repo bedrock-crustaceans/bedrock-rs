@@ -308,11 +308,3 @@ pub fn expected_ids(case: &str) -> Vec<String> {
         .map(|v| v.as_str().unwrap().to_owned())
         .collect()
 }
-
-/// A 1.26.40 document holding one value for the vanilla tests' pack.
-pub fn text_of_value(name: &str, value: &str) -> String {
-    document(
-        "\"1.26.40\"",
-        &one_entry(&format!(r#"{{"{name}": {value}}}"#)),
-    )
-}

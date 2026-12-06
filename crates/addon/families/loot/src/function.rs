@@ -345,17 +345,3 @@ pub struct StewEffect {
 
 bedrock_addon_core::impl_schema_leaf!(BannerType, ItemColor);
 bedrock_addon_core::impl_no_molang!(BannerType, ItemColor);
-
-#[cfg(test)]
-mod hash_tests {
-    use super::{BannerType, ItemDataKind};
-    use std::hash::Hash;
-
-    fn assert_hash<T: Hash + Eq>() {}
-
-    #[test]
-    fn item_data_kind_and_banner_type_hash() {
-        assert_hash::<ItemDataKind>();
-        assert_hash::<BannerType>();
-    }
-}

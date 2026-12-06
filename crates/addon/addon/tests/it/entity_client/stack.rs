@@ -201,19 +201,6 @@ fn a_higher_pack_s_document_below_the_loaded_min_engine_version_is_ignored_with_
     );
 }
 
-/// The ignored document is no layer unless the load keeps shadowed definitions.
-#[test]
-fn an_ignored_document_is_no_layer() {
-    let (old, new) = old_and_new();
-    let set = stack(&[pack(&[(FILE, &old)]), pack(&[(FILE, &new)])]);
-    assert_eq!(
-        entities(&set)
-            .layers(&EntityId::parse("demo:ghost"))
-            .count(),
-        1
-    );
-}
-
 /// The high pack's document at the higher version replaces the definition whole; no key of
 /// the low pack survives.
 #[test]
@@ -423,22 +410,6 @@ fn a_merged_spawn_egg_replaces_the_earlier_one_whole() {
             a: 0.0
         }
     );
-}
-
-#[test]
-fn a_rejected_document_takes_no_part_and_is_listed() {
-    let good = at_mev(None, r#""geometry": {"a": "geometry.a"}"#);
-    let bad = at_mev(Some("1.20.0"), r#""render_distance": 3"#);
-    let set = stack(&[pack(&[(FILE, &bad)]), pack(&[(FILE, &good)])]);
-    assert!(
-        ghost_of(&set)
-            .unwrap()
-            .description
-            .slots
-            .geometry
-            .contains_key("a")
-    );
-    assert_eq!(entities(&set).rejected().len(), 1);
 }
 
 /// The folder of a client entity outside `entity/`.

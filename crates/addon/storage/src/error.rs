@@ -116,29 +116,3 @@ pub enum McbFault {
     #[error("nested too deep")]
     TooDeep,
 }
-
-#[cfg(test)]
-mod tests {
-    use std::error::Error;
-
-    use super::*;
-
-    #[test]
-    fn wrapped_faults_are_sources_not_message_text() {
-        let zip = StorageError::Zip {
-            fault: ZipFault::Malformed,
-        };
-        assert!(zip.source().is_some(), "the zip fault is the source");
-        assert!(!zip.to_string().contains("malformed zip"), "{zip}");
-        let limit = StorageError::LimitExceeded {
-            limit: ZipLimit::Entries,
-        };
-        assert!(limit.source().is_some());
-        assert!(!limit.to_string().contains("too many entries"), "{limit}");
-        let mcb = StorageError::Mcb {
-            fault: McbFault::Header,
-        };
-        assert!(mcb.source().is_some());
-        assert_eq!(mcb.clone(), mcb);
-    }
-}

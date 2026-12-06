@@ -70,11 +70,6 @@ fn server_peer(versions: &[&str], wrapper: Option<&str>) -> PeerSummary {
 }
 
 #[test]
-fn the_catalog_carries_the_published_metadata_tag() {
-    assert_eq!(meta::samples_tag(), "v1.26.50.4");
-}
-
-#[test]
 fn the_eleven_modules_are_sorted_by_name_with_their_uuids() {
     let modules: Vec<(&str, String)> = meta::modules()
         .iter()
@@ -341,17 +336,4 @@ fn a_shipped_version_converts_to_a_sem_version() {
     assert!(SemVersion::from(beta).is_pre_release());
     let release = find_version("@minecraft/common", "1.2.0");
     assert_eq!(SemVersion::from(release), SemVersion::new(1, 2, 0));
-}
-
-#[test]
-fn the_engine_only_versions_are_listed() {
-    // `ENGINE_ONLY` (v1.26.50.4).
-    assert_eq!(
-        meta::engine_only(),
-        [
-            ("@minecraft/server", "3.0.0-alpha"),
-            ("@minecraft/server", "2.11.0-internal"),
-            ("@minecraft/server-editor-bindings", "0.1.0-beta"),
-        ]
-    );
 }

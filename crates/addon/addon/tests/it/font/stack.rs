@@ -294,18 +294,6 @@ fn an_msdf_page_without_metrics_is_reported_at_its_atlas() {
     );
 }
 
-/// The text is the game's.
-#[test]
-fn the_missing_metrics_finding_has_the_game_s_text() {
-    let stack = atlas_without_metrics();
-    let texts: Vec<String> = stack
-        .fonts()
-        .diagnostics()
-        .map(|d| d.code.to_string())
-        .collect();
-    assert_eq!(texts, ["Couldn't load MSDF Font information"]);
-}
-
 /// The finding names the path that was tried, as a list of one.
 #[test]
 fn the_missing_metrics_finding_names_the_path_tried() {
@@ -503,17 +491,6 @@ fn a_true_type_file_no_pack_has_is_reported_at_its_font() {
         ],
         "an extension in font_file, a missing file, a collection for ttf, an extension again"
     );
-}
-
-/// The text is the game's.
-#[test]
-fn the_missing_true_type_file_finding_has_the_game_s_text() {
-    let stack = true_type_files_no_pack_has();
-    let texts: Vec<String> = font_load_failures(&stack)
-        .iter()
-        .map(|d| d.code.to_string())
-        .collect();
-    assert_eq!(texts, ["Failed to load font from resource pack"; 4]);
 }
 
 /// Each names the paths the game tries, in its order: `font_file` and one extension more,

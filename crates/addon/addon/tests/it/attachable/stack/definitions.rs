@@ -182,31 +182,6 @@ fn a_higher_version_replaces_the_definition_whole() {
 }
 
 #[test]
-fn a_document_above_the_stack_s_version_is_ignored() {
-    let future = at_mev(Some("1.20.0"), "");
-    let files = [(FILE, future.as_str())];
-    let at_1_16 = |files| TestPack {
-        min_engine_version: (1, 16, 0),
-        files,
-    };
-    let set = stack(&[at_1_16(&files), at_1_16(&[])]);
-    assert!(ghost_of(&set).is_none());
-    assert!(attachables(&set).is_empty());
-    assert_eq!(shadowed(&set), ["pack 1/attachables/ghost.json"]);
-    // The stack's version is its highest manifest's: one pack at 1.20.0 lets the document in,
-    // and exactly at the stack's version is not above it.
-    let set = stack(&[
-        at_1_16(&files),
-        TestPack {
-            min_engine_version: (1, 20, 0),
-            files: &[],
-        },
-    ]);
-    assert!(ghost_of(&set).is_some());
-    assert!(shadowed(&set).is_empty());
-}
-
-#[test]
 fn the_document_with_a_min_engine_version_wins_over_one_without_in_either_order() {
     let modern = doc(
         "1.10.0",

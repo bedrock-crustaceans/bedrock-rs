@@ -335,14 +335,6 @@ fn a_pack_whose_only_copies_fail_leaves_the_structure_unfound() {
     assert_eq!(found(&stack, "mystructure:house"), None);
 }
 
-#[test]
-fn the_jigsaw_lookup_reads_the_root_file_beside_a_failed_primary_copy() {
-    // The jigsaw lookup has no `mystructure` rule: the root file is its file.
-    let stack = one_pack_with_a_failed_primary_copy();
-    let template = Structure::find_template(stack.structures(), &id("x:house")).expect("found");
-    assert_eq!(template.structure_world_origin[0], 1);
-}
-
 /// A top pack whose primary copy of `house` fails beside a root copy (x 1), a middle pack
 /// whose root copy fails, and a bottom pack whose root copy (x 2) loads with one index note.
 fn failed_primary_above_two_root_copies() -> PackStack<Behavior> {

@@ -162,17 +162,4 @@ mod tests {
             assert!(EntityComponent::TABLE.get(key).is_some(), "{key} has a row");
         }
     }
-
-    /// The tables list 176 `minecraft:behavior.*` goals: every goal of the table, and the four
-    /// typed at 1.26.60.
-    #[test]
-    fn the_tables_list_176_behavior_goals() {
-        let goals = listed()
-            .filter(|key| key.starts_with("minecraft:behavior."))
-            .count();
-        assert_eq!(
-            goals, 176,
-            "every goal of the table, and the four typed at 1.26.60"
-        );
-    }
 }

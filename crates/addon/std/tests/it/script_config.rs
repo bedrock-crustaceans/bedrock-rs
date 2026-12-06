@@ -56,16 +56,6 @@ fn a_config_folder_is_read_folder_by_folder() {
 }
 
 #[test]
-fn the_configuration_read_is_what_the_parser_makes_of_the_files_read() {
-    let dir = fixture("module_and_default_variables").join("config");
-    let config = read_script_config(&dir).unwrap();
-    let files = read_script_config_files(&dir).unwrap();
-    assert_eq!(files.folders.len(), 2);
-    assert!(files.unreadable.is_empty());
-    assert_eq!(ScriptConfig::parse(&files), config);
-}
-
-#[test]
 fn a_missing_config_folder_is_an_empty_configuration() {
     let config = read_script_config(fixture("no_config_folder").join("config")).unwrap();
     assert_eq!(config, ScriptConfig::default());

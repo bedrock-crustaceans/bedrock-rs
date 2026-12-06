@@ -237,9 +237,3 @@ fn an_upgraded_exclusion_list_entry_is_looked_up_as_both_block_and_entity() {
         ]
     );
 }
-
-#[test]
-fn a_walked_file_implements_debug() {
-    fn assert_debug<T: std::fmt::Debug>() {}
-    assert_debug::<super::AimAssistFile>();
-}

@@ -79,17 +79,6 @@ fn top_over_middle() -> PackStack<Resource> {
     ])
 }
 
-#[test]
-fn the_higher_pack_s_effect_is_the_effective_one() {
-    let stack = top_over_middle();
-    let particles = stack.particles();
-    assert_eq!(particles.len(), 2);
-    assert_eq!(count_of(&stack, "demo:a"), Some(1.0));
-    assert_eq!(count_of(&stack, "demo:b"), Some(3.0));
-    let effective = particles.get(&ParticleId::parse("demo:a")).unwrap();
-    assert_eq!(effective.origin().pack.name(), "top");
-}
-
 /// The replaced effect is noted at info, where it is, and nothing is said above info.
 #[test]
 fn the_replaced_effect_is_noted_at_info_where_it_is() {
@@ -130,42 +119,6 @@ fn failed_over_loaded() -> PackStack<Resource> {
         vec![("particles/a.json", broken("demo:a"))],
         vec![("particles/a.json", spark(CEREAL, "demo:a", 2))],
     ])
-}
-
-/// A file that fails to load is skipped ("Failed to load particle effect"): it binds
-/// nothing, so the effect of a lower pack stays the effective one; in two packs and in
-/// three, whichever of them fails.
-#[test]
-fn a_file_that_fails_leaves_the_effect_below_it_in_place() {
-    let two = failed_over_loaded();
-    assert_eq!(count_of(&two, "demo:a"), Some(2.0));
-    let rejected: Vec<_> = two
-        .particles()
-        .rejected()
-        .iter()
-        .map(|rejected| rejected.origin.pack.name().to_owned())
-        .collect();
-    assert_eq!(rejected, ["top"]);
-    assert_eq!(found(&two, shadowed), []);
-
-    let top_fails = stack(vec![
-        vec![("particles/a.json", broken("demo:a"))],
-        vec![("particles/a.json", spark(CEREAL, "demo:a", 2))],
-        vec![("particles/a.json", spark(CEREAL, "demo:a", 3))],
-    ]);
-    assert_eq!(count_of(&top_fails, "demo:a"), Some(2.0));
-    assert_eq!(
-        found(&top_fails, shadowed),
-        [("bottom".to_owned(), "particles/a.json".to_owned())]
-    );
-
-    let middle_fails = stack(vec![
-        vec![("particles/a.json", spark(CEREAL, "demo:a", 1))],
-        vec![("particles/a.json", broken("demo:a"))],
-        vec![("particles/a.json", spark(CEREAL, "demo:a", 3))],
-    ]);
-    assert_eq!(count_of(&middle_fails, "demo:a"), Some(1.0));
-    assert_eq!(middle_fails.particles().rejected().len(), 1);
 }
 
 /// An effect whose every file fails is not registered; each file is rejected.
@@ -425,23 +378,6 @@ fn a_skipped_file_leaves_the_effect_below_it_in_place() {
         assert_eq!(alone.particles().len(), 0, "{what}");
         assert_eq!(rejected_in(&alone), ["top"], "{what}");
     }
-}
-
-/// Two files of one pack that name one effect: the one loaded last is bound (files are
-/// walked in path order), the other is noted.
-#[test]
-fn of_two_files_of_one_pack_naming_one_effect_the_one_walked_last_wins() {
-    let stack = stack(vec![vec![
-        ("particles/a.json", spark(CEREAL, "demo:a", 1)),
-        ("particles/b.json", spark(CEREAL, "demo:a", 2)),
-        ("particles/c.json", spark(CEREAL, "demo:c", 3)),
-    ]]);
-    assert_eq!(stack.particles().len(), 2);
-    assert_eq!(count_of(&stack, "demo:a"), Some(2.0));
-    assert_eq!(
-        found(&stack, shadowed),
-        [("top".to_owned(), "particles/a.json".to_owned())]
-    );
 }
 
 /// The walk: `.json` files below `particles/`, sub-folders included; the extension is

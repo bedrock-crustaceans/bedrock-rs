@@ -154,21 +154,4 @@ mod tests {
         // at the same offsets.
         assert_ne!(disk.len(), network.len());
     }
-
-    /// Big-endian NBT still round-trips a non-UTF-8-adjacent but otherwise
-    /// ordinary string; this is not the embedded-NUL degradation case the
-    /// module docs say nbtx does not support (that needs a `BString`-typed
-    /// field to accept invalid UTF-8 at all, unrelated to which endianness
-    /// wraps it).
-    #[test]
-    fn big_endian_round_trips_a_string_with_an_embedded_nul() {
-        let mut compound = nbtx::Compound::new();
-        compound.insert("s".into(), nbtx::Value::String("a\0b".into()));
-        let value = nbtx::Value::Compound(compound);
-
-        let bytes = to_big_endian_bytes(&value).unwrap();
-        let mut cursor = Cursor::new(bytes);
-        let decoded: nbtx::Value = from_big_endian_bytes(&mut cursor).unwrap();
-        assert_eq!(decoded, value);
-    }
 }

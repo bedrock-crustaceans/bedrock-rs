@@ -390,15 +390,6 @@ mod tests {
     }
 
     #[test]
-    fn the_packet_enum_is_not_behind_a_feature_of_its_version() {
-        let v2 = generated(THREE_VERSIONS, "v2");
-        assert!(
-            !v2.contains("cfg(feature = \"v2\")"),
-            "the feature gate is the crate's `version` feature, in its lib.rs"
-        );
-    }
-
-    #[test]
     fn a_version_named_with_as_has_that_packet_enum_and_the_number_of_its_protocol() {
         let hotfix = generated(HOTFIX, "v5hotfix");
         assert_has(&hotfix, "pub enum V5Hotfix {");

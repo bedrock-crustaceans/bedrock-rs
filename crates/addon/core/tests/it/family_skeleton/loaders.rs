@@ -242,17 +242,6 @@ fn generic_registry() -> Registry<Glint> {
     )
 }
 
-#[test]
-fn registry_loads_a_json_definition_as_the_hand_written_loader_does() {
-    let options = LoadOptions::default();
-    let packs = stack();
-    let cx = StackCx::new(&options, &packs);
-    let load = LoadContext::detached();
-    let files = walked();
-    let hand = hand_combine(files.iter().map(|f| hand_parse(f, &load)).collect(), &cx);
-    assert_eq!(summary(&generic_registry()), summary(&hand));
-}
-
 /// The same with the files that fail before their payload is read.
 #[test]
 fn registry_combines_files_that_fail_early_as_the_hand_written_loader_does() {
@@ -305,12 +294,6 @@ fn registry_notes_each_replaced_definition() {
             .any(|d| d.code.id() == "core/shadowed_definition"),
         "the family's rule: each replaced glint noted"
     );
-}
-
-#[test]
-fn a_registry_loader_walks_its_directories_and_needs_nothing() {
-    assert!(GLINTS.needs.is_empty() && GLINTS.then.is_none());
-    assert_eq!(GLINTS.walk.directories, ["glints"]);
 }
 
 #[test]

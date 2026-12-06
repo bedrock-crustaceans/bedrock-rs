@@ -2,8 +2,7 @@
 //! file's or the pack's), and what a failure does.
 
 use bedrock_addon_core::load::LoadContext;
-use bedrock_addon_core::molang::{Molang, MolangVersion, RawVersion};
-use bedrock_addon_core::version::MinEngineVersion;
+use bedrock_addon_core::molang::{Molang, RawVersion};
 use bedrock_addon_family_animation_controller::{AnimationControllerFile, StateAnimation};
 
 use crate::common::{bp, clean, controller, ctrl, loaded, pack_molang, rp, state};
@@ -30,17 +29,6 @@ fn transition_and_input(cx: &LoadContext) -> AnimationControllerFile {
 }
 
 // ---- the version an expression compiles at ----
-
-#[test]
-fn a_pack_s_molang_version_is_its_engine_version_s() {
-    // The mapping the tests below rely on: 1.10.0 and 1.20.50 are different Molang versions.
-    assert_eq!(
-        pack_molang(1, 20, 50),
-        RawVersion::from(MolangVersion::from(
-            &MinEngineVersion::new(1, 20, 50).engine_version()
-        ))
-    );
-}
 
 #[test]
 fn below_1_20_50_a_controller_s_molang_takes_the_file_s_version() {

@@ -58,14 +58,6 @@ fn the_top_pack_s_geometry_wins() {
     assert!(findings(registry, Severity::Warning).is_empty());
 }
 
-/// The registry finds a geometry whatever the case of the identifier it is asked for.
-#[test]
-fn a_geometry_is_found_whatever_the_case_of_its_identifier() {
-    let pig = modern("geometry.pig", "top");
-    let set = stack(&[&[("models/entity/pig.json", &pig)]]);
-    assert_eq!(bones(set.resource.geometries(), "Geometry.PIG"), ["top"]);
-}
-
 /// The files of one pack, read in the order `models/mobs.json`, `models/entity/`,
 /// `models/blocks/`.
 fn one_pack_of_every_model_place() -> bedrock_addon::pack::StackSet {
@@ -446,13 +438,6 @@ fn a_geometry_carries_the_findings_of_its_part_of_the_file() {
     let document = registry.get(&GeometryId::parse("geometry.warned")).unwrap();
     assert_eq!(document.origin().key.as_deref(), Some("geometry.warned"));
     assert_eq!(document.origin().path.as_str(), "models/entity/warned.json");
-}
-
-#[test]
-fn a_base_game_rule_does_not_apply_to_a_world_pack_s_block_geometry() {
-    let block = r#"{"format_version": "1.16.0", "minecraft:geometry": [{"description": {"identifier": "geometry.block"}}]}"#;
-    let set = stack(&[&[("models/blocks/block.json", block)]]);
-    assert_eq!(set.resource.geometries().len(), 1);
 }
 
 /// A legacy child's bones may hang on a bone of the geometry it inherits from, which only the

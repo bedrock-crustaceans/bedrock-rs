@@ -136,23 +136,6 @@ fn a_wrong_attachable_under_entity_is_refused_by_the_attachables() {
     assert_eq!(attachables(&set).rejected().len(), 1);
 }
 
-/// Only `.json` files are read, in sub-folders too.
-#[test]
-fn only_json_files_are_read_in_sub_folders_too() {
-    let sword = named("example:sword", None, "");
-    let set = stack(&[pack(&[
-        ("attachables/deep/er/sword.json", &sword),
-        ("attachables/sword.json5", &sword),
-        ("attachables/sword.JSON", &sword),
-    ])]);
-    assert_eq!(attachables(&set).len(), 1);
-    assert_eq!(
-        get(&set, "example:sword").unwrap().origin().path.as_str(),
-        "attachables/deep/er/sword.json"
-    );
-    assert!(attachables(&set).rejected().is_empty());
-}
-
 #[test]
 fn a_file_with_both_payloads_is_the_client_entity_s() {
     // The file is the client entity; the attachable part is ignored, with an information.

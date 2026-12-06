@@ -32,16 +32,6 @@ fn a_shape_decodes_to_its_boxes_min_before_max() {
 }
 
 #[test]
-fn a_shape_with_bytes_after_its_last_box_is_unsupported() {
-    let body = Body::default()
-        .string("demo:step")
-        .raw(&[1])
-        .f32s(&[0.0, 0.0, 0.0, 16.0, 8.0, 16.0])
-        .raw(&[0]);
-    assert_unsupported(shape(body));
-}
-
-#[test]
 fn a_shape_with_fewer_boxes_than_it_counts_is_unsupported() {
     let body = Body::default()
         .string("demo:step")

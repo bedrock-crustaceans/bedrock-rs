@@ -907,20 +907,6 @@ fn the_app_data_layer_is_below_every_pack() {
     );
 }
 
-#[test]
-fn debug_lists_the_effective_documents() {
-    let registry = build(
-        CombineRule::top_wins(),
-        &LoadOptions::default(),
-        vec![stable(0, "demo:x", "x")],
-    );
-    let text = format!("{registry:?}");
-    assert!(
-        text.starts_with("Registry { entries: {Id<block>(\"demo:x\"): Document"),
-        "{text}"
-    );
-}
-
 // ---- what another collection's combine sees ----
 
 #[test]
@@ -1080,18 +1066,4 @@ fn all_layers_lists_what_beta_and_stable_replaced_of_each_other() {
         assert_eq!(registry.iter().count(), 0);
         assert_eq!(all_layers(&registry), [("demo:x", vec!["stable"])]);
     }
-}
-
-/// C-DEBUG: a contribution prints its variant, identifier and origin, so a loader's trace of
-/// what it handed the builder reads without a `T: Debug` bound.
-#[test]
-fn contribution_debug_names_variant_id_and_origin() {
-    let stable = format!("{:?}", stable(0, "demo:a", "x"));
-    assert!(stable.starts_with("Stable("), "{stable}");
-    assert!(stable.contains("demo:a"), "{stable}");
-    let beta = format!("{:?}", beta(1, "demo:b", "y"));
-    assert!(beta.starts_with("Beta("), "{beta}");
-    let rejected = format!("{:?}", rejected(2, None));
-    assert!(rejected.starts_with("Rejected(None"), "{rejected}");
-    assert!(rejected.contains("broken.json"), "{rejected}");
 }

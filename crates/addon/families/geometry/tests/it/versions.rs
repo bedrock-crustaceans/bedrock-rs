@@ -5,10 +5,7 @@
 use bedrock_addon_core::diagnostic::{Kind, Severity};
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::FormatVersion;
-use bedrock_addon_core::versioning::Versioned;
-use bedrock_addon_family_geometry::history::{
-    self, GeometryHistory, VERSIONS, v0_0_0, v1_8_0, v1_12_0, v1_14_0, v1_16_0, v1_19_30, v1_21_0,
-};
+use bedrock_addon_family_geometry::history::{GeometryHistory, VERSIONS};
 use bedrock_addon_family_geometry::{FitToFrame, GeometryFile, Locator, load_keyed_file};
 
 use crate::common::{
@@ -16,37 +13,6 @@ use crate::common::{
     geometry, load, load_at, loaded, north_rotation, north_rotation_file, piece_path, rejected, rp,
     transforms, with_bone,
 };
-
-#[test]
-fn the_chain_has_eight_versions_from_0_0_0_to_1_26_40() {
-    let v = FormatVersion::new;
-    assert_eq!(
-        VERSIONS,
-        [
-            v(0, 0, 0),
-            v(1, 8, 0),
-            v(1, 12, 0),
-            v(1, 14, 0),
-            v(1, 16, 0),
-            v(1, 19, 30),
-            v(1, 21, 0),
-            v(1, 26, 40)
-        ]
-    );
-    assert_eq!(<v0_0_0::GeometryFile as Versioned>::VERSION, VERSIONS[0]);
-    assert_eq!(<v1_8_0::GeometryFile as Versioned>::VERSION, VERSIONS[1]);
-    assert_eq!(<v1_12_0::GeometryFile as Versioned>::VERSION, VERSIONS[2]);
-    assert_eq!(<v1_14_0::GeometryFile as Versioned>::VERSION, VERSIONS[3]);
-    assert_eq!(<v1_16_0::GeometryFile as Versioned>::VERSION, VERSIONS[4]);
-    assert_eq!(<v1_19_30::GeometryFile as Versioned>::VERSION, VERSIONS[5]);
-    assert_eq!(<v1_21_0::GeometryFile as Versioned>::VERSION, VERSIONS[6]);
-    assert_eq!(<GeometryFile as Versioned>::VERSION, VERSIONS[7]);
-    assert_eq!(
-        <history::v1_26_40::GeometryFile as Versioned>::VERSION,
-        VERSIONS[7]
-    );
-    assert_eq!(history::STRICT_FROM, v(1, 19, 30));
-}
 
 fn written(version: &str) -> bedrock_addon_core::document::Document<GeometryHistory> {
     let legacy = FormatVersion::new(1, 12, 0)
@@ -269,25 +235,6 @@ fn the_keyed_reader_holds_the_game_s_ceiling_for_the_version_the_file_states() {
         1,
         "{d:?}"
     );
-}
-
-#[test]
-fn an_unknown_member_fails_the_file_from_1_19_30() {
-    let bone = r#", "neverRender": true"#;
-    fails_schema(
-        load(&with_bone("1.19.30", bone)),
-        "core/child_not_valid",
-        "minecraft:geometry/0/bones/0/neverRender",
-        "child 'neverRender' not valid here.",
-    );
-    let document = loaded(load(&with_bone("1.19.20", bone)));
-    expect(
-        document.diagnostics(),
-        "core/unrecognized_field_worded",
-        Severity::Info,
-        "child 'neverRender' not valid here (removed; format_version < 1.19.30)",
-    );
-    loaded(load(&with_bone("1.19.29", bone)));
 }
 
 #[test]

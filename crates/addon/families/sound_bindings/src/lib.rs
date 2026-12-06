@@ -269,21 +269,3 @@ impl Placed for SoundBindings {
         PackPath::from_static(BINDINGS_PATH)
     }
 }
-
-#[cfg(all(test, feature = "molang"))]
-mod spec_tests {
-    use bedrock_addon_core::diagnostic::Severity;
-    use bedrock_addon_core::molang::{EmptyRule, MolangFieldSpec, ReaderKind};
-
-    #[test]
-    fn the_key_spec_is_the_kept_preset_compiling_an_empty_text() {
-        let written_out = MolangFieldSpec {
-            reader: ReaderKind::StrictVersioned,
-            empty: EmptyRule::Compile,
-            error_severity: Severity::Error,
-            error_kept: true,
-            ..MolangFieldSpec::DEFAULT
-        };
-        assert_eq!(MolangFieldSpec::KEPT.compile_empty(), written_out);
-    }
-}

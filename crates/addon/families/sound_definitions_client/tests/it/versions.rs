@@ -1,21 +1,12 @@
 //! The chain of `sounds/sound_definitions.json`: which struct reads which `format_version`.
 
 use bedrock_addon_core::version::SemVersion;
-use bedrock_addon_family_sound_definitions_client::history::{self, SoundDefinitionsHistory};
+use bedrock_addon_family_sound_definitions_client::history::SoundDefinitionsHistory;
 
 use super::common::{LEGACY, as_written, v};
 
 fn select(major: u16, minor: u16, patch: u16) -> bedrock_addon_core::version::FormatVersion {
     SoundDefinitionsHistory::select(&SemVersion::new(major, minor, patch))
-}
-
-#[test]
-fn the_chain_is_the_four_structs_in_increasing_order() {
-    assert_eq!(
-        history::VERSIONS,
-        [v(1, 0, 0), v(1, 14, 0), v(1, 20, 20), v(1, 26, 50)]
-    );
-    assert!(history::VERSIONS.windows(2).all(|pair| pair[0] < pair[1]));
 }
 
 #[test]

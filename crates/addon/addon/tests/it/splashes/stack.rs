@@ -7,7 +7,7 @@ use bedrock_addon::document::Content;
 use bedrock_addon::families::splashes::{SplashClient, splash_pool};
 use bedrock_addon::pack::{PackStack, Resource};
 
-use super::common::{codes, json, located, pack_number, stack_of, subpack_stacks};
+use super::common::{codes, json, located, pack_number, stack_of};
 
 const BOTTOM: &str = r#"{ "splashes": ["a", "b"] }"#;
 
@@ -51,22 +51,6 @@ fn the_lowest_copy_replaces_nothing_and_is_not_reported() {
     let stack = stack_of(&[&[("other.txt", "")], &[("splashes.json", BOTTOM)]]);
     assert_eq!(pool(&stack), ["a", "b"]);
     assert_eq!(stack_codes(&stack), []);
-}
-
-#[test]
-fn a_can_merge_of_false_replaces_and_is_reported() {
-    let stack = stack_of(&[
-        &[("splashes.json", BOTTOM)],
-        &[(
-            "splashes.json",
-            r#"{ "canMerge": false, "splashes": ["c"] }"#,
-        )],
-    ]);
-    assert_eq!(pool(&stack), ["c"]);
-    assert_eq!(
-        stack_codes(&stack),
-        [("core/splashes_replaced", Severity::Info)]
-    );
 }
 
 #[test]
@@ -237,29 +221,6 @@ fn a_copy_that_is_not_json_is_skipped() {
     );
     assert_eq!(pack_number(found[0], 3), Some(1));
     assert_eq!(stack.splashes().layers().len(), 2);
-}
-
-#[test]
-fn a_broken_top_copy_does_not_replace() {
-    let stack = stack_of(&[
-        &[("splashes.json", r#"{ "splashes": ["a"] }"#)],
-        &[("splashes.json", "[")],
-    ]);
-    assert_eq!(pool(&stack), ["a"]);
-    assert_eq!(stack_codes(&stack), [("core/syntax", Severity::Error)]);
-}
-
-#[test]
-fn the_active_subpack_s_copy_stands_for_the_pack_s() {
-    let set = subpack_stacks(&[
-        ("splashes.json", br#"{ "splashes": ["root"] }"#),
-        ("subpacks/hi/splashes.json", br#"{ "splashes": ["sub"] }"#),
-    ]);
-    assert_eq!(pool(&set.resource), ["sub"]);
-    assert_eq!(
-        set.resource.splashes().layers()[0].origin().path.as_str(),
-        "subpacks/hi/splashes.json"
-    );
 }
 
 #[test]

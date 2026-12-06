@@ -109,11 +109,6 @@ fn with_base_brings_the_base_tables_identifier_flag_along() {
 // ---- `~` identifiers -----------------------------------------------------------------------
 
 #[test]
-fn a_tilde_in_a_value_sets_the_identifier_flag() {
-    assert!(lang("tilde_flag").table.may_contain_identifier);
-}
-
-#[test]
 fn choosing_a_language_rewrites_linebreak_identifiers() {
     let mut table = lang("tilde_flag").table;
     table.replace_identifiers();

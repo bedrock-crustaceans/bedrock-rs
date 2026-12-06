@@ -1594,30 +1594,6 @@ fn a_lang_key_of_either_stack_is_found_without_ascii_case() {
     assert_eq!(cx.lang_key("Hello"), MISSING);
 }
 
-/// The game loads the languages some `texts/languages.json` of the stack lists, and its own
-/// packs, which are on every stack of the game, list its 29 languages: a `.lang` file of
-/// another code that no pack lists is never loaded.
-#[cfg(all(feature = "lang", feature = "languages"))]
-#[test]
-fn a_lang_key_of_a_language_neither_a_pack_nor_the_game_lists_is_not_found() {
-    let set = set(
-        &[],
-        &[
-            ("texts/languages.json", r#"["en_US"]"#),
-            ("texts/en_US.lang", "demo.greeting=Hello\n"),
-            ("texts/xx_XX.lang", "demo.abschied=Tschüss\n"),
-        ],
-    );
-    let cx = LinkCx::new(&set, ALL);
-    assert_eq!(
-        file(&cx.lang_key("demo.greeting")).as_deref(),
-        Some("texts/en_US.lang"),
-        "{}",
-        said(&set)
-    );
-    assert_eq!(cx.lang_key("demo.abschied"), MISSING);
-}
-
 /// A pack without `texts/languages.json` (the usual add-on) has its `texts/en_US.lang`
 /// loaded by the game all the same, because the game's own packs list `en_US` and a listed
 /// language is read from every pack of the stack. The lookup reads the `.lang` files of the

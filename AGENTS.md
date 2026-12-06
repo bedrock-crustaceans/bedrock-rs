@@ -102,6 +102,33 @@ Every crate follows it; a test or fixture anywhere else is in the wrong place.
   `test_manifest`, and no phase, row or review ids. Two tests of one behaviour are one too many.
 - Nothing in a test touches the network.
 
+## Tests not to write
+
+Each of these is a class the workspace once held hundreds of and deleted; review turns a new one
+away. Ask of every test: what change to this crate's code would make it fail?
+
+- **Code we did not write.** A derived `PartialEq`, `Hash`, `Clone`, `Debug` or `Default`,
+  `thiserror`'s `source()`, an "implements `Debug`" check, std or a dependency behind a one-line
+  delegation. A test that would pass for any type with the same derive tests the derive.
+- **The implementation restated.** A constructor, `From` impl or setter read straight back; a
+  wrapper compared with what it wraps; a pure function compared with itself; `ptr::eq` on an
+  accessor that returns a cached reference.
+- **A declaration mirrored.** A const, table, list or version chain copied into the test and
+  compared with the source; the length of a table, of generated output or of a fixture folder.
+  It fails on every intended edit and on nothing else. A count stays only where it is the one
+  guard against a scan that silently finds nothing.
+- **Message text.** An `#[error]` literal, a `Display` or `Debug` string, a finding's template or
+  its wording. Match the variant; pin a finding by its code, path and arguments.
+- **The generic stack, again per family.** Accessor caching, the preset `json` extension rule,
+  layer order, keying by identifier, shadowed-definition notes and the default beta gate are
+  pinned once in `core/tests/it` and `addon/src/pack/stack`. A family's stack tests pin what the
+  family chose: one smoke test that its accessor reads its directory, its combine rule across
+  packs with its notice, each walk setting it changed, and its own merge, parse and findings.
+- **A case another test already runs.** Before writing a test, find the one that already feeds
+  that input through that path, and add an assertion or a table row to it.
+- **The suite's own helpers.** A test calls the crate. A helper that needs checking asserts
+  inside itself.
+
 ## Per crate
 
 **`network/core` and `network/macros`** (`bedrock_network_core`, `bedrock_network_macros`): the

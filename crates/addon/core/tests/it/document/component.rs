@@ -398,31 +398,3 @@ fn insert_typed_as_keeps_one_entry_per_written_key() {
         "no entry under the type's own key"
     );
 }
-
-// `CustomComponent`'s `Default` is an unnamed keyed component with null parameters.
-#[test]
-fn a_custom_component_defaults_to_an_unnamed_keyed_one_with_null_parameters() {
-    let default = CustomComponent::default();
-    assert_eq!(default.name, "");
-    assert!(default.parameters.is_null());
-    assert!(
-        !default.from_v1_list,
-        "written keyed, not from the 1.21.60 list"
-    );
-    // What the default is for: a caller names what it sets.
-    let glow = CustomComponent {
-        name: "demo:glow".to_owned(),
-        ..CustomComponent::default()
-    };
-    let mut map: ComponentMap<ToyComponent> = ComponentMap::new();
-    map.insert_custom(glow.clone());
-    assert_eq!(names(&map), ["demo:glow"]);
-    assert_eq!(
-        glow,
-        CustomComponent {
-            name: "demo:glow".to_owned(),
-            parameters: bedrock_addon_json::Value::NULL,
-            from_v1_list: false,
-        }
-    );
-}

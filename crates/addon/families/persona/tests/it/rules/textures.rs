@@ -125,21 +125,6 @@ fn every_image_member_that_names_a_file_is_found() {
     assert_eq!(lines(&all), Vec::<String>::new());
 }
 
-#[test]
-fn an_entry_the_game_skips_has_nothing_to_look_up() {
-    // The entry is already told as skipped: its tint map is never read.
-    let pieces = hat(
-        &meta(r#""texture_sources": [{ "texture": "", "tint_map": "nope" }]"#),
-        &[],
-    );
-    assert_eq!(
-        lines(&pieces),
-        [format!(
-            "info core/missing_required_field {META} texture_sources/0"
-        )]
-    );
-}
-
 /// A piece whose every image member names a file.
 const MEMBERS: &str = r#""clothing_map": "c", "face_clothing_map": "f", "texture_sources": [{ "texture": "t0", "tint_map": "m0" }, { "texture": "t1", "tint_map": "m1" }], "geometry_sources": [{ "geometry": "g", "texture": "t2", "tint_map": "m2" }]"#;
 

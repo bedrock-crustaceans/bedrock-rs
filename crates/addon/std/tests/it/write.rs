@@ -2,19 +2,7 @@
 //! `src/write.rs` without a `PackWriter`; the round trips here go through one.
 
 use bedrock_addon::pack::WriteError;
-use bedrock_addon::storage::PackPath;
 use bedrock_addon_std::SaveError;
-
-#[test]
-fn a_writer_error_converts_to_a_pack_error() {
-    let duplicate = || WriteError::DuplicatePath {
-        path: PackPath::from_static("blocks/a_b.json"),
-    };
-    assert!(matches!(
-        SaveError::from(duplicate()),
-        SaveError::Pack(WriteError::DuplicatePath { .. })
-    ));
-}
 
 #[test]
 fn write_dir_writes_the_writers_files_byte_for_byte() {

@@ -64,19 +64,6 @@ fn an_event_naming_an_undefined_group_is_reported_and_kept() {
     );
 }
 
-#[test]
-fn an_event_with_randomize_and_sequence_warns() {
-    let text = payload_with(
-        "demo:x",
-        r#""events": { "demo:go": { "randomize": [ { "weight": 1 } ], "sequence": [ {} ] } }"#,
-    );
-    let (_, found) = stable(&doc("1.26.50", &text), &cx());
-    assert_eq!(
-        codes(&found, Severity::Warning),
-        ["shapes/event_both_randomize_and_sequence"]
-    );
-}
-
 /// Today's behaviour, not capture-checked: the game's text says the sequence is ignored, yet
 /// both lists are validated (no content log of an entity event with both lists exists).
 #[test]

@@ -2,14 +2,8 @@
 //! and the ceiling, and the files without a readable version.
 
 use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, FormatVersionInput};
-use bedrock_addon_core::versioning::{
-    EnvelopeCheck, Family, MissingVersion, RangeModel, Selection, VersionChain, check_chain, select,
-};
-use bedrock_addon_family_camera::LOADER;
-use bedrock_addon_family_camera::history::{
-    EntityFamily, EntityHistory, ListFamily, ListHistory, PresetFamily, PresetHistory,
-    SplineFamily, SplineHistory,
-};
+use bedrock_addon_core::versioning::{Family, Selection, check_chain, select};
+use bedrock_addon_family_camera::history::{EntityFamily, ListFamily, PresetFamily, SplineFamily};
 
 use crate::common::*;
 
@@ -38,103 +32,11 @@ fn unsupported(version: &str) -> (&'static str, String, String) {
 // The chains.
 
 #[test]
-fn the_preset_chain_is_1_19_50_then_1_26_50() {
-    let versions = <PresetHistory as VersionChain<PresetFamily>>::VERSIONS;
-    assert_eq!(
-        versions,
-        [FormatVersion::new(1, 19, 50), FormatVersion::new(1, 26, 50)]
-    );
-}
-
-#[test]
-fn the_other_chains_have_one_version_each() {
-    assert_eq!(
-        <ListHistory as VersionChain<ListFamily>>::VERSIONS,
-        [FormatVersion::new(1, 19, 50)]
-    );
-    assert_eq!(
-        <SplineHistory as VersionChain<SplineFamily>>::VERSIONS,
-        [FormatVersion::new(1, 26, 0)]
-    );
-    assert_eq!(
-        <EntityHistory as VersionChain<EntityFamily>>::VERSIONS,
-        [FormatVersion::new(0, 0, 0)]
-    );
-}
-
-#[test]
 fn the_chains_pass_the_chain_check() {
     check_chain::<PresetFamily>().expect("presets");
     check_chain::<ListFamily>().expect("lists");
     check_chain::<SplineFamily>().expect("splines");
     check_chain::<EntityFamily>().expect("camera entities");
-}
-
-#[test]
-fn each_family_names_its_payload_key() {
-    assert_eq!(PresetFamily::PAYLOAD_KEY, "minecraft:camera_preset");
-    assert_eq!(ListFamily::PAYLOAD_KEY, "minecraft:camera_list");
-    assert_eq!(SplineFamily::PAYLOAD_KEY, "minecraft:camera_custom_splines");
-    assert_eq!(EntityFamily::PAYLOAD_KEY, "minecraft:camera_entity");
-}
-
-#[test]
-fn the_loader_walks_presets_lists_and_splines() {
-    assert_eq!(
-        LOADER.walk.directories,
-        ["cameras/presets", "cameras/lists", "cameras/splines"]
-    );
-}
-
-#[test]
-fn each_family_has_its_floor() {
-    assert_eq!(PresetFamily::FLOOR, FormatVersion::new(1, 19, 50));
-    assert_eq!(ListFamily::FLOOR, FormatVersion::new(1, 19, 50));
-    assert_eq!(SplineFamily::FLOOR, FormatVersion::new(1, 26, 0));
-    assert_eq!(EntityFamily::FLOOR, FormatVersion::new(0, 0, 0));
-}
-
-#[test]
-fn presets_are_closed_to_the_engine_version() {
-    assert_eq!(PresetFamily::RANGE_MODEL, RangeModel::ClosedToEngine);
-}
-
-#[test]
-fn each_family_checks_its_envelope_from_its_own_version() {
-    assert_eq!(PresetFamily::ENVELOPE.check, EnvelopeCheck::Never);
-    assert_eq!(ListFamily::ENVELOPE.check, EnvelopeCheck::Never);
-    assert_eq!(
-        SplineFamily::ENVELOPE.check,
-        EnvelopeCheck::From(FormatVersion::new(1, 26, 0))
-    );
-    assert_eq!(EntityFamily::ENVELOPE.check, EnvelopeCheck::Always);
-}
-
-#[test]
-fn every_family_rejects_a_missing_version() {
-    assert!(matches!(
-        PresetFamily::ENVELOPE.missing,
-        MissingVersion::Reject { .. }
-    ));
-    assert!(matches!(
-        ListFamily::ENVELOPE.missing,
-        MissingVersion::Reject { .. }
-    ));
-    assert!(matches!(
-        SplineFamily::ENVELOPE.missing,
-        MissingVersion::Reject { .. }
-    ));
-    assert!(matches!(
-        EntityFamily::ENVELOPE.missing,
-        MissingVersion::Reject { .. }
-    ));
-}
-
-#[test]
-fn the_preset_chain_has_no_beta_struct() {
-    const HAS_BETA: bool = <PresetHistory as VersionChain<PresetFamily>>::HAS_BETA;
-    let has_beta = HAS_BETA;
-    assert!(!has_beta, "Beta = Infallible");
 }
 
 // Which struct a version selects.

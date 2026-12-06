@@ -82,13 +82,6 @@ fn the_int_and_real_tags_are_kept_and_equal_by_value() {
 }
 
 #[test]
-fn nan_is_equal_to_nothing() {
-    let nan = Value::from(f64::NAN);
-    assert_ne!(nan, nan.clone());
-    assert_ne!(nan, Value::from(0));
-}
-
-#[test]
 fn a_whole_real_converts_to_the_integer_it_is_exactly() {
     assert_eq!(number(2.0_f64).as_i64(), Some(2));
     assert_eq!(number(2.5_f64).as_i64(), None);

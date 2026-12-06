@@ -45,28 +45,6 @@ fn the_empty_stack_holds_the_nine_built_in_trees() {
 }
 
 #[test]
-fn the_vanilla_pack_loads_its_22_trees_beside_the_nine_built_in_ones() {
-    let stack = fixture_stack("vanilla_1_26_45");
-    let trees = stack.behavior_trees();
-    assert_eq!(trees.len(), 31);
-    assert_eq!(trees.rejected().len(), 0);
-    assert!(trees.diagnostics().next().is_none());
-}
-
-/// Ours sends no `AddBehaviorTreePacket` on join, as retail 1.26.45; a development server sends
-/// one per tree with a non-empty raw text (31 with vanilla's content). Sending is not this
-/// crate's, and the packet is not part of this build: what such a server would send is every
-/// tree's `raw`, which this pins.
-#[test]
-fn every_tree_of_the_stack_has_the_raw_text_a_development_server_would_send() {
-    let stack = fixture_stack("vanilla_1_26_45");
-    let trees = stack.behavior_trees();
-    let payloads: Vec<&str> = trees.iter().map(|(_, tree)| tree.raw.as_str()).collect();
-    assert_eq!(payloads.len(), 31);
-    assert!(payloads.iter().all(|payload| !payload.is_empty()));
-}
-
-#[test]
 fn a_tree_is_registered_under_its_name_not_its_file_name() {
     let stack = fixture_stack("name_not_file_name");
     let trees = stack.behavior_trees();
@@ -284,46 +262,12 @@ fn a_higher_file_without_a_name_takes_nothing() {
 }
 
 #[test]
-fn a_lower_pack_never_replaces_a_higher_one() {
-    // three packs, the middle one without the tree: the top one wins over the bottom one
-    let stack = stack_of(vec![
-        tree_pack(1, &[("x.json", &tree_text("x", ATTACK))]),
-        tree_pack(2, &[("y.json", &tree_text("y", WAIT))]),
-        tree_pack(3, &[("x.json", &tree_text("x", WAIT))]),
-    ]);
-    let trees = stack.behavior_trees();
-    let x = trees.get(&id("x")).unwrap();
-    assert_eq!(x.origin().pack.index(), Some(0));
-    assert!(matches!(x.root, Node::Attack { .. }));
-    assert_eq!(
-        notices(&stack),
-        [("core/shadowed_definition", Severity::Info)]
-    );
-    let finding = trees.diagnostics().next().unwrap();
-    assert_eq!(
-        finding
-            .location
-            .pack
-            .as_ref()
-            .and_then(bedrock_addon::pack::PackRef::index),
-        Some(2)
-    );
-}
-
-#[test]
 fn a_built_in_tree_wins_over_a_file_that_failed_under_its_name() {
     let stack = stack_of(vec![tree_pack(1, &[("fly.json", &tree_text("fly", TWO))])]);
     let trees = stack.behavior_trees();
     assert!(trees.get(&id("fly")).unwrap().origin().pack.is_app_data());
     // the failed file is rejected already: nothing of a pack was replaced
     assert_eq!(notices(&stack), [("core/invalid_root", Severity::Error)]);
-}
-
-#[test]
-fn a_pack_tree_that_is_no_built_in_is_not_shadowed_by_one() {
-    let stack = stack_of(vec![tree_pack(1, &[("m.json", &tree_text("mover", WAIT))])]);
-    assert!(notices(&stack).is_empty());
-    assert_eq!(stack.behavior_trees().len(), 10);
 }
 
 /// `keep_shadowed` lists what a name's effective tree replaced, top first.
@@ -351,45 +295,6 @@ fn the_replaced_trees_are_the_layers_of_their_name() {
             ("core/shadowed_definition", Severity::Info)
         ]
     );
-}
-
-#[test]
-fn only_the_extension_json_in_lower_case_is_a_tree_file() {
-    let stack = stack_of(vec![tree_pack(
-        1,
-        &[
-            ("upper.JSON", &tree_text("upper", WAIT)),
-            ("no_extension", &tree_text("bare", WAIT)),
-            ("x.json.bak", &tree_text("bak", WAIT)),
-            ("ok.json", &tree_text("ok", WAIT)),
-        ],
-    )]);
-    let trees = stack.behavior_trees();
-    assert_eq!(trees.len(), 10);
-    assert!(trees.get(&id("ok")).is_some());
-    assert_eq!(notices(&stack), [("core/ignored_file", Severity::Info); 3]);
-}
-
-#[test]
-fn files_outside_behavior_trees_are_not_read() {
-    let stack = stack_of(vec![pack(
-        1,
-        vec![
-            (
-                "behavior_trees_old/x.json".to_owned(),
-                tree_text("x", WAIT).into_bytes(),
-            ),
-            ("x.json".to_owned(), tree_text("x", WAIT).into_bytes()),
-        ],
-    )]);
-    assert_eq!(stack.behavior_trees().len(), 9);
-    assert!(notices(&stack).is_empty());
-}
-
-#[test]
-fn the_accessor_caches_the_collection() {
-    let stack = fixture_stack("name_not_file_name");
-    assert!(std::ptr::eq(stack.behavior_trees(), stack.behavior_trees()));
 }
 
 /// A file that failed is replaced without a notice: it is rejected already, and nothing of

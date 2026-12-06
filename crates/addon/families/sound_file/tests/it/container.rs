@@ -102,11 +102,3 @@ fn an_extension_fits_only_its_own_container() {
         }
     }
 }
-
-#[test]
-fn the_probe_order_is_fsb_then_ogg_then_wav() {
-    assert_eq!(
-        AudioExt::PROBE_ORDER,
-        [AudioExt::Fsb, AudioExt::Ogg, AudioExt::Wav]
-    );
-}

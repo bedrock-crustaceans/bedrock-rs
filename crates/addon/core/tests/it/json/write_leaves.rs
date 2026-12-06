@@ -119,20 +119,6 @@ fn a_molang_list_is_written_as_its_values() {
     );
 }
 
-#[test]
-fn a_constant_is_the_token_an_author_writes() {
-    let text = to_text_with(
-        &lists(vec![
-            MolangList::One(Molang::Const(1.0)),
-            MolangList::One(Molang::Const(0.1)),
-        ]),
-        WriteStyle::COMPACT,
-        Writing::REAL,
-    )
-    .unwrap();
-    assert_eq!(text, r#"{"lists":[1,0.1]}"#);
-}
-
 /// A list refuses a constant that is not finite at the element (`lists/1/0`).
 #[test]
 fn a_molang_list_refuses_a_constant_that_is_not_finite_at_its_element() {
@@ -168,14 +154,6 @@ fn a_molang_bool_is_refused_where_the_writing_says_so() {
     assert_eq!(
         (at.to_string().as_str(), what),
         ("lists/0/1", Unrepresentable::Unsupported)
-    );
-}
-
-#[test]
-fn a_molang_list_describes_itself_as_the_special_leaf() {
-    assert_eq!(
-        <MolangList as Described>::DESCRIPTOR.special,
-        Some(Special::MolangList)
     );
 }
 

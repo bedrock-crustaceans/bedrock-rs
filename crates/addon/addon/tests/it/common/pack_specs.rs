@@ -129,23 +129,6 @@ impl Spec {
         )
     }
 
-    /// The manifest, parsed with no error-level finding (the specs are valid packs).
-    pub fn parsed_manifest(&self) -> bedrock_addon::manifest::Manifest {
-        let text = self.manifest();
-        let document = bedrock_addon::manifest::Manifest::parse(
-            &PackPath::from_static("manifest.json"),
-            text.as_bytes(),
-            &bedrock_addon::manifest::CapabilityRegistry::default(),
-        )
-        .unwrap_or_else(|rejected| panic!("{text}\n{rejected:?}"));
-        assert!(
-            !document.diagnostics().has_errors(),
-            "{text}\n{:?}",
-            document.diagnostics()
-        );
-        document.into_value()
-    }
-
     /// The pack, opened from memory.
     pub fn open(&self) -> Pack {
         let mut files: Vec<(PackPath, Bytes)> = vec![(

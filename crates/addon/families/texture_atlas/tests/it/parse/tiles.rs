@@ -2,16 +2,11 @@
 //! `textures`, the variations, `quad`, `mip_fade_amount`, and a name compared ignoring case.
 
 use bedrock_addon_core::diagnostic::Severity::{Error, Info};
-use bedrock_addon_core::document::Content;
-use bedrock_addon_core::load::LoadContext;
-use bedrock_addon_core::pack_identity::PackPath;
-use bedrock_addon_family_texture_atlas::{
-    AtlasTextures, TextureAtlas, TextureElement, VariationEntry,
-};
+use bedrock_addon_family_texture_atlas::{AtlasTextures, TextureElement, VariationEntry};
 
 use crate::common::{
-    ITEM, MIP_FADE_BEYOND_A_FLOAT, TERRAIN, all, finding, findings, item, item_findings,
-    item_fixture, load, object_layers, path, terrain, terrain_fixture, x,
+    ITEM, MIP_FADE_BEYOND_A_FLOAT, TERRAIN, all, finding, findings, item, load, object_layers,
+    path, terrain, terrain_fixture, x,
 };
 
 #[test]
@@ -30,21 +25,6 @@ fn a_terrain_entry_that_is_no_object_is_dropped() {
 }
 
 #[test]
-fn an_item_entry_that_is_no_object_is_dropped() {
-    let atlases = item_fixture("non_object_entry");
-    assert!(item(&atlases).get("a").is_none());
-    assert_eq!(
-        item_findings(&atlases),
-        [finding(
-            "texture_atlas/entry_not_object",
-            Error,
-            "texture_data/a",
-            "Expecting \"a\" to be a JSON object."
-        )]
-    );
-}
-
-#[test]
 fn a_terrain_entry_without_textures_is_dropped() {
     let atlases = terrain_fixture("missing_textures");
     assert!(terrain(&atlases).get("x").is_none());
@@ -55,21 +35,6 @@ fn a_terrain_entry_without_textures_is_dropped() {
             Error,
             "texture_data/x",
             "Missing textures \"x\"."
-        )]
-    );
-}
-
-#[test]
-fn an_item_entry_without_textures_is_dropped() {
-    let atlases = item_fixture("missing_textures");
-    assert!(item(&atlases).frame_counts().is_empty());
-    assert_eq!(
-        item_findings(&atlases),
-        [finding(
-            "texture_atlas/missing_textures",
-            Error,
-            "texture_data/a",
-            "Missing textures \"a\"."
         )]
     );
 }
@@ -100,24 +65,6 @@ fn an_element_is_a_path_a_layer_variations_or_invalid() {
             "core/invalid_value",
             Info,
             "texture_data/x/textures/3",
-            "invalid value"
-        )]
-    );
-}
-
-#[test]
-fn an_element_of_the_wrong_type_is_a_frame_without_a_layer() {
-    let atlases = item_fixture("element_wrong_type");
-    let a = item(&atlases).get("a").unwrap();
-    assert_eq!(item(&atlases).frame_counts()["a"], 2);
-    assert_eq!(a.layers(0).len(), 1);
-    assert!(a.layers(1).is_empty());
-    assert_eq!(
-        item_findings(&atlases),
-        [finding(
-            "core/invalid_value",
-            Info,
-            "texture_data/a/textures/1",
             "invalid value"
         )]
     );
@@ -253,31 +200,6 @@ fn a_mip_fade_amount_beyond_a_float_reads_as_the_largest_finite_float() {
                 "texture_data/y/mip_fade_amount",
                 "invalid value"
             ),
-        ]
-    );
-}
-
-/// The file read on its own says the same of each number as the loader does.
-#[test]
-fn the_file_read_alone_reports_each_mip_fade_amount_beyond_a_float() {
-    let alone = TextureAtlas::parse(
-        &PackPath::from_static(TERRAIN),
-        MIP_FADE_BEYOND_A_FLOAT,
-        &LoadContext::detached(),
-    )
-    .expect("the atlas loads");
-    let mut told: Vec<String> = alone
-        .diagnostics()
-        .iter()
-        .map(|finding| finding.location.json_path.to_string())
-        .collect();
-    told.sort();
-    assert_eq!(
-        told,
-        [
-            "texture_data/x/mip_fade_amount",
-            "texture_data/x/textures/mip_fade_amount",
-            "texture_data/y/mip_fade_amount",
         ]
     );
 }

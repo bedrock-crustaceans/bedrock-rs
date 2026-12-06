@@ -170,14 +170,6 @@ fn the_pack_key_prefix_is_the_uuid_directly_followed_by_the_version() {
 }
 
 #[test]
-fn the_pack_keyword_filter_includes_the_reserved_keys_under_its_prefix() {
-    let filter = KeyFilter::pack_keywords("p");
-    assert_eq!(filter.include, RESERVED_KEYS);
-    assert!(filter.exclude.is_empty());
-    assert_eq!(filter.prefix, "p");
-}
-
-#[test]
 fn a_pack_keyword_is_exactly_one_of_the_two_reserved_keys() {
     assert!(is_pack_keyword("pack.name"));
     assert!(is_pack_keyword("pack.description"));

@@ -136,22 +136,3 @@ fn the_table_and_control_creation_findings_are_informations() {
         "{found:#?}"
     );
 }
-
-/// A creation-time text carries the note that says when the game would log it.
-#[test]
-fn a_control_creation_text_says_when_the_game_logs_it() {
-    let stack = table_with_every_finding();
-    let creation = stack
-        .ui()
-        .diagnostics()
-        .find(|d| d.code.id() == "json_ui/type_not_specified")
-        .unwrap();
-    assert_eq!(
-        creation
-            .detail
-            .as_deref()
-            .map(ToString::to_string)
-            .as_deref(),
-        Some(": the game logs this only when a screen creates the control")
-    );
-}

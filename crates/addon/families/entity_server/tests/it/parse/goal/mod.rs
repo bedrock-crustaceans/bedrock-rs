@@ -382,26 +382,6 @@ fn swim_up_for_breath_material_defaults_to_water() {
     );
 }
 
-/// `swim_up_for_breath.material_type` names the same liquid materials as `move_to_liquid`:
-/// either case reads.
-#[test]
-fn swim_up_for_breath_material_reads_either_case() {
-    for (text, material) in [
-        ("water", goal::LiquidMaterial::Water),
-        ("Water", goal::LiquidMaterial::Water),
-        ("LAVA", goal::LiquidMaterial::Lava),
-        ("any", goal::LiquidMaterial::Any),
-    ] {
-        let json = format!(r#"{{"material_type": "{text}"}}"#);
-        let (g, _) = goal::<goal::SwimUpForBreath>(
-            "minecraft:behavior.swim_up_for_breath",
-            &json,
-            ConvertMode::Strict,
-        );
-        assert_eq!(g.expect("kept").material_type(), material, "{text}");
-    }
-}
-
 /// For `ranged_attack.attack_range` the typed range binds `min` / `max` with no order
 /// constraint and no swap, so a range written out of order is held as written, with no
 /// finding.

@@ -88,11 +88,6 @@ pub fn spark() -> Glint {
     }
 }
 
-/// The newest struct of any family, written through the chain's own writer.
-pub fn written_latest<F: Family>(value: &F::Latest) -> Value {
-    value.write().unwrap()
-}
-
 /// The toy chain as a one-version family writes it with no `history` module: `Single<Self>`.
 /// Everything but the chain is `by_macro::GlintChain`'s.
 pub mod single {

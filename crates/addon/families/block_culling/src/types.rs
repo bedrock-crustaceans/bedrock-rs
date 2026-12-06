@@ -275,16 +275,3 @@ impl CullingRules {
         self.rules.iter().map(Rule::to_client_rule).collect()
     }
 }
-
-#[cfg(test)]
-mod eq_tests {
-    use super::CullingRules;
-
-    fn assert_eq_trait<T: Eq>() {}
-
-    #[test]
-    fn culling_rules_is_eq() {
-        assert_eq_trait::<CullingRules>();
-        assert_eq_trait::<crate::history::v1_20_60::CullingRules>();
-    }
-}

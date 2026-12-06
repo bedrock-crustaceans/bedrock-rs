@@ -243,11 +243,6 @@ fn a_file_built_by_hand_writes_and_loads_back_equal() {
 }
 
 #[test]
-fn a_new_file_is_at_the_floor_version() {
-    assert_eq!(hand_built_file().format_version, SemVersion::new(1, 14, 0));
-}
-
-#[test]
 fn a_file_s_default_path_is_named_for_its_first_scene() {
     assert_eq!(
         hand_built_file().default_path().as_str(),
@@ -257,12 +252,6 @@ fn a_file_s_default_path_is_named_for_its_first_scene() {
         DialogueFile::new(Vec::new()).default_path().as_str(),
         "dialogue/dialogue.json"
     );
-}
-
-#[test]
-fn a_new_stored_command_keeps_its_text_at_the_current_command_version() {
-    assert_eq!(StoredCommand::new("  /x ").raw, "  /x ");
-    assert_eq!(StoredCommand::new("/x").version, 46);
 }
 
 #[test]

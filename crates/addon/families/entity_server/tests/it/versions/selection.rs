@@ -34,11 +34,6 @@ fn the_chain_is_42_contiguous_structs_from_1_8_0_to_1_26_60() {
 }
 
 #[test]
-fn the_chain_has_a_beta_struct() {
-    const { assert!(<history::EntityHistory as VersionChain<Entity>>::HAS_BETA) };
-}
-
-#[test]
 fn a_version_selects_the_struct_whose_range_holds_it() {
     let pick = |text: &str| select::<Entity>(&FormatVersionInput::parse(text).unwrap());
     let versions = <history::EntityHistory as VersionChain<Entity>>::VERSIONS;

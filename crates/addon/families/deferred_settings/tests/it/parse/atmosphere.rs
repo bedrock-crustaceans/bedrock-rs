@@ -127,20 +127,3 @@ fn an_absent_atmosphere_member_alone_takes_the_game_s_keyframes() {
         ]
     );
 }
-
-#[test]
-fn an_atmosphere_description_without_an_identifier_is_refused() {
-    for version in ["1.21.40", "1.26.20"] {
-        assert_eq!(
-            at(&[one_error::<AtmosphereSettings>(&doc(
-                version,
-                ATMOSPHERE,
-                r#""description": {}"#
-            ))]),
-            [(
-                "core/missing_required_field",
-                "minecraft:atmosphere_settings/description/identifier"
-            )]
-        );
-    }
-}

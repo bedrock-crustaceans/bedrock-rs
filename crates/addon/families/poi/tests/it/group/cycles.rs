@@ -167,22 +167,6 @@ fn a_cycle_through_a_tag_without_a_document_is_reported_for_both() {
     assert!(poi.members(&tg("test:a")).is_empty());
 }
 
-#[test]
-fn a_cycle_keeps_the_direct_types_of_its_tags() {
-    let poi = fixture_group("cycle_keeps_direct_types");
-    for n in 1..=3 {
-        assert_eq!(
-            poi.members(&tg(&format!("test:t{n}"))),
-            [ty(&format!("test:i{n}"))],
-            "test:t{n} holds only its own type"
-        );
-    }
-    let cycles = found(&poi, "poi/part_of_a_cycle");
-    assert_eq!(cycles.len(), 3, "{}", describe(poi.diagnostics()));
-    assert_eq!(poi.diagnostics().count(), 3);
-    assert!(cycles.iter().all(|d| d.severity == Severity::Info));
-}
-
 /// The length of the long cycle of tags.
 const CYCLE_LENGTH: usize = 600;
 

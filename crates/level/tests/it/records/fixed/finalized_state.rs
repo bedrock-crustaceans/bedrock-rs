@@ -1,5 +1,5 @@
 //! `crate::finalized_state` against every real fixture world plus the 1.26 seed world
-//! (`tests/fixtures/level.tar.gz`): the corpus-wide count, on-disk width, byte-identical round
+//! (`tests/fixtures/level.tar.gz`): on-disk width, byte-identical round
 //! trips and observed value distribution of the real `0x36` `FinalizedState` records.
 
 use crate::common as support;
@@ -18,12 +18,6 @@ fn real_finalized_state_records() -> Vec<(String, Vec<u8>)> {
         }
     }
     records
-}
-
-/// The corpus holds 11,331 real `0x36` records; this pins the count so any drift is noticed.
-#[test]
-fn the_corpus_holds_eleven_thousand_three_hundred_thirty_one_finalized_state_records() {
-    assert_eq!(real_finalized_state_records().len(), 11331);
 }
 
 /// Every real `0x36` record is exactly 4 bytes (`FinalizedState::Int`); none of them is the

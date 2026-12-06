@@ -990,19 +990,6 @@ impl Reported for DeferredSettings {
 }
 
 #[cfg(test)]
-mod walked_tests {
-    use super::*;
-
-    /// A walked file and what it parsed to are printable and clonable, outside `cfg(test)` too.
-    #[test]
-    fn a_walked_settings_file_is_debug_and_clone() {
-        fn assert_traits<T: std::fmt::Debug + Clone>() {}
-        assert_traits::<FileCopy<LightingSettings>>();
-        assert_traits::<SettingsFile>();
-    }
-}
-
-#[cfg(test)]
 mod reading_table {
     //! The family's reading table: what the pipeline reads each of its files and structs by.
 

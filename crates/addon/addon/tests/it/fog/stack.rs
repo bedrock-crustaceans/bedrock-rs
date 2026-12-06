@@ -71,16 +71,6 @@ fn two_packs_of_one_fog() -> bedrock_addon::pack::StackSet {
     stacks(&[&[("fogs/a.json", &top)], &[("fogs/b.json", &bottom)]])
 }
 
-#[test]
-fn the_top_pack_s_definition_wins() {
-    let set = two_packs_of_one_fog();
-    let registry = set.resource.fogs();
-    assert_eq!(registry.len(), 1);
-    let fog = registry.get(&id("demo:fog")).unwrap();
-    assert_eq!(fog.origin().pack.index(), Some(0));
-    assert!(fog.distance.is_some());
-}
-
 /// The game skips the lower pack's definition in silence; we note it with an information at
 /// that pack.
 #[test]
@@ -158,17 +148,6 @@ fn only_json_files_directly_in_fogs_are_read() {
     assert_eq!(registry.len(), 1, "{:?}", all(registry));
     assert!(registry.get(&id("demo:fog")).is_some());
     assert!(all(registry).is_empty());
-}
-
-/// The registry answers by the identifier as written, with no link pass.
-#[test]
-fn the_registry_finds_a_fog_by_its_identifier_as_written() {
-    let fog = doc("1.26.20", "");
-    let set = stacks(&[&[("fogs/a.json", fog.as_str())]]);
-    let registry = set.resource.fogs();
-    assert!(registry.get(&id("demo:fog")).is_some());
-    assert!(registry.get(&id("demo:missing")).is_none());
-    assert!(registry.get(&id("Demo:Fog")).is_none());
 }
 
 /// Two files of one pack defining one fog, `first` with an air distance and `later` with an

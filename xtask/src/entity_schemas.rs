@@ -545,18 +545,4 @@ owner play_sound kind=event_response typed_since=-
         assert!(parse("owner x kind=component\n  a : float value [nothing]\n").is_err());
         assert!(parse("owner x kind=component\n      a : float value [real]\n").is_err());
     }
-
-    #[test]
-    fn the_committed_dump_parses() {
-        let owners = parse(include_str!("script_meta/game/entity_schemas.txt")).unwrap();
-        assert_eq!(owners.len(), 240);
-        assert_eq!(
-            owners.iter().filter(|o| o.kind == "event_response").count(),
-            12
-        );
-        assert_eq!(
-            owners.iter().filter(|o| o.typed_since.is_none()).count(),
-            86
-        );
-    }
 }

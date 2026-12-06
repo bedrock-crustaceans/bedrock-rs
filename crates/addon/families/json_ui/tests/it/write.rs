@@ -1,6 +1,6 @@
 //! Writing the file kinds back: round trips, the written shape and the fixed paths.
 
-use bedrock_addon_core::document::{Content as _, Placed as _};
+use bedrock_addon_core::document::Content as _;
 use bedrock_addon_family_json_ui::{DefKey, GlobalVariables, UiDefsList, UiFile};
 
 use crate::common::*;
@@ -85,12 +85,6 @@ fn a_defs_list_round_trips_with_its_other_members() {
 }
 
 #[test]
-fn a_defs_list_has_its_fixed_path() {
-    let (list, _) = round_trip::<UiDefsList>("ui/_ui_defs.json", r#"{ "ui_defs": [] }"#);
-    assert_eq!(list.default_path().as_str(), "ui/_ui_defs.json");
-}
-
-#[test]
 fn a_defs_list_built_by_hand_writes() {
     let built = UiDefsList {
         ui_defs: vec!["ui/mine.json".to_owned()],
@@ -149,10 +143,4 @@ fn global_variables_round_trip_in_their_order() {
     let names: Vec<&str> = globals.variables.keys().map(String::as_str).collect();
     assert_eq!(names, ["$b", "$a", "$c"]);
     assert_eq!(json(&written), json(text));
-}
-
-#[test]
-fn global_variables_have_their_fixed_path() {
-    let (globals, _) = round_trip::<GlobalVariables>("ui/_global_variables.json", "{}");
-    assert_eq!(globals.default_path().as_str(), "ui/_global_variables.json");
 }

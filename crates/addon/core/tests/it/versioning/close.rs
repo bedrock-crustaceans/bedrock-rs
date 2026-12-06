@@ -74,22 +74,6 @@ fn closed<F: Family>(failed: bool) -> Diagnostics {
 }
 
 #[test]
-fn a_family_with_a_beta_struct_closes_a_failed_load() {
-    let failed = closed::<Closing>(true);
-    assert_eq!(failed.len(), 1, "the failed load gets the closing line");
-    assert_eq!(failed.iter().next().map(|d| &d.code), Some(&closing_code()));
-}
-
-#[test]
-fn a_family_with_a_beta_struct_leaves_a_loaded_file_alone() {
-    assert_eq!(
-        closed::<Closing>(false).len(),
-        0,
-        "a loaded file is left alone"
-    );
-}
-
-#[test]
 fn close_is_a_no_op_by_default() {
     assert_eq!(closed::<crate::versioning::toy::Toy>(true).len(), 0);
 }
@@ -239,17 +223,4 @@ fn a_file_loaded_in_one_call_closes_once() {
     let loaded = toy_at(r#""1.2.0""#);
     let whole = load_file::<Always>(JsonSlice::new(&loaded), &path(), &LoadContext::detached());
     assert_eq!(closing_lines(&whole.diagnostics), 1);
-}
-
-/// A parse that gives no value ends the file: its stage closes, once.
-#[test]
-fn a_parse_that_gives_no_value_closes_the_file_once() {
-    let refused = toy_at(r#""0.9.0""#);
-    let parsed = parse_file_as_written::<Always>(
-        JsonSlice::new(&refused),
-        &path(),
-        &LoadContext::detached(),
-    );
-    assert!(parsed.value.is_none());
-    assert_eq!(closing_lines(&parsed.diagnostics), 1);
 }

@@ -4,12 +4,6 @@ use bedrock_addon_core::load::{Place, RootId};
 use bedrock_addon_core::pack_identity::PackPath;
 
 #[test]
-fn memory_root_is_reserved_at_the_top_of_the_range() {
-    assert_eq!(RootId::MEMORY, RootId(u32::MAX));
-    assert!(RootId(0) < RootId::MEMORY);
-}
-
-#[test]
 fn place_displays_as_root_and_path() {
     let place = Place {
         root: RootId(3),

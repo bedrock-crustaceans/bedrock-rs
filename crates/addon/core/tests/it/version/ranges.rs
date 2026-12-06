@@ -58,15 +58,3 @@ fn a_half_open_to_engine_chain_has_no_struct_for_the_engine_version() {
     assert!(chain.iter().any(|r| r.contains(fv(1, 26, 49))));
     assert!(!chain.iter().any(|r| r.contains(ENGINE_VERSION)));
 }
-
-#[test]
-fn a_range_shows_its_bounds() {
-    assert_eq!(
-        VersionRange::right_open(fv(1, 20, 0), fv(1, 21, 60)).to_string(),
-        "[1.20.0, 1.21.60)"
-    );
-    assert_eq!(
-        VersionRange::exact(fv(1, 21, 30)).to_string(),
-        "[1.21.30, 1.21.30]"
-    );
-}

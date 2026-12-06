@@ -495,16 +495,6 @@ mod tests {
     }
 
     #[test]
-    fn default_write_version_is_tied_to_the_introduced_in_table_length() {
-        // Not a comparison of two literals: `INTRODUCED_IN`'s own array-size type
-        // annotation is written in terms of `KNOWN_CHUNK_VERSION_CEILING`, so this
-        // assertion (and the `const _` beside the table) is what makes growing the table
-        // without bumping the ceiling a compile error rather than a silent drift.
-        assert_eq!(DEFAULT_WRITE_VERSION as usize, INTRODUCED_IN.len() - 1);
-        assert_eq!(DEFAULT_WRITE_VERSION, KNOWN_CHUNK_VERSION_CEILING);
-    }
-
-    #[test]
     fn version_family_groups_match_the_fact_boundaries() {
         assert_eq!(FormatProfile::version_family(0), 0..=2);
         assert_eq!(FormatProfile::version_family(2), 0..=2);

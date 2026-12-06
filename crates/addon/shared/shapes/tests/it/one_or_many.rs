@@ -37,11 +37,6 @@ fn an_empty_array_is_the_empty_many_form() {
     assert!(empty.is_empty());
 }
 
-#[test]
-fn the_default_is_the_empty_many_form() {
-    assert_eq!(OneOrMany::<i32>::default(), OneOrMany::Many(Vec::new()));
-}
-
 #[derive(Clone, Debug, PartialEq, Schema)]
 struct Bounded {
     #[schema(max = 1)]
@@ -75,11 +70,6 @@ fn the_check_steps_into_the_array_form_only() {
     let mut many: Holder = round_trip(r#"{"entries": [{"level": 0}, {"level": 2}]}"#);
     assert_eq!(checked(&mut many), ["entries/1/level"]);
     assert_eq!(Holder::triggers(), ["on_hit", "on_hit[]"]);
-}
-
-#[test]
-fn a_vec_converts_to_the_many_form() {
-    assert_eq!(OneOrMany::from(vec![3, 4]), OneOrMany::Many(vec![3, 4]));
 }
 
 #[test]

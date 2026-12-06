@@ -152,15 +152,6 @@ fn a_text_of_another_type_is_coerced_to_a_string() {
 }
 
 #[test]
-fn texts_of_other_types_load_coerced_as_as_string_does() {
-    let registry = load_fixture("text_coercion");
-    assert_eq!(scene(&registry, "true").text, plain("true"));
-    assert_eq!(scene(&registry, "false").text, plain("false"));
-    assert_eq!(scene(&registry, "number").text, plain(""));
-    assert_eq!(scene(&registry, "array").text, plain(""));
-}
-
-#[test]
 fn a_raw_text_text_and_npc_name_are_kept_as_json_text() {
     let registry = load_fixture("rawtext_objects");
     let rawtext = scene(&registry, "rawtext");
@@ -176,15 +167,6 @@ fn a_raw_text_text_and_npc_name_are_kept_as_json_text() {
             .map(DialogueText::stored)
             .as_deref(),
         Some("{\"rawtext\":[{\"translate\":\"npc.name\"}]}\n")
-    );
-}
-
-#[test]
-fn a_raw_text_text_is_stored_with_the_fast_writer_s_newline() {
-    let registry = load_fixture("rawtext_trailing_newline");
-    assert_eq!(
-        scene(&registry, "newline").text.stored(),
-        "{\"rawtext\":[{\"text\":\"x\"}]}\n"
     );
 }
 

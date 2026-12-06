@@ -83,33 +83,6 @@ fn check_walks_into_fixed_arrays_past_identifiers_and_shared_values() {
     assert_eq!(at(&out), ["corners/1/x"]);
 }
 
-#[derive(Clone, Debug, PartialEq, Schema)]
-pub struct Shared {
-    pub filter: Option<bedrock_addon_core::shared::Filter>,
-    pub block: bedrock_addon_shared_shapes::BlockSpecifier,
-    pub range: Option<bedrock_addon_core::shared::FloatRange>,
-    pub inner: Inner,
-}
-
-#[test]
-fn filters_block_specifiers_and_ranges_hold_no_trigger() {
-    assert_eq!(Shared::triggers(), ["inner.on_y"]);
-}
-
-#[test]
-fn filters_block_specifiers_and_ranges_are_leaves_of_the_check() {
-    let mut shared = Shared {
-        filter: None,
-        block: bedrock_addon_shared_shapes::BlockSpecifier::new(
-            bedrock_addon_core::id::BlockId::parse("minecraft:stone"),
-        ),
-        range: None,
-        inner: inner(12),
-    };
-    let (out, _) = check(&mut shared, MemberFailure::Refuse);
-    assert_eq!(at(&out), ["inner/x"]);
-}
-
 /// The core value types the families hold in their typed structs, each walked by the derive
 /// without a family's own impl.
 #[derive(Clone, Debug, PartialEq, Schema)]

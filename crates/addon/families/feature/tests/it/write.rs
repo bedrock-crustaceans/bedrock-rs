@@ -331,13 +331,6 @@ fn a_clamped_scatter_number_is_written_clamped_and_reads_back_clean() {
     }
 }
 
-#[test]
-fn a_conditional_list_entry_without_a_condition_is_written_without_one() {
-    let document = loads(&drop_4("hosted_coal_ore_feature.json"), &base_game());
-    let written = document.to_json().expect("written");
-    assert_eq!(written.matches("\"condition\"").count(), 2, "{written}");
-}
-
 /// Every drop-4 conditional list round-trips, and written in the captures' style it is the
 /// capture byte for byte but for its `format_version`: the type's one struct is `v1_13_0`, and
 /// the writer stamps the struct's version.

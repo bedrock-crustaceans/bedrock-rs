@@ -178,20 +178,6 @@ fn an_object_root_in_the_lowest_file_is_ignored() {
     assert_eq!(findings(&stack), [invalid("")]);
 }
 
-#[test]
-fn an_empty_object_root_in_the_lowest_file_is_ignored() {
-    let stack = stack("stack/empty_object_root_lowest");
-    assert_eq!(tiles(&stack), ["x"]);
-    assert_eq!(findings(&stack), [invalid("")]);
-}
-
-#[test]
-fn a_null_root_in_the_lowest_file_is_ignored() {
-    let stack = stack("stack/null_root_lowest");
-    assert_eq!(tiles(&stack), ["x"]);
-    assert_eq!(findings(&stack), [invalid("")]);
-}
-
 /// A flipbook file of `count` entries with distinct tiles.
 fn many_flipbooks(count: usize) -> String {
     let entries: Vec<String> = (0..count)

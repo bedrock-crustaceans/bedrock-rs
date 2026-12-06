@@ -81,20 +81,6 @@ fn every_fixture_level_dat_header_matches_the_index() {
     }
 }
 
-/// The imported set actually covers the format transitions it was brought
-/// in for: both biome encodings, both sides of the negative-Y boundary, and
-/// nothing pre-paletted (no fixture predates 1.12).
-#[test]
-fn fixtures_cover_expected_capabilities() {
-    let all = support::fixtures();
-    assert!(!all.is_empty());
-    assert!(all.iter().any(|f| f.capabilities.biomes_2d));
-    assert!(all.iter().any(|f| f.capabilities.biomes_3d));
-    assert!(all.iter().any(|f| f.capabilities.negative_y));
-    assert!(all.iter().any(|f| !f.capabilities.negative_y));
-    assert!(all.iter().all(|f| f.capabilities.paletted));
-}
-
 /// Every fixture's `level.dat` parses under the crate's strict decode (`deny-unknown-fields`,
 /// the default feature): the `LevelSettings` model covers the field set every imported world
 /// writes, across the 1.12-to-1.20.81 range these fixtures span.

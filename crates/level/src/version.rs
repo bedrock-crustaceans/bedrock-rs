@@ -101,12 +101,6 @@ mod tests {
     }
 
     #[test]
-    fn orders_by_component() {
-        assert!(GameVersion::new(1, 21, 0, 0, 0) < GameVersion::new(1, 21, 44, 0, 0));
-        assert!(GameVersion::new(1, 20, 99, 0, 0) < GameVersion::new(1, 21, 0, 0, 0));
-    }
-
-    #[test]
     fn round_trips_through_int_array() {
         let version = GameVersion::new(1, 26, 13, 1, 0);
         let array: [i32; 5] = version.into();

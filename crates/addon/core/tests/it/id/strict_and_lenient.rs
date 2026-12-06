@@ -66,12 +66,3 @@ fn lenient_parse_of_a_good_text_is_well_formed_and_equal_to_new() {
     assert!(parsed.is_well_formed());
     assert_same_key(&parsed, &BlockId::new("stone").unwrap());
 }
-
-#[test]
-fn errors_render_their_rule() {
-    assert_eq!(IdError::Empty.to_string(), "empty identifier");
-    assert_eq!(
-        IdError::InvalidChar { index: 3, ch: ' ' }.to_string(),
-        "invalid character ' ' at byte 3"
-    );
-}

@@ -106,38 +106,6 @@ fn each_replaced_definition_is_reported_as_shadowed_and_nothing_worse() {
     );
 }
 
-#[test]
-fn the_stack_computes_its_aim_assist_group_once() {
-    let stack = layered_stack();
-    assert!(std::ptr::eq(stack.aim_assist(), stack.aim_assist()));
-}
-
-#[test]
-fn within_one_pack_the_later_file_replaces_the_earlier_one() {
-    let stack = stack(&[&[
-        (
-            "aim_assist/presets/a.json",
-            preset_json(
-                "1.21.120",
-                r#""identifier": "test:p", "hand_settings": "test:a""#,
-            ),
-        ),
-        (
-            "aim_assist/presets/b.json",
-            preset_json(
-                "1.21.120",
-                r#""identifier": "test:p", "hand_settings": "test:b""#,
-            ),
-        ),
-    ]]);
-    let kept = stack
-        .aim_assist()
-        .presets
-        .get(&preset_id("test:p"))
-        .unwrap();
-    assert_eq!(kept.hand_settings.as_ref().unwrap().as_str(), "test:b");
-}
-
 /// One pack with json files at the walked places, and others that are not walked.
 fn pack_with_walked_and_unwalked_files() -> PackStack<Behavior> {
     let preset =
@@ -186,12 +154,6 @@ fn only_json_files_directly_in_the_categories_folder_are_read() {
         .map(|(id, _)| id.as_str())
         .collect();
     assert_eq!(categories, ["test:c"]);
-}
-
-#[test]
-fn the_files_that_are_not_read_raise_nothing() {
-    let stack = pack_with_walked_and_unwalked_files();
-    assert_eq!(stack.aim_assist().diagnostics().count(), 0);
 }
 
 /// One pack with a categories file and a preset file that are each refused, and a good

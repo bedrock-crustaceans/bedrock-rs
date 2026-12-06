@@ -79,14 +79,6 @@ fn the_vanilla_sulfur_cube_writes_back_every_member_it_read() {
     }
 }
 
-#[test]
-fn the_full_1_26_shape_round_trips() {
-    let text = fixture("types_from_1_10_0_to_1_26_0.after.json");
-    let document = loaded(entity(&text, &cx()));
-    let written = round_trip(&document, |text| entity(text, &cx()));
-    assert_eq!(json(&written), json(&text));
-}
-
 /// Requires both writers to refuse `entity` at `path` and to give out no text.
 #[track_caller]
 fn refused(entity: &EntityClient, path: &str) {

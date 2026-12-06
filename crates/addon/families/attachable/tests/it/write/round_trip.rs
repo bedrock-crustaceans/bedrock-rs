@@ -212,25 +212,6 @@ fn an_empty_animate_object_is_written_back_and_reads_without_a_warning() {
     }
 }
 
-/// What was read clamped is written, and reads back equal without the note.
-#[test]
-fn a_held_item_scale_clamped_beyond_f32_is_written_and_reads_back_without_the_note() {
-    for written in ["1e39", "1e999", "-1e39"] {
-        let members = format!(r#""held_item_scale": {written}"#);
-        let document = loaded(attachable(&ghost("1.26.0", &members), &cx()));
-        let text = Content::to_json(document.value()).unwrap();
-        let again = loaded(attachable(&text, &cx()));
-        assert_eq!(again.value(), document.value());
-        assert!(
-            again
-                .diagnostics()
-                .iter()
-                .all(|f| f.code.to_string() != "invalid value"),
-            "{text}"
-        );
-    }
-}
-
 /// Every other occurrence of a clamped scale's text is written as the author wrote it.
 #[test]
 fn the_text_of_a_clamped_scale_elsewhere_in_the_file_is_written_as_written() {

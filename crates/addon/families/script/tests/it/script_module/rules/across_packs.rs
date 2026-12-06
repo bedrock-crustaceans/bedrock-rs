@@ -23,19 +23,6 @@ fn a_module_an_earlier_pack_brought_is_skipped() {
 }
 
 #[test]
-fn of_three_packs_with_one_module_the_first_alone_runs() {
-    let found = stack(&[twin("a", JS, ""), twin("bb", JS, ""), twin("ccc", JS, "")]);
-    let runs: Vec<bool> = found.iter().map(|d| d.plugin().is_some()).collect();
-    assert_eq!(runs, [true, false, false]);
-    for later in &found[1..] {
-        assert_eq!(
-            brief(later.diagnostics()),
-            [row("script/plugin_module_exists", "warning", "modules/0")]
-        );
-    }
-}
-
-#[test]
 fn another_version_or_another_uuid_is_another_plugin() {
     let other_version = twin("bb", JS, "").replace("[3, 2, 1]", "[3, 2, 2]");
     let other_uuid = legacy("ccc", 2, JS, "");

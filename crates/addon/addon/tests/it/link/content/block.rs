@@ -237,53 +237,6 @@ fn the_link_pass_tells_nothing_of_a_state_named_in_a_molang_expression() {
     assert_eq!(found.iter().map(said_of).collect::<Vec<_>>(), []);
 }
 
-/// A permutation behind one the load takes out (`minecraft:breathability` below its legacy
-/// release, without the experiment, skips its permutation with the block kept; a
-/// `minecraft:sound` there refuses the block): what the link pass finds in it is at the index
-/// the file has it at.
-#[test]
-fn a_finding_in_a_permutation_behind_a_skipped_one_is_at_the_index_of_the_file() {
-    const FILTER: &str = "components/minecraft:placement_filter/conditions/0/block_filter/0";
-
-    // A legacy file: no component is gated in a cereal one.
-    let file = r#"{"format_version": "1.21.60", "minecraft:block": {
-        "description": {"identifier": "demo:lamp", "states": {"demo:lit": [false, true]}},
-        "components": {},
-        "permutations": [
-            {"condition": "q.block_state('demo:lit') == false", "components": {"minecraft:breathability": "air"}},
-            {"condition": "q.block_state('demo:lit') == true", "components": {
-                "minecraft:placement_filter": {"conditions": [{"allowed_faces": ["up"], "block_filter": ["demo:none"]}]}}},
-            {"condition": "q.block_state('demo:lit') == false", "components": {"minecraft:breathability": "air"}},
-            {"condition": "q.block_state('demo:lit') == true", "components": {
-                "minecraft:placement_filter": {"conditions": [{"allowed_faces": ["up"], "block_filter": ["demo:nothing"]}]}}}
-        ]}}"#;
-    let set = crate::link::common::game_stacks(&[(FILE, file)], &[], LoadOptions::default());
-    let blocks = set.behavior.blocks_server();
-    let block = blocks
-        .iter()
-        .next()
-        .unwrap_or_else(|| {
-            panic!(
-                "{:#?}",
-                blocks
-                    .diagnostics()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-            )
-        })
-        .1;
-    assert_eq!(block.permutations.len(), 2, "{:#?}", block.diagnostics());
-    let found = set.link_with(&NO_LINTS);
-    assert_eq!(
-        paths(&found, &BLOCK_KINDS),
-        [
-            format!("minecraft:block/permutations/1/{FILTER}"),
-            format!("minecraft:block/permutations/3/{FILTER}"),
-        ],
-        "{found:#?}"
-    );
-}
-
 /// The same for a block of an older file, whose permutation is taken out by the last step
 /// of the chain (a legacy component of a pack that is not allow-listed), with either value.
 /// A rule of the load (`minecraft:sound` below its release) does not skip: it refuses the

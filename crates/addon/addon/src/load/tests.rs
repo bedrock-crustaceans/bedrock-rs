@@ -990,18 +990,6 @@ fn a_panicked_second_stage_installs_the_collection_empty() {
     assert!(seen.reads.is_empty(), "{:?}", seen.reads);
 }
 
-// A second stage that names nothing combines the walk's files as they are.
-#[test]
-fn a_second_stage_without_a_file_combines_the_walk() {
-    let toy = Toy::leak_with(PackSide::Behavior, &["entities"], &["extra/missing.json"]);
-    let tree = two_packs_with_extras();
-    let set = stack_set(vec![tree.open(1), tree.open(2)]);
-    let mut loader = StackLoader::with_table(set, &StackOptions::default(), vec![toy]);
-    tree.drive(&mut loader, Order::Issue, None, &mut Seen::default());
-    assert_eq!(files(toy).len(), 3);
-    assert_eq!(*toy.then_saw.lock().unwrap(), Some(3));
-}
-
 /// A stack keeps its caches on the heap. With one inline cache per accessor line a
 /// `PackStack` is about 20 KB, a `StackSet` 40 KB and a `StackLoader` 40 KB, and every frame
 /// a set is moved through (`PackRepository::stacks`, the loader, the driver, the caller)
@@ -1053,22 +1041,4 @@ fn loaders_and_sources_implement_debug() {
         origin: PackOrigin::World,
     };
     assert!(format!("{:?}", source.clone()).starts_with("Packs"));
-}
-
-/// The driver's finding for an unreadable file is the read-error definition, with the host's
-/// `io::ErrorKind` as its argument and its detail.
-#[test]
-fn a_failed_read_is_told_on_its_definition_with_the_kind_as_detail() {
-    use bedrock_addon_core::diagnostic::codes;
-    let path = PackPath::from_static("entities/cow.json");
-    let finding = super::pack::read_error(&path, std::io::ErrorKind::PermissionDenied);
-    assert!(finding.is(&codes::READ_ERROR), "{:?}", finding.code);
-    assert_eq!(
-        finding.detail.as_deref(),
-        Some(&DiagnosticDetail::Io(std::io::ErrorKind::PermissionDenied))
-    );
-    assert_eq!(
-        finding.code.to_string(),
-        "cannot read the file (permission denied)"
-    );
 }

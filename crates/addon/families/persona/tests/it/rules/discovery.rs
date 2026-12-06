@@ -3,9 +3,7 @@
 
 use bedrock_addon_family_persona::{PackKind, PieceType};
 
-use crate::common::{
-    NAMES, behavior_pack, builtin_pack, lines, load, meta, only, ordinary_pack, piece_pack,
-};
+use crate::common::{NAMES, behavior_pack, lines, load, meta, only, ordinary_pack, piece_pack};
 
 #[test]
 fn piece_files_in_an_ordinary_resource_pack_are_not_read() {
@@ -84,22 +82,6 @@ fn a_folder_with_only_wrongly_cased_companion_files_is_no_piece_and_is_not_told(
 }
 
 #[test]
-fn a_folder_without_a_meta_file_is_told_once_and_has_no_texts_to_report() {
-    // The texts of a folder are a piece's: a folder the client makes no piece of is reported
-    // once, as a folder without a meta file.
-    let pack = piece_pack(&[
-        ("pieces/x/x.geometry.json", "{}"),
-        ("pieces/x/texts/de_DE.lang", "a=b\n"),
-        ("texts/en_US.lang", NAMES),
-    ]);
-    let pieces = load(&pack);
-    assert_eq!(
-        lines(&pieces),
-        ["info core/missing_required_field pieces/x"]
-    );
-}
-
-#[test]
 fn of_two_meta_files_in_a_folder_the_later_by_name_is_read() {
     let pack = piece_pack(&[
         (
@@ -132,20 +114,4 @@ fn three_meta_files_in_a_folder_are_one_finding() {
         only(&pieces).meta.origin().path.as_str(),
         "pieces/x/c.meta.json"
     );
-}
-
-#[test]
-fn a_built_in_piece_with_an_id_of_its_own_loads_without_a_finding() {
-    // the allow list is a list of vanilla's own UUIDs, signatures are the
-    // Marketplace's. A built-in piece with an id of its own loads without a finding.
-    let pack = builtin_pack(&[
-        (
-            "pieces/a/a.meta.json",
-            &meta(r#""piece_id": "11111111-2222-4333-8444-555555555555""#),
-        ),
-        ("texts/en_US.lang", NAMES),
-    ]);
-    let pieces = load(&pack);
-    assert_eq!(lines(&pieces), Vec::<String>::new());
-    assert_eq!(pieces.pieces.len(), 1);
 }

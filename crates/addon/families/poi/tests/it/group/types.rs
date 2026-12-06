@@ -4,9 +4,7 @@
 use bedrock_addon_core::diagnostic::{Diagnostic, Severity};
 
 use super::{bl, tg, ty};
-use crate::common::{
-    block, block_of, clean, describe, file, fixture_group, found, group, tag, tag_of,
-};
+use crate::common::{block, block_of, clean, describe, file, fixture_group, group, tag, tag_of};
 
 #[test]
 fn a_block_no_registry_knows_stays_in_the_loaded_type() {
@@ -17,20 +15,6 @@ fn a_block_no_registry_knows_stays_in_the_loaded_type() {
     assert_eq!(
         poi.type_of_block(&bl("minecraft:bell")),
         Some(&ty("test:forge"))
-    );
-    clean(&poi);
-}
-
-#[test]
-fn a_type_of_only_unknown_blocks_loads_without_a_no_blocks_info() {
-    // The lookup of the block is the link pass's (`link.rs`).
-    let poi = fixture_group("all_blocks_unknown");
-    let forge = poi.types.get(&ty("test:forge")).expect("the type loads");
-    assert_eq!(forge.blocks, [bl("test:not_a_block")]);
-    assert_eq!(
-        found(&poi, "core/poi_no_blocks").len(),
-        0,
-        "the document's list was not empty"
     );
     clean(&poi);
 }

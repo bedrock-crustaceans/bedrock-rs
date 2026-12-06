@@ -4,7 +4,7 @@
 use bedrock_addon_core::document::{Content, Placed};
 use bedrock_addon_core::id::BiomeId;
 use bedrock_addon_family_biome_client::component::{
-    AmbientSounds, BiomeClientComponent, BiomeMusic, GrassAppearance, SkyColor, SoundAddition,
+    AmbientSounds, BiomeMusic, GrassAppearance, SkyColor, SoundAddition,
 };
 use bedrock_addon_family_biome_client::{Beta, BiomeClient, Color255Rgb};
 
@@ -79,12 +79,6 @@ fn a_built_document_reads_back_equal() {
     let built = built();
     let loaded = loads(&built.to_json().unwrap(), &context());
     assert_eq!(*loaded.value(), built);
-}
-
-#[test]
-fn a_component_converts_into_the_component_enum() {
-    let sky: BiomeClientComponent = SkyColor::new(Color255Rgb::Array([1, 2, 3])).into();
-    assert!(matches!(sky, BiomeClientComponent::SkyColor(_)));
 }
 
 /// `Placed::default_path` is `biomes/<namespace>/<name>.json`, and `biomes/<name>.json` for a

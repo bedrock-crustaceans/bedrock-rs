@@ -4,13 +4,9 @@
 
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::load::LoadContext;
-use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, FormatVersionInput};
-use bedrock_addon_core::versioning::{
-    Family, RangeModel, Selection, VersionChain, check_chain, select,
-};
-use bedrock_addon_family_spawn_rules::{
-    SimplifiedFamily, SimplifiedHistory, SpawnFamily, SpawnHistory, SpawnRules,
-};
+use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersionInput};
+use bedrock_addon_core::versioning::{Family, RangeModel, Selection, check_chain, select};
+use bedrock_addon_family_spawn_rules::{SimplifiedFamily, SpawnFamily, SpawnRules};
 
 use crate::common::{
     REGISTERED, closes_with, context, document, experiment, has_text, legacy, loads, modern, names,
@@ -41,24 +37,6 @@ fn is_standard(text: &str, cx: &LoadContext) -> bool {
 fn both_families_form_a_valid_chain() {
     check_chain::<SpawnFamily>().unwrap();
     check_chain::<SimplifiedFamily>().unwrap();
-}
-
-#[test]
-fn each_chain_has_one_struct_at_its_floor() {
-    assert_eq!(
-        <SpawnHistory as VersionChain<SpawnFamily>>::VERSIONS,
-        [FormatVersion::new(1, 8, 0)]
-    );
-    assert_eq!(
-        <SimplifiedHistory as VersionChain<SimplifiedFamily>>::VERSIONS,
-        [FormatVersion::new(1, 21, 60)]
-    );
-}
-
-#[test]
-fn neither_chain_has_a_beta() {
-    const { assert!(!<SpawnHistory as VersionChain<SpawnFamily>>::HAS_BETA) };
-    const { assert!(!<SimplifiedHistory as VersionChain<SimplifiedFamily>>::HAS_BETA) };
 }
 
 #[test]

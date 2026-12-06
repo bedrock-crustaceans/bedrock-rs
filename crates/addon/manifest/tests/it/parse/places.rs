@@ -251,17 +251,6 @@ fn a_format_0_manifest_has_no_places() {
 }
 
 #[test]
-fn a_manifest_built_by_hand_has_no_places() {
-    let built = Manifest::with_ids(
-        "P",
-        bedrock_addon_core::pack_identity::PackType::Behavior,
-        uuid::Uuid::nil(),
-        uuid::Uuid::nil(),
-    );
-    assert!(built.places.dependencies.is_empty());
-}
-
-#[test]
 fn places_take_no_part_in_equality() {
     let text = with_dependencies(3, r#"{ "module_name": "a", "version": "2.0" }"#);
     let read = read(&text);

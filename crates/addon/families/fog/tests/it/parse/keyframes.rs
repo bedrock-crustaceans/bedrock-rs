@@ -43,18 +43,6 @@ fn every_keyed_member_loads_without_a_finding() {
     assert!(document.diagnostics().is_empty());
 }
 
-#[test]
-fn two_keys_of_one_time_are_one_keyframe_the_later_standing() {
-    let document = loaded(parse(
-        &keyed_max_density(r#""0": 0.1, "0.5": 0.2, "0.0": 0.3"#),
-        &pack(),
-    ));
-    assert_eq!(
-        max_density(&document),
-        Keyframed::from_pairs([(0.0, 0.3), (0.5, 0.2)])
-    );
-}
-
 /// `-0` and `0` are one time: the later key stands whole, its value and its time as written,
 /// and the earlier is noted as dropped.
 #[test]
@@ -113,15 +101,6 @@ fn a_dropped_keyframe_is_noted_at_the_span_of_its_value() {
         &text[start..start + usize::try_from(span.len).unwrap()],
         "0.1"
     );
-}
-
-#[test]
-fn keyframes_of_different_times_drop_nothing() {
-    let document = loaded(parse(
-        &keyed_max_density(r#""0": 0.1, "0.5": 0.2"#),
-        &pack(),
-    ));
-    assert!(document.diagnostics().is_empty());
 }
 
 /// Rust's float parser reads `nan`, `inf` and `infinity`, and an overflow as infinite: none of

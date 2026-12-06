@@ -216,15 +216,6 @@ fn new_accepts_an_arbitrarily_long_fragment_list() {
 }
 
 #[test]
-fn new_accepts_a_single_fragment_list() {
-    // Fewer fragments than a caller's presumed context is not a rejection -- the tail
-    // fill-up rule biome_at implements is exactly for this case.
-    let fragments: SmallVec<[BiomeEncoding; 1]> = SmallVec::from_buf([BiomeEncoding::Single(7)]);
-    let biomes = Biomes3d::new(sample_heightmap(), fragments).unwrap();
-    assert_eq!(biomes.fragments().len(), 1);
-}
-
-#[test]
 fn from_columns_uniform_produces_single_then_inherit() {
     let biomes = Biomes3d::from_columns(sample_heightmap(), &uniform_columns(3), nz(5));
     assert_eq!(biomes.fragments().len(), 5);

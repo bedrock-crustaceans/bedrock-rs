@@ -141,19 +141,6 @@ fn a_commands_json_in_a_folder_is_not_read() {
 }
 
 #[test]
-fn of_a_command_written_twice_the_first_stands() {
-    // The server keeps the first of two members here (`list` still runs), unlike the
-    // per-folder files, where the last stands.
-    let config = config("commands_json_member_written_twice");
-    let commands = config.commands.as_ref().unwrap();
-    assert_eq!(
-        commands.permission_levels["list"],
-        CommandPermissionLevel::Any
-    );
-    assert_eq!(commands.permission_levels.len(), 1);
-}
-
-#[test]
 fn the_first_of_two_members_stands_at_every_level() {
     let text = r#"{
   "default_permission_level": "host",

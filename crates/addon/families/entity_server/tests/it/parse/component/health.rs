@@ -4,7 +4,7 @@
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_family_entity_server::component::{
-    Boss, BurnsInDaylight, DamageOverTime, EquipmentSlot, ExhaustionValues, Insomnia,
+    Boss, BurnsInDaylight, DamageOverTime, EquipmentSlot, ExhaustionValues,
 };
 
 use crate::common::component::*;
@@ -77,11 +77,6 @@ fn burns_in_daylight_refuses_an_unknown_protection_slot() {
 #[test]
 fn damage_over_time_hurts_by_one_by_default() {
     assert_eq!(DamageOverTime::default().damage_per_hurt, 1);
-}
-
-#[test]
-fn insomnia_starts_after_three_days_by_default() {
-    assert_eq!(Insomnia::default().days_until_insomnia, 3.0);
 }
 
 #[test]

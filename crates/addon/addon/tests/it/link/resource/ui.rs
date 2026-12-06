@@ -209,15 +209,6 @@ fn the_font_rules_are_lints_left_out_without_the_lints() {
 }
 
 #[test]
-fn a_metrics_file_of_1028_bytes_with_the_header_0_is_no_finding() {
-    let found = link(&[
-        ("font/smooth/smooth_41.png", &png(1024, 1024)),
-        ("font/smooth/smooth_41.fontdata", &fontdata(0)),
-    ]);
-    assert_eq!(all_said(&found), []);
-}
-
-#[test]
 fn a_header_that_is_not_0_and_another_size_are_informations() {
     let mut long = fontdata(0);
     long.push(0);

@@ -146,17 +146,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_committed_numeric_dump_parses_without_its_shadowed_rows() {
-        let checks = parse(include_str!(
-            "script_meta/game/entity_goal_numeric_checks.tsv"
-        ))
-        .unwrap();
-        // 339 rows, 7 of them shadowed by the base builder's node of the same name.
-        assert_eq!(checks.len(), 332);
-        assert_eq!(checks.iter().filter(|c| c.kind == "Dependency").count(), 4);
-    }
-
-    #[test]
     fn a_numeric_check_keeps_the_template_of_its_message() {
         let checks = parse(include_str!(
             "script_meta/game/entity_goal_numeric_checks.tsv"

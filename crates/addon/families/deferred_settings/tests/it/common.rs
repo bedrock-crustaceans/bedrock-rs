@@ -212,18 +212,7 @@ pub fn version(major: u16, minor: u16, patch: u16) -> FormatVersion {
 
 pub const RGB_TEXT: &str = "Expected [r, g, b], with values in the 0-255 range, or a hex value with 6 characters (e.g. RGB as #FFFFFF).";
 pub const RGBA_TEXT: &str = "Expected [r, g, b, a], with values in the 0-255 range, or a hex value with 8 characters (e.g. ARGB as #FFFFFFFF).";
-pub const RANGE: &str = "the input is outside of the accepted range";
 pub const NUMBER: &str = "the input must be a number";
-
-/// The one error must be an `InvalidValue` at `path` with cereal's range text.
-#[track_caller]
-pub fn out_of_range(found: &(&'static str, String, String), path: &str) {
-    assert_eq!(
-        (found.0, found.1.as_str()),
-        ("core/outside_accepted_range", path)
-    );
-    assert!(found.2.starts_with(RANGE), "{}", found.2);
-}
 
 /// The one error of `json` loaded as every payload in turn must be `expected`.
 #[track_caller]

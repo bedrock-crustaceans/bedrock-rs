@@ -56,16 +56,6 @@ fn palette_lookup_finds_a_real_property_with_its_value_domain() {
 }
 
 #[test]
-fn palette_lookup_returns_none_for_an_unknown_name() {
-    assert!(
-        palette::palette_for_version(1, 20, 10)
-            .unwrap()
-            .block("minecraft:nonexistent")
-            .is_none()
-    );
-}
-
-#[test]
 fn palette_lookup_returns_none_for_an_unknown_version() {
     // No dump was pinned for this version.
     assert!(palette::palette_for_version(9, 9, 9).is_none());

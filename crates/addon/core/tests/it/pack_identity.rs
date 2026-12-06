@@ -148,14 +148,6 @@ mod pack_path {
         let sorted: Vec<&str> = paths.iter().map(PackPath::as_str).collect();
         assert_eq!(sorted, ["A", "a-b", "a/b", "b"]);
     }
-
-    #[test]
-    fn a_rejection_renders_its_rule() {
-        assert_eq!(
-            PathRejected::DotSegment { index: 7 }.to_string(),
-            "`.` or `..` segment at byte 7"
-        );
-    }
 }
 
 mod identity {

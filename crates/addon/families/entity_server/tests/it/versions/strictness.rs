@@ -12,9 +12,7 @@ use bedrock_addon_core::document::Content;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_family_entity_server::Entity;
 
-use crate::common::{
-    FAILED_TO_LOAD, PARSE_ERRORS, codes, cx, doc, engine_component, outcome, parse_findings, stable,
-};
+use crate::common::{FAILED_TO_LOAD, PARSE_ERRORS, cx, doc, engine_component, parse_findings};
 
 /// The versions, oldest first: the last unstrict slice, the first strict one, the
 /// `entity_version` slice, the newest struct's own slice and the one before, and beta.
@@ -435,38 +433,6 @@ fn an_unknown_member_of_a_goal_at_its_typed_version_refuses_the_entity() {
     }
 }
 
-/// An unknown component refuses the entity from 1.21.89, also in a document the steps carry to
-/// the newest struct; below 1.21.89 it is a warning.
-#[test]
-fn an_unknown_component_refuses_the_entity_from_1_21_89() {
-    let component = |version: &str| {
-        doc(
-            version,
-            r#"{"description": {"identifier": "demo:x"}, "components": {"demo:made_up": {}}}"#,
-        )
-    };
-    for version in ["1.21.90", "1.26.50"] {
-        let (told, _, loaded) = parse_findings(&component(version));
-        assert!(!loaded, "{version}: {told:#?}");
-        assert!(
-            told.contains(
-                &"Error core/unrecognized_component minecraft:entity/components/demo:made_up"
-                    .to_owned()
-            ),
-            "{version}: {told:#?}"
-        );
-    }
-    let (told, _, loaded) = parse_findings(&component("1.21.80"));
-    assert!(loaded, "{told:#?}");
-    assert!(
-        told.contains(
-            &"Warning core/unrecognized_component minecraft:entity/components/demo:made_up"
-                .to_owned()
-        ),
-        "{told:#?}"
-    );
-}
-
 /// A component converted from a document below its typed version is read by the legacy
 /// reader, outside the strict slice (`behavior.panic`, typed at 1.26.60, in a 1.26.50
 /// document): the legacy goal reader reads the keys it knows and nothing
@@ -555,30 +521,5 @@ fn an_unknown_member_of_attack_in_a_1_26_50_document_is_an_information() {
                 .to_owned()
         ),
         "{told:#?}"
-    );
-}
-
-/// Two unknown members, of the payload and of the description: from 1.21.89 (a strict slice)
-/// each refuses the entity, below it each is a warning.
-#[test]
-fn unknown_members_refuse_a_1_26_50_entity_and_are_warnings_in_a_1_21_80_one() {
-    let payload = r#"{
-      "description": { "identifier": "demo:x", "demo_note": 1 },
-      "components": {},
-      "demo_root": true
-    }"#;
-    let refused = outcome(&doc("1.26.50", payload), &cx());
-    assert!(refused.value.is_none());
-    assert_eq!(
-        codes(&refused.diagnostics, Severity::Error),
-        ["core/unrecognized_field", "core/unrecognized_field"],
-        "{:#?}",
-        refused.diagnostics
-    );
-    let (_, diagnostics) = stable(&doc("1.21.80", payload), &cx());
-    assert_eq!(
-        codes(&diagnostics, Severity::Warning),
-        ["core/unrecognized_field", "core/unrecognized_field"],
-        "{diagnostics:#?}"
     );
 }

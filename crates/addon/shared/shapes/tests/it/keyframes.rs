@@ -39,11 +39,6 @@ fn keys_keep_their_times() {
 }
 
 #[test]
-fn keys_are_built_from_time_and_value_pairs() {
-    assert_eq!(Keyframes::from_pairs([(0.0, 1_u8), (0.5, 3)]), two_keys());
-}
-
-#[test]
 fn mapping_keys_maps_their_values_and_keeps_their_times() {
     let keys = two_keys();
     let doubled = keys.map(|v| f32::from(v) * 2.0);

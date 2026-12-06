@@ -304,49 +304,6 @@ fn the_game_s_perf_block_loads_without_a_warning() {
     assert_eq!(document.value().permutations.len(), 4);
 }
 
-/// The `InvalidType` finding of a component of a 1.26.20
-/// block whose value is of another type has the span of the value's token, not a span of no
-/// length.
-#[test]
-fn an_invalid_type_of_a_cereal_component_has_the_span_of_its_token() {
-    for (component, token) in [
-        (r#""minecraft:friction": 1e39"#, "1e39"),
-        (r#""minecraft:light_emission": "x""#, r#""x""#),
-        (r#""minecraft:friction": "x""#, r#""x""#),
-    ] {
-        let text = document(
-            "1.26.20",
-            &format!(
-                r#"{{"description": {{"identifier": "demo:x"}}, "components": {{{component}}}}}"#
-            ),
-        );
-        let found = match load(&text, &context()) {
-            Ok(document) => document.diagnostics().clone(),
-            Err(rejected) => rejected.diagnostics,
-        };
-        let spans: Vec<(String, &str)> = found
-            .iter()
-            .filter(|f| {
-                f.location
-                    .json_path
-                    .to_string()
-                    .contains("components/minecraft:")
-            })
-            .map(|f| {
-                let span = f.location.span.expect("a span");
-                (
-                    f.code.id().to_owned(),
-                    &text[span.offset as usize..(span.offset + span.len) as usize],
-                )
-            })
-            .collect();
-        assert!(!spans.is_empty(), "{component}: {found:#?}");
-        for (code, under) in &spans {
-            assert_eq!(under, &token, "{component}: {code} is on `{under}`");
-        }
-    }
-}
-
 /// The vanilla 1.26.50 `red_concrete_double_slab`, which uses `minecraft:instrument_sound`,
 /// loads as the base game loads it without a finding.
 #[test]

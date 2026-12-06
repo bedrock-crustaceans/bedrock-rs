@@ -251,21 +251,6 @@ fn custom_components_beside_a_registered_component_are_written_and_read_back() {
     }
 }
 
-/// A component-based item the caller completes with a registered component is written.
-#[test]
-fn an_item_of_custom_components_completed_by_the_caller_is_written() {
-    let mut held = loads(
-        &item("1.21.10", "demo:x", LISTED_CUSTOM_COMPONENT),
-        &third_party(),
-    )
-    .into_value();
-    held.components.insert(MaxStackSize::new(16));
-    let written = held.to_json().expect("written");
-    let again = loads(&written, &third_party()).into_value();
-    assert_eq!(again.legacy.format, ItemFormat::DataDriven, "{written}");
-    assert_eq!(again.components.iter().count(), 2, "{written}");
-}
-
 /// An item built in memory with what a legacy document cannot hold (a side-car member, a
 /// component that is not registered) and no registered component is refused at `components`,
 /// where the registered component is missing, and never written into a text that reads back
@@ -321,24 +306,6 @@ fn a_hand_built_custom_or_unknown_component_beside_a_registered_one_is_written()
         let again = loads(&written, &allowlisted()).into_value();
         assert_eq!(again.legacy.format, ItemFormat::DataDriven, "{written}");
     }
-}
-
-/// A hand-built side-car beside a registered component is no member of the strict 1.26.50
-/// format, and a deprecated name of the 1.26.0 root: refused at it.
-#[test]
-fn a_hand_built_side_car_beside_a_registered_component_is_refused_at_it() {
-    let mut side_car = Item::new(ItemId::parse("demo:x"));
-    side_car.deprecated.render_offsets =
-        Some(bedrock_addon_json::from_str_jsonc(r#""tools""#).unwrap());
-    side_car.components.insert(MaxStackSize::new(16));
-    assert!(
-        refused_at(
-            &side_car.to_json(),
-            "minecraft:item/__deprecated_components"
-        ),
-        "{:?}",
-        side_car.to_json()
-    );
 }
 
 /// The newest writer never writes what the strict

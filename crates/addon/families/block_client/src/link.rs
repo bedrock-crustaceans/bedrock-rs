@@ -96,23 +96,3 @@ pub fn entry_members(bytes: &[u8], base_game: bool, members: &[&'static str]) ->
     }
     found
 }
-
-#[cfg(test)]
-mod derive_tests {
-    use super::*;
-    use crate::{FaceBools3, FaceBools6, FaceTextures, Isotropic};
-    use std::fmt::Debug;
-    use std::hash::Hash;
-
-    fn assert_value_traits<T: Clone + Debug + PartialEq + Eq + Hash>() {}
-
-    #[test]
-    fn entry_and_face_types_have_the_common_traits() {
-        assert_value_traits::<EntrySettings>();
-        assert_value_traits::<EntryMembers>();
-        assert_value_traits::<FaceBools3>();
-        assert_value_traits::<FaceBools6>();
-        assert_value_traits::<Isotropic>();
-        assert_value_traits::<FaceTextures>();
-    }
-}

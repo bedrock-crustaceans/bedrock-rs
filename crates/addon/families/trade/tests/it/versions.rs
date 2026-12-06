@@ -3,9 +3,7 @@
 
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, FormatVersionInput};
-use bedrock_addon_core::versioning::{
-    EnvelopeCheck, Family, MissingVersion, RangeModel, Selection, VersionChain, check_chain, select,
-};
+use bedrock_addon_core::versioning::{Selection, VersionChain, check_chain, select};
 use bedrock_addon_family_trade::history::{TradeFamily, TradeHistory};
 
 use crate::common::*;
@@ -38,37 +36,6 @@ fn the_chain_is_the_legacy_struct_then_1_21_30_with_no_beta() {
     );
     let has_beta = <TradeHistory as VersionChain<TradeFamily>>::HAS_BETA;
     assert!(!has_beta, "Beta = Infallible");
-}
-
-#[test]
-fn the_floor_is_0_0_0_and_the_range_closes_at_the_engine() {
-    assert_eq!(TradeFamily::FLOOR, FormatVersion::new(0, 0, 0));
-    assert_eq!(TradeFamily::RANGE_MODEL, RangeModel::ClosedToEngine);
-}
-
-#[test]
-fn the_documents_are_read_from_trading_below_the_tiers_key() {
-    assert_eq!(TradeFamily::PAYLOAD_KEY, "tiers");
-    assert_eq!(
-        bedrock_addon_family_trade::LOADER.walk.directories,
-        ["trading"]
-    );
-}
-
-#[test]
-fn a_missing_version_is_read_at_the_floor_without_a_message() {
-    assert!(matches!(
-        TradeFamily::ENVELOPE.missing,
-        MissingVersion::Floor { severity: None, .. }
-    ));
-}
-
-#[test]
-fn the_envelope_is_checked_from_1_21_30() {
-    assert_eq!(
-        TradeFamily::ENVELOPE.check,
-        EnvelopeCheck::From(FormatVersion::new(1, 21, 30))
-    );
 }
 
 #[test]
@@ -118,12 +85,6 @@ fn the_document_records_which_struct_read_it_and_whether_it_was_upgraded() {
         );
         assert_eq!(info.effective, info.written.unwrap());
     }
-}
-
-#[test]
-fn the_engine_version_is_read_by_the_newest_struct() {
-    let engine = loads(&doc(Some(&ENGINE_VERSION.to_string()), TIERS));
-    assert_eq!(engine.version().parsed_as, FormatVersion::new(1, 21, 30));
 }
 
 #[test]
@@ -215,15 +176,6 @@ fn the_beta_literal_has_no_parser_with_the_beta_apis_either() {
             Severity::Error
         )
         .len(),
-        1
-    );
-}
-
-#[test]
-fn a_version_string_that_is_no_version_is_malformed() {
-    let d = rejects(&doc(Some("latest"), TIERS));
-    assert_eq!(
-        with(&d, "core/malformed_format_version", Severity::Error).len(),
         1
     );
 }

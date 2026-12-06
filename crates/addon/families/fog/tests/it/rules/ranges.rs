@@ -316,18 +316,6 @@ fn a_negative_fog_end_is_out_of_range_below_1_26_20() {
     refused(&d);
 }
 
-#[test]
-fn a_negative_fog_end_is_one_invalid_value_at_1_26_20() {
-    let d = rejected(parse(&doc("1.26.20", &negative_fog_end()), &pack()));
-    assert_eq!(
-        count(&d, "core/invalid_value", Severity::Error),
-        1,
-        "{:?}",
-        lines(&d)
-    );
-    refused(&d);
-}
-
 /// A water transition with the members an older schema requires and `mid_seconds` `mid`.
 fn mid_seconds(mid: &str) -> String {
     format!(

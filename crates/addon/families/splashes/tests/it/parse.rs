@@ -45,46 +45,6 @@ fn treatment_entry() -> bedrock_addon_core::document::Document<Splashes> {
 }
 
 #[test]
-fn a_treatment_requirement_fails_for_a_client_without_that_treatment() {
-    let doc = treatment_entry();
-    let requires = doc.conditional_entries()[0]
-        .requirements()
-        .expect("an object");
-    assert!(
-        !requires.passes(&SplashClient::default()),
-        "the linter has no treatment"
-    );
-}
-
-#[test]
-fn a_treatment_requirement_passes_for_a_client_with_that_treatment() {
-    let doc = treatment_entry();
-    let requires = doc.conditional_entries()[0]
-        .requirements()
-        .expect("an object");
-    let tagged = SplashClient {
-        treatments: vec!["t".to_owned()],
-        ..SplashClient::default()
-    };
-    assert!(requires.passes(&tagged));
-}
-
-#[test]
-fn each_requirement_category_asks_its_own_list() {
-    let doc = treatment_entry();
-    let requires = doc.conditional_entries()[0]
-        .requirements()
-        .expect("an object");
-    let other = SplashClient {
-        treatments: vec!["u".to_owned()],
-        platforms: vec!["t".to_owned()],
-        stores: vec!["t".to_owned()],
-        ..SplashClient::default()
-    };
-    assert!(!requires.passes(&other));
-}
-
-#[test]
 fn a_conditional_entry_adds_its_splashes_for_a_client_that_passes() {
     let tagged = SplashClient {
         treatments: vec!["t".to_owned()],

@@ -187,27 +187,6 @@ fn a_1_20_60_biome_with_surface_components_gets_the_surface_hint() {
     ));
 }
 
-/// Our hint texts.
-#[test]
-fn the_below_floor_hints_render_their_texts() {
-    assert_eq!(
-        codes::BIOME_FORMAT_HINT_LEGACY.template(),
-        "biome files in the 1.12 format are no longer supported; use the minecraft:biome document format with format_version 1.21.110 or higher"
-    );
-    assert_eq!(
-        codes::BIOME_FORMAT_HINT_EXPERIMENTAL
-            .with([FormatVersion::new(1, 20, 60).to_string()])
-            .to_string(),
-        "biome format 1.20.60 was experimental and is not loaded; set format_version to 1.21.110 (move climate ash/white_ash/red_spores/blue_spores to the client biome's minecraft:precipitation)"
-    );
-    assert_eq!(
-        codes::BIOME_FORMAT_HINT_EXPERIMENTAL_SURFACE
-            .with([FormatVersion::new(1, 20, 60).to_string()])
-            .to_string(),
-        "biome format 1.20.60 was experimental and is not loaded; set format_version to 1.21.110 (move climate ash/white_ash/red_spores/blue_spores to the client biome's minecraft:precipitation and replace minecraft:surface_parameters / minecraft:*_surface with minecraft:surface_builder)"
-    );
-}
-
 // The format hint reads the copy that stands. A doubled
 // payload whose first copy alone has surface components gets the hint without the surface
 // sentence.

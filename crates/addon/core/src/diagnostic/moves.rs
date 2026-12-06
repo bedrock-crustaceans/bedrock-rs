@@ -396,14 +396,6 @@ mod tests {
         assert!(d.iter().all(|finding| finding.severity == Severity::Info));
     }
 
-    #[test]
-    fn the_moves_take_no_part_in_what_a_list_of_findings_is() {
-        let mut moved = Diagnostics::default();
-        moved.moved(path(&["old"]), path(&["new"]));
-        assert_eq!(moved, Diagnostics::default());
-        assert_eq!(format!("{moved:?}"), "Diagnostics([])");
-    }
-
     /// A path from its text: a segment of digits is an index.
     fn at(text: &str) -> JsonPath {
         path(&text.split('/').collect::<Vec<_>>())

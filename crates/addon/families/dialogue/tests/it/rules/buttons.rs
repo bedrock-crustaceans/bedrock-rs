@@ -77,12 +77,6 @@ fn a_button_s_name_is_checked_before_its_commands_and_url() {
 }
 
 #[test]
-fn a_button_with_a_command_list_and_a_url_is_dropped() {
-    let registry = load_fixture("commands_and_url");
-    assert!(buttons_of(&registry, "both").is_empty());
-}
-
-#[test]
 fn a_url_that_is_not_a_string_drops_the_button() {
     let (_, diagnostics) = with_buttons(r#"{"name": "b", "url": []}"#);
     assert_eq!(

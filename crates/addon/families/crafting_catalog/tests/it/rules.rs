@@ -128,18 +128,6 @@ fn a_colon_with_a_character_on_each_side_is_enough() {
     assert!(document.diagnostics().is_empty());
 }
 
-#[test]
-fn an_empty_side_of_the_colon_fails_the_item_regex() {
-    for case in ["item_empty_namespace", "item_empty_name"] {
-        let found = rejects(&fixture(&format!("name_edges/{case}.json")));
-        assert_eq!(
-            listed(&found),
-            expected_list("item_name_without_namespace.expected.json"),
-            "{case}"
-        );
-    }
-}
-
 /// The constraints vanilla does not have: no size limits, no
 /// uniqueness at parse time, no rejection of the `minecraft` namespace.
 #[test]

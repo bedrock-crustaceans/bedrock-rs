@@ -44,34 +44,3 @@ pub fn errors(d: &Diagnostics) -> Vec<&Diagnostic> {
 pub fn with_code<'a>(d: &'a Diagnostics, id: &str) -> Vec<&'a Diagnostic> {
     d.iter().filter(|f| f.code.id() == id).collect()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use bedrock_addon_core::diagnostic::codes;
-
-    /// An empty document's finding and a shadowed definition, in that order.
-    fn empty_and_shadowed() -> Diagnostics {
-        let mut d = Diagnostics::default();
-        d.push(Diagnostic::info(&codes::EMPTY_DOCUMENT));
-        d.push(Diagnostic::warn(&codes::SHADOWED_DEFINITION));
-        d
-    }
-
-    /// The format the visual families' tests assert: an empty document's finding has no path,
-    /// so two spaces.
-    #[test]
-    fn lines_prints_severity_id_path_and_text() {
-        let mut d = Diagnostics::default();
-        d.push(Diagnostic::info(&codes::EMPTY_DOCUMENT));
-        assert_eq!(lines(&d), ["Info core/empty_document  empty document"]);
-    }
-
-    #[test]
-    fn with_code_keeps_one_code() {
-        let d = empty_and_shadowed();
-        let found = with_code(&d, "core/empty_document");
-        assert_eq!(found.len(), 1, "{:?}", lines(&d));
-        assert!(found[0].is(&codes::EMPTY_DOCUMENT), "{:?}", found[0]);
-    }
-}

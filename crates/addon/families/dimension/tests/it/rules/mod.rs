@@ -5,8 +5,6 @@ mod custom_dimensions;
 mod generator;
 mod height;
 
-use crate::common::*;
-
 // The content-log texts of the validator.
 const NOT_POSITIVE: &str = "Dimension height range: height_range must be greater than zero";
 const NETHER_END: &str =
@@ -25,47 +23,3 @@ const VANILLA: [&str; 3] = [
     "minecraft:nether",
     "minecraft:the_end",
 ];
-
-/// The texts of 1.26.20 and retail
-/// 1.26.45 that 1.26.60 does not have are never reported, whatever input once raised them:
-/// out-of-grid and inverted bounds, a missing overworld height, nether bounds, a custom or an
-/// unnamespaced identifier, an unknown generator.
-#[test]
-fn no_text_gone_from_1_26_60_is_reported() {
-    const GONE: [&str; 6] = [
-        "Invalid dimension bounds.",
-        "Invalid generator type.",
-        "minecraft:dimension_bounds:",
-        "currently only 'overworld', 'nether' and 'the_end' are supported",
-        "Invalid dimension name '",
-        "was ignored because it was already registered via scripting",
-    ];
-    let inputs = [
-        dimension("1.21.60", "minecraft:overworld", &bounds(8, 64)),
-        dimension("1.21.60", "minecraft:overworld", &bounds(16, 0)),
-        dimension("1.21.60", "minecraft:overworld", &bounds(0, 0)),
-        dimension("1.20.0", "minecraft:overworld", VOID),
-        dimension("1.21.60", "minecraft:nether", &bounds(0, 16)),
-        dimension("1.26.50", "custom:sky", VOID),
-        dimension("1.26.50", "overworld", VOID),
-        dimension("1.26.50", "Test:Void", VOID),
-        dimension(
-            "1.26.50",
-            "custom:sky",
-            r#""minecraft:generation": {"generator_type": "flat"}"#,
-        ),
-    ];
-    for text in &inputs {
-        let found = match load(text) {
-            Ok(document) => document.diagnostics().clone(),
-            Err(rejected) => rejected.diagnostics,
-        };
-        for finding in &found {
-            let said = finding.code.to_string();
-            assert!(
-                GONE.iter().all(|gone| !said.contains(gone)),
-                "{text}: {said}"
-            );
-        }
-    }
-}

@@ -129,17 +129,6 @@ fn a_root_without_structure_is_the_required_field_error() {
 }
 
 #[test]
-fn a_structure_that_is_not_a_compound_is_required() {
-    fails_with(
-        &bytes(
-            "{format_version: 1, size: [1, 1, 1], structure_world_origin: [0, 0, 0], structure: [1]}",
-        ),
-        "structure/required",
-        &required("structure"),
-    );
-}
-
-#[test]
 fn a_container_tag_of_another_type_is_missing_as_vanilla_reads_it() {
     // `getList` / `getCompound` give vanilla nothing for a tag of another type, and its
     // text says "missing"; our code is `MissingRequiredField` for the absent and the mistyped

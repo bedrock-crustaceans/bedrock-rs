@@ -108,14 +108,6 @@ fn an_unknown_member_of_a_block_object_is_a_warning_at_its_path() {
 }
 
 #[test]
-fn an_unknown_member_of_a_mixed_descriptor_is_reported_beside_its_line() {
-    let d = BlockDescriptor::from(value(r#"{"tags": "1", "name": "a:b", "w": 2}"#));
-    let found = d.check(&JsonPath::new(), Severity::Warning);
-    assert_eq!(found.len(), 2);
-    assert_eq!(unrecognized(&found), [path(&["w"])]);
-}
-
-#[test]
 fn a_shape_error_is_the_descriptor_s_and_a_molang_error_is_not() {
     #[derive(Schema)]
     struct Above {

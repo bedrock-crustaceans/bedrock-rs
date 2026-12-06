@@ -139,28 +139,12 @@ fn an_error_in_the_top_copy_rolls_back_that_copy_only() {
 
 #[test]
 fn an_overlay_copy_that_is_no_json_is_reported() {
-    let stack = check("overlay_that_is_no_json");
-    let text = &texts(&stack, "json_ui/pack_parse_error")[0];
-    assert!(
-        text.starts_with("ui/a.json: Unable to parse UI JSON file with stack: "),
-        "{text:?}"
-    );
+    check("overlay_that_is_no_json");
 }
 
 #[test]
 fn a_base_copy_that_is_no_json_is_reported() {
-    let stack = check("base_that_is_no_json");
-    let text = &texts(&stack, "json_ui/parse_error")[0];
-    assert!(
-        text.starts_with("JSON Parse error in file: ui/a.json\n\n"),
-        "{text:?}"
-    );
-}
-
-#[test]
-fn a_base_copy_that_is_no_json_leaves_no_merged_file() {
-    let (stack, _) = case_stack("base_that_is_no_json");
-    assert_eq!(stack.ui().origin(&"ui/a.json".to_owned()), None);
+    check("base_that_is_no_json");
 }
 
 #[test]

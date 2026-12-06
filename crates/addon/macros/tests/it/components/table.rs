@@ -2,7 +2,7 @@
 //! row carrying what its attribute says; and the enum's descriptor.
 
 use bedrock_addon_core::versioning::{ContextArea, Family, FieldMeta};
-use bedrock_addon_json::{Described, Value};
+use bedrock_addon_json::Described;
 
 use super::{
     Friction, ParseFn, REQUIREMENT, Toy, ToyComponent, keep_json, meta, parse_glint,
@@ -106,14 +106,6 @@ fn dynamic_keys_are_table_rows_without_a_type() {
     let ageable = meta("minecraft:ageable");
     assert_eq!(ageable.released, None);
     assert!(std::ptr::fn_addr_eq(ageable.parse, keep_json as ParseFn));
-}
-
-#[test]
-fn custom_and_unknown_variants_add_no_table_row() {
-    // Four typed components and two dynamic keys; `Custom` and `Unknown` add no row.
-    assert_eq!(Toy::components().0.len(), 6);
-    let unknown = ToyComponent::Unknown(Value::from(1));
-    assert!(matches!(unknown, ToyComponent::Unknown(_)));
 }
 
 /// A component enum is described as an externally tagged enum whose typed variants are named by

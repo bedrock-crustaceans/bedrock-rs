@@ -685,39 +685,6 @@ impl PartialEq for LegacyConditions {
 mod tests {
     use super::*;
 
-    /// Every value of a closed set writes the name `name` gives.
-    fn displays_its_name<T: Copy + std::fmt::Display>(all: &[T], name: fn(T) -> &'static str) {
-        assert!(!all.is_empty());
-        for value in all {
-            assert_eq!(value.to_string(), name(*value));
-        }
-    }
-
-    #[test]
-    fn name_enums_display_their_json_spelling() {
-        displays_its_name(ControlFlag::ALL, ControlFlag::name);
-        displays_its_name(PoiType::ALL, PoiType::name);
-        displays_its_name(GameEventType::ALL, GameEventType::name);
-        displays_its_name(TargetSelectionMethod::ALL, TargetSelectionMethod::name);
-        displays_its_name(PlaceStrategy::ALL, PlaceStrategy::name);
-        displays_its_name(SearchStrategy::ALL, SearchStrategy::name);
-        displays_its_name(InRangeMovementMode::ALL, InRangeMovementMode::name);
-        displays_its_name(SummonShape::ALL, SummonShape::name);
-        displays_its_name(SummonTarget::ALL, SummonTarget::name);
-        displays_its_name(DamageCause::ALL, DamageCause::name);
-        displays_its_name(LiquidMaterial::ALL, LiquidMaterial::name);
-        assert_eq!(ControlFlag::Move.to_string(), "move");
-        assert_eq!(LiquidMaterial::Lava.to_string(), "Lava");
-    }
-
-    #[test]
-    fn sound_event_converts_from_and_to_text() {
-        let from_str = SoundEvent::from("mob.cow.say");
-        assert_eq!(from_str, SoundEvent::from("mob.cow.say".to_owned()));
-        assert_eq!(from_str.as_ref(), "mob.cow.say");
-        assert_eq!(from_str, SoundEvent::new("mob.cow.say"));
-    }
-
     #[test]
     fn vectors_convert_from_arrays() {
         assert_eq!(Vec3::from([1.0, 2.0, 3.0]), Vec3::new(1.0, 2.0, 3.0));

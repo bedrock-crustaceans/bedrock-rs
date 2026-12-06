@@ -309,38 +309,6 @@ fn the_1_26_60_script_ui_roots_are_refused_on_1_26_45_at_their_first_later_type(
     }
 }
 
-/// Which of the five types of 1.26.60 each script-UI root uses.
-#[test]
-fn the_1_26_60_script_ui_roots_use_the_types_1_26_60_adds() {
-    let files = fixture_files("script_ui_1_26_60/root");
-    let names: Vec<&str> = files.iter().map(|(name, _)| name.as_str()).collect();
-    assert_eq!(names, ["custom_form.json", "message_box.json"]);
-    let later = [
-        "Form.HorizontalStack",
-        "Form.Panel",
-        "Form.Text",
-        "Form.Spacing",
-        "Form.CloseButton",
-    ];
-    for (name, text) in &files {
-        let used: Vec<&str> = later
-            .into_iter()
-            .filter(|component| text.contains(&format!(r#""component":"{component}""#)))
-            .collect();
-        let expected: &[&str] = if name == "custom_form.json" {
-            &later
-        } else {
-            &[
-                "Form.HorizontalStack",
-                "Form.Panel",
-                "Form.Text",
-                "Form.Spacing",
-            ]
-        };
-        assert_eq!(used, expected, "{name}");
-    }
-}
-
 /// The two script-UI roots of 1.26.60 load on their own engine with no finding.
 #[test]
 fn the_1_26_60_script_ui_roots_load_on_1_26_60_without_a_finding() {

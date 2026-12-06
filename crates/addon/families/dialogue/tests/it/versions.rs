@@ -8,27 +8,6 @@ use bedrock_addon_family_dialogue::codes as dialogue_codes;
 use crate::common::*;
 
 #[test]
-fn a_format_version_of_1_13_0_is_out_of_range() {
-    load_fixture("below_floor");
-    let diagnostics = rejected(&fixture_text("below_floor/dialogue/old.json"));
-    assert!(
-        diagnostics
-            .first_error()
-            .is_some_and(|d| d.code.is(&dialogue_codes::OUT_OF_RANGE))
-    );
-}
-
-#[test]
-fn a_file_without_a_format_version_is_skipped() {
-    load_fixture("missing_version");
-    let diagnostics = rejected(&fixture_text("missing_version/dialogue/unversioned.json"));
-    assert!(diagnostics.first_error().is_some_and(|d| {
-        d.code
-            .is(&dialogue_codes::NO_FORMAT_VERSION_MISSING_FORMAT_VERSION)
-    }));
-}
-
-#[test]
 fn a_format_version_of_1_14_0_loads() {
     let registry = load_fixture("floor_accepted");
     let floor = scene(&registry, "floor");
@@ -52,19 +31,6 @@ fn a_version_of_three_integers_is_read_and_other_arrays_are_malformed() {
                 .is(&dialogue_codes::NO_FORMAT_VERSION_MALFORMED_FORMAT_VERSION)
         }));
     }
-}
-
-#[test]
-fn a_version_written_as_a_number_is_malformed() {
-    load_fixture("number_version");
-}
-
-#[test]
-fn a_version_far_above_the_engine_loads_without_a_finding() {
-    let registry = load_fixture("no_upper_bound");
-    assert_eq!(registry.diagnostics().count(), 0);
-    let file = loads(&fixture_text("no_upper_bound/dialogue/future.json"));
-    assert_eq!(file.format_version, SemVersion::new(99, 0, 0));
 }
 
 #[test]

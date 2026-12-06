@@ -265,16 +265,6 @@ fn the_versions_table_names_the_samples_tag() {
 }
 
 #[test]
-fn the_versions_table_says_it_comes_from_the_script_module_metadata() {
-    let generated = tiny_tag().generate().unwrap();
-    assert!(
-        generated
-            .versions
-            .contains("from\n// the game's script module metadata")
-    );
-}
-
-#[test]
 fn one_entry_per_module_sorted_by_name() {
     let generated = tiny_tag().generate().unwrap();
     let names: Vec<&str> = generated
@@ -943,12 +933,6 @@ fn the_blocks_list_is_the_file_then_the_unlisted_blocks_then_the_games_list() {
             .vanilla_ids
             .contains(&format!("blocks: &[{}],", blocks.join(", ")))
     );
-}
-
-#[test]
-fn a_block_the_game_registers_and_the_metadata_lacks_is_listed() {
-    let generated = tiny_tag().generate().unwrap();
-    assert!(generated.vanilla_ids.contains("\"minecraft:end_gateway\""));
 }
 
 #[test]

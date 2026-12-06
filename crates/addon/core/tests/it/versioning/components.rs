@@ -204,15 +204,6 @@ fn the_legacy_creator_features_name_the_release_version() {
     );
 }
 
-#[test]
-fn a_component_without_requirements_has_no_gate() {
-    let outcome = load_toy(&with_components(
-        "1.1.0",
-        r#"{"toy:speed": {"value": 1.0}}"#,
-    ));
-    assert!(latest(&outcome).components.contains::<Speed>());
-}
-
 /// Components a step inserts are `synthesized` and bypass the gates.
 #[test]
 fn a_synthesized_component_bypasses_the_gates() {

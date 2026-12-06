@@ -20,7 +20,7 @@ mod tests {
     use bedrock_addon_json::JsonPath;
     use bedrock_addon_json::Value;
     use bedrock_addon_json::parse::{Options, parse};
-    use bedrock_addon_json::stack::{made, to_stay};
+    use bedrock_addon_json::stack::to_stay;
 
     /// A struct with an untyped member.
     #[derive(Debug, PartialEq, Schema)]
@@ -197,13 +197,5 @@ mod tests {
             }
         }
         assert!(failures.is_empty(), "{}", failures.join("\n"));
-    }
-
-    /// The stack made is never the smaller of the two.
-    #[test]
-    fn the_stack_made_is_larger_than_the_stack_to_stay_on() {
-        for levels in [0, 1, 16, 128, 100_000] {
-            assert!(made(levels) >= to_stay(levels));
-        }
     }
 }

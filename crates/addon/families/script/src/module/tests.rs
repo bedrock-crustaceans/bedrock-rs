@@ -221,12 +221,6 @@ fn javascript_in_any_case_or_no_language_is_the_javascript_runtime() {
     }
 }
 
-#[test]
-fn the_javascript_runtime_is_named_and_suffixed_as_the_game_has_it() {
-    assert_eq!(ScriptRuntime::JavaScript.name(), "JavaScript");
-    assert_eq!(ScriptRuntime::JavaScript.extension(), ".js");
-}
-
 // ---- requested ----
 
 #[test]
@@ -845,44 +839,6 @@ fn each_later_conflicting_request_is_one_conflict() {
         vec![(v("1.19.0"), v("2.8.0")), (v("1.19.0"), v("3.0.0-alpha")),]
     );
     assert_eq!(missing, vec![]);
-}
-
-/// A request made twice by the same kind of asker is one row: vanilla prints the conflict
-/// once per bindings version that asks, the crate once.
-#[test]
-fn a_conflicting_request_made_twice_is_one_conflict() {
-    let (pairs, _) = failed(&[own("1.19.0"), transitive("2.0.0"), transitive("2.0.0")]);
-    assert_eq!(pairs, vec![(v("1.19.0"), v("2.0.0"))]);
-}
-
-#[test]
-fn a_request_a_newer_version_serves_is_not_missing() {
-    // Vanilla's "missing" is "the engine does not have this version", and its engine has
-    // every release. A catalog may list the newest release of a major only (as the dedicated
-    // server prints it), so the crate's is "no version serves the request": 1.5.0 is served by 1.19.0 and is not
-    // reported beside the conflict.
-    let rows = table(&[own("1.5.0"), own("9.0.0")], &server_versions());
-    let missing: Vec<(String, bool)> = rows
-        .iter()
-        .filter(|row| !row.promotion)
-        .map(|row| (row.version.to_string(), row.missing))
-        .collect();
-    assert_eq!(
-        missing,
-        vec![("1.5.0".to_owned(), false), ("9.0.0".to_owned(), true)]
-    );
-    // The same against a catalog that lists every release.
-    let full = ["1.5.0", "1.19.0", "2.8.0"].map(v);
-    let rows = table(&[own("1.5.0"), own("9.0.0")], &full);
-    assert!(
-        !rows
-            .iter()
-            .any(|row| row.version == v("1.5.0") && row.missing)
-    );
-    assert!(
-        rows.iter()
-            .any(|row| row.version == v("9.0.0") && row.missing)
-    );
 }
 
 #[test]

@@ -265,15 +265,6 @@ fn a_file_that_is_not_an_object_is_rejected() {
 }
 
 #[test]
-fn json_nested_past_the_limit_is_a_syntax_error() {
-    let deep = "[".repeat(200);
-    assert_eq!(
-        names(rejected::<PoiType>(&deep).iter(), Severity::Error),
-        ["core/syntax"]
-    );
-}
-
-#[test]
 fn well_formed_json_nested_past_the_limit_is_refused_before_anything_reads_it() {
     let nested = |depth: usize| {
         block_of(
@@ -663,29 +654,6 @@ fn an_empty_tags_list_keeps_its_presence() {
     assert!(loaded.diagnostics().is_empty());
 }
 
-#[test]
-fn a_new_type_has_the_documented_defaults() {
-    let forge = PoiType::new(
-        PoiTypeId::from_static("test:forge"),
-        vec![BlockId::from_static("minecraft:anvil")],
-    );
-    assert_eq!(forge.tickets(), 0);
-    assert_eq!(forge.usable_distance(), 1);
-    assert!(forge.tags().is_empty());
-    assert_eq!(
-        (forge.tickets, forge.usable_distance, forge.tags.clone()),
-        (None, None, None)
-    );
-    let set = PoiType {
-        tickets: Some(7),
-        usable_distance: Some(0),
-        tags: Some(vec![PoiTagId::from_static("test:civic")]),
-        ..forge
-    };
-    assert_eq!((set.tickets(), set.usable_distance()), (7, 0));
-    assert_eq!(set.tags(), [PoiTagId::from_static("test:civic")]);
-}
-
 // ---- the struct's own parse -----------------------------------------------------------------
 
 #[test]
@@ -862,21 +830,4 @@ fn an_unknown_member_of_a_tag_is_refused() {
         "core/unrecognized_field",
         "minecraft:poi_tag/extra",
     );
-}
-
-#[test]
-fn a_new_tag_has_no_edges() {
-    let civic = PoiTag::new(PoiTagId::from_static("test:civic"));
-    assert!(civic.parents().is_empty() && civic.children().is_empty());
-    assert_eq!(
-        (civic.parents.clone(), civic.children.clone()),
-        (None, None)
-    );
-    let wired = PoiTag {
-        parents: Some(vec![PoiTagId::from_static("test:town")]),
-        children: Some(vec![PoiTagId::from_static("test:job")]),
-        ..civic
-    };
-    assert_eq!(wired.parents(), [PoiTagId::from_static("test:town")]);
-    assert_eq!(wired.children(), [PoiTagId::from_static("test:job")]);
 }

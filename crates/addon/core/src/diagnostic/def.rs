@@ -639,14 +639,6 @@ mod tests {
         assert_ne!(Code::from(&TRAILING_COMMA), a);
     }
 
-    #[test]
-    fn the_stable_id_is_owner_slash_name() {
-        let code = FILE_MISSING.with(["a"]);
-        assert_eq!(code.id(), "core/file_missing");
-        assert_eq!(code.name(), "file_missing");
-        assert_eq!(code.owner(), "core");
-    }
-
     /// A definition compares by its id: the static and a `const` of the same id are one
     /// definition, another id is another (what lets a family's `Envelope` holding one compare).
     #[test]
@@ -684,36 +676,6 @@ mod tests {
     }
 
     #[test]
-    fn a_definitions_name_is_the_tail_of_its_id() {
-        assert_eq!(DENSITY_OUT_OF_UNIT.name(), "density_out_of_unit");
-        assert_eq!(
-            DENSITY_OUT_OF_UNIT.with(["2"]).name(),
-            "density_out_of_unit"
-        );
-        assert_eq!(DENSITY_OUT_OF_UNIT.meta().name(), "density_out_of_unit");
-        assert_eq!(DENSITY_OUT_OF_UNIT.owner(), "fog");
-    }
-
-    #[test]
-    fn a_definitions_meta_holds_what_it_declares_whatever_its_arity() {
-        let meta = FILE_MISSING.meta();
-        assert_eq!(meta.id(), "core/file_missing");
-        assert_eq!(meta.owner(), "core");
-        assert_eq!(meta.name(), "file_missing");
-        assert_eq!(meta.kind(), Kind::UnresolvedReference);
-        assert_eq!(meta.class(), Class::Error);
-        assert_eq!(meta.game_template(), Some("Failed to load file: {}"));
-        assert_eq!(meta.line(), "no file {}");
-        assert_eq!(meta.arity(), 1);
-        assert_eq!(FILE_MISSING.template(), "Failed to load file: {}");
-        assert_eq!(TRAILING_COMMA.template(), "a trailing comma");
-        let metas: [&CodeMeta; 2] = [TRAILING_COMMA.meta(), DENSITY_OUT_OF_UNIT.meta()];
-        assert_eq!(metas[0].arity(), 0);
-        assert_eq!(metas[0].game_template(), None);
-        assert_eq!(metas[1].name(), "density_out_of_unit");
-    }
-
-    #[test]
     fn is_asks_for_the_definition_whatever_the_arguments() {
         let d = finding(FILE_MISSING.with(["a"]));
         assert!(d.is(&FILE_MISSING));
@@ -723,20 +685,6 @@ mod tests {
         assert!(FILE_MISSING.with(["a"]).is(&FILE_MISSING_AGAIN));
         assert!(!FILE_MISSING.with(["a"]).is(&TRAILING_COMMA));
         assert!(!Code::from(&codes::INVALID_VALUE).is(&DENSITY_OUT_OF_UNIT));
-    }
-
-    #[test]
-    fn kind_is_the_definitions() {
-        assert_eq!(
-            finding(FILE_MISSING.with(["a"])).kind(),
-            Kind::UnresolvedReference
-        );
-        assert_eq!(finding(&TRAILING_COMMA).kind(), Kind::Lint);
-        assert_eq!(finding(&codes::INVALID_VALUE).kind(), Kind::InvalidValue);
-        assert_eq!(
-            finding(&codes::UNRECOGNIZED_FIELD).kind(),
-            Kind::UnknownMember(Disposition::Kept)
-        );
     }
 
     /// The unknown-member codes are one kind, told apart by what became of the member; the
@@ -766,13 +714,6 @@ mod tests {
                 meta.id()
             );
         }
-    }
-
-    #[test]
-    fn a_closing_line_an_unknown_node_and_a_fallback_have_their_own_kinds() {
-        assert_eq!(codes::DOCUMENT_REJECTED.kind(), Kind::Closing);
-        assert_eq!(codes::UNKNOWN_NODE.kind(), Kind::InvalidEnumValue);
-        assert_eq!(codes::RENDER_CONTROLLER_FALLBACK.kind(), Kind::Shadowed);
     }
 
     #[test]

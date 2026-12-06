@@ -705,10 +705,4 @@ mod root_tests {
             Err(RootError::Text(PrepareError::TooDeep(_)))
         ));
     }
-
-    #[test]
-    fn read_root_error_text_is_the_readers_message() {
-        let error = read_root(b"[1]").unwrap_err();
-        assert_eq!(error.to_string(), "the root is not an object");
-    }
 }

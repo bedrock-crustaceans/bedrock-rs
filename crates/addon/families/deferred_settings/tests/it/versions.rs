@@ -328,60 +328,6 @@ fn v(major: u16, minor: u16, patch: u16) -> FormatVersion {
     FormatVersion::new(major, minor, patch)
 }
 
-#[test]
-fn each_chain_holds_the_struct_versions_of_its_payload() {
-    assert_eq!(
-        <history::lighting::LightingHistory as VersionChain<history::lighting::Family>>::VERSIONS,
-        [
-            v(1, 21, 40),
-            v(1, 21, 60),
-            v(1, 21, 70),
-            v(1, 21, 80),
-            v(1, 26, 0)
-        ]
-    );
-    assert_eq!(
-        <history::water::WaterHistory as VersionChain<history::water::Family>>::VERSIONS,
-        [
-            v(1, 21, 40),
-            v(1, 21, 80),
-            v(1, 21, 120),
-            v(1, 26, 0),
-            v(1, 26, 20)
-        ]
-    );
-    assert_eq!(
-        <history::atmosphere::AtmosphereHistory as VersionChain<history::atmosphere::Family>>::VERSIONS,
-        [v(1, 21, 40), v(1, 26, 20)]
-    );
-    assert_eq!(
-        <history::color_grading::ColorGradingHistory as VersionChain<
-            history::color_grading::Family,
-        >>::VERSIONS,
-        [v(1, 21, 40), v(1, 21, 90)]
-    );
-    assert_eq!(
-        <history::cubemap::CubemapHistory as VersionChain<history::cubemap::Family>>::VERSIONS,
-        [v(1, 21, 130)]
-    );
-    assert_eq!(
-        <history::shadows::ShadowsHistory as VersionChain<history::shadows::Family>>::VERSIONS,
-        [v(1, 21, 80)]
-    );
-    assert_eq!(
-        <history::pbr_fallback::PbrFallbackHistory as VersionChain<
-            history::pbr_fallback::Family,
-        >>::VERSIONS,
-        [v(1, 21, 40)]
-    );
-    assert_eq!(
-        <history::local_lighting::LocalLightingHistory as VersionChain<
-            history::local_lighting::Family,
-        >>::VERSIONS,
-        [v(1, 21, 120)]
-    );
-}
-
 /// What `version` selects in family `F`.
 fn selects<F: Family>(version: &str) -> Selection {
     select::<F>(&FormatVersionInput::parse(version).expect("a version"))

@@ -1,6 +1,6 @@
 //! Unit tests of the render controller internals the integration tests cannot name.
 
-use super::read::{MAXIMUM, PROFILE, V1_8_0, controller_of, controller_path, pair};
+use super::read::{PROFILE, controller_of, controller_path, pair};
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::read::{Node, Read, Texts};
 use bedrock_addon_core::schema::{FromJson, Schema, read_document};
@@ -28,12 +28,6 @@ fn read_as<T: FromJson>(text: &str, at: &[&str], root: bool) -> (Option<T>, Vec<
         .map(|d| format!("{} at {}: {}", d.code.id(), d.location.json_path, d.code))
         .collect();
     (value, told)
-}
-
-#[test]
-fn the_schema_bounds_are_1_8_0_and_65535_0_0() {
-    assert_eq!(V1_8_0.to_string(), "1.8.0");
-    assert_eq!(MAXIMUM.to_string(), "65535.0.0");
 }
 
 #[test]

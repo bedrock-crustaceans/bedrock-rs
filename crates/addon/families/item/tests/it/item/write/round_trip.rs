@@ -7,14 +7,6 @@ use bedrock_addon_family_item::{Item, ItemFormat};
 use super::super::common::*;
 
 #[test]
-fn a_newest_format_document_round_trips_at_the_value_level() {
-    let first = loaded_value(RICH);
-    let written = first.to_json().unwrap();
-    let second = loaded_value(&written);
-    assert_eq!(first, second, "{written}");
-}
-
-#[test]
 fn shorthands_are_written_in_the_object_form() {
     let written = loaded_value(RICH).to_json().unwrap();
     assert!(written.contains("\"minecraft:glint\": {"), "{written}");

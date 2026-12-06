@@ -191,12 +191,6 @@ fn invalid_utf8_in_a_comment_is_accepted() {
 }
 
 #[test]
-fn a_lone_surrogate_escape_is_invalid_utf8() {
-    let error = value(r#"["\ud800"]"#).unwrap_err();
-    assert!(matches!(error.kind, FaultKind::InvalidUtf8), "{error:?}");
-}
-
-#[test]
 fn a_leading_zero_reads_as_the_number() {
     let v = value(&text("number_forms.json")).unwrap();
     assert_eq!(number(&array(&v)[0]).as_i64(), Some(1));

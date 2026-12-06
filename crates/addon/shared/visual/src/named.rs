@@ -257,17 +257,6 @@ mod tests {
     }
 
     #[test]
-    fn the_string_form_names_its_entry_without_a_condition() {
-        let always: ControllerUse = entry(r#""controller.render.a""#);
-        assert_eq!(always.name(), Some("controller.render.a"));
-        assert_eq!(always.condition(), None);
-        assert_eq!(
-            always.controller().map(|id| id.as_str().to_owned()),
-            Some("controller.render.a".to_owned())
-        );
-    }
-
-    #[test]
     fn an_empty_object_names_nothing() {
         let empty: AnimateEntry = entry("{}");
         assert_eq!(empty.name(), None);

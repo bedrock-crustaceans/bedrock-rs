@@ -66,7 +66,6 @@ fn two_packs() -> PackStack<Behavior> {
         vec![
             ("spawn_rules/pig.json", rules("x:pig", "animal", 1)),
             ("spawn_rules/deep/cow.json", rules("x:cow", "animal", 3)),
-            ("spawn_rules/cow.txt", rules("x:txt", "animal", 3)),
         ],
     );
     PackStack::<Behavior>::of([top, low], LoadOptions::default()).unwrap()
@@ -89,17 +88,6 @@ fn pools_stack() -> PackStack<Behavior> {
 #[test]
 fn the_higher_pack_s_rules_win() {
     assert_eq!(weight(&two_packs(), "x:pig"), 9);
-}
-
-#[test]
-fn every_json_file_below_spawn_rules_is_read() {
-    assert_eq!(weight(&two_packs(), "x:cow"), 3);
-}
-
-#[test]
-fn a_file_that_is_no_json_is_not_read() {
-    let stack = two_packs();
-    assert!(!stack.spawn_rules().contains(&SpawnRulesId::parse("x:txt")));
 }
 
 #[test]

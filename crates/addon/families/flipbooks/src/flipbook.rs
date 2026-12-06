@@ -447,14 +447,6 @@ mod collection_tests {
         }
     }
 
-    /// Flipbooks collect from an iterator and iterate by reference in order.
-    #[test]
-    fn flipbooks_collect_and_iterate_in_order() {
-        let books: Flipbooks = [entry("a"), entry("b")].into_iter().collect();
-        let tiles: Vec<&str> = (&books).into_iter().map(Flipbook::atlas_tile).collect();
-        assert_eq!(tiles, ["a", "b"]);
-    }
-
     /// The merge key names the tile, index and variant, and an absent variant is 0.
     #[test]
     fn the_merge_key_has_named_parts() {

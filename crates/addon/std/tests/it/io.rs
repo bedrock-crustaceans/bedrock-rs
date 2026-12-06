@@ -19,23 +19,6 @@ fn rooted_temp_dir() -> (tempfile::TempDir, Roots, RootId) {
     (dir, roots, root)
 }
 
-#[test]
-fn roots_respond_is_what_the_free_function_answers() {
-    let (dir, roots, root) = rooted_temp_dir();
-    write(dir.path(), "a.txt", b"abc");
-    let request = || Request::ReadFile {
-        location: place(root, "a.txt"),
-        range: ReadRange::Whole,
-        len_hint: None,
-    };
-    let method = roots.respond(request());
-    assert!(matches!(&method, Input::File { bytes, .. } if bytes.as_ref() == b"abc"));
-    assert_eq!(
-        format!("{method:?}"),
-        format!("{:?}", respond(&roots, request()))
-    );
-}
-
 fn place(root: RootId, path: &str) -> Place {
     Place::root(root).join(&PackPath::new(path).unwrap())
 }

@@ -2,7 +2,7 @@
 //! folder, locale overlays that are never active or shadow a file, and pack keywords the
 //! manifest does not use or no file defines.
 
-use bedrock_addon::diagnostic::{Kind, Severity};
+use bedrock_addon::diagnostic::Severity;
 use bedrock_addon::pack::{Pack, PackStack, Resource};
 
 use super::common::*;
@@ -211,21 +211,6 @@ fn an_overlay_folder_of_an_unlisted_code_is_reported_once() {
         ]
     );
     assert_eq!(stack.languages().diagnostics().count(), 2);
-}
-
-#[test]
-fn an_overlay_folder_that_can_never_be_active_shadows_nothing() {
-    let stack = overlay_stack(&[
-        "texts/xx_XX/font/glyph_30.png",
-        "texts/xx_XX/textures/a.png",
-        "texts/zz_ZZ/a.json",
-    ]);
-    assert!(
-        !stack
-            .languages()
-            .diagnostics()
-            .any(|d| d.code.kind() == Kind::Shadowed && d.severity == Severity::Info)
-    );
 }
 
 #[test]

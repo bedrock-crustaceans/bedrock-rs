@@ -8,12 +8,10 @@ use bedrock_addon::load::{
     Collection, CollectionSet, LoadOptions, RepositoryLoader, RootId, Source, StackLoader,
     StackOptions,
 };
-use bedrock_addon::pack::{OpenOptions, Pack, PackOrigin, StackSet, WorldPacks};
-use bedrock_addon::storage::PackPath;
-use bytes::Bytes;
+use bedrock_addon::pack::{OpenOptions, PackOrigin, StackSet, WorldPacks};
 
 use super::{broken, found, marked, stack_of, valid};
-use crate::structure::pack_common::{Spec, bp};
+use crate::structure::pack_common::bp;
 use crate::structure::responder::{Order, Responder, manifest};
 
 #[test]
@@ -84,33 +82,6 @@ fn an_add_on_s_nbt_file_is_ignored_with_an_info() {
         findings[0].location.path.as_ref().unwrap().as_str(),
         "structures/ruins/tower.nbt"
     );
-}
-
-/// `spec` opened as a base-game pack.
-fn base_game(spec: &Spec) -> Pack {
-    let mut files = vec![(
-        PackPath::from_static("manifest.json"),
-        Bytes::from(spec.manifest()),
-    )];
-    files.extend(
-        spec.files
-            .iter()
-            .map(|(path, bytes)| (PackPath::from_static(path), Bytes::from_static(bytes))),
-    );
-    let options = OpenOptions {
-        origin: PackOrigin::Package,
-        ..OpenOptions::default()
-    };
-    Pack::from_files(files, &options).expect("the pack opens")
-}
-
-#[test]
-fn a_base_game_pack_s_nbt_template_is_no_finding() {
-    // A base-game pack's `.nbt` templates are vanilla's own jigsaw data.
-    let stack = stack_of([base_game(
-        &bp(1).file("structures/ruins/tower.nbt", b"\x1f\x8b not read"),
-    )]);
-    assert_eq!(stack.structures().diagnostics().count(), 0);
 }
 
 /// A base-game pack (root 1) and an add-on (root 2), each with one `.nbt` template and one

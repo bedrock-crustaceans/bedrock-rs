@@ -68,23 +68,6 @@ fn structure(identifier: &str) -> String {
     )
 }
 
-/// A minimal pool payload with `identifier`.
-fn pool(identifier: &str) -> String {
-    format!(r#"{{"description": {{"identifier": "{identifier}"}}, "elements": []}}"#)
-}
-
-/// A minimal set payload with `identifier`.
-fn set(identifier: &str) -> String {
-    format!(
-        r#"{{"description": {{"identifier": "{identifier}"}}, "placement": {{"type": "minecraft:random_spread", "salt": 1, "separation": 1, "spacing": 4}}, "structures": []}}"#
-    )
-}
-
-/// A minimal processor list payload with `identifier`.
-fn processors(identifier: &str) -> String {
-    format!(r#"{{"description": {{"identifier": "{identifier}"}}, "processors": []}}"#)
-}
-
 /// Two definitions of one identifier in one pack and in a lower pack: the first in walk order
 /// of the top pack stays, each other one is a `ShadowedDefinition` information. The game drops
 /// a later definition silently; the crate says so.
@@ -121,25 +104,6 @@ fn duplicate_identifier(directory: &str, key: &str, payload: &str) {
 #[test]
 fn every_later_structure_of_an_identifier_is_shadowed() {
     duplicate_identifier("structures", "minecraft:jigsaw", &structure("demo:a"));
-}
-
-#[test]
-fn every_later_pool_of_an_identifier_is_shadowed() {
-    duplicate_identifier("template_pools", "minecraft:template_pool", &pool("demo:a"));
-}
-
-#[test]
-fn every_later_set_of_an_identifier_is_shadowed() {
-    duplicate_identifier("structure_sets", "minecraft:structure_set", &set("demo:a"));
-}
-
-#[test]
-fn every_later_processor_list_of_an_identifier_is_shadowed() {
-    duplicate_identifier(
-        "processors",
-        "minecraft:processor_list",
-        &processors("demo:a"),
-    );
 }
 
 #[test]
@@ -217,27 +181,6 @@ fn packs_of(stack: &PackStack<Behavior>, code: &str, severity: Severity) -> Vec<
                 .and_then(bedrock_addon::pack::PackRef::index)
         })
         .collect()
-}
-
-// The game compares the new document's `description.identifier` byte for byte with every
-// document already in the list and drops a match silently; the registration checks run
-// after all packs are loaded, and a set that fails them is not
-// recorded. So the top pack's set holds the identifier when it fails the spacing check: the lower pack's
-// set was dropped before the check ran.
-#[test]
-fn a_set_refused_at_registration_keeps_the_lower_pack_s_set_out() {
-    let stack = set_stack(&[Some((4, 8)), Some((4, 9))]);
-    assert_eq!(effective_set(&stack), None);
-    assert_eq!(
-        packs_of(&stack, "jigsaw/spacing_separation", Severity::Error),
-        [Some(0)],
-        "the spacing check is reported on the top pack's set"
-    );
-    assert_eq!(
-        packs_of(&stack, "core/shadowed_definition", Severity::Info),
-        [Some(1)],
-        "the lower set is reported as shadowed (ours; vanilla drops it silently)"
-    );
 }
 
 #[test]

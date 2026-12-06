@@ -551,18 +551,3 @@ fn every_ranged_member_takes_its_bounds_and_refuses_the_next_float_beyond_them()
     // The count moves only with the table.
     assert_eq!(documents, 1_524);
 }
-
-/// The table lists each member once per struct version.
-#[test]
-fn the_table_lists_no_member_twice_at_one_version() {
-    let rows = rows();
-    let mut seen = std::collections::HashSet::new();
-    for row in &rows {
-        for version in row.versions {
-            assert!(
-                seen.insert((row.payload.key().0, *version, row.path)),
-                "{row:?}"
-            );
-        }
-    }
-}

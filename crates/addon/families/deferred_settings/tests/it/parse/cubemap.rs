@@ -85,19 +85,6 @@ fn a_cubemap_without_description_loads_unnamed() {
 }
 
 #[test]
-fn a_cubemap_description_without_an_identifier_is_refused() {
-    assert_eq!(
-        at(&[one_error::<CubemapSettings>(&cubemap(
-            r#""description": {}"#
-        ))]),
-        [(
-            "core/missing_required_field",
-            "minecraft:cubemap_settings/description/identifier"
-        )]
-    );
-}
-
-#[test]
 fn a_cubemap_identifier_that_is_no_string_is_a_type_error() {
     assert_eq!(
         at(&[one_error::<CubemapSettings>(&cubemap(

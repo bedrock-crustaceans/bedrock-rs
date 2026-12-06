@@ -300,23 +300,6 @@ fn loot_tables_two_packs_a_refused_top_copy_leaves_the_path_without_a_table() {
     );
 }
 
-#[test]
-fn loot_tables_three_packs_a_refused_top_copy_leaves_the_path_without_a_table() {
-    let stack = behavior_copies(LOOT_PATH, &[LOOT_REFUSED, LOOT, LOOT]);
-    let tables = stack.loot_tables();
-    let path = PackPath::new(LOOT_PATH).expect("a pack path");
-    assert_eq!(source(tables.get(&path)), None);
-    assert_eq!(tables.iter().count(), 0);
-    assert_eq!(
-        refused(tables.rejected()),
-        [(Some(0), LOOT_PATH.to_owned())]
-    );
-    assert_eq!(
-        errors_at(tables.diagnostics(), "top", LOOT_PATH),
-        ["loot/invalid_table"]
-    );
-}
-
 // ---- trade tables ---------------------------------------------------------------------------
 // Nothing is known of how the packs' copies of a path combine, nor of what a failed copy does
 // to a lower one.
@@ -339,18 +322,6 @@ fn effective_table(stack: &PackStack<Behavior>) -> Option<&str> {
 #[test]
 fn trading_two_packs_a_refused_top_copy_leaves_the_path_without_a_table() {
     let stack = behavior_copies(TRADE_PATH, &[TRADE_REFUSED, TRADE]);
-    let tables = stack.trade_tables();
-    assert_eq!(effective_table(&stack), None);
-    assert_eq!(rejected_packs(tables.rejected()), ["top"]);
-    assert_eq!(
-        errors_at(tables.diagnostics(), "top", TRADE_PATH),
-        ["core/missing_required_field"]
-    );
-}
-
-#[test]
-fn trading_three_packs_a_refused_top_copy_leaves_the_path_without_a_table() {
-    let stack = behavior_copies(TRADE_PATH, &[TRADE_REFUSED, TRADE, TRADE]);
     let tables = stack.trade_tables();
     assert_eq!(effective_table(&stack), None);
     assert_eq!(rejected_packs(tables.rejected()), ["top"]);

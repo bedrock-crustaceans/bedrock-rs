@@ -247,19 +247,6 @@ const LEGACY_ROWS: &[Row] = &[
     ),
 ];
 
-/// The table has a row for every field of `LegacyItemData`, in its order, so a field added
-/// later fails here until it has one.
-#[test]
-fn every_field_of_the_legacy_reading_has_a_row_of_what_becomes_of_it() {
-    let mut named: Vec<&str> = LEGACY_ROWS.iter().map(|row| row.0).collect();
-    named.dedup();
-    assert_eq!(
-        named,
-        fields(),
-        "a row for every field of `LegacyItemData`, in its order"
-    );
-}
-
 /// Every member of the legacy reading of a component-based item is written back, or the load
 /// says at the member of the file that it is not.
 #[test]

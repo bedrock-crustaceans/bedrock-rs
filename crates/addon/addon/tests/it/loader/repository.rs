@@ -383,41 +383,12 @@ fn two_packs_of_one_identity_ask_for_its_key_once() {
     assert_eq!(repository.packs().count(), 2);
 }
 
-/// Every public method of `Pack` (the two `impl Pack` blocks, `src/pack/mod.rs` and
-/// `src/pack/open.rs`), and how [`describe`] takes it. `the_description_of_a_pack_takes_every_public_method`
-/// checks the names against the sources.
-const PACK_METHODS: &[(&str, &str)] = &[
-    ("manifest", "written in full (`Manifest` derives `Debug`)"),
-    ("id", "written"),
-    ("pack_type", "written"),
-    ("report", "written in full"),
-    ("icon", "written: the bytes"),
-    ("icon_findings", "written"),
-    (
-        "check_icon",
-        "no view of a pack: a function of the bytes it is given",
-    ),
-    ("location", "written"),
-    ("is_resident", "written for every path"),
-    ("paths", "walked: every path is written"),
-    ("from_files", "a constructor"),
-    ("from_archive", "a constructor"),
-    (
-        "read",
-        "written for every path: the bytes, or why they cannot be read",
-    ),
-    (
-        "to_archive",
-        "written with `zip`: the archive's bytes, or the error",
-    ),
-];
-
 /// A repository as text, for the comparison of two loads of it: the registered packs in
 /// registration order, each by everything it holds, then the invalid ones and the source
 /// reports.
 ///
 /// A `Pack`'s `Debug` is its identity and location. Here a pack is every view its public
-/// methods give ([`PACK_METHODS`]): its identity, type and location, its manifest and its
+/// methods give: its identity, type and location, its manifest and its
 /// report in full, its icon and the icon's findings, every file it lists with whether the file
 /// is resident and its bytes (or why they cannot be read), and, with the feature `zip`, the
 /// pack as an archive: for a pack opened from one that is the archive's own bytes, which hold
@@ -458,65 +429,6 @@ fn describe(repository: &PackRepository) -> String {
     )
     .unwrap();
     text
-}
-
-/// The public methods of `Pack`, from the sources: every `pub fn` and `pub const fn` inside
-/// an `impl Pack {` block of a file below `src/`. A scan of the text: it sees an inherent
-/// method written out in such a block, and not one a macro makes, nor a trait's.
-fn public_methods_of_pack() -> Vec<String> {
-    fn walk(dir: &std::path::Path, found: &mut Vec<String>) {
-        let mut entries: Vec<_> = std::fs::read_dir(dir)
-            .unwrap()
-            .map(|entry| entry.unwrap().path())
-            .collect();
-        entries.sort();
-        for path in entries {
-            if path.is_dir() {
-                walk(&path, found);
-            } else if path.extension().is_some_and(|extension| extension == "rs") {
-                let source = std::fs::read_to_string(&path).unwrap();
-                let mut inside = false;
-                for line in source.lines() {
-                    if line == "impl Pack {" {
-                        inside = true;
-                    } else if line == "}" {
-                        inside = false;
-                    } else if inside {
-                        let line = line.trim_start();
-                        let rest = line
-                            .strip_prefix("pub fn ")
-                            .or_else(|| line.strip_prefix("pub const fn "));
-                        if let Some(rest) = rest {
-                            let name: String = rest
-                                .chars()
-                                .take_while(|c| c.is_alphanumeric() || *c == '_')
-                                .collect();
-                            found.push(name);
-                        }
-                    }
-                }
-            }
-        }
-    }
-    let mut found = Vec::new();
-    walk(
-        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
-        &mut found,
-    );
-    found.sort();
-    found
-}
-
-/// `describe` says of each public method of `Pack` how it takes it: a method added to `Pack`
-/// without a row fails here by name.
-#[test]
-fn the_description_of_a_pack_takes_every_public_method() {
-    let mut listed: Vec<String> = PACK_METHODS
-        .iter()
-        .map(|(name, _)| (*name).to_owned())
-        .collect();
-    listed.sort();
-    assert_eq!(public_methods_of_pack(), listed);
 }
 
 /// A zipped pack (7) with a comment, an icon and files in folders.

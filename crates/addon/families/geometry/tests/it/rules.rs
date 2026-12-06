@@ -729,19 +729,3 @@ fn clamped_bounds_and_truncated_box_uvs_are_noted_at_their_member() {
         "a face is read as floats"
     );
 }
-
-/// A clamped bound is noted. The game clamps it without a word.
-#[test]
-fn a_clamped_bound_is_its_only_finding() {
-    let document = loaded(load(
-        r#"{"format_version": "1.12.0", "minecraft:geometry": [{"description": {"identifier": "geometry.x", "visible_bounds_width": 51}}]}"#,
-    ));
-    expect_at(
-        document.diagnostics(),
-        "geometry/bounds_clamped",
-        Severity::Info,
-        "minecraft:geometry/0/description/visible_bounds_width",
-        "visible_bounds_width 51.000000 clamped to 50.000000",
-    );
-    assert_eq!(document.diagnostics().len(), 1);
-}

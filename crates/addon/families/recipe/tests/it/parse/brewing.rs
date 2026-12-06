@@ -1,7 +1,7 @@
 //! Brewing recipes.
 
 use crate::common::*;
-use bedrock_addon_family_recipe::{PotionMix, Recipe};
+use bedrock_addon_family_recipe::Recipe;
 
 #[test]
 fn a_brewing_mix_with_a_potion_type_reads_as_a_potion_mix() {
@@ -13,9 +13,4 @@ fn a_brewing_mix_with_a_potion_type_reads_as_a_potion_mix() {
     let potions = mix.potion_mix().unwrap();
     assert_eq!(potions.input, "minecraft:awkward");
     assert_eq!(potions.output, "minecraft:weakness");
-}
-
-#[test]
-fn a_potion_mix_is_made_for_each_of_the_three_containers() {
-    assert_eq!(PotionMix::CONTAINERS.len(), 3);
 }

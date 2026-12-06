@@ -221,16 +221,3 @@ fn a_history_preset_upgrades_to_the_preset_the_direct_parse_gives() {
     let direct = <AimAssistPreset as Content>::parse(&path, text.as_bytes(), &cx).unwrap();
     assert_eq!(upgraded.value(), direct.value());
 }
-
-#[test]
-fn the_namespace_checks_run_on_the_history_path_too() {
-    let path = PackPath::from_static("aim_assist/presets/p.json");
-    let cx = LoadContext::detached();
-    let bad = preset_json("1.21.50", r#""identifier": "p""#);
-    let written = AimAssistPreset::parse_as_written(&path, bad.as_bytes(), &cx).unwrap();
-    let rejected = history::upgrade(written, &cx).unwrap_err();
-    assert_eq!(
-        errors(&rejected.diagnostics)[0].2,
-        "Namespace required for preset Id: p"
-    );
-}

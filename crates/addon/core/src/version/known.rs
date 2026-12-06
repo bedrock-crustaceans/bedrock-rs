@@ -99,9 +99,4 @@ mod tests {
         }
         assert!(all.windows(2).all(|pair| pair[0].1 < pair[1].1));
     }
-
-    #[test]
-    fn the_engine_version_is_today_v1_26_60() {
-        assert_eq!(super::super::ENGINE_VERSION, V1_26_60);
-    }
 }

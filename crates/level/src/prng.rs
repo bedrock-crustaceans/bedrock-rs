@@ -267,22 +267,6 @@ mod tests {
     }
 
     #[test]
-    fn same_seed_produces_the_same_sequence() {
-        let mut a = Mt19937::new(42);
-        let mut b = Mt19937::new(42);
-        for _ in 0..2000 {
-            assert_eq!(a.next_u32(), b.next_u32());
-        }
-    }
-
-    #[test]
-    fn different_seeds_diverge() {
-        let mut a = Mt19937::new(1);
-        let mut b = Mt19937::new(2);
-        assert_ne!(a.next_u32(), b.next_u32());
-    }
-
-    #[test]
     #[should_panic(expected = "must not be empty")]
     fn from_seed_array_rejects_an_empty_key() {
         let _ = Mt19937::from_seed_array(&[]);

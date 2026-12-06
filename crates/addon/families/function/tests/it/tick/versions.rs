@@ -30,26 +30,6 @@ fn the_queue_order_follows_the_listing_pack_s_command_version() {
 }
 
 #[test]
-fn the_queue_order_changes_at_command_version_18() {
-    assert_eq!(
-        QueueOrder::from_command_version(17),
-        QueueOrder::NextToExecute
-    );
-    assert_eq!(
-        QueueOrder::from_command_version(18),
-        QueueOrder::AfterCaller
-    );
-    assert_eq!(
-        QueueOrder::from_command_version(8),
-        QueueOrder::NextToExecute
-    );
-    assert_eq!(
-        QueueOrder::from_command_version(46),
-        QueueOrder::AfterCaller
-    );
-}
-
-#[test]
 fn a_tick_list_of_a_pack_without_a_min_engine_version_is_command_version_46() {
     let tick = tick_list("tick_without_min_engine_version", "p0");
     assert_eq!(

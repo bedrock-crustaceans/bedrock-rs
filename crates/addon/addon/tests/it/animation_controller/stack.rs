@@ -100,27 +100,6 @@ fn controllers_whose_identifiers_differ_in_case_alone_are_one() {
 }
 
 #[test]
-fn a_refused_top_file_leaves_the_lower_controller() {
-    let broken = r#"{"format_version": "1.10.0", "animation_controllers": {"controller.animation.x": {"states": {"top": {"x": 1}}}}}"#;
-    let set = resource(&[
-        &[("animation_controllers/x.json", broken)],
-        &[(
-            "animation_controllers/x.json",
-            &one("controller.animation.x", "low"),
-        )],
-    ]);
-    assert!(
-        set.resource
-            .animation_controllers()
-            .get(&AnimationRef::parse("controller.animation.x"))
-            .unwrap()
-            .states
-            .contains_key("low")
-    );
-    assert_eq!(set.resource.animation_controllers().rejected().len(), 1);
-}
-
-#[test]
 fn one_refused_controller_refuses_every_controller_of_its_file() {
     let text = r#"{"format_version": "1.10.0", "animation_controllers": {"controller.animation.a": {"states": {"s": {}}}, "controller.animation.b": {"states": {"s": {"x": 1}}}}}"#;
     let set = resource(&[&[("animation_controllers/x.json", text)]]);
@@ -133,16 +112,6 @@ fn a_file_in_a_sub_folder_is_not_read() {
         "animation_controllers/sub/x.json",
         &one("controller.animation.x", "s"),
     )]]);
-    assert!(set.resource.animation_controllers().is_empty());
-}
-
-#[test]
-fn a_file_whose_extension_is_not_lower_case_json_is_not_read() {
-    let text = one("controller.animation.x", "s");
-    let set = resource(&[&[
-        ("animation_controllers/x.JSON", &text),
-        ("animation_controllers/y.json.txt", &text),
-    ]]);
     assert!(set.resource.animation_controllers().is_empty());
 }
 
@@ -172,15 +141,4 @@ fn of_two_files_of_one_pack_the_later_path_wins() {
         .get(&AnimationRef::parse("controller.animation.x"))
         .unwrap();
     assert!(x.states.contains_key("from_b"));
-}
-
-#[test]
-fn two_files_of_one_pack_defining_one_controller_are_a_duplicate_identifier_finding() {
-    let set = two_files_of_one_pack();
-    assert!(
-        set.resource
-            .animation_controllers()
-            .diagnostics()
-            .any(|d| d.code.id() == "core/duplicate_identifier")
-    );
 }

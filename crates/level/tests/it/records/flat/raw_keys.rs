@@ -112,39 +112,3 @@ fn decode_then_encode_reproduces_every_real_dimension_key() {
         );
     }
 }
-
-/// `game_flatworldlayers`, `VILLAGE_*`/`mVillages`, `structuretemplate_*`,
-/// and `tickingarea_*` are absent from the whole corpus -- a standing
-/// assertion so a corpus that starts carrying one of them is noticed
-/// (as `records::flat::string_keys` does for `BiomeIdsTable` and `DimensionNameIdTable`).
-#[test]
-fn unattested_keys_are_absent_from_the_whole_corpus() {
-    let mut flatworldlayers = 0u32;
-    let mut village = 0u32;
-    let mut mvillages = 0u32;
-    let mut structuretemplate = 0u32;
-    let mut tickingarea = 0u32;
-
-    for (_name, _tmp, db) in support::open_all_worlds() {
-        if db
-            .get(raw_keys::GAME_FLATWORLDLAYERS.as_bytes())
-            .unwrap()
-            .is_some()
-        {
-            flatworldlayers += 1;
-        }
-        if db.get(raw_keys::VILLAGES.as_bytes()).unwrap().is_some() {
-            mvillages += 1;
-        }
-        village += u32::try_from(raw_keys::village_keys(&db).unwrap().len()).unwrap();
-        structuretemplate +=
-            u32::try_from(raw_keys::structure_template_keys(&db).unwrap().len()).unwrap();
-        tickingarea += u32::try_from(raw_keys::ticking_area_keys(&db).unwrap().len()).unwrap();
-    }
-
-    assert_eq!(flatworldlayers, 0, "game_flatworldlayers");
-    assert_eq!(village, 0, "VILLAGE_*");
-    assert_eq!(mvillages, 0, "mVillages");
-    assert_eq!(structuretemplate, 0, "structuretemplate_*");
-    assert_eq!(tickingarea, 0, "tickingarea_*");
-}

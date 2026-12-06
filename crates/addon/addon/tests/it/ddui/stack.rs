@@ -215,18 +215,6 @@ fn only_a_file_ending_in_exactly_json_is_read() {
     assert_eq!(ui.diagnostics().count(), 3);
 }
 
-/// The accessor loads the group once and hands out the same group after.
-#[test]
-fn the_stack_loads_the_group_once() {
-    let stack = stack(vec![external(
-        1,
-        "addon",
-        vec![("ddui/root/r.json", demo_screen())],
-    )]);
-    let ui = stack.data_driven_ui();
-    assert!(std::ptr::eq(ui, stack.data_driven_ui()));
-}
-
 #[test]
 fn a_sub_folder_is_read_in_an_add_on_pack_and_not_in_a_shipped_one() {
     let stack = stack(vec![
@@ -939,49 +927,6 @@ fn within_one_pack_the_later_file_replaces_the_earlier_one() {
     assert_eq!(
         at(ui, "core/shadowed_definition"),
         [pair("addon", "ddui/root/a.json")]
-    );
-}
-
-/// Identifiers are compared byte for byte.
-#[test]
-fn identifiers_that_differ_in_case_are_two_definitions() {
-    let stack = stack(vec![
-        external(
-            1,
-            "top",
-            vec![("ddui/root/s.json", root_json("demo:Screen", TEXT_PANEL))],
-        ),
-        external(2, "bottom", vec![("ddui/root/s.json", demo_screen())]),
-    ]);
-    let ui = stack.data_driven_ui();
-    assert_eq!(
-        stored(ui.roots.iter()),
-        [pair("demo:Screen", "top"), pair("demo:screen", "bottom")]
-    );
-    assert_eq!(ui.diagnostics().count(), 0);
-}
-
-#[test]
-fn a_replacement_keeps_the_place_of_what_it_replaces() {
-    let stack = stack(vec![
-        external(
-            1,
-            "pack_1",
-            vec![
-                ("ddui/root/a.json", root_json("demo:a", TEXT_PANEL)),
-                ("ddui/root/b.json", root_json("demo:b", TEXT_PANEL)),
-            ],
-        ),
-        external(
-            2,
-            "pack_0",
-            vec![("ddui/root/z.json", root_json("demo:a", TEXT_PANEL))],
-        ),
-    ]);
-    let ui = stack.data_driven_ui();
-    assert_eq!(
-        stored(ui.roots.iter()),
-        [pair("demo:a", "pack_0"), pair("demo:b", "pack_1")]
     );
 }
 

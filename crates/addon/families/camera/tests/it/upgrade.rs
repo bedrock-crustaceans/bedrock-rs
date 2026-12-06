@@ -59,14 +59,6 @@ fn an_upgraded_preset_applies_the_inherited_starting_rotation_up_to_1_26_49() {
 }
 
 #[test]
-fn a_preset_read_at_1_26_50_does_not_apply_it() {
-    // The constructor's zero fill.
-    let document = loads(preset(&preset_with("1.26.50", r#""pos_x": 1"#)));
-    assert!(!document.applies_inherited_starting_rotation());
-    assert!(!document.apply_inherited_starting_rotation);
-}
-
-#[test]
 fn the_history_path_reads_a_1_21_60_preset_as_its_first_struct() {
     let cx = LoadContext::detached();
     let written =

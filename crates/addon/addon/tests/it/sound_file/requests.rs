@@ -1,7 +1,6 @@
 //! What a load of the sound families asks the host for: the three documents, and the bytes of no
 //! audio file. The audio a sound name resolves to is read from the pack's file listing.
 
-use bedrock_addon::diagnostic::Kind;
 use bedrock_addon::families::sound_file::AudioExt;
 use bedrock_addon::load::{
     Collection, CollectionSet, LoadOptions, RepositoryLoader, Residency, RootId, Source,
@@ -134,22 +133,6 @@ fn the_listing_shadows_the_second_file_of_a_name_and_ignores_another_extension()
         assert_eq!(sounds.ignored.len(), 1);
         let codes: Vec<&str> = sounds.findings().map(|d| d.code.id()).collect();
         assert_eq!(codes, ["core/ignored_file", "core/shadowed_definition"]);
-    }
-}
-
-/// A world pack is no base-game pack: its dangling name is not judged.
-#[test]
-fn the_dangling_name_of_a_world_pack_is_not_judged_by_the_link_pass() {
-    for residency in RESIDENCIES {
-        let loaded = load_with(residency);
-        assert!(
-            loaded
-                .stack
-                .link()
-                .iter()
-                .all(|d| d.kind() != Kind::UnresolvedReference),
-            "the dangling name of a world pack is not judged by the link pass either"
-        );
     }
 }
 

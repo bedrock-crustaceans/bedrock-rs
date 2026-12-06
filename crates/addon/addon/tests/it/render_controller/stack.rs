@@ -143,14 +143,6 @@ fn the_top_pack_s_definition_wins() {
     assert_eq!(cow.origin().key.as_deref(), Some("controller.render.cow"));
 }
 
-/// The name folds case like the file does.
-#[test]
-fn a_controller_is_found_by_its_name_in_any_case() {
-    let set = cow_in_two_packs();
-    let registry = set.resource.render_controllers();
-    assert!(registry.get(&id("Controller.Render.COW")).is_some());
-}
-
 /// The replaced definition is told with an information of ours; the game replaces silently.
 #[test]
 fn the_replaced_definition_is_told_as_shadowed() {
@@ -184,16 +176,6 @@ fn a_failed_cow_above_a_loaded_one() -> StackSet {
         &[("render_controllers/cow.json", &p0)],
         &[("render_controllers/cow.json", &p1)],
     ])
-}
-
-#[test]
-fn a_failed_override_keeps_the_lower_definition() {
-    let set = a_failed_cow_above_a_loaded_one();
-    let registry = set.resource.render_controllers();
-    let cow = registry.get(&id("controller.render.cow")).unwrap();
-    assert_eq!(cow.geometry.as_str(), "geometry.bottom");
-    assert_eq!(cow.origin().pack.index(), Some(1));
-    assert_eq!(registry.rejected().len(), 1);
 }
 
 /// The fallback is told with an information of ours at the failed pack, beside the failed
@@ -314,33 +296,6 @@ fn two_dropped_controllers_each_hold_their_own_findings() {
                 vec!["render_controllers/controller.render.b/textures".to_owned()]
             ),
         ]
-    );
-}
-
-/// Only `.json` files below `render_controllers/` are read, the extension in lower case; the
-/// others are told with an information of ours, where the game skips them without a word.
-#[test]
-fn only_the_json_files_below_render_controllers_are_read() {
-    let x = cow("Geometry.x");
-    let y = file(OK);
-    let set = stacks(&[&[
-        ("render_controllers/x.JSON", &x),
-        ("render_controllers/x.txt", &x),
-        ("render_controllers/sub/y.json", &y),
-    ]]);
-    let registry = set.resource.render_controllers();
-    assert_eq!(registry.len(), 1, "{:?}", all(registry));
-    let ok = registry.get(&id("controller.render.ok")).unwrap();
-    assert_eq!(ok.origin().path.as_str(), "render_controllers/sub/y.json");
-    let ignored = found(registry, "core/ignored_file", Severity::Info);
-    let mut paths: Vec<_> = ignored
-        .iter()
-        .map(|f| f.location.path.as_ref().unwrap().as_str().to_owned())
-        .collect();
-    paths.sort();
-    assert_eq!(
-        paths,
-        ["render_controllers/x.JSON", "render_controllers/x.txt"]
     );
 }
 

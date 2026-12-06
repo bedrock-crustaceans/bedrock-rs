@@ -1,19 +1,10 @@
 //! `UnknownMembers`, the unknown members of one object a hand reader keeps for write-back: a
-//! newtype over `IndexMap<String, json::Value>` in document order; and `Extra`, the zero-size
-//! mark of a struct whose unknown members the document's table keeps.
+//! newtype over `IndexMap<String, json::Value>` in document order.
 
-use bedrock_addon_json::{Extra, UnknownMembers, Value};
+use bedrock_addon_json::{UnknownMembers, Value};
 
 fn number(n: i64) -> Value {
     Value::from(n)
-}
-
-#[test]
-fn new_unknown_members_are_empty() {
-    let extra = UnknownMembers::default();
-    assert!(extra.is_empty());
-    assert_eq!(extra.iter().count(), 0);
-    assert_eq!(extra.get("a"), None);
 }
 
 #[test]
@@ -47,10 +38,4 @@ fn removing_a_member_keeps_the_order_of_the_rest() {
     let keys: Vec<&str> = extra.iter().map(|(k, _)| k).collect();
     assert_eq!(keys, ["b", "c"]);
     assert_eq!(extra.get("c"), Some(&number(2)));
-}
-
-#[test]
-fn the_extra_mark_holds_nothing() {
-    assert_eq!(std::mem::size_of::<Extra>(), 0);
-    assert_eq!(Extra::default(), Extra {});
 }

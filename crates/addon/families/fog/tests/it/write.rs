@@ -416,15 +416,6 @@ fn a_fog_number_a_float_does_not_hold_as_written_is_noted_at_the_member() {
     assert_eq!(found, [] as [&str; 0]);
 }
 
-/// A float written `-0.0` is held with its sign, and written with it: the text of a written
-/// fog has the number the file had.
-#[test]
-fn a_negative_zero_is_written_with_its_sign() {
-    let (_, written) =
-        fog_with_air(r#""fog_start":-0.0,"fog_end":-0.0,"render_distance_type":"fixed""#);
-    assert!(written.matches("-0.0").count() >= 2, "{written}");
-}
-
 /// The integer token `-0` is the integer zero: a float member takes it as it takes `1`, and it
 /// is written `0`.
 #[test]

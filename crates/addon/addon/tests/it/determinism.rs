@@ -285,7 +285,7 @@ fn loaded_in(
 }
 
 /// The five completion orders: issue, reverse and three seeded random ones.
-/// The seeds are the responder's constants; this is their pin.
+/// The seeds are the responder's constants.
 const ORDERS: [Order; 5] = [
     Order::Issue,
     Order::Reverse,
@@ -311,11 +311,6 @@ fn every_determinism_folder_is_a_fragment_the_stack_loads() {
         outside.is_empty(),
         "determinism folders the stack does not load: {outside:#?}"
     );
-}
-
-#[test]
-fn the_five_orders_are_issue_reverse_and_three_seeds() {
-    assert_eq!(Order::ALL, ORDERS);
 }
 
 /// Loads `template` with `options` in the five orders under both residencies and requires
@@ -1316,38 +1311,6 @@ fn a_member_of_findings_alone_shows_a_finding() {
         without_findings("S { rejected: [R { p: \"]\" }], x: 1, d: Diagnostics([D(2)]), y: [3] }"),
         "S { rejected: , x: 1, d: Diagnostics, y: [3] }"
     );
-}
-
-#[test]
-fn a_group_is_its_fields_and_the_rest_one_member() {
-    let empty = registry("entries: {}, rejected: [], diagnostics: Diagnostics([]),");
-    let bare = merged("V { names: [] }", "");
-    // A group is its fields; a registry, a path map, a `Merged` and a list are one member.
-    assert_eq!(
-        members(
-            r#"Group { a: Registry { entries: {Id("x, y"): Document { value: [1, 2] }}, .. }, b_c: [S { d: 1, e: "}, f: " }], g: Merged { value: 1 }, .. }"#
-        ),
-        [
-            (
-                "a",
-                r#"Registry { entries: {Id("x, y"): Document { value: [1, 2] }}, .. }"#
-            ),
-            ("b_c", r#"[S { d: 1, e: "}, f: " }]"#),
-            ("g", "Merged { value: 1 }"),
-        ]
-    );
-    for one in [
-        empty.as_str(),
-        "Files { entries: {}, .. }",
-        bare.as_str(),
-        r#"[(Language("en_US"), Merged { value: 1 })]"#,
-        "[ScriptBundle { files: {} }]",
-    ] {
-        assert_eq!(members(one), [("", one)]);
-    }
-    // `SoundFiles { … }` is a member of a group and no path map.
-    assert!(!is_documents("SoundFiles { entries: 1 }"));
-    assert!(is_documents("Files { entries: {}, .. }"));
 }
 
 /// The script bundles of the fixture stack are started by a module of their manifest, the

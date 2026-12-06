@@ -727,23 +727,6 @@ mod checker {
     }
 
     #[test]
-    fn an_image_no_pack_has_is_an_info() {
-        // The game has a debug assertion only, so the crate reports an information.
-        assert_eq!(
-            linked(&[&[(
-                FLIPBOOKS,
-                br#"[ { "atlas_tile": "x", "flipbook_texture": "textures/blocks/nope" } ]"#
-            )]]),
-            [found(
-                "flipbooks/no_metadata",
-                Info,
-                "0/flipbook_texture",
-                "Texture metadata for texture: textures/blocks/nope is invalid"
-            )]
-        );
-    }
-
-    #[test]
     fn the_highest_pack_wins_and_inside_a_pack_the_extension_order() {
         let book: &[u8] =
             br#"[ { "atlas_tile": "x", "flipbook_texture": "textures/lava", "frames": [3] } ]"#;

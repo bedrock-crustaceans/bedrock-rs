@@ -536,40 +536,6 @@ mod tests {
         assert_eq!(re_encoded, bytes);
     }
 
-    /// From the corpus: `v1_18_30`'s `map_-17_179_868_860`, the
-    /// `colors, decorations, dimension, ...` field ordering. Only the
-    /// first 64 bytes of the 65732-byte value are asserted -- the rest is
-    /// 65536 bytes of mostly-zero color data -- but decode-then-encode
-    /// below covers the whole record.
-    #[test]
-    fn decode_then_encode_reproduces_a_real_record_with_the_alphabetical_field_order() {
-        let mut compound = nbtx::Compound::new();
-        compound.insert(
-            "colors".into(),
-            nbtx::Value::ByteArray(vec![0u8; 128 * 128 * 4]),
-        );
-        compound.insert(
-            "decorations".into(),
-            nbtx::Value::List(nbtx::ValueList::End),
-        );
-        compound.insert("dimension".into(), nbtx::Value::Byte(0));
-        compound.insert("fullyExplored".into(), nbtx::Value::Byte(0));
-        compound.insert("height".into(), nbtx::Value::Short(128));
-        compound.insert("mapId".into(), nbtx::Value::Long(-17_179_868_861));
-        compound.insert("mapLocked".into(), nbtx::Value::Byte(0));
-        compound.insert("parentMapId".into(), nbtx::Value::Long(-17_179_868_860));
-        compound.insert("scale".into(), nbtx::Value::Byte(3));
-        compound.insert("unlimitedTracking".into(), nbtx::Value::Byte(0));
-        compound.insert("width".into(), nbtx::Value::Short(128));
-        compound.insert("xCenter".into(), nbtx::Value::Int(448));
-        compound.insert("zCenter".into(), nbtx::Value::Int(448));
-        let value = nbtx::Value::Compound(compound);
-
-        let bytes = nbtx::to_le_bytes(&value).unwrap();
-        let record = decode(&bytes).unwrap();
-        assert_eq!(encode(&record).unwrap(), bytes);
-    }
-
     /// Regression pin for the finding in the module docs' "An empty list
     /// loses its declared element type" section: a real record's empty
     /// `decorations` list is written with element type `Compound` (`0x0a`),

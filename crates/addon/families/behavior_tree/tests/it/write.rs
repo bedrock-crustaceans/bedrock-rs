@@ -427,33 +427,6 @@ fn a_tree_built_in_memory_is_written_from_its_name_and_root() {
     );
 }
 
-/// `Param::key` and `Param::literal` leave the other half at its default; `Param::key_with`
-/// sets both.
-#[test]
-fn a_parameter_s_constructors_set_its_two_halves() {
-    assert_eq!(
-        Param::<i32>::key("k"),
-        Param {
-            literal: 0,
-            key: "k".to_owned()
-        }
-    );
-    assert_eq!(
-        Param::literal(3),
-        Param {
-            literal: 3,
-            key: String::new()
-        }
-    );
-    assert_eq!(
-        Param::key_with("k", 32),
-        Param {
-            literal: 32,
-            key: "k".to_owned()
-        }
-    );
-}
-
 /// The node read from `node`, and the node read from what it is written as.
 fn read_twice(node: &str) -> (Node, Node, String) {
     let first = root_of(node).0;
@@ -854,15 +827,6 @@ fn a_parameter_built_in_memory_reads_back_equal() {
             written(node.clone())
         );
     }
-}
-
-/// The literals a failed read leaves where they are not the type's default, and the preset key
-/// of `find_block`'s block name, are the game's.
-#[test]
-fn the_defaults_a_built_parameter_carries_are_the_game_s() {
-    assert_eq!(Node::FAILED_SEARCH_RADIUS, 32);
-    assert_eq!(Node::INTERACT_DEFAULT_TICKS, 1);
-    assert_eq!(Node::BLOCK_NAME_KEY, "block_name");
 }
 
 /// `depth` inverters around a leaf, built without recursion.

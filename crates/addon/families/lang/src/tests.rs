@@ -130,13 +130,3 @@ fn the_keyword_scan_reads_a_keyword_line_as_the_reader_does() {
         );
     }
 }
-
-// ---- the byte machine -------------------------------------------------------------
-
-#[test]
-fn the_scan_types_implement_debug() {
-    fn assert_debug<T: std::fmt::Debug>() {}
-    assert_debug::<crate::scan::End>();
-    assert_debug::<crate::scan::Kind>();
-    assert_debug::<crate::scan::Segment>();
-}

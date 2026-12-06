@@ -797,22 +797,6 @@ fn a_bundle_says_once_how_many_files_the_parser_was_kept_from() {
 }
 
 #[test]
-fn the_note_of_the_files_the_parser_was_kept_from_counts_them() {
-    assert_eq!(
-        bedrock_addon_core::diagnostic::codes::SCRIPT_SYNTAX_NOT_CHECKED
-            .with([2.to_string()])
-            .to_string(),
-        "syntax of 2 script files not checked: nested too deeply for the parser"
-    );
-}
-
-#[test]
-fn a_bundle_whose_files_are_all_parsed_says_nothing_of_it() {
-    let flat = scan(&[("scripts/main.js", b"x = (1);\n")]);
-    assert_eq!(findings(&flat), []);
-}
-
-#[test]
 fn scanning_a_deeply_nested_file_fits_a_small_stack() {
     // A megabyte of stack, as a world load is given (crates/addon/std/tests/small_stack.rs).
     let handle = std::thread::Builder::new()

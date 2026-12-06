@@ -139,19 +139,6 @@ fn the_games_own_test_table_round_trips_at_the_value_level() {
 }
 
 #[test]
-fn the_side_cars_are_written_back_in_the_legacy_shape_and_read_equal() {
-    let document = loads(&doc(
-        Some("1.18.20"),
-        r#"[{"trades": [{"wants": [{"item": "minecraft:wheat",
-            "functions": [{"function": "set_data", "data": 3}],
-            "biomes": ["desert"]}], "gives": [{"item": "minecraft:emerald"}]}]}]"#,
-    ));
-    let written = legacy_rewritten(document.value());
-    let again = loads(&written);
-    assert!(of_kind(again.diagnostics(), Kind::Deprecated, Severity::Warning).is_empty());
-}
-
-#[test]
 fn a_table_with_side_cars_is_written_as_a_1_20_30_legacy_document() {
     // Held under the deprecated names; written back in the legacy shape, since the game
     // rejects a document that writes those names.

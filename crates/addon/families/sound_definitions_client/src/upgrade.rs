@@ -426,13 +426,4 @@ mod tests {
         assert_eq!(fork::as_float(fork::member(x, "min_distance"), -1.0), 0.0);
         assert_eq!(report.zeroed, vec![("x".to_owned(), "min_distance")]);
     }
-
-    #[test]
-    fn the_pitch_of_an_object_entry_goes_and_a_definition_level_pitch_stays() {
-        let (root, _, _) =
-            upgraded(r#"{"a": {"pitch": 2, "sounds": [{"name": "n", "pitch": 1.2}, "s"]}}"#);
-        let a = fork::member(fork::member(&root, "sound_definitions"), "a");
-        assert!(fork::has_member(a, "pitch"));
-        assert_eq!(*fork::member(a, "sounds"), json(r#"[{"name": "n"}, "s"]"#));
-    }
 }

@@ -6,9 +6,7 @@ use bedrock_addon_core::document::JsonDocument;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::FormatVersion;
-use bedrock_addon_core::versioning::VersionChain;
 use bedrock_addon_family_dimension::Dimension;
-use bedrock_addon_family_dimension::history::DimensionHistory;
 
 use crate::common::*;
 
@@ -103,15 +101,6 @@ fn the_format_version_member_is_not_an_unknown_member() {
         document.diagnostics().is_empty(),
         "{:#?}",
         document.diagnostics()
-    );
-}
-
-#[test]
-fn the_chain_is_1_18_0_then_1_26_50() {
-    let versions = <DimensionHistory as VersionChain<_>>::VERSIONS;
-    assert_eq!(
-        versions,
-        [FormatVersion::new(1, 18, 0), FormatVersion::new(1, 26, 50)]
     );
 }
 

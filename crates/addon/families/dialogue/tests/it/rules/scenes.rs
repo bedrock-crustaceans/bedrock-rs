@@ -1,7 +1,7 @@
 //! The rules that drop a scene, in the game's order, and the findings of the members it reads
 //! another way than written.
 
-use bedrock_addon_core::diagnostic::{Severity, codes};
+use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_family_dialogue::codes as dialogue_codes;
 
 use crate::common::*;
@@ -171,25 +171,6 @@ fn the_registry_reports_the_findings_of_a_scene_dropped_for_its_empty_tag_and_of
             ),
             ("dialogue/scene_command_type", Severity::Error, true),
         ]
-    );
-}
-
-/// The game coerces the text without a word; we report it as an `InvalidType` info of the
-/// scene.
-#[test]
-fn a_coerced_text_is_an_invalid_type_info_of_its_scene() {
-    let registry = load_fixture("text_coercion");
-    let coerced = scene(&registry, "number");
-    assert_eq!(
-        names(coerced.diagnostics(), Severity::Info),
-        ["core/invalid_type"]
-    );
-    assert!(
-        coerced
-            .diagnostics()
-            .iter()
-            .next()
-            .is_some_and(|d| d.code.is(&codes::INVALID_TYPE))
     );
 }
 

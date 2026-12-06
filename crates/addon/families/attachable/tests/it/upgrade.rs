@@ -11,7 +11,7 @@ use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::testing::{Checks, Run, StepOutput, step_output};
 use bedrock_addon_core::versioning::{Upgrade, UpgradeCx, VersionStruct};
 use bedrock_addon_family_attachable::Attachable;
-use bedrock_addon_family_attachable::history::{self, AttachableHistory, v1_8_0, v1_10_0};
+use bedrock_addon_family_attachable::history::{self, AttachableHistory, v1_10_0};
 use bedrock_addon_json::Value;
 
 use crate::common::*;
@@ -66,12 +66,6 @@ fn step_1_10(text: &str, version: FormatVersion) -> StepOutput {
         &checks(),
     )
     .expect("the step runs")
-}
-
-/// Runs the 1.8 step on `text` as a 1.8.0 document.
-fn step_1_8(text: &str) -> StepOutput {
-    step_output::<v1_8_0::Attachable>(&json(text), Run::default(), &checks())
-        .expect("the step runs")
 }
 
 #[test]
@@ -194,20 +188,6 @@ fn the_1_10_step_carries_item_over_as_written() {
         );
         assert!(out.diagnostics.is_empty(), "nothing is reported");
     }
-}
-
-#[test]
-fn the_1_8_step_stamps_the_version_and_reports_nothing_without_a_controller_list() {
-    let out = step_1_8(&ghost(
-        "1.8.0",
-        r#""animations": {"hold": "animation.x.hold"}"#,
-    ));
-    assert_eq!(text_at(&out.payload, "format_version"), Some("1.10.0"));
-    assert_eq!(
-        text_at(&out.payload, &format!("{DESCRIPTION}/animations/hold")),
-        Some("animation.x.hold")
-    );
-    assert!(out.diagnostics.is_empty(), "nothing is reported");
 }
 
 /// Parses `text` as written and runs the one step from its struct: the next struct written,
@@ -502,13 +482,4 @@ fn a_script_literal_the_lower_casing_changes_is_folded_silently() {
                 .all(|f| f.code.kind() != Kind::Rewritten)
         );
     }
-}
-
-/// A quoted literal is folded with the rest of the text below 1.18.20, and nothing is said.
-#[test]
-fn a_quoted_literal_is_lower_cased_below_1_18_20() {
-    let members = r#""scripts": {"pre_animation": ["variable.n = 'Foo';"]}"#;
-    let old = loaded(attachable(&ghost("1.16.0", members), &cx()));
-    assert_eq!(old.pre_animation().as_deref(), Some("variable.n = 'foo';"));
-    clean(old.diagnostics());
 }

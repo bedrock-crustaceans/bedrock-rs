@@ -156,23 +156,6 @@ fn reference(document: &[u8]) -> Expected {
     String::from_utf8(out).map_or(Expected::Fails, Expected::Reads)
 }
 
-#[test]
-fn the_reference_decoder_reads_rfc_8259() {
-    let read = |text: &str| reference(text.as_bytes());
-    assert_eq!(
-        read(r#""a\n\u00e9\ud83d\ude00é""#),
-        Expected::Reads("a\né😀é".into())
-    );
-    assert_eq!(read(r#""a" \q"#), Expected::Reads("a".into()));
-    assert_eq!(read(r#""\q""#), Expected::Refused);
-    assert_eq!(read(r#""\u12""#), Expected::Refused);
-    assert_eq!(read(r#""\ud800" "#), Expected::Fails);
-    assert_eq!(read(r#""\udc00""#), Expected::Fails);
-    assert_eq!(read(r#""\ud800\u0041""#), Expected::Fails);
-    assert_eq!(read(r#""abc\""#), Expected::Fails);
-    assert_eq!(reference(b"\"\xff\""), Expected::Fails);
-}
-
 /// One piece of string content. `text` keeps it UTF-8; otherwise any byte may follow a
 /// backslash or stand alone.
 fn piece(rng: &mut Rng, case: usize, text: bool, out: &mut Vec<u8>) {

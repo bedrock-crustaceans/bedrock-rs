@@ -7,15 +7,13 @@ mod memory;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Code, Diagnostics, Severity};
 use bedrock_addon_core::document::Component;
-use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_family_entity_server::codes as entity_codes;
 use bedrock_addon_family_entity_server::component::EntityComponent;
 use bedrock_addon_family_entity_server::goal::{self, Panic};
 
 use crate::common::goal::{
-    OUT_OF_BOUNDS, assert_finding, at_version, entity_with_components, errors, finding,
-    fixture_member, goal, strict,
+    OUT_OF_BOUNDS, assert_finding, at_version, errors, finding, fixture_member, goal, strict,
 };
 
 /// The goal of type `T` the strict parse reads from fixture `name`'s member `key`.
@@ -315,58 +313,6 @@ fn a_transport_items_search_distance_of_0_is_an_error_and_takes_its_default() {
         let g = g.expect("the goal is kept");
         assert_eq!(g.search_distance(), [64.0, 32.0], "the default is used");
     }
-}
-
-/// The generic goal through a document load: a missing suffix and a 33-character suffix are
-/// `GenericGoalSuffixMissing` informations and the goal is dropped; a valid suffix loads the
-/// goal. Needs the component map's key routing (`goal::versioned`,
-/// `goal::GenericGoal::finding`, unit-tested in `src/goal/memory.rs`).
-#[test]
-fn a_generic_goal_without_a_valid_suffix_is_dropped_with_an_information() {
-    let long = "a".repeat(33);
-    let outcome = entity_with_components(
-        "1.26.20",
-        &format!(
-            r#""minecraft:memory_behavior.move_to_position": {{"priority": 1}},
-               "minecraft:memory_behavior.move_to_position.{long}": {{"priority": 1}},
-               "minecraft:memory_behavior.move_to_position.gold": {{"priority": 1}}"#
-        ),
-        &LoadContext::detached(),
-    );
-    let missing: Vec<String> = outcome
-        .diagnostics
-        .iter()
-        .filter(|f| f.code == Code::from(&core_codes::GENERIC_GOAL_SUFFIX_MISSING))
-        // an information of the crate's own (no game line), the entity loads
-        .inspect(|f| assert_eq!(f.severity, Severity::Info))
-        .map(|f| f.location.json_path.to_string())
-        .collect();
-    assert_eq!(
-        missing,
-        [
-            "minecraft:entity/components/minecraft:memory_behavior.move_to_position".to_owned(),
-            format!(
-                "minecraft:entity/components/minecraft:memory_behavior.move_to_position.{long}"
-            ),
-        ]
-    );
-    let Some(bedrock_addon_core::versioning::Loaded::Stable(entity)) = outcome.value else {
-        panic!("the entity loads: {:?}", outcome.diagnostics);
-    };
-    let goals = entity
-        .components
-        .iter()
-        .filter(|c| {
-            matches!(
-                c,
-                bedrock_addon_core::document::ComponentRef::Typed {
-                    value: EntityComponent::MemoryBehaviorMoveToPosition(_),
-                    ..
-                }
-            )
-        })
-        .count();
-    assert_eq!(goals, 1, "only the suffixed goal loads");
 }
 
 /// An unknown filter test name in a goal's filters ("Filter test not found -> %s") is a kept

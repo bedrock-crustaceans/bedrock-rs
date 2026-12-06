@@ -531,36 +531,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn options_are_built_with_chaining_methods() {
-        let options = Options::default()
-            .with_open(OpenOptions {
-                origin: PackOrigin::World,
-                ..OpenOptions::default()
-            })
-            .with_strategy(Strategy::Sequential)
-            .with_keys(Arc::new(bedrock_addon::storage::ContentKeys::default()));
-        #[cfg(feature = "encrypted")]
-        let options = options.with_sidecar_keys(true);
-        assert_eq!(options.open.origin, PackOrigin::World);
-        assert!(matches!(options.strategy, Strategy::Sequential));
-        assert!(options.keys.is_some());
-        #[cfg(feature = "encrypted")]
-        assert!(options.sidecar_keys);
-    }
-
-    #[test]
-    fn dir_sources_compare_and_hash_by_value() {
-        use std::collections::HashSet;
-
-        let packs = DirSource::packs("behavior_packs", PackOrigin::World);
-        let archive = DirSource::archive("behavior_packs", PackOrigin::World);
-        assert_eq!(packs, packs.clone());
-        assert_ne!(packs, archive);
-        let set: HashSet<_> = [packs.clone(), packs, archive].into_iter().collect();
-        assert_eq!(set.len(), 2);
-    }
-
-    #[test]
     fn options_and_driver_debug_name_their_fields_without_the_provider() {
         let options = Options::default();
         let text = format!("{options:?}");

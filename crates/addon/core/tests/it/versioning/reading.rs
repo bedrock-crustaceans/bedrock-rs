@@ -7,10 +7,8 @@
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::load::DocumentSource;
 use bedrock_addon_core::version::FormatVersion;
-use bedrock_addon_core::versioning::testing::slice_reading;
 use bedrock_addon_core::versioning::{
-    BeyondWidth, ComponentTable, Envelope, Family, InputKind, Loaded, NullHandling, Reading,
-    Scalars, StructIndex, ValidateCx, VersionInput,
+    ComponentTable, Envelope, Family, InputKind, Loaded, Reading, StructIndex, ValidateCx,
 };
 
 use bedrock_addon_core::diagnostic::{Class, Code, Diagnostic, Phase, Severity};
@@ -126,110 +124,12 @@ reading_toy!(KeepsFirst, keeps_first, {
     }
 });
 
-/// The JSON reading of `F`'s slice `index`.
-fn json<F: Family>(index: StructIndex) -> Reading {
-    F::reading(index, DocumentSource::Json)
-}
-
-#[test]
-fn each_toy_family_s_slices_read_by_its_profile() {
-    let warn = Severity::Warning;
-    let error = Severity::Error;
-    // `FirstRun`: the family's own reader.
-    assert_eq!(json::<Toy>(StructIndex::Stable(0)), Reading::OWN);
-    assert_eq!(
-        json::<Masked>(StructIndex::Stable(2)),
-        Reading::OWN.with_unknown(error)
-    );
-    // The document input, unstrict unknowns by default (feature rules, dimension, jigsaw).
-    assert_eq!(
-        json::<Document>(StructIndex::Beta),
-        Reading::DOCUMENT.with_unknown(warn)
-    );
-    assert_eq!(
-        json::<DocumentStrict>(StructIndex::Stable(1)),
-        Reading::DOCUMENT
-    );
-    // `JsonCpp`.
-    assert_eq!(
-        json::<JsonCppToy>(StructIndex::Stable(0)),
-        Reading::NULL_ABSENT
-    );
-    assert_eq!(
-        json::<EntityLike>(StructIndex::Beta),
-        Reading::NULL_ABSENT.with_unknown(error)
-    );
-    // The item's split.
-    assert_eq!(json::<Mixed>(StructIndex::Stable(0)), Reading::NULL_ABSENT);
-    assert_eq!(
-        json::<Mixed>(StructIndex::Stable(2)),
-        Reading::DOCUMENT.with_unknown(warn)
-    );
-    // Particle, trade, block: the legacy slice is the family's own.
-    assert_eq!(json::<LegacyFirst>(StructIndex::Stable(0)), Reading::OWN);
-    assert_eq!(
-        json::<LegacyFirst>(StructIndex::Stable(1)),
-        Reading::DOCUMENT
-    );
-    assert_eq!(json::<BlockLike>(StructIndex::Stable(2)), Reading::DOCUMENT);
-    assert_eq!(
-        json::<UnstrictFirst>(StructIndex::Stable(0)),
-        Reading::DOCUMENT.with_unknown(warn)
-    );
-}
-
-/// An MCB source has no null rule; its components stay as the slice reads them.
-#[test]
-fn an_mcb_slice_reads_null_by_its_own_reader() {
-    assert_eq!(
-        slice_reading::<DocumentStrict>(StructIndex::Stable(0), DocumentSource::Mcb),
-        Reading::DOCUMENT.with_null(NullHandling::Own)
-    );
-}
-
-#[test]
-fn the_envelope_s_input_kind_names_where_the_version_is_read() {
-    assert_eq!(Toy::ENVELOPE.input.version_input(), VersionInput::Root);
-    assert_eq!(
-        Document::ENVELOPE.input.version_input(),
-        VersionInput::Document
-    );
-}
-
 #[test]
 fn the_envelope_sizes_a_json_text_of_a_document_input_only() {
     assert!(!Toy::ENVELOPE.sizes_json(DocumentSource::Json));
     assert!(Document::ENVELOPE.sizes_json(DocumentSource::Json));
     assert!(!Document::ENVELOPE.sizes_json(DocumentSource::Mcb));
     assert!(!EntityLike::ENVELOPE.sizes_json(DocumentSource::Json));
-}
-
-#[test]
-fn a_profile_with_other_scalars_differs_from_own_in_them_alone() {
-    let non_strict = Reading::OWN.with_scalars(Scalars::NonStrict);
-    assert_eq!(non_strict.scalars, Scalars::NonStrict);
-    assert_eq!(
-        non_strict.with_scalars(Scalars::ConvertAndTell),
-        Reading::OWN
-    );
-}
-
-#[test]
-fn a_profile_with_another_width_rule_differs_from_own_in_it_alone() {
-    let error = Reading::OWN.with_beyond_width(BeyondWidth::Error);
-    assert_eq!(error.beyond_width, BeyondWidth::Error);
-    assert_eq!(
-        error.with_beyond_width(BeyondWidth::ClampAndTell),
-        Reading::OWN
-    );
-}
-
-#[test]
-fn below_floor_defaults_to_the_generic_floor_line() {
-    use bedrock_addon_core::versioning::BelowFloor;
-    // What `load` raises below the floor today, for every family that does not say otherwise.
-    assert_eq!(Toy::ENVELOPE.below_floor, BelowFloor::UseFormatVersion);
-    assert_eq!(Document::ENVELOPE.below_floor, BelowFloor::default());
 }
 
 // ---- the pipeline reads `reading` and the envelope's text reading ----

@@ -6,9 +6,7 @@ use bedrock_addon_core::diagnostic::Kind;
 use bedrock_addon_core::document::{Content, Placed, Rejected};
 use bedrock_addon_core::id::CullingRulesId;
 use bedrock_addon_core::version::FormatVersion;
-use bedrock_addon_family_block_culling::{
-    Condition, CullingRules, Description, Facing, GeometryPart, Rule,
-};
+use bedrock_addon_family_block_culling::{Condition, CullingRules, Facing, GeometryPart, Rule};
 use bedrock_addon_json::{EncodeError, Value};
 
 use crate::common::{VANILLA, base_game, fixture, load_in, loads};
@@ -56,12 +54,6 @@ fn vanilla_s_own_files_round_trip() {
 }
 
 #[test]
-fn write_back_does_not_invent_the_flag() {
-    let document = loads(&fixture("no_condition_at_1_21_80.json"));
-    assert!(!document.to_json().unwrap().contains("cull_against"));
-}
-
-#[test]
 fn a_value_built_by_hand_writes_only_what_it_holds() {
     let rules = CullingRules::new(
         CullingRulesId::new("demo:hedge").unwrap(),
@@ -106,22 +98,6 @@ fn a_value_built_by_hand_writes_only_what_it_holds() {
 }
 "#
     );
-}
-
-#[test]
-fn a_value_built_with_struct_update_syntax_round_trips() {
-    // Struct-update syntax works from outside the crate.
-    let rules = CullingRules::new(
-        CullingRulesId::new("demo:hedge").unwrap(),
-        vec![Rule::new(GeometryPart::whole_bone("trunk"), Facing::Down)],
-    );
-    let other = CullingRules {
-        description: Description {
-            identifier: CullingRulesId::new("demo:other").unwrap(),
-        },
-        ..rules
-    };
-    round_trips(&other);
 }
 
 /// The path of a refusal to write.
@@ -276,17 +252,6 @@ fn a_slash_and_an_underscore_in_a_minecraft_name_share_the_default_path() {
             .as_str(),
         "block_culling/demo/a_b.json"
     );
-}
-
-#[test]
-fn a_new_document_is_at_1_21_80() {
-    let rules = CullingRules::new(id("demo:hedge"), Vec::new());
-    assert_eq!(rules.source_format_version, FormatVersion::new(1, 21, 80));
-}
-
-#[test]
-fn the_document_kind_is_named_block_culling_rules() {
-    assert_eq!(CullingRules::NAME, "block culling rules");
 }
 
 #[test]

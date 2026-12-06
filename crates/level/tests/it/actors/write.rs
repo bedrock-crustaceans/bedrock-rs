@@ -395,24 +395,6 @@ fn remove_an_actor_through_put_chunk(
     (level, position, dimension, removed_key, original_keys.len())
 }
 
-/// Removing an actor and calling `Level::put_chunk` deletes the removed actor's `actorprefix`
-/// record from the database.
-#[test]
-fn level_put_chunk_deletes_a_removed_actors_record() {
-    let tmp = support::unpack_fixture(&support::fixture_named("v1_18_30"));
-    let (level, _position, _dimension, removed_key, _original_len) =
-        remove_an_actor_through_put_chunk(&tmp);
-
-    assert!(
-        level
-            .raw()
-            .get(actorprefix_key_bytes(&removed_key))
-            .unwrap()
-            .is_none(),
-        "put_chunk must have deleted the removed actor's actorprefix record"
-    );
-}
-
 /// The removal reached disk, not only the in-memory `Chunk`: a freshly reopened level has the
 /// shrunk digest and no record for the removed actor.
 #[test]

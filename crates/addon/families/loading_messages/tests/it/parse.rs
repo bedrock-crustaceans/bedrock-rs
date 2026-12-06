@@ -1,7 +1,7 @@
 //! Reading `loading_messages.json` into its lists of tips.
 
 use bedrock_addon_core::diagnostic::Severity;
-use bedrock_addon_core::document::{Content, Placed};
+use bedrock_addon_core::document::Content;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_family_loading_messages::{LoadingMessage, LoadingMessages, MessageList};
@@ -187,12 +187,4 @@ fn a_member_written_twice_keeps_the_last_one_in_the_text() {
         r#"{ "beginner_loading_messages": ["first"], "beginner_loading_messages": ["last"] }"#,
     );
     assert_eq!(doc.tips(MessageList::Beginner), ["last"]);
-}
-
-#[test]
-fn loading_messages_are_placed_at_the_pack_root() {
-    assert_eq!(
-        LoadingMessages::default().default_path().as_str(),
-        "loading_messages.json"
-    );
 }

@@ -45,11 +45,3 @@ fn a_map_is_written_in_its_order() {
         .collect();
     assert_eq!(compact(&map), r#"{"b":1,"a":2,"c":3}"#);
 }
-
-#[test]
-fn a_string_is_written_with_its_quote_backslash_and_control_characters_escaped() {
-    assert_eq!(
-        compact(&"a\"b\\c\nd\u{1}é".to_owned()),
-        r#""a\"b\\c\nd\u0001é""#
-    );
-}

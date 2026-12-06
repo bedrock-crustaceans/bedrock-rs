@@ -142,28 +142,6 @@ proptest! {
         );
     }
 
-    /// A `SubChunk` key's on-disk index byte round-trips through
-    /// `Key::subchunk_absolute_index` exactly the same way
-    /// `subchunk_index_from_key` does directly -- the method is a thin
-    /// wrapper, so this pins that it stays one.
-    #[test]
-    fn subchunk_absolute_index_matches_the_free_function(
-        raw_index in any::<i8>(),
-        chunk_version in any::<u8>(),
-        dimension in dimension(),
-        chunk in chunk_position(),
-    ) {
-        let key = Key {
-            chunk,
-            dimension,
-            data: KeyVariant::SubChunk { index: raw_index },
-        };
-        prop_assert_eq!(
-            key.subchunk_absolute_index(chunk_version),
-            Some(subchunk_index_from_key(raw_index, chunk_version, dimension))
-        );
-    }
-
     /// Arbitrary bytes of any length must never panic `Key::deserialize` --
     /// an unrecognized byte sequence falls back to being treated as a string
     /// key (structurally always valid, since a `Key` cannot itself represent

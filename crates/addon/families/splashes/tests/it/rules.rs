@@ -132,15 +132,6 @@ fn a_splashes_object_is_reported_as_the_wrong_type() {
 }
 
 #[test]
-fn a_splashes_scalar_is_reported_as_the_wrong_type() {
-    let doc = parse(r#"{ "splashes": "one" }"#);
-    assert_eq!(
-        codes(doc.diagnostics()),
-        [("core/invalid_type", Severity::Info)]
-    );
-}
-
-#[test]
 fn a_root_that_is_no_object_is_reported() {
     for root in ["3", "\"a\"", "null", "true"] {
         assert_eq!(

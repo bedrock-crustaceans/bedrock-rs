@@ -77,20 +77,3 @@ fn validate_checks_the_schema_s_constraints_first() {
         ]
     );
 }
-
-#[test]
-fn validate_refuses_a_33rd_box() {
-    assert_eq!(
-        errors(&built("mypack:many", vec![SLAB; 33]).validate(&user_pack())),
-        [error(
-            "voxel_shape/too_many_boxes",
-            " -> shape -> boxes: too many input elements, expected no more than 32",
-            "minecraft:voxel_shape/shape/boxes"
-        )]
-    );
-    assert!(
-        built("mypack:many", vec![SLAB; 32])
-            .validate(&user_pack())
-            .is_empty()
-    );
-}

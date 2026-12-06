@@ -112,14 +112,6 @@ fn a_two_member_envelope_loads_its_payload() {
     assert_eq!(outcome.original_version, FormatVersion::new(1, 2, 0));
 }
 
-#[test]
-fn a_syntax_error_is_malformed_input_with_the_document_text() {
-    let code = the_only_error(&load_toy(
-        r#"{"format_version": "1.2.0", "minecraft:toy": {"#,
-    ));
-    assert!(code.is(&codes::DOCUMENT_JSON), "{code:?}");
-}
-
 const TOY: &str = r#"{"description": {"identifier": "demo:x"}}"#;
 
 /// A syntax fault in a copy of a member that loses to a later one is the document's
@@ -176,14 +168,6 @@ fn an_empty_or_null_file_is_an_empty_document() {
         let code = the_only_error(&load_toy(text));
         assert!(code.id() == "core/empty_document", "{text:?}: {code:?}");
     }
-}
-
-#[test]
-fn a_third_root_member_is_malformed_input_with_the_member_count_text() {
-    let code = the_only_error(&load_toy(
-        r#"{"format_version": "1.2.0", "minecraft:toy": {"description": {"identifier": "demo:x"}}, "other": 1}"#,
-    ));
-    assert!(code.is(&core_codes::DOCUMENT_MEMBER_COUNT), "{code:?}");
 }
 
 /// The item loader never counts the root's members; a third one

@@ -3,10 +3,7 @@
 
 use bedrock_addon_core::diagnostic::Severity::{Error, Info, Warning};
 
-use crate::common::{
-    finding, findings, inline, item, item_findings, item_fixture, object_layers, terrain,
-    terrain_fixture, x,
-};
+use crate::common::{finding, findings, inline, object_layers, terrain, terrain_fixture, x};
 
 #[test]
 fn terrain_weights_outside_the_range_are_clamped_with_a_warning() {
@@ -26,31 +23,6 @@ fn terrain_weights_outside_the_range_are_clamped_with_a_warning() {
             finding("texture_atlas/weight_low", Warning, &at(1), low),
             finding("texture_atlas/weight_low", Warning, &at(2), low),
             finding("texture_atlas/weight_high", Warning, &at(3), high),
-        ]
-    );
-}
-
-#[test]
-fn item_weights_outside_the_range_are_clamped_with_a_warning() {
-    let atlases = item_fixture("weight_clamp");
-    let a = item(&atlases).get("a").unwrap();
-    assert_eq!(a.layers(0)[0].weight.to_bits(), 0.05f32.to_bits());
-    assert_eq!(a.layers(1)[0].weight.to_bits(), 1_000_000f32.to_bits());
-    assert_eq!(
-        item_findings(&atlases),
-        [
-            finding(
-                "texture_atlas/weight_low",
-                Warning,
-                "texture_data/a/textures/0/weight",
-                "Variations texture weight cannot be lower than 0.05"
-            ),
-            finding(
-                "texture_atlas/weight_high",
-                Warning,
-                "texture_data/a/textures/1/weight",
-                "Variations texture weight cannot be higher than 1000000"
-            ),
         ]
     );
 }

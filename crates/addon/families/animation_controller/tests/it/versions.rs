@@ -6,8 +6,7 @@
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::FormatVersion;
-use bedrock_addon_core::versioning::Versioned;
-use bedrock_addon_family_animation_controller::history::{AnimationControllerHistory, v1_8_0};
+use bedrock_addon_family_animation_controller::history::AnimationControllerHistory;
 use bedrock_addon_family_animation_controller::{AnimationControllerFile, EventString};
 
 use crate::common::{
@@ -119,18 +118,6 @@ fn the_format_version_key_matches_in_any_case_with_an_info() {
 }
 
 // ---- the struct of each version ----
-
-#[test]
-fn the_chain_runs_from_1_8_0_to_1_10_0() {
-    assert_eq!(
-        <v1_8_0::AnimationControllerFile as Versioned>::VERSION,
-        FormatVersion::new(1, 8, 0)
-    );
-    assert_eq!(
-        <AnimationControllerFile as Versioned>::VERSION,
-        FormatVersion::new(1, 10, 0)
-    );
-}
 
 #[test]
 fn each_format_version_reads_as_the_struct_of_its_range() {

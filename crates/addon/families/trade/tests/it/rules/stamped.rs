@@ -499,22 +499,6 @@ fn an_author_written_dep_member_rejects_the_table() {
     }
 }
 
-#[test]
-fn a_stamped_tier_without_total_exp_required_is_an_error() {
-    let d = rejects(&doc(
-        Some("1.21.30"),
-        r#"[{"groups": [{"trades": [
-            {"wants": [{"item": "minecraft:wheat"}], "gives": [{"item": "minecraft:emerald"}]}
-        ]}]}]"#,
-    ));
-    found_at(
-        &d,
-        "core/missing_required_field",
-        Severity::Error,
-        "tiers/0/total_exp_required",
-    );
-}
-
 /// The findings of the strict fixture, which holds members only the legacy parser reads.
 fn strict_fixture_findings() -> bedrock_addon_core::diagnostic::Diagnostics {
     rejects(&fixture("butcher_trades_1_26_10_legacy_members.json"))

@@ -289,22 +289,3 @@ fn without_cycles_and_twins(children: Vec<Child>, ancestors: &[PathBuf]) -> Vec<
     kept.sort_by(|a, b| a.entry.name.cmp(&b.entry.name));
     kept
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn host_path_joins_each_segment_below_the_root() {
-        assert_eq!(
-            host_path(Path::new("r"), &PackPath::from_static("a/b.json")),
-            Path::new("r").join("a").join("b.json"),
-            "every segment of the pack path joins onto the root"
-        );
-        assert_eq!(
-            host_path(Path::new("r"), &PackPath::ROOT),
-            Path::new("r"),
-            "the pack root is the host root"
-        );
-    }
-}

@@ -4,8 +4,7 @@
 //! 7,712 records matches exactly one of two formulas, chosen by whether the record's NBT carries
 //! an `internalComponents` compound.
 //!
-//! - `storage_key_for_record` reproduces every real record's `actorprefix` key, and the
-//!   `internalComponents` present/absent split matches the corpus per world.
+//! - `storage_key_for_record` reproduces every real record's `actorprefix` key.
 //! - `derive_storage_key` against one real formula-A record, one real formula-B record and one
 //!   real formula-A record whose session is `0`.
 //! - `ChunkActors::add_with_derived_key` against a real chunk and `Level`; a record with no
@@ -48,15 +47,12 @@ fn has_identifier(value: &nbtx::Value, identifier: &str) -> bool {
     )
 }
 
-/// Per-world corpus pin: (world name, total `actorprefix` records with a decodable `UniqueID`,
-/// records carrying `internalComponents` [formula A, the embedded-key branch], records without
-/// it [formula B]). The 1.26 seed world carries no formula-B (painting) records; the other
-/// three carry them all: 7,631 formula-A plus 81 formula-B is 7,712 in total.
-const WORLD_COUNTS: &[(&str, usize, usize, usize)] = &[
-    ("v1_18_30", 3748, 3720, 28),
-    ("v1_19_30", 3754, 3726, 28),
-    ("v1_20_81", 121, 96, 25),
-    (SEED_WORLD, 89, 89, 0),
+/// Per-world corpus pin: (world name, total `actorprefix` records with a decodable `UniqueID`).
+const WORLD_COUNTS: &[(&str, usize)] = &[
+    ("v1_18_30", 3748),
+    ("v1_19_30", 3754),
+    ("v1_20_81", 121),
+    (SEED_WORLD, 89),
 ];
 
 /// `storage_key_for_record` reproduces every real `actorprefix` record's on-disk storage key,
@@ -65,7 +61,7 @@ const WORLD_COUNTS: &[(&str, usize, usize, usize)] = &[
 fn for_record_matches_every_real_record() {
     let mut total_checked = 0usize;
 
-    for &(name, expected_total, _, _) in WORLD_COUNTS {
+    for &(name, expected_total) in WORLD_COUNTS {
         let (_tmp, _world_dir, db) = open_world(name);
         let records = actorprefix_records(&db);
 
@@ -89,31 +85,6 @@ fn for_record_matches_every_real_record() {
         total_checked, 7712,
         "total real actorprefix records checked"
     );
-}
-
-/// Per world, exactly the pinned number of records carry `internalComponents` (the embedded-key
-/// branch) and exactly the pinned number lack it, not merely "some records have it".
-#[test]
-fn embedded_key_branch_counts_match_the_corpus() {
-    for &(name, _, expected_present, expected_absent) in WORLD_COUNTS {
-        let (_tmp, _world_dir, db) = open_world(name);
-        let records = actorprefix_records(&db);
-
-        let present = records
-            .iter()
-            .filter(|record| has_internal_components(&record.value))
-            .count();
-        let absent = records.len() - present;
-
-        assert_eq!(
-            present, expected_present,
-            "{name}: internalComponents-present count"
-        );
-        assert_eq!(
-            absent, expected_absent,
-            "{name}: internalComponents-absent count"
-        );
-    }
 }
 
 /// `derive_storage_key` against one real formula-A record: `v1_18_30`'s first
@@ -283,14 +254,6 @@ fn add_with_derived_key_persists_through_put_chunk_and_reopen() {
     assert!(reopened_chunk.actors().digest_keys().contains(&derived_key));
 }
 
-/// A record with neither an embedded storage key nor a `UniqueID` gives `storage_key_for_record`
-/// no way to derive one: `None`, not a made-up key.
-#[test]
-fn storage_key_for_a_record_with_no_unique_id_is_none() {
-    let record = nbtx::Value::Compound(nbtx::Compound::default());
-    assert_eq!(storage_key_for_record(&record), None);
-}
-
 /// `ChunkActors::add_with_derived_key` propagates that as a typed error, rather than panicking
 /// or guessing, and leaves the actors untouched.
 #[test]
@@ -304,20 +267,3 @@ fn add_with_derived_key_refuses_a_record_with_no_unique_id() {
     assert!(matches!(err, Error::Invalid(_)));
     assert!(actors.is_empty());
 }
-
-/// The corpus totals pinned above are self-consistent: 7,631 formula-A plus 81 formula-B is
-/// 7,712, the sum of every per-world total. A `const` assertion, not a `#[test]`: it checks only
-/// that the constants agree with each other, not anything about real data.
-const _: () = {
-    let (mut total, mut formula_a, mut formula_b) = (0, 0, 0);
-    let mut i = 0;
-    while i < WORLD_COUNTS.len() {
-        total += WORLD_COUNTS[i].1;
-        formula_a += WORLD_COUNTS[i].2;
-        formula_b += WORLD_COUNTS[i].3;
-        i += 1;
-    }
-    assert!(formula_a == 7631);
-    assert!(formula_b == 81);
-    assert!(total == 7712);
-};

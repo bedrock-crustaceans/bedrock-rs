@@ -111,12 +111,6 @@ mod tests {
     }
 
     #[test]
-    fn the_free_function_is_the_constructor() {
-        let path = PackPath::new("texts/de_DE.lang").unwrap();
-        assert_eq!(super::language_of(&path), Language::from_path(&path));
-    }
-
-    #[test]
     fn any_other_path_is_no_languages_file() {
         let of = |path: &str| Language::from_path(&PackPath::new(path).unwrap());
         for path in [

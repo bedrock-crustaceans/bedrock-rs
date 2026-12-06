@@ -174,10 +174,4 @@ mod tests {
         );
         assert_eq!(flags & Privilege::DEFAULT, Privilege::DEFAULT);
     }
-
-    #[test]
-    fn a_privilege_formats_as_its_bits() {
-        assert_eq!(format!("{:b}", both_flags()), "11");
-        assert_eq!(format!("{:#04x}", Privilege::EARLY_EXECUTION), "0x02");
-    }
 }

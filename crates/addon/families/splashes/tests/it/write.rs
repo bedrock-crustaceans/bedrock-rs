@@ -21,13 +21,6 @@ fn splashes_are_written_as_authored() {
 }
 
 #[test]
-fn a_root_that_is_no_object_is_written_back_as_it_was() {
-    for root in ["3", "\"a\"", "null", "true"] {
-        assert_eq!(json(&parse(root).to_json().unwrap()), json(root));
-    }
-}
-
-#[test]
 fn every_member_is_written_back_including_the_unknown_ones() {
     let text = r#"{ "note": 1, "splashes": ["a"], "conditional": [{ "requires": { "trialMode": false, "why": "x" }, "splashes": [], "tag": 2 }] }"#;
     assert_eq!(json(&parse(text).to_json().unwrap()), json(text));

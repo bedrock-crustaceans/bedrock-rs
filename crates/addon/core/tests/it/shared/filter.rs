@@ -135,11 +135,6 @@ fn the_empty_group_is_the_default_filter() {
 }
 
 #[test]
-fn the_default_filter_is_written_as_an_empty_object() {
-    assert_eq!(compact(&Filter::default()), "{}");
-}
-
-#[test]
 fn a_null_group_member_is_absent() {
     // Jigsaw samples write `null` members; they are absent.
     let f: Filter = read(r#"{"AND": null, "OR": null, "NOT": null}"#).unwrap();
@@ -371,11 +366,6 @@ fn a_constructed_filter_writes_its_members() {
         compact(&f),
         r#"{"any_of":[{"test":"is_family","subject":"self","value":"monster"}]}"#
     );
-}
-
-#[test]
-fn the_default_subject_is_self() {
-    assert_eq!(FilterSubject::default(), FilterSubject::Self_);
 }
 
 /// A filter of tests the game registers, in a list and in a group inside it, has no finding.

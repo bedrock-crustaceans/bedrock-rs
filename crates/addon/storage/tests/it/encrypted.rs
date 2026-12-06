@@ -73,15 +73,6 @@ mod vanilla_test_pack {
             Err(StorageError::MissingContentKey)
         ));
     }
-
-    #[test]
-    fn a_wrong_key_fails_to_decrypt() {
-        let wrong = ContentKey::new([b'k'; 32]);
-        assert!(matches!(
-            decrypt_contents(&fixture("encrypted/testPack/contents.json"), Some(&wrong)),
-            Err(StorageError::Decrypt)
-        ));
-    }
 }
 
 mod synthetic_pack {

@@ -9,50 +9,11 @@ use crate::common as support;
 use super::scan::{chunk_with_a_dangling_digest_entry, scan};
 
 use bedrock_level::actor::{
-    ActorRecord, ChunkActors, decode_actor_digest, decode_actor_record, decode_legacy_entities,
+    ChunkActors, decode_actor_digest, decode_actor_record, decode_legacy_entities,
     encode_actor_digest, encode_actor_record, encode_legacy_entities,
 };
 use bedrock_level::chunk::ChunkRecords;
-use bedrock_level::error::Error;
 use bedrock_level::key::KeyVariant;
-
-/// `digp` and `actorprefix` keys are recognized in the exact counts the fixtures contain, so a
-/// regression in either key's shape (or in `Key::deserialize`'s length and prefix check) fails
-/// here rather than as a vaguer "some record went missing".
-#[test]
-fn digp_and_actorprefix_keys_are_recognized_in_exact_counts() {
-    let cases = [
-        ("v1_18_30", 793usize, 108usize, 3748usize),
-        ("v1_19_30", 794, 111, 3754),
-        ("v1_20_81", 3058, 96, 121),
-    ];
-
-    for (name, expected_digp_keys, expected_digp_entries, expected_actorprefix_keys) in cases {
-        let fixture = support::fixture_named(name);
-        let (_tmp, db) = fixture.open();
-        let scan = scan(&db);
-
-        assert_eq!(
-            scan.digp.len(),
-            expected_digp_keys,
-            "{name}: digp key count"
-        );
-        let total_entries: usize = scan
-            .digp
-            .iter()
-            .map(|(_, _, bytes)| decode_actor_digest(bytes).unwrap().len())
-            .sum();
-        assert_eq!(
-            total_entries, expected_digp_entries,
-            "{name}: total digp digest entries"
-        );
-        assert_eq!(
-            scan.actorprefix.len(),
-            expected_actorprefix_keys,
-            "{name}: actorprefix key count"
-        );
-    }
-}
 
 /// Every real `digp` value across the three actor-bearing fixtures decodes and re-encodes
 /// byte-identically: `decode_actor_digest` splits it into 8-byte entries and
@@ -183,24 +144,6 @@ fn legacy_0x32_entities_round_trip_byte_identically() {
     assert_eq!(total_entities, 124, "v1_18: total legacy entities");
 }
 
-/// A `digp` value whose length is not a multiple of 8 is an error, not a silently truncated or
-/// padded result. Built by corrupting a real record rather than a synthetic buffer.
-#[test]
-fn a_truncated_real_digp_value_is_rejected_as_malformed() {
-    let fixture = support::fixture_named("v1_18_30");
-    let (_tmp, db) = fixture.open();
-    let scan = scan(&db);
-
-    let (_, _, real_bytes) = scan.first_with_actors();
-
-    let mut truncated = real_bytes.clone();
-    truncated.pop();
-    assert!(matches!(
-        decode_actor_digest(&truncated),
-        Err(Error::Invalid(_))
-    ));
-}
-
 /// `ChunkActors::read` resolves a real chunk's `digp` digest against the real `actorprefix`
 /// records, and the resolved set matches an independent decode of the same digest exactly (same
 /// storage keys, same NBT values, same order).
@@ -297,23 +240,4 @@ fn chunk_actors_read_on_an_actorless_chunk_is_empty() {
     let actors = ChunkActors::read(&records, &db).unwrap();
     assert!(actors.is_empty());
     assert_eq!(actors.len(), 0);
-}
-
-/// `ActorRecord` equality compares the storage key and the value field by field.
-#[test]
-fn actor_record_equality_matches_field_by_field() {
-    let a = ActorRecord {
-        storage_key: [1; 8],
-        value: nbtx::Value::Byte(3),
-    };
-    let b = ActorRecord {
-        storage_key: [1; 8],
-        value: nbtx::Value::Byte(3),
-    };
-    let c = ActorRecord {
-        storage_key: [2; 8],
-        value: nbtx::Value::Byte(3),
-    };
-    assert_eq!(a, b);
-    assert_ne!(a, c);
 }

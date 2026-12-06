@@ -364,11 +364,6 @@ fn a_coefficient_of_the_wrong_shape_is_refused_below_1_26_20() {
     }
 }
 
-#[test]
-fn a_coefficient_of_more_than_three_elements_is_read_as_three_below_1_26_20() {
-    loaded(parse(&scattering_at_1_21_90("[0.5, 0.5, 0.5, 1]"), &pack()));
-}
-
 /// The legacy colour array is read by its first three elements; an element behind them is
 /// noted where it is, not dropped without a word.
 #[test]

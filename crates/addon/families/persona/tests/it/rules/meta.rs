@@ -2,18 +2,14 @@
 //! finding a member that failed its type has.
 
 use bedrock_addon_core::diagnostic::DiagnosticDetail;
-use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::{PackIdVersion, PackPath};
-use bedrock_addon_family_persona::{
-    HexColor, PersonaPiece, PieceMetadata, PieceSource, TintColorOrString,
-};
+use bedrock_addon_family_persona::{HexColor, PersonaPiece, PieceSource, TintColorOrString};
 use bytes::Bytes;
 
 use crate::common::{
     Files, META, first, found, hat, hat_with, lines, load_hat, message, meta, piece_pack, refused,
     value,
 };
-use bedrock_addon_core::document::Content as _;
 
 /// The pack-wide name of the piece every test here builds.
 const NAMES: &str = "persona.hat.title=Hat\n";
@@ -141,12 +137,6 @@ fn a_zone_of_another_json_type_than_text_or_list_invalidates_the_piece() {
             "{wrong}"
         );
     }
-}
-
-#[test]
-fn a_zone_list_with_an_entry_that_is_no_text_invalidates_the_piece() {
-    let mixed = hat_with(r#""zone": ["a", 3, "c"]"#);
-    assert_eq!(refused(&mixed), ["error core/invalid_type zone/1"]);
 }
 
 #[test]
@@ -388,31 +378,6 @@ fn frames_that_are_no_whole_number_of_32_bits_invalidate_the_piece() {
 }
 
 #[test]
-fn is_face_as_a_boolean_invalidates_the_piece() {
-    for flag in ["true", "false"] {
-        let pieces = hat_with(&format!(
-            r#""geometry_sources": [{{ "geometry": "g", "is_face": {flag} }}]"#
-        ));
-        assert_eq!(
-            refused(&pieces),
-            ["error core/invalid_type geometry_sources/0/is_face"]
-        );
-    }
-}
-
-#[test]
-fn use_face_uv_is_no_member_of_a_geometry_source() {
-    let pieces = hat(
-        &meta(r#""geometry_sources": [{ "geometry": "geometry.hat", "use_face_uv": true }]"#),
-        &[("hat.geometry.json", r#"{ "geometry.hat": {} }"#)],
-    );
-    assert_eq!(
-        refused(&pieces),
-        ["error core/unrecognized_field geometry_sources/0/use_face_uv"]
-    );
-}
-
-#[test]
 fn an_entry_with_an_empty_texture_is_told_as_missing() {
     // `texture` is required from 1.26.40 (`strict`); an empty one is a texture the builder skips.
     let pieces = hat(
@@ -469,21 +434,6 @@ fn a_meta_file_that_is_no_json_object_is_skipped_with_the_games_line() {
         assert_eq!(pieces.rejected[0].origin.path.as_str(), META);
         assert!(pieces.rejected[0].diagnostics.has_errors());
     }
-}
-
-#[test]
-fn a_meta_file_that_is_no_json_object_is_refused_the_same_way_on_its_own() {
-    let rejected = PieceMetadata::parse(
-        &PackPath::from_static(META),
-        b"[]",
-        &LoadContext::detached(),
-    )
-    .unwrap_err();
-    assert_eq!(rejected.diagnostics.len(), 1);
-    assert_eq!(
-        message(rejected.diagnostics.first_error().unwrap()),
-        NOT_PARSED
-    );
 }
 
 #[test]

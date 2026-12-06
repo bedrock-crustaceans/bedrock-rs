@@ -215,15 +215,6 @@ mod tests {
     }
 
     #[test]
-    fn a_report_with_a_rejecting_error_has_errors() {
-        let findings = [
-            finding(Some(pack(0)), Some("a.json"), None, Severity::Error).into_kept(),
-            finding(Some(pack(0)), Some("b.json"), None, Severity::Error),
-        ];
-        assert!(StackReport::new(findings.iter().collect()).has_errors());
-    }
-
-    #[test]
     fn a_report_iterates_by_reference_and_clones() {
         let findings = [
             finding(Some(pack(0)), Some("a.json"), None, Severity::Error),

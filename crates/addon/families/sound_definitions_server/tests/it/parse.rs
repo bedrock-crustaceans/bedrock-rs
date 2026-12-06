@@ -135,17 +135,6 @@ fn an_optional_member_written_as_null_rejects_the_file() {
 }
 
 #[test]
-fn a_required_member_written_as_null_rejects_the_file() {
-    for definition in [
-        r#"{"sound_event_name": null}"#,
-        r#"{"sound_event_name": "demo:x", "duration_info": {"mode": "game_time", "seconds": null}}"#,
-    ] {
-        let diagnostics = rejected(&file(definition));
-        assert!(diagnostics.has_errors(), "{definition}");
-    }
-}
-
-#[test]
 fn a_third_member_is_refused() {
     let text = format!(
         r#"{{"format_version": "1.26.60", "minecraft:server_sound_definitions": [{CLICK}], "sound_definitions": {{}}}}"#

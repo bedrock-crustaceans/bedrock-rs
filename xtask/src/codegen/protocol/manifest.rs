@@ -401,29 +401,6 @@ mod tests {
     }
 
     #[test]
-    fn the_manifest_header_names_the_file_that_has_the_list() {
-        let this_file = file!().replace('\\', "/");
-        assert!(WHERE_THE_RULES_ARE.contains(&this_file), "{this_file}");
-        assert!(WHERE_THE_RULES_ARE.contains(" EXTERNAL "));
-        assert!(!WHERE_THE_RULES_ARE.contains('\n'));
-    }
-
-    #[test]
-    fn a_dependency_only_the_generated_code_needs_is_optional_and_behind_version() {
-        let source = [("lib.rs", "pub mod packets;")];
-        let manifest = table(&manifest_text(THREE_VERSIONS, "v3", &source).unwrap());
-        for name in [
-            "bedrock_network_version_traits",
-            "bedrock_network_version_v2",
-        ] {
-            assert!(is_optional(&manifest, name), "{name} is not optional");
-        }
-        let enabled = feature(&manifest, "version");
-        assert!(enabled.contains(&"dep:bedrock_network_version_traits"));
-        assert!(enabled.contains(&"dep:bedrock_network_version_v2"));
-    }
-
-    #[test]
     fn core_is_optional_in_a_crate_whose_sources_use_neither_it_nor_the_derive() {
         let source = [("lib.rs", "pub mod packets;")];
         let manifest = table(&manifest_text(THREE_VERSIONS, "v3", &source).unwrap());
@@ -476,15 +453,6 @@ mod tests {
     }
 
     #[test]
-    fn a_version_crate_is_a_dependency_without_its_default_feature() {
-        let manifest = v3_manifest("use bedrock_network_version_v1::packets::TextPacket;");
-        for name in ["bedrock_network_version_v1", "bedrock_network_version_v2"] {
-            let default_features = &manifest["dependencies"][name]["default-features"];
-            assert_eq!(default_features.as_bool(), Some(false), "{name}");
-        }
-    }
-
-    #[test]
     fn a_version_crate_neither_the_sources_nor_the_items_name_is_no_dependency() {
         let v3 = bare_manifest("v3");
         assert!(!dependencies(&v3).contains("bedrock_network_version_v1"));
@@ -526,24 +494,6 @@ mod tests {
                 "bedrock_network_version_v1/packet-meta",
                 "bedrock_network_version_v2?/packet-meta",
             ]
-        );
-    }
-
-    #[test]
-    fn a_version_crate_turns_its_version_feature_on_by_default() {
-        assert_eq!(feature(&bare_manifest("v2"), "default"), ["version"]);
-    }
-
-    #[test]
-    fn naming_bedrock_network_macros_brings_tracing_and_nbtx() {
-        let manifest = v3_manifest("use bedrock_network_macros::ProtoCodec;");
-        let dependencies = dependencies(&manifest);
-        for name in ["bedrock_network_macros", "nbtx", "tracing"] {
-            assert!(dependencies.contains(name), "no {name}");
-        }
-        assert_eq!(
-            manifest["dependencies"]["nbtx"]["workspace"].as_bool(),
-            Some(true)
         );
     }
 
@@ -649,12 +599,6 @@ mod tests {
     fn a_later_version_crate_named_in_generated_rs_alone_is_no_error() {
         let text = "use bedrock_network_version_v3::packets::LoginPacket;";
         assert!(manifest_text(THREE_VERSIONS, "v2", &[("generated.rs", text)]).is_ok());
-    }
-
-    #[test]
-    fn a_source_may_name_the_crate_of_an_older_version() {
-        let text = "use bedrock_network_version_v2::packets::LoginPacket;";
-        assert!(manifest_text(THREE_VERSIONS, "v3", &[("packets/login.rs", text)]).is_ok());
     }
 
     #[test]

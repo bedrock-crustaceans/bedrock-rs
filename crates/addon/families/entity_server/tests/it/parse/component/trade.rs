@@ -240,15 +240,3 @@ fn economy_trade_table_reads_its_defaults() {
         assert_eq!(at(&defaults, key), Some(json("[-25, -20]")), "{key}");
     }
 }
-
-/// The typed default of `use_legacy_price_formula` is `false`.
-#[test]
-fn use_legacy_price_formula_defaults_to_false() {
-    assert_eq!(
-        at(
-            &written("1.26.60", "minecraft:economy_trade_table", "{}"),
-            "use_legacy_price_formula"
-        ),
-        Some(json("false"))
-    );
-}

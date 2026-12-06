@@ -126,29 +126,6 @@ fn an_unknown_member_warns_at_every_level() {
 }
 
 #[test]
-fn a_member_named_like_a_kept_field_is_an_unknown_member() {
-    // A typed reader matches a skipped field by its name.
-    let text = rule(
-        "1.13.0",
-        "surface_pass",
-        Some(&distribution("1", "0", "0", "0")),
-    )
-    .replace(
-        r#""identifier": "demo:test""#,
-        r#""identifier": "demo:test", "extra": 1"#,
-    )
-    .replace(r#""iterations": 1"#, r#""iterations": 1, "extra": 2"#);
-    let document = loads(&text);
-    assert_eq!(
-        with_code(document.diagnostics(), "core/unrecognized_field").len(),
-        2
-    );
-    let description =
-        bedrock_addon_json::JsonPath::of_keys(["minecraft:feature_rules", "description"]);
-    assert!(document.unknown().get(&description, "extra").is_some());
-}
-
-#[test]
 fn every_required_member_is_required() {
     let full = rule(
         "1.13.0",

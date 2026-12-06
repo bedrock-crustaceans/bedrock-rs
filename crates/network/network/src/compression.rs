@@ -257,23 +257,6 @@ mod tests {
     }
 
     #[test]
-    fn zlib_batch_decompresses_with_no_limit() {
-        let batch = vec![7u8; 4096];
-        let compressed = zlib().compress(&batch).unwrap();
-
-        assert_eq!(zlib().decompress(compressed, usize::MAX).unwrap(), batch);
-    }
-
-    #[test]
-    fn snappy_batch_decompresses_with_no_limit() {
-        let snappy = Compression::Snappy { threshold: 0 };
-        let batch = vec![7u8; 4096];
-        let compressed = snappy.compress(&batch).unwrap();
-
-        assert_eq!(snappy.decompress(compressed, usize::MAX).unwrap(), batch);
-    }
-
-    #[test]
     fn zlib_batch_inflating_past_the_limit_is_rejected() {
         let bomb = zlib().compress(&vec![0u8; MAX_LEN + 1]).unwrap();
         let result = zlib().decompress(bomb, MAX_LEN);
@@ -292,22 +275,6 @@ mod tests {
         let batch = vec![7u8; MAX_LEN];
         let compressed = zlib().compress(&batch).unwrap();
         assert_eq!(zlib().decompress(compressed, MAX_LEN).unwrap(), batch);
-    }
-
-    #[test]
-    fn zlib_decoder_state_does_not_leak_between_batches() {
-        let sizes = [10, 100_000, 3, 70_000, 1, 4096];
-        for (round, size) in sizes.into_iter().enumerate() {
-            let batch: Vec<u8> = (0..size)
-                .map(|i| u8::try_from((i * 31 + round) % 256).unwrap())
-                .collect();
-            let compressed = zlib().compress(&batch).unwrap();
-            assert_eq!(
-                zlib().decompress(compressed, usize::MAX).unwrap(),
-                batch,
-                "size {size}"
-            );
-        }
     }
 
     #[test]

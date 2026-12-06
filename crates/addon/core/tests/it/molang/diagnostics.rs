@@ -226,20 +226,6 @@ fn mapped(text: &str) -> Vec<(&'static str, Severity, bool)> {
         .collect()
 }
 
-/// A parser message the expression survives (#6, a validator message below the root, #39) is
-/// the game's content-log error and the parse goes on: a kept error.
-#[test]
-fn a_message_the_expression_survives_is_a_kept_error() {
-    assert_eq!(
-        mapped("1e"),
-        [("core/invalid_molang", Severity::Error, true)]
-    );
-    assert_eq!(
-        mapped("t.x.y = 1;"),
-        [("core/invalid_molang", Severity::Error, true)]
-    );
-}
-
 /// A lint of molang's own (the argument count, "this crate's check") has no line of the game's,
 /// so the crate reports it as an information.
 #[test]

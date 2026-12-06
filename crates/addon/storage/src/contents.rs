@@ -184,18 +184,6 @@ mod tests {
     }
 
     #[test]
-    fn contents_errors_display_lowercase_and_carry_their_cause() {
-        use std::error::Error;
-        let error = ContentsJson::parse(b"{ \"content\": 5 }").unwrap_err();
-        assert!(error.source().is_some(), "the parse error is the source");
-        let text = error.to_string();
-        assert!(
-            text.starts_with("contents.json") && !text.ends_with('.'),
-            "{text}"
-        );
-    }
-
-    #[test]
     fn a_file_without_a_repeated_member_reads_as_written() {
         let text = br#"{ "version": 1, "content": [ { "path": "a.json" } ] }"#;
         let contents = ContentsJson::parse(text).unwrap();

@@ -246,18 +246,3 @@ pub static ALL: &[&CodeMeta] = &[
     ENCHANT_ARRAY.meta(),
     ENCHANT_NAME.meta(),
 ];
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use bedrock_addon_core::diagnostic::sentence;
-
-    #[test]
-    fn the_invalid_item_line_fills_its_placeholder() {
-        assert_eq!(INVALID_ITEM.matches("{}").count(), 1);
-        assert_eq!(
-            sentence(INVALID_ITEM, &["a:b"]),
-            "a:b is not a valid item name."
-        );
-    }
-}

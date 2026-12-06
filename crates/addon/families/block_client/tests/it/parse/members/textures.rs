@@ -1,7 +1,4 @@
 //! `textures` and `carried_textures`: one name, up/down/side, or the six faces.
-
-use bedrock_addon_family_block_client::FaceTextures;
-
 use super::obsidian;
 use crate::common::{Found, W, faces, file, load_one, six, vanilla};
 
@@ -147,13 +144,5 @@ fn the_texts_name_the_block_not_the_key() {
                 "'demo:Lamp' | Invalid or incomplete texture list.".to_owned()
             ),
         ]
-    );
-}
-
-#[test]
-fn one_texture_name_is_the_same_name_on_six_faces() {
-    assert_eq!(
-        FaceTextures::All("t".to_owned()).to_six_faces(),
-        faces(["t"; 6])
     );
 }

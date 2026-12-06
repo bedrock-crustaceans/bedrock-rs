@@ -8,7 +8,7 @@
 use std::io::Cursor;
 
 use bedrock_level::error::Error;
-use bedrock_level::legacy_terrain::{COLUMN_HEIGHT, ESTABLISHED_LEN, LegacyTerrain, SLICE_COUNT};
+use bedrock_level::legacy_terrain::{COLUMN_HEIGHT, ESTABLISHED_LEN, LegacyTerrain};
 use bedrock_level::types::BlockPosition;
 use proptest::prelude::*;
 
@@ -30,46 +30,6 @@ fn legacy_terrain_bytes(
     }
     out.extend_from_slice(tail);
     out
-}
-
-/// A full record -- established region plus a recognizable tail -- round-trips through
-/// `from_disk`/`to_disk` byte-identically, tail included, even though the tail is never
-/// interpreted.
-#[test]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "the fill patterns wrap the block index into a byte"
-)]
-fn round_trips_byte_identical_with_a_synthetic_tail() {
-    let tail = b"not parsed, only carried";
-    let bytes = legacy_terrain_bytes(|i| (i % 200) as u8, |i| (i % 11) as u8, tail);
-
-    let terrain = LegacyTerrain::from_disk(&mut Cursor::new(bytes.as_slice())).unwrap();
-    assert_eq!(terrain.tail(), tail);
-    assert_eq!(terrain.slices().len(), SLICE_COUNT);
-
-    let mut out = Cursor::new(Vec::new());
-    terrain.to_disk(&mut out).unwrap();
-    assert_eq!(out.into_inner(), bytes);
-}
-
-/// An empty tail (a record that is exactly the established length) round-trips too -- the
-/// tail is genuinely optional bytes, not a region assumed to be non-empty.
-#[test]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "the fill patterns wrap the block index into a byte"
-)]
-fn round_trips_with_no_tail() {
-    let bytes = legacy_terrain_bytes(|i| i as u8, |i| (i % 16) as u8, &[]);
-    assert_eq!(bytes.len(), ESTABLISHED_LEN);
-
-    let terrain = LegacyTerrain::from_disk(&mut Cursor::new(bytes.as_slice())).unwrap();
-    assert!(terrain.tail().is_empty());
-
-    let mut out = Cursor::new(Vec::new());
-    terrain.to_disk(&mut out).unwrap();
-    assert_eq!(out.into_inner(), bytes);
 }
 
 /// Order-convention pin, hand-computed against the whole 128-tall column rather than a

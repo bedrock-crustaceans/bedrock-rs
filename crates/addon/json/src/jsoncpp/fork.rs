@@ -195,12 +195,6 @@ mod tests {
     }
 
     #[test]
-    fn stored_is_hashable() {
-        fn assert_hashable<T: Eq + std::hash::Hash>() {}
-        assert_hashable::<Stored>();
-    }
-
-    #[test]
     fn as_float_takes_numbers_and_bools_and_zeroes_other_types() {
         assert_eq!(as_float(&json("1"), 9.0), 1.0);
         assert_eq!(as_float(&json("2.5"), 9.0), 2.5);

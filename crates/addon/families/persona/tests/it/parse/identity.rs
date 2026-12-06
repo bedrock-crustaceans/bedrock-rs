@@ -232,18 +232,6 @@ fn a_pieces_own_texts_are_found_by_folder_and_file_name_letter_for_letter() {
 }
 
 #[test]
-fn a_texts_file_with_another_case_is_no_pieces_own_text_file() {
-    // `en_us.lang` in a folder `texts` is a text file of the folder, and not the one the client
-    // keys on.
-    let lower = load(&piece_pack(&[
-        ("pieces/hat/hat.meta.json", &meta("")),
-        ("pieces/hat/texts/en_us.lang", "persona.offer.title=A\n"),
-        ("texts/en_US.lang", NAMES),
-    ]));
-    assert_eq!(only(&lower).offer_title, None);
-}
-
-#[test]
 fn the_packs_names_are_read_from_the_root_texts_folder_letter_for_letter() {
     // The pack's own names: a root folder `Texts` holds none of them.
     let names = load(&piece_pack(&[

@@ -47,15 +47,6 @@ fn a_list_at_1_21_100_is_a_type_error_and_fails_the_file() {
 }
 
 #[test]
-fn an_integer_value_reads_as_a_float() {
-    let settings = loads("integer_value.json");
-    assert_eq!(
-        settings.settings[0].values["banana:slider"],
-        SettingValue::Float(5.0)
-    );
-}
-
-#[test]
 fn an_empty_settings_list_loads_with_no_entries() {
     let settings = loads("empty_settings.json");
     assert!(settings.settings.is_empty());

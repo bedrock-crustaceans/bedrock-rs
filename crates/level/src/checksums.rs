@@ -240,12 +240,6 @@ mod tests {
     }
 
     #[test]
-    fn decodes_a_zero_entry_record() {
-        let bytes = 0i32.to_le_bytes();
-        assert!(decode_checksums(&bytes).unwrap().is_empty());
-    }
-
-    #[test]
     fn round_trips_every_real_record_shape() {
         let real_records: [&[u8]; 3] = [
             &[

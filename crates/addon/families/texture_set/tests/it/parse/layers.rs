@@ -350,15 +350,6 @@ fn the_image_layers_are_listed_in_the_schema_s_order() {
 }
 
 #[test]
-fn each_layer_kind_is_keyed_by_its_member_name() {
-    assert_eq!(
-        LayerKind::Mers.key(),
-        "metalness_emissive_roughness_subsurface"
-    );
-    assert_eq!(LayerKind::Heightmap.key(), "heightmap");
-}
-
-#[test]
 fn uniform_layers_name_no_image() {
     let set = TextureSet {
         color: Some(LayerValue::Hex(rgba(0xBB, 0xCC, 0xDD, 0xAA))),

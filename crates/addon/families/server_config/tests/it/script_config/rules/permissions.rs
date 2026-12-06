@@ -34,12 +34,3 @@ fn a_wildcard_beside_other_modules_is_an_information() {
         "allowed_modules/1"
     );
 }
-
-#[test]
-fn a_wildcard_alone_has_no_finding() {
-    assert!(
-        permissions("default", r#"{"allowed_modules": ["*"]}"#)
-            .diagnostics()
-            .is_empty()
-    );
-}

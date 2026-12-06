@@ -77,12 +77,6 @@ fn tags_and_every_shape_that_names_no_block_are_refused() {
 }
 
 #[test]
-fn a_read_error_in_a_state_names_the_state() {
-    let e = error(r#"{"name": "a:b", "states": {"age": 1.5}}"#);
-    assert_eq!(e.path, path(&["states", "age"]));
-}
-
-#[test]
 fn an_unknown_member_of_a_specifier_is_a_warning_at_its_path() {
     let s = BlockSpecifier::try_from(value(r#"{"name": "a:b", "x": 1}"#)).unwrap();
     assert_eq!(

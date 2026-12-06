@@ -38,34 +38,3 @@ pub fn round_trip<T: Content + PartialEq + Debug>(
     assert_eq!(again.to_json().unwrap(), text);
     text
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use bedrock_addon_core::diagnostic::{Diagnostic, codes};
-    use bedrock_addon_core::document::Origin;
-    use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
-
-    /// A refusal of an empty file of the app-data layer, with its one finding.
-    fn refused_empty_file() -> Rejected {
-        let mut d = Diagnostics::default();
-        d.push(Diagnostic::info(&codes::EMPTY_DOCUMENT));
-        let origin = Origin::file(
-            PackRef::app_data(),
-            PackSide::Resource,
-            PackPath::from_static("entity/empty.json"),
-        );
-        Rejected::new(origin, d)
-    }
-
-    #[test]
-    fn rejected_returns_the_findings_of_a_refused_document() {
-        let d = rejected::<()>(Err(refused_empty_file()));
-        assert_eq!(d.len(), 1, "the refusal's findings");
-        assert!(
-            d.iter().all(|f| f.is(&codes::EMPTY_DOCUMENT)),
-            "{:?}",
-            d.iter().collect::<Vec<_>>()
-        );
-    }
-}

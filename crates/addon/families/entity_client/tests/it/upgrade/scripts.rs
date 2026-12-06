@@ -133,16 +133,6 @@ fn a_document_below_1_18_20_loads_with_its_scripts_lower_cased_and_its_condition
 }
 
 #[test]
-fn a_document_at_1_18_20_loads_with_its_scripts_as_written() {
-    let document = loaded(entity(&ghost("1.18.20", UPPER), &cx()));
-    let scripts = document.description.slots.scripts.as_ref().unwrap();
-    assert_eq!(
-        scripts.pre_animation.as_ref().unwrap()[0],
-        "Variable.Foo = Query.Is_Baby;"
-    );
-}
-
-#[test]
 fn a_1_8_0_document_loads_with_its_scripts_lower_cased() {
     let members = r#""scripts": {"pre_animation": ["Variable.X = 1;"], "scale": "Variable.X"}"#;
     let document = loaded(entity(&ghost("1.8.0", members), &cx()));
@@ -167,17 +157,6 @@ fn a_document_without_a_version_loads_with_its_scripts_lower_cased() {
         scripts.pre_animation.as_ref().unwrap()[0],
         "variable.x = 1;"
     );
-}
-
-#[test]
-fn a_quoted_literal_is_lower_cased_below_1_18_20_and_kept_from_it() {
-    let members = r#""scripts": {"pre_animation": ["variable.n = 'Foo';"]}"#;
-    let old = loaded(entity(&ghost("1.16.0", members), &cx()));
-    assert_eq!(old.pre_animation().as_deref(), Some("variable.n = 'foo';"));
-    clean(old.diagnostics());
-    let new = loaded(entity(&ghost("1.18.20", members), &cx()));
-    assert_eq!(new.pre_animation().as_deref(), Some("variable.n = 'Foo';"));
-    clean(new.diagnostics());
 }
 
 /// Scripts in mixed case, with quoted literals in mixed and in lower case.

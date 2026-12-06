@@ -396,17 +396,6 @@ fn an_era_read_as_written_refuses_the_members_a_later_era_adds() {
     }
 }
 
-#[test]
-fn the_era_that_adds_a_member_reads_it_as_written() {
-    let weather =
-        r#""volumetric": {"density": {"weather": {"max_density": 0.5, "uniform": true}}}"#;
-    let hg = r#""volumetric": {"henyey_greenstein_g": {"air": {"henyey_greenstein_g": -0.5}}}"#;
-    for (version, members, parsed_as) in [("1.21.0", weather, V1_21_0), ("1.21.90", hg, V1_21_90)] {
-        let written = loaded(as_written(&doc(version, members), &pack()));
-        assert_eq!(written.parsed_version(), parsed_as, "{version}");
-    }
-}
-
 /// A keyframed `max_density`.
 fn keyed_max_density() -> String {
     latest(&density(

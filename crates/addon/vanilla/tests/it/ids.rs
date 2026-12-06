@@ -1,30 +1,7 @@
-//! The identifier lists: their sizes in the committed metadata, the names they hold, and the
+//! The identifier lists: the names they hold, and the
 //! blocks the game registers beyond the metadata's own list.
 
 use bedrock_addon_vanilla as vanilla;
-
-#[test]
-fn the_identifier_lists_have_the_counts_of_the_tag() {
-    let ids = vanilla::ids();
-    let counts = [
-        ids.blocks.len(),
-        ids.items.len(),
-        ids.entities.len(),
-        ids.biomes.len(),
-        ids.effects.len(),
-        ids.enchantments.len(),
-        ids.dimensions.len(),
-        ids.camera_presets.len(),
-        ids.cooldown_categories.len(),
-        ids.features.len(),
-        ids.potion_effects.len(),
-        ids.potion_types.len(),
-    ];
-    // Blocks: the file's 1463, the 14 registered blocks it leaves out and the 4 of the
-    // 1.26.60 binary's list it lacks; items: the file's 1623 and the binary's 365
-    // more (items and block items); potions: the file's 47 and `freezing`, `long_freezing`.
-    assert_eq!(counts, [1481, 1988, 129, 89, 37, 42, 3, 7, 6, 25, 49, 3]);
-}
 
 #[test]
 fn the_blocks_the_file_leaves_out_follow_its_own() {

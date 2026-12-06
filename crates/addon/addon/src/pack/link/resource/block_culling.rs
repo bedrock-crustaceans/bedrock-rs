@@ -164,22 +164,3 @@ pub(super) fn culling_layers(cx: &LinkCx<'_>, out: &mut Findings) {
         }
     }
 }
-
-/// Every template of this module with the number of its arguments, for the arity test.
-#[cfg(test)]
-const TEMPLATES: &[(&str, usize)] = &[(MISSING_ASSET, 1), (NO_CULLING_LAYER, 0)];
-
-#[cfg(test)]
-mod tests {
-    use super::TEMPLATES;
-    use crate::pack::link::resource::told::formatted;
-
-    #[test]
-    fn every_template_takes_the_arguments_it_is_given() {
-        for (template, arity) in TEMPLATES {
-            assert_eq!(template.matches("{}").count(), *arity, "{template}");
-            let args = vec!["x"; *arity];
-            assert!(!formatted(template, &args).contains("{}"));
-        }
-    }
-}

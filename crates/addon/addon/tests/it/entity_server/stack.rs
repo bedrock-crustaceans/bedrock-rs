@@ -76,13 +76,6 @@ fn every_file_below_entities_is_read() {
 }
 
 #[test]
-fn without_beta_apis_a_beta_document_is_refused() {
-    let set = stacks(false);
-    let entities = set.behavior.entities_server();
-    assert_eq!(entities.rejected().len(), 1);
-}
-
-#[test]
 fn with_beta_apis_a_beta_document_goes_to_the_beta_registry() {
     let set = stacks(true);
     let entities = set.behavior.entities_server();

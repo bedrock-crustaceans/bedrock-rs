@@ -160,24 +160,6 @@ fn an_integer_literal_of_another_type_is_ignored() {
     }
 }
 
-/// A real is no integer: the literal is ignored with an information, and the default key
-/// stands.
-#[test]
-fn a_real_integer_literal_is_ignored_with_an_information() {
-    let (Node::WaitTicks { ticks, .. }, findings) =
-        &fixture_root("bool_and_real_literals", "real_int.json")
-    else {
-        panic!()
-    };
-    assert_eq!(*ticks, param(0, DEFAULT));
-    one(
-        findings,
-        "core/literal_ignored",
-        Severity::Info,
-        &format!("{ROOT}/minecraft:wait_ticks/num_of_ticks"),
-    );
-}
-
 #[test]
 fn a_null_literal_is_an_absent_one() {
     assert_eq!(

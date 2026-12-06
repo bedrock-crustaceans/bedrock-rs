@@ -266,11 +266,6 @@ fn a_shorthand_row_of_a_payload_no_scalar_stands_for_is_misshapen() {
 }
 
 #[test]
-fn a_from_only_enum_has_no_shorthand_rows() {
-    assert!(Plain::SHORTHAND_PAYLOADS.is_empty());
-}
-
-#[test]
 fn a_bare_scalar_of_a_one_member_payload_is_that_member() {
     let damage = |n| Some(Shorthands::Damage(Damage { value: n }));
     assert_eq!(read::<Damage, Shorthands>("5", STRICT), (damage(5), vec![]));

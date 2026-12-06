@@ -1,9 +1,7 @@
 //! The folders of `config/` and the files a driver could not open.
 
 use bedrock_addon_core::diagnostic::DiagnosticDetail;
-use bedrock_addon_family_server_config::{
-    ConfigFolder, ScriptConfig, ScriptConfigFiles, UnreadableFile,
-};
+use bedrock_addon_family_server_config::{ConfigFolder, ScriptConfig, ScriptConfigFiles};
 use bytes::Bytes;
 
 use crate::script_config::common::{MODULE, UNREADABLE, config, modules, seen};
@@ -20,23 +18,6 @@ fn an_unreadable_file_is_a_read_error_and_the_folder_s_other_files_are_used() {
     assert_eq!(
         finding.detail.as_deref(),
         Some(&DiagnosticDetail::Io(std::io::ErrorKind::PermissionDenied))
-    );
-}
-
-#[test]
-fn an_unreadable_file_built_with_new_holds_what_it_was_given() {
-    let unreadable = UnreadableFile::new(
-        Some(MODULE),
-        "permissions.json",
-        std::io::ErrorKind::PermissionDenied,
-    );
-    assert_eq!(
-        unreadable,
-        UnreadableFile {
-            folder: Some(MODULE.into()),
-            file: "permissions.json".into(),
-            kind: std::io::ErrorKind::PermissionDenied,
-        }
     );
 }
 

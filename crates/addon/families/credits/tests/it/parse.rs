@@ -1,7 +1,7 @@
 //! Reading `credits/credits.json` into sections, disciplines, titles and names.
 
 use bedrock_addon_core::diagnostic::Severity;
-use bedrock_addon_core::document::{Content, Placed};
+use bedrock_addon_core::document::Content;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_family_credits::Credits;
@@ -77,12 +77,4 @@ fn an_empty_file_and_a_file_that_is_not_json_are_refused() {
         let found: Vec<_> = rejected.diagnostics.iter().map(shown).collect();
         assert_eq!(found, [(id, Severity::Error, text.to_owned())]);
     }
-}
-
-#[test]
-fn credits_are_placed_at_their_own_path() {
-    assert_eq!(
-        Credits::default().default_path().as_str(),
-        "credits/credits.json"
-    );
 }

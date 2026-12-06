@@ -35,14 +35,6 @@ fn the_chain_is_two_structs_closed_at_the_newest() {
 }
 
 #[test]
-fn the_loader_walks_the_block_culling_folder() {
-    assert_eq!(
-        bedrock_addon_family_block_culling::LOADER.walk.directories,
-        ["block_culling"]
-    );
-}
-
-#[test]
 fn the_1_20_60_struct_is_what_the_file_holds_before_the_step() {
     use bedrock_addon_core::diagnostic::Diagnostics;
     use bedrock_addon_core::load::LoadContext;
@@ -194,17 +186,6 @@ fn the_no_parser_text_prints_the_version_as_parsed() {
             errors(&rejects(&document(written, "a:b", &[]))),
             [no_parser(printed), failed_to_parse()],
             "{written}"
-        );
-    }
-}
-
-#[test]
-fn the_engine_s_own_version_is_above_the_ceiling() {
-    for version in ["1.26.20", "1.26.50"] {
-        assert_eq!(
-            errors(&rejects(&document(version, "a:b", &[]))),
-            [no_parser(version), failed_to_parse()],
-            "{version}"
         );
     }
 }

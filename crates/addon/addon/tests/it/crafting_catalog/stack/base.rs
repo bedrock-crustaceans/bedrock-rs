@@ -39,13 +39,6 @@ fn a_stack_without_any_catalogue_file_is_four_empty_categories_and_no_finding() 
     assert!(merged.layers().is_empty());
 }
 
-#[test]
-fn the_accessor_gives_the_same_collection_on_every_call() {
-    let stack = stack_of(&[vanilla("vanilla"), addon("a")], registry_options());
-    let merged = stack.crafting_catalog();
-    assert!(std::ptr::eq(merged, stack.crafting_catalog()));
-}
-
 /// The game stops on a debug assert and loads no catalogue without a base; we merge the files
 /// above on an empty one and tell it as an info.
 #[test]

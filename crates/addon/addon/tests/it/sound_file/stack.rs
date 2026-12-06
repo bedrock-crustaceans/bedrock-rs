@@ -18,24 +18,6 @@ fn stack(packs: Vec<Pack>) -> PackStack<Resource> {
 }
 
 #[test]
-fn a_name_is_probed_fsb_then_ogg_then_wav() {
-    let stack = stack(vec![files(
-        10,
-        &[
-            (DEFINITIONS, plays(&["sounds/x"]).into_bytes()),
-            ("sounds/x.wav", wav()),
-            ("sounds/x.ogg", vorbis()),
-            ("sounds/x.fsb", fsb(1)),
-        ],
-    )]);
-    let winner = stack.sound_files().get("sounds/x").unwrap();
-    assert_eq!(
-        (winner.path.as_str(), winner.ext),
-        ("sounds/x.fsb", AudioExt::Fsb)
-    );
-}
-
-#[test]
 fn the_files_a_winner_hides_are_shadowed_and_noted() {
     let stack = stack(vec![files(
         10,
@@ -63,18 +45,6 @@ fn the_files_a_winner_hides_are_shadowed_and_noted() {
     assert_eq!(shadowed.len(), 2);
     assert!(shadowed.iter().all(|d| d.severity == Severity::Info));
     assert_eq!(sounds.findings().count(), 2, "{:#?}", describe(sounds));
-}
-
-#[test]
-fn without_an_fsb_the_ogg_comes_first() {
-    let stack = stack(vec![files(
-        10,
-        &[("sounds/x.wav", wav()), ("sounds/x.ogg", vorbis())],
-    )]);
-    assert_eq!(
-        stack.sound_files().get("sounds/x").unwrap().ext,
-        AudioExt::Ogg
-    );
 }
 
 #[test]

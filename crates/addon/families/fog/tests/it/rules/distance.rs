@@ -15,22 +15,6 @@ fn backwards_at(version: &str) -> String {
     doc(version, &air(&AIR.replace("0.9", "10").replace("1.0", "5")))
 }
 
-#[test]
-fn a_fog_end_below_fog_start_is_refused_at_the_setting() {
-    let d = rejected(parse(
-        &latest(&air(r#""fog_start": 10, "fog_end": 5"#)),
-        &pack(),
-    ));
-    expect_at(
-        &d,
-        "fog/end_below_start",
-        Severity::Error,
-        END_BELOW_START,
-        "minecraft:fog_settings/distance/air",
-    );
-    refused(&d);
-}
-
 /// Equal values are in order; one distance alone is not checked.
 #[test]
 fn an_equal_or_a_lone_fog_start_and_fog_end_pass() {

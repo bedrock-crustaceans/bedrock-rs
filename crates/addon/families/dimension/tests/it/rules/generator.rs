@@ -7,24 +7,6 @@ use super::{GENERATOR, NO_NAMESPACE};
 use crate::common::*;
 
 #[test]
-fn only_void_is_a_generator() {
-    // 1.26.60 part C: any other text is told and the document kept.
-    for generator in ["flat", "Void"] {
-        let components = format!(r#""minecraft:generation": {{"generator_type": "{generator}"}}"#);
-        let document = loads(&dimension("1.21.60", "minecraft:nether", &components));
-        let found: Vec<(&str, String)> = above_info(document.diagnostics())
-            .iter()
-            .map(|f| (f.code.id(), f.code.to_string()))
-            .collect();
-        assert_eq!(
-            found,
-            [("dimension/generator_unsupported", GENERATOR.to_owned())],
-            "{generator}"
-        );
-    }
-}
-
-#[test]
 fn the_generator_check_runs_after_a_failed_identifier() {
     let components = r#""minecraft:generation": {"generator_type": "flat"}"#;
     let d = rejects(&dimension("1.26.50", "x", components));

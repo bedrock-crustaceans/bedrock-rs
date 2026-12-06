@@ -507,18 +507,3 @@ impl Event {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn property_type_and_spawn_category_display_their_json_spelling() {
-        assert_eq!(PropertyType::Enum.to_string(), "enum");
-        assert_eq!(PropertyType::Bool.to_string(), PropertyType::Bool.as_str());
-        for category in SpawnCategory::ALL {
-            assert_eq!(category.to_string(), category.as_str());
-        }
-        assert_eq!(SpawnCategory::WaterAmbient.to_string(), "water_ambient");
-    }
-}

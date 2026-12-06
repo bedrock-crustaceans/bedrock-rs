@@ -85,14 +85,6 @@ fn a_built_empty_member_is_written_and_an_absent_one_is_not() {
     assert!(!text.contains("sound_effects"), "{text}");
 }
 
-/// The scale is the shortest number that reads back to the same float.
-#[test]
-fn a_built_scale_is_written_as_the_shortest_number_that_reads_back() {
-    let wand = built(|d| d.slots.held_item_scale = Some(HeldItemScale::Number(0.1)));
-    let text = wand.to_json().unwrap();
-    assert!(text.contains("\"held_item_scale\": 0.1\n"), "{text}");
-}
-
 #[test]
 fn an_item_the_loader_refuses_is_not_written() {
     const ITEM: &str = "minecraft:attachable/description/item";

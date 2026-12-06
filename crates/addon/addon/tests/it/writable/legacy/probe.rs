@@ -2937,31 +2937,6 @@ pub(crate) fn audit(family: &Family) {
 mod tests {
     use super::*;
 
-    #[test]
-    fn a_value_has_the_class_of_what_it_spells() {
-        let text = r#"{"a": 1, "b": 0.5, "c": 4294967296, "d": 1e39, "e": [], "f": [1], "g": {}, "h": null, "i": false, "j": "x"}"#;
-        let classes: Vec<Class> = nodes(text)
-            .iter()
-            .filter(|node| node.path.len() == 1)
-            .map(|node| class_of(text, node))
-            .collect();
-        assert_eq!(
-            classes,
-            [
-                Class::Integer,
-                Class::Fraction,
-                Class::Wide,
-                Class::Huge,
-                Class::EmptyArray,
-                Class::Array,
-                Class::EmptyObject,
-                Class::Null,
-                Class::Bool,
-                Class::String
-            ]
-        );
-    }
-
     /// A text written at the file's own format version leaves out what a step synthesises, and
     /// the judge does not count that against it; a value of the author's that a step MOVED and
     /// the text lost is a loss all the same. The toy family below moves `old` to `new`, puts

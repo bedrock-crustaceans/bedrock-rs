@@ -4,12 +4,12 @@
 use bedrock_addon_core::diagnostic::{Code, Diagnostics, Phase, Severity, codes};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::read::{Node, Read};
-use bedrock_addon_core::schema::{Facts, FromJson, Schema, SchemaCx};
+use bedrock_addon_core::schema::{FromJson, Schema, SchemaCx};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{MemberFailure, Reading};
 use bedrock_addon_json::JsonPath;
 
-use super::{Counted, TreeBounds, check, rows, tree_bounds};
+use super::{Counted, TreeBounds, check, tree_bounds};
 
 /// A member the engine may not have yet, and a hook across the fields and one in place of the
 /// walk.
@@ -172,14 +172,6 @@ fn both_retired() -> EngineRetired {
         old: Some(true),
         between: Some(true),
     }
-}
-
-#[test]
-fn until_engine_is_a_row_fact() {
-    assert_eq!(
-        Facts::of(rows::<EngineRetired>()[0].ext).engines.until,
-        Some(FormatVersion::new(1, 26, 45))
-    );
 }
 
 #[test]

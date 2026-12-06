@@ -30,11 +30,6 @@ fn the_vanilla_cameras_are_vanilla_preset_names_but_the_death_camera() {
 }
 
 #[test]
-fn five_cameras_may_be_inherited_from_and_four_are_vanilla_cameras() {
-    assert_eq!((ALLOWED_MC_INHERIT.len(), VANILLA_CAMERAS.len()), (5, 4));
-}
-
-#[test]
 fn every_generated_preset_name_is_in_one_of_the_two_lists_or_the_control_scheme_camera() {
     let generated = bedrock_addon_core::vanilla::ids().camera_presets;
     // Every generated name but the experimental pack's own preset is one of the two lists.

@@ -150,15 +150,6 @@ fn anger_level_sound_conditions_compile() {
     assert!(!d.has_errors(), "{d:?}");
 }
 
-/// The component enum forwards the Molang walk to the component it holds.
-#[test]
-fn the_component_enum_forwards_the_molang_walk() {
-    let (anger, _) = strict::<AngerLevel>(ANGER_LEVEL);
-    let mut component = EntityComponent::from(anger);
-    let d = passes(&mut component, &pack([1, 21, 100]));
-    assert!(!d.has_errors(), "the enum forwards the walk: {d:?}");
-}
-
 #[test]
 fn anger_level_sound_with_an_object_condition_is_dropped_by_the_lenient_conversion() {
     let (anger, d) = lenient::<AngerLevel>(

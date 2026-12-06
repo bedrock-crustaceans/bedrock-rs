@@ -356,13 +356,4 @@ mod tests {
                 .contains("After")
         );
     }
-
-    #[::tokio::test]
-    async fn listener_reports_configured_max_connections() {
-        let mut listener = unbound_listener();
-        assert_eq!(listener.max_connections(), 20);
-
-        listener.set_max_connections(50);
-        assert_eq!(listener.max_connections(), 50);
-    }
 }

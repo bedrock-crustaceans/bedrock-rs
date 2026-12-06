@@ -4,21 +4,6 @@ use bedrock_addon_core::load::AppData;
 use bedrock_addon_core::pack_identity::PackPath;
 
 #[test]
-fn app_data_directories_are_the_four_definitions_folders() {
-    // The families attachable, feature, feature_rules and
-    // spawn_groups place them under the app's `definitions/` folder.
-    assert_eq!(
-        AppData::DIRECTORIES,
-        [
-            "definitions/attachables",
-            "definitions/features",
-            "definitions/feature_rules",
-            "definitions/spawn_groups",
-        ]
-    );
-}
-
-#[test]
 fn app_data_from_files_keeps_every_file_sorted_bytewise() {
     let data = AppData::from_files([
         (

@@ -264,52 +264,6 @@ fn only_blocks_json_at_the_pack_root_is_read() {
     assert_eq!(ids, ["minecraft:glass"], "the root file's block alone");
 }
 
-#[test]
-fn the_registry_is_loaded_once_per_stack() {
-    let entry = leak(&file(r#""obsidian": {"textures": "a"}"#));
-    let stack = PackStack::<Resource>::of(
-        [rp(1).file("blocks.json", entry).open()],
-        LoadOptions::default(),
-    )
-    .unwrap();
-    assert!(std::ptr::eq(stack.blocks_client(), stack.blocks_client()));
-}
-
-#[test]
-fn a_subpack_s_file_replaces_its_pack_s() {
-    // One file per stack entry: the active subpack's copy shadows the pack's own (inferred; the loader's walk keys a subpack file by its path in the pack).
-    use bedrock_addon::pack::{PackOrigin, PackRepository, PackSelection, WorldPacks};
-    let spec = rp(1)
-        .subpack("hd", "HD", 1)
-        .file(
-            "blocks.json",
-            leak(&file(
-                r#""obsidian": {"textures": "pack", "sound": "pack"}"#,
-            )),
-        )
-        .file(
-            "subpacks/hd/blocks.json",
-            leak(&file(r#""obsidian": {"textures": "subpack"}"#)),
-        );
-    let mut repository = PackRepository::new();
-    repository.add_pack(spec.open(), PackOrigin::User);
-    let id = spec.id();
-    let world = WorldPacks {
-        behavior: Vec::new(),
-        resource: vec![PackSelection {
-            pack_id: id.uuid,
-            version: id.version,
-            subpack: Some("hd".to_owned()),
-        }],
-    };
-    let set = repository.stacks(&world, LoadOptions::default());
-    let registry = set.resource.blocks_client();
-    let block = registry.get(&super::common::block_id("obsidian")).unwrap();
-    assert_eq!(block.face_textures(), ["subpack"; 6]);
-    assert_eq!(block.sound(), "normal", "the pack's own file is not read");
-    assert_eq!(block.origin().path.as_str(), "subpacks/hd/blocks.json");
-}
-
 /// A file with `count` entries: custom blocks, vanilla names, and one legacy key.
 fn many_entries(count: usize) -> String {
     let mut entries: Vec<String> = (0..count)

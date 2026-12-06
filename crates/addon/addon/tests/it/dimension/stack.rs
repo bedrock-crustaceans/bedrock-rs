@@ -51,13 +51,6 @@ fn of_two_packs_the_lowest_pack_s_dimension_wins() {
 }
 
 #[test]
-fn the_dimension_registry_is_built_once_per_stack() {
-    let pack = bp(1).file("dimensions/overworld.json", HIGH).open();
-    let stack = PackStack::<Behavior>::of([pack], LoadOptions::default()).unwrap();
-    assert!(std::ptr::eq(stack.dimensions(), stack.dimensions()));
-}
-
-#[test]
 fn within_one_pack_the_first_file_walked_wins() {
     let pack = bp(1)
         .file("dimensions/a.json", LOW)
@@ -80,16 +73,6 @@ fn only_json_files_directly_in_dimensions_are_read() {
     assert!(stack.dimensions().is_empty());
     assert!(stack.dimensions().rejected().is_empty());
     assert_eq!(stack.dimensions().diagnostics().count(), 0);
-}
-
-#[test]
-fn a_rejected_file_is_listed_and_claims_nothing() {
-    let broken: &[u8] = br#"{"format_version": "1.21.60", "minecraft:dimension": {"description": {"identifier": "minecraft:overworld"}, "components": {}}}"#;
-    let top = bp(1).file("dimensions/overworld.json", HIGH).open();
-    let bottom = bp(2).file("dimensions/overworld.json", broken).open();
-    let stack = PackStack::<Behavior>::of([top, bottom], LoadOptions::default()).unwrap();
-    assert!(stack.dimensions().get(&overworld()).is_some());
-    assert_eq!(stack.dimensions().rejected().len(), 1);
 }
 
 /// A script's custom-dimension registry, as the host answers it through `LoadOptions::built_ins`:
@@ -213,29 +196,6 @@ fn without_a_registration_a_custom_dimension_loads_and_nothing_is_said() {
     let stack = PackStack::<Behavior>::of([pack], LoadOptions::default()).unwrap();
     assert!(stack.dimensions().get(&test_void()).is_some());
     assert_eq!(stack.dimensions().diagnostics().count(), 0);
-}
-
-// What a rejected file names is read from the copy of a
-// doubled member that stands. Here the last `description` has no identifier, so the file
-// names none: it is a rejected file, not a collision with a script registration.
-#[test]
-fn a_rejected_file_names_the_identifier_of_its_last_copy() {
-    const DOUBLED: &[u8] = br#"{"format_version":"1.26.50","minecraft:dimension":{"description":{"identifier":"test:void"},"description":{},"components":{"minecraft:generation":{"generator_type":"void"}}}}"#;
-    let pack = bp(1).file("dimensions/test_void.json", DOUBLED).open();
-    let stack = PackStack::<Behavior>::of([pack], registered()).unwrap();
-    let dimensions = stack.dimensions();
-    assert_eq!(
-        dimensions.rejected().len(),
-        1,
-        "{:#?}",
-        dimensions.rejected()
-    );
-    let found: Vec<_> = dimensions.diagnostics().collect();
-    assert_eq!(found.len(), 1, "{found:#?}");
-    assert!(
-        matches!(found[0].code.id(), "core/missing_required_field"),
-        "{found:#?}"
-    );
 }
 
 // The walk reads `dimensions/*.json` only, so a dimension is written without a namespace

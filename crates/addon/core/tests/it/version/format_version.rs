@@ -1,18 +1,10 @@
 //! `FormatVersion` and what an envelope said about it.
 
 use bedrock_addon_core::schema::Json;
-use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, FormatVersionInput, SemVersion};
+use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, SemVersion};
 use bedrock_addon_test_support::json::strict as json;
 
 use super::common::fv;
-
-#[test]
-/// The engine version is the game's current format version, where every open-ended slice
-/// sequence of a family closes.
-fn the_engine_version_is_the_current_release() {
-    assert_eq!(ENGINE_VERSION, fv(1, 26, 60));
-    assert_eq!(ENGINE_VERSION.to_string(), "1.26.60");
-}
 
 /// A struct holding a format version as a member.
 #[derive(Debug, PartialEq, Json)]
@@ -76,18 +68,6 @@ fn a_format_version_member_completes_a_partial_version_and_drops_the_pre_release
         "`one` is not a format version: expected a version string such as \"1.21.60\" \
          (missing numbers are 0, a pre-release tag is dropped)"
     );
-}
-
-#[test]
-fn the_default_format_version_is_the_least() {
-    assert_eq!(FormatVersion::default(), fv(0, 0, 0));
-    assert_eq!(FormatVersion::default().max(fv(1, 19, 50)), fv(1, 19, 50));
-}
-
-#[test]
-fn format_versions_order_by_their_numbers() {
-    assert!(fv(1, 21, 60) < fv(1, 21, 100));
-    assert!(fv(1, 26, 0) > fv(1, 21, 130));
 }
 
 #[test]

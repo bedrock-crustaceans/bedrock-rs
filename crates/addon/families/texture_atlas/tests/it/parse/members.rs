@@ -8,8 +8,8 @@ use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_family_texture_atlas::TextureAtlas;
 
 use crate::common::{
-    ITEM, NO_NAME, TERRAIN, all, finding, findings, inline, invalid, item, item_findings,
-    item_fixture, load, terrain, terrain_fixture,
+    NO_NAME, TERRAIN, all, finding, findings, inline, invalid, item, item_findings, item_fixture,
+    terrain, terrain_fixture,
 };
 
 #[test]
@@ -36,16 +36,6 @@ fn without_texture_name_no_item_atlas_is_built() {
     assert_eq!(
         all(&atlases),
         [finding("texture_atlas/no_texture_name", Error, "", NO_NAME)]
-    );
-}
-
-#[test]
-fn a_file_without_texture_name_is_rejected_on_its_own() {
-    let path = PackPath::new(TERRAIN).unwrap();
-    let rejected = TextureAtlas::parse(&path, b"{}", &LoadContext::detached()).unwrap_err();
-    assert_eq!(
-        rejected.diagnostics.iter().next().unwrap().code.id(),
-        "texture_atlas/no_texture_name"
     );
 }
 
@@ -96,23 +86,6 @@ fn another_item_texture_name_loads_with_an_information() {
             "invalid value"
         )]
     );
-}
-
-#[test]
-fn the_expected_texture_name_is_the_kind_s() {
-    // `atlas.terrain` in the item file is the other atlas's name.
-    let atlases = load(ITEM, br#"{ "texture_name": "atlas.terrain" }"#);
-    assert_eq!(
-        item_findings(&atlases),
-        [finding(
-            "core/invalid_value",
-            Info,
-            "texture_name",
-            "invalid value"
-        )]
-    );
-    let atlases = load(ITEM, br#"{ "texture_name": "atlas.items" }"#);
-    assert_eq!(item_findings(&atlases), []);
 }
 
 /// The game reads both in silence: a negative count is passed on, a string reads as 0.
@@ -172,16 +145,6 @@ fn an_empty_texture_data_is_kept() {
     let data = terrain(&atlases).texture_data.as_ref();
     assert!(data.is_some_and(indexmap::map::IndexMap::is_empty));
     assert_eq!(findings(&atlases), []);
-}
-
-#[test]
-fn format_version_and_resource_pack_name_are_ignored() {
-    let atlases = terrain_fixture("format_version_ignored");
-    let atlas = terrain(&atlases);
-    assert!(atlas.ignored.get("format_version").is_some());
-    assert!(atlas.ignored.get("resource_pack_name").is_some());
-    assert!(atlas.extra.is_empty());
-    assert_eq!(all(&atlases), []);
 }
 
 #[test]

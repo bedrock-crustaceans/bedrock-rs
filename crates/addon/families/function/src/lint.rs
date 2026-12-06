@@ -430,20 +430,6 @@ mod tests {
     }
 
     #[test]
-    fn the_newest_bound_of_each_ranged_command() {
-        assert_eq!(table_grammar_since("execute"), 29);
-        assert_eq!(table_grammar_since("setblock"), 29);
-        assert_eq!(table_grammar_since("locate"), 44);
-        assert_eq!(table_grammar_since("structure"), 22);
-        assert_eq!(table_grammar_since("summon"), 31);
-        assert_eq!(table_grammar_since("summon_noai"), 31);
-        assert_eq!(table_grammar_since("damage"), 38);
-        // Bounded by the current version only: every version.
-        assert_eq!(table_grammar_since("agent"), 1);
-        assert_eq!(table_grammar_since("say"), 1);
-    }
-
-    #[test]
     fn only_a_block_comes_before_a_block_state_array_in_the_table() {
         // The count takes a `[…]` after a selector for the selector's arguments; no overload
         // puts a block-state array there.

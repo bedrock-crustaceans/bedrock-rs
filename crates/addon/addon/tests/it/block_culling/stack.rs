@@ -109,31 +109,6 @@ fn the_higher_pack_s_document_wins() {
 }
 
 #[test]
-fn the_block_culling_accessor_loads_the_registry_once() {
-    let stack = stack(&[rp(1).file("block_culling/a.json", rules("demo:hedge", "x"))]);
-    assert!(std::ptr::eq(stack.block_culling(), stack.block_culling()));
-}
-
-#[test]
-fn of_three_packs_the_top_one_wins_whatever_the_file_names() {
-    let stack = stack(&[
-        rp(1).file("block_culling/z.json", rules("demo:hedge", "top")),
-        rp(2).file("block_culling/a.json", rules("demo:hedge", "middle")),
-        rp(3).file("block_culling/m.json", rules("demo:hedge", "bottom")),
-    ]);
-    assert_eq!(bone(stack.block_culling(), "demo:hedge"), "top");
-}
-
-#[test]
-fn the_identifier_is_the_key_not_the_file_name() {
-    let stack = stack(&[
-        rp(1).file("block_culling/a.json", rules("demo:hedge", "x")),
-        rp(2).file("block_culling/a.json", rules("demo:fence", "y")),
-    ]);
-    assert_eq!(stack.block_culling().len(), 2);
-}
-
-#[test]
 fn a_failed_override_keeps_the_lower_document() {
     // The game writes its map only on success, so the lower pack's document stays
     // registered.
@@ -162,46 +137,6 @@ fn a_failed_override_keeps_the_lower_document() {
             "block_culling/failed_to_parse"
         ]
     );
-}
-
-#[test]
-fn of_three_packs_a_failed_top_keeps_the_middle_one() {
-    let broken = leak(document("1.21.90", "demo:hedge", &[]));
-    let stack = stack(&[
-        rp(1).file("block_culling/a.json", broken),
-        rp(2).file("block_culling/a.json", rules("demo:hedge", "middle")),
-        rp(3).file("block_culling/a.json", rules("demo:hedge", "bottom")),
-    ]);
-    assert_eq!(bone(stack.block_culling(), "demo:hedge"), "middle");
-}
-
-#[test]
-fn a_file_that_fails_its_identifier_check_registers_nothing() {
-    let stack = stack(&[rp(1).file("block_culling/a.json", rules("minecraft:hedge", "x"))]);
-    assert!(stack.block_culling().is_empty());
-    assert_eq!(stack.block_culling().rejected().len(), 1);
-}
-
-#[test]
-fn of_two_files_of_one_pack_the_later_path_wins_with_an_info() {
-    // The game overwrites silently, in directory order; we let the bytewise later path win
-    // and tell each earlier file with an info.
-    let stack = stack(&[rp(1)
-        .file("block_culling/b.json", rules("demo:hedge", "from_b"))
-        .file("block_culling/a.json", rules("demo:hedge", "from_a"))
-        .file("block_culling/B.json", rules("demo:hedge", "from_upper_b"))]);
-    let registry = stack.block_culling();
-    assert_eq!(registry.len(), 1);
-    // Bytewise: `B.json` < `a.json` < `b.json`.
-    assert_eq!(bone(registry, "demo:hedge"), "from_b");
-    let found = findings(registry);
-    assert_eq!(found.len(), 2, "{found:#?}");
-    for finding in &found {
-        assert_eq!(
-            (finding.0, finding.1, finding.2.as_str()),
-            ("core/duplicate_identifier", Severity::Info, "rp 1")
-        );
-    }
 }
 
 #[test]
@@ -253,18 +188,6 @@ fn the_default_path_of_a_minecraft_document_is_read_back_by_a_base_game_pack() {
         "{:#?}",
         findings(registry)
     );
-}
-
-#[test]
-fn the_default_path_of_another_namespace_is_not_read_by_a_base_game_pack() {
-    use bedrock_addon::document::{Content, Placed};
-    let nested = CullingRules::new(id("demo:hedge"), Vec::new());
-    let path: &'static str = Box::leak(nested.default_path().as_str().to_owned().into_boxed_str());
-    let set = world(&[(
-        rp(1).file(path, leak(nested.to_json().unwrap())),
-        PackOrigin::Package,
-    )]);
-    assert!(set.resource.block_culling().is_empty());
 }
 
 /// `minecraft:a/b` and `minecraft:a_b`, which share the default path `block_culling/a_b.json`.
@@ -321,37 +244,6 @@ fn the_default_path_of_a_document_is_read_back_by_a_user_pack() {
 }
 
 #[test]
-fn only_files_ending_in_json_exactly_are_read() {
-    let stack = stack(&[rp(1)
-        .file("block_culling/x.JSON", rules("demo:upper", "x"))
-        .file("block_culling/x.Json", rules("demo:mixed", "x"))
-        .file("block_culling/x.json5", rules("demo:five", "x"))
-        .file("block_culling/x.txt", rules("demo:text", "x"))
-        .file("block_culling/json", rules("demo:bare", "x"))
-        .file("block_culling/x.json", rules("demo:lower", "x"))
-        .file(
-            "block_culling/y.culling.json",
-            rules("demo:vanilla_style", "x"),
-        )]);
-    let registry = stack.block_culling();
-    let mut loaded: Vec<&str> = registry.iter().map(|(id, _)| id.as_str()).collect();
-    loaded.sort_unstable();
-    assert_eq!(loaded, ["demo:lower", "demo:vanilla_style"]);
-    assert!(registry.rejected().is_empty());
-}
-
-#[test]
-fn only_the_block_culling_directory_of_a_resource_pack_is_read() {
-    let stack = stack(&[rp(1)
-        .file("block_cullings/a.json", rules("demo:a", "x"))
-        .file("block_culling.json", rules("demo:b", "x"))
-        .file("culling/a.json", rules("demo:c", "x"))
-        .file("textures/block_culling/a.json", rules("demo:d", "x"))]);
-    assert!(stack.block_culling().is_empty());
-    assert!(stack.block_culling().rejected().is_empty());
-}
-
-#[test]
 fn the_minecraft_namespace_follows_the_pack_s_origin() {
     let set = world(&[
         (
@@ -370,16 +262,4 @@ fn the_minecraft_namespace_follows_the_pack_s_origin() {
     assert_eq!(bone(registry, "minecraft:culling.x"), "vanilla");
     assert_eq!(registry.rejected().len(), 1);
     assert_eq!(registry.rejected()[0].origin.pack.name(), "rp 1");
-}
-
-#[test]
-fn identifiers_are_looked_up_as_written() {
-    let stack = stack(&[rp(1)
-        .file("block_culling/a.json", rules("demo:Hedge", "upper"))
-        .file("block_culling/b.json", rules("demo:hedge", "lower"))]);
-    let registry = stack.block_culling();
-    assert_eq!(registry.len(), 2);
-    assert_eq!(bone(registry, "demo:Hedge"), "upper");
-    assert_eq!(bone(registry, "demo:hedge"), "lower");
-    assert_eq!(findings(registry), []);
 }

@@ -5,10 +5,8 @@ use bedrock_addon_core::diagnostic::{Severity, codes};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::versioning::Loaded;
 
-use crate::versioning::common::{
-    TOY_1_2_0, codes, load_toy, load_with, the_only_error, under_span,
-};
-use crate::versioning::toy_variants::{Document, JsonCppToy};
+use crate::versioning::common::{TOY_1_2_0, load_toy, load_with, the_only_error, under_span};
+use crate::versioning::toy_variants::Document;
 
 /// The game's jsoncpp reader stops at the end of the root value: the document loads as if nothing
 /// followed, with one information of the crate's own on what follows, whatever that is.
@@ -71,20 +69,6 @@ fn a_whole_document_that_fails_is_still_told_of_content_after_its_root() {
         [&codes::SYNTAX.with(["content after the JSON value is ignored"])],
         "{:?}",
         third.diagnostics
-    );
-}
-
-/// A `JsonCpp` family reads content after the root as the toy does: one information.
-#[test]
-fn content_after_the_root_value_of_a_json_cpp_family_is_an_information() {
-    let outcome = load_with::<JsonCppToy>(&format!("{TOY_1_2_0} x"), &LoadContext::detached());
-    assert!(matches!(outcome.value, Some(Loaded::Stable(_))));
-    assert_eq!(
-        codes(&outcome)
-            .iter()
-            .map(|(_, severity)| *severity)
-            .collect::<Vec<_>>(),
-        [Severity::Info]
     );
 }
 

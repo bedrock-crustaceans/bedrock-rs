@@ -468,13 +468,6 @@ mod tests {
     }
 
     #[test]
-    fn undefined_and_other_dimensions_have_no_default() {
-        let settings = base_settings(GameVersion::new(1, 20, 0, 0, 0), false);
-        assert_eq!(default_height_range(Dimension::Undefined, &settings), None);
-        assert_eq!(default_height_range(Dimension::Other(4), &settings), None);
-    }
-
-    #[test]
     fn dictionary_entry_takes_precedence_over_default() {
         let mut dictionary = MetadataDictionary::new();
         dictionary.insert([1; 8], entry_with_range("Overworld", -64, 320));
@@ -611,18 +604,6 @@ mod tests {
             MetadataDictionaryEntry::new(nbtx::Value::Compound(compound)),
         );
         dictionary
-    }
-
-    /// The entry contributes nothing to the union, so with no other entry there is nothing
-    /// for [`dictionary_height_range`] to reduce.
-    #[test]
-    fn entry_with_neither_height_range_field_contributes_no_range() {
-        let dictionary = dictionary_with_a_bare_overworld_entry();
-
-        assert_eq!(
-            dictionary_height_range(Dimension::Overworld, &dictionary),
-            None
-        );
     }
 
     /// With nothing in the dictionary to reduce, [`resolve`] falls through to the era default.

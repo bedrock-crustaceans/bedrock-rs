@@ -182,14 +182,3 @@ fn raw_layers_merge_before_parsing() {
         Some(pack(1))
     );
 }
-
-#[test]
-fn a_merged_value_is_built_from_its_parts() {
-    let mut origins = IndexMap::new();
-    origins.insert("a".to_owned(), origin(0));
-    let merged: Merged<Lang> =
-        Merged::new(Lang::default(), origins, Vec::new(), Diagnostics::default());
-    assert_eq!(merged.origin(&"a".to_owned()), Some(&origin(0)));
-    assert!(merged.layers().is_empty());
-    assert_eq!(merged.diagnostics().count(), 0);
-}

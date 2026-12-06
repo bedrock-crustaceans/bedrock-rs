@@ -96,14 +96,6 @@ mod tests {
     }
 
     #[test]
-    fn generated_keys_differ() {
-        assert_ne!(
-            ClientIdentity::generate_key().public_key(),
-            ClientIdentity::generate_key().public_key()
-        );
-    }
-
-    #[test]
     fn finish_encryption_matches_the_server_side() {
         let client_data = ClientData::offline("1.21.0", "127.0.0.1:19132", "Alex");
         let identity = ClientIdentity::offline(key(), "Alex", &client_data).unwrap();

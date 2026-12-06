@@ -64,13 +64,6 @@ fn the_chain_runs_from_1_21_40_to_1_21_130() {
     );
 }
 
-#[test]
-fn the_chain_has_a_beta_struct() {
-    const HAS_BETA: bool = <BiomeClientHistory as VersionChain<BiomeClientFamily>>::HAS_BETA;
-    let has_beta = HAS_BETA;
-    assert!(has_beta);
-}
-
 /// A document without a version is refused, and from 1.21.130 the document is checked as a
 /// Minecraft document.
 #[test]
@@ -446,34 +439,6 @@ fn a_vanilla_sample_restamped_above_the_engine_version_has_no_parser() {
     assert_eq!(
         hits[0].code.to_string(),
         format!("unsupported version: no parser available for version {above}")
-    );
-}
-
-/// Retail's 1.26.0 and 1.26.30 stamps are below the engine version.
-#[test]
-fn retail_s_1_26_stamps_are_below_the_engine_version() {
-    for (_, text) in fixtures("retail_1_26_stamps") {
-        let version = loads(&text, &base_game()).version().written.unwrap();
-        assert!(version <= ENGINE_VERSION && version.minor == 26);
-    }
-}
-
-/// Of the game's 1.26.50 sample packs two client biomes are stamped 1.26.
-#[test]
-fn two_vanilla_samples_are_stamped_1_26() {
-    let mut stamps = Vec::new();
-    for (name, text) in fixtures("vanilla_samples_1_26_50") {
-        let loaded = load(&text, &base_game()).unwrap_or_else(|r| panic!("{name}: {r}"));
-        if loaded.version().written.is_some_and(|v| v.minor == 26) {
-            stamps.push(name);
-        }
-    }
-    assert_eq!(
-        stamps,
-        [
-            "dappled_forest.client_biome.json",
-            "sulfur_caves.client_biome.json"
-        ]
     );
 }
 

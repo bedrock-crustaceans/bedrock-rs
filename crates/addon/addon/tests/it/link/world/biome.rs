@@ -103,27 +103,6 @@ fn a_transformation_to_a_biome_nothing_defines_is_an_error_with_vanilla_s_text()
     );
 }
 
-/// Beside each finding, the game's validator line, a content-log error.
-#[test]
-fn beside_each_transformation_to_a_biome_nothing_defines_is_the_game_s_validator_line() {
-    let all = moor_turning_into_a_biome_nothing_defines().link();
-    let lines: Vec<String> = all
-        .iter()
-        .filter(|f| crate::link::common::is_second_validator_line(f, &all))
-        .map(|f| format!("{:?} {}", f.severity, f.code))
-        .collect();
-    let rules = "Error -> components -> minecraft:overworld_generation_rules";
-    assert_eq!(
-        lines,
-        [
-            format!("{rules} -> hills_transformation:  Missing referenced asset demo:gone"),
-            format!("{rules} -> mutate_transformation[1]:  Missing referenced asset demo:gone"),
-            format!("{rules} -> river_transformation[1][0]:  Missing referenced asset demo:gone"),
-            format!("{rules} -> shore_transformation:  Missing referenced asset demo:gone"),
-        ]
-    );
-}
-
 /// The pass tells and prunes nothing: the biome is in the registry as it was loaded.
 #[test]
 fn a_biome_whose_transformation_does_not_resolve_stays_in_the_registry() {

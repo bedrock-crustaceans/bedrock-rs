@@ -201,15 +201,6 @@ fn a_missing_texture_a_sound_and_a_lang_key_have_their_own_codes() {
 }
 
 #[test]
-fn the_names_of_the_kinds_are_the_identifier_kinds_names() {
-    assert_eq!(kinds::BLOCK, "block");
-    assert_eq!(kinds::ATLAS_KEY, "atlas key");
-    assert_eq!(kinds::LEVEL_SOUND_EVENT, "level sound event");
-    assert_eq!(kinds::ITEM_TAG, "item tag");
-    assert_eq!(kinds::BLOCK_STATE, "block state");
-}
-
-#[test]
 fn a_finding_of_any_code_is_built_with_the_frames_place_severity_and_phase() {
     let origin = origin("entities/pet.json");
     let hint = Some(ReferenceHint::MissingNamespace);
@@ -225,12 +216,4 @@ fn a_finding_of_any_code_is_built_with_the_frames_place_severity_and_phase() {
     assert_eq!(plain.phase, Phase::Link);
     assert_eq!(plain.location, with.location);
     assert_eq!(plain.detail, None);
-}
-
-#[test]
-fn link_types_implement_debug() {
-    fn assert_debug<T: std::fmt::Debug>() {}
-    assert_debug::<crate::pack::link::Findings>();
-    assert_debug::<At<'static>>();
-    assert_debug::<crate::pack::link::LinkCx<'static>>();
 }

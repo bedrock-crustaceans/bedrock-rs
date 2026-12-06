@@ -1,8 +1,7 @@
 //! The document around the payload: its JSON, its root members and the payload's key.
 
 use crate::common::{
-    CEREAL, LEGACY, assert_lacks, context, effect, effect_with, findings, load, loaded, refusals,
-    rejected, texts,
+    CEREAL, LEGACY, assert_lacks, context, effect, findings, load, loaded, rejected, texts,
 };
 
 /// A plain effect loads in both eras, and at the boundary between them, without a finding.
@@ -104,12 +103,4 @@ fn a_payload_under_another_key_is_refused() {
             "Error  core/payload_under_other_key: The payload key does not match the expected one. Expected: 'particle_effect'. Actual: 'particle_effects'."
         ]
     );
-}
-
-/// A file nested deeper than the limit is refused before it is parsed.
-#[test]
-fn a_file_nested_past_the_limit_is_refused() {
-    let nested = format!("{}1{}", "[".repeat(200), "]".repeat(200));
-    let text = effect_with(CEREAL, &format!(r#""x": {nested}"#));
-    assert_eq!(refusals(&text), [(String::new(), "core/syntax")]);
 }

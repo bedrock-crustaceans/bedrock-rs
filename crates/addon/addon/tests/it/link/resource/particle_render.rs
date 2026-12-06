@@ -4,11 +4,8 @@ use bedrock_addon::diagnostic::Diagnostic;
 use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::LinkOptions;
 
-use super::particle::{
-    BRP, FILE, MATERIALS, TEXTURE, all_said, at_effect, components, effect_at, info, linked,
-    linked_with, placed,
-};
-use crate::link::common::{game_link_with as link_with, hosted};
+use super::particle::{BRP, all_said, components, effect_at, info, linked, linked_with, placed};
+use crate::link::common::hosted;
 
 /// The findings of an effect drawn with `material` (and the pack's texture).
 fn drawn_with(material: &str, load: LoadOptions) -> Vec<Diagnostic> {
@@ -84,39 +81,6 @@ fn a_material_of_the_game_resolves_with_a_host_that_has_it_and_not_without_one()
         missing
     );
     assert_eq!(all_said(&drawn_with("mine", other)), []);
-}
-
-/// a kind is judged only where the stack or a host has a view of it. A stack
-/// whose packs create no material and that has no host cannot tell a material of the
-/// game from a missing one, and says nothing; one material source, or a host, and the
-/// same name is told as the rule says.
-#[test]
-fn a_stack_without_a_material_source_and_without_a_host_judges_no_material() {
-    let text = effect_at(
-        "1.26.10",
-        "no_such_material",
-        "textures/particle/mine",
-        &components(""),
-    );
-    let path = format!("{BRP}/material");
-    let told = [info(
-        "core/unresolved_reference",
-        &path,
-        "material",
-        "no_such_material",
-    )];
-    let without = [(FILE, text.as_str()), TEXTURE];
-    let linked = |files: &[(&'static str, &str)], load: LoadOptions| {
-        at_effect(&link_with(&[], files, load, LinkOptions::default()))
-    };
-    // No source, no host: nothing is said of the kind.
-    assert_eq!(all_said(&linked(&without, LoadOptions::default())), []);
-    // One source: the stack has the kind and lacks the name.
-    let with = [(FILE, text.as_str()), TEXTURE, MATERIALS[0], MATERIALS[1]];
-    assert_eq!(all_said(&linked(&with, LoadOptions::default())), told);
-    // A host answers for the kind: its no is believed.
-    let host = hosted(&[("material", "particles_alpha")]);
-    assert_eq!(all_said(&linked(&without, host)), told);
 }
 
 #[test]

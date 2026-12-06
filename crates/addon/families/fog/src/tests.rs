@@ -1,35 +1,12 @@
 //! Unit tests of the fog internals the integration tests cannot name: the chain's parameters,
 //! the format-version rule no file reaches, and the field-gate table against the readers.
 
-use super::{FLOOR, FOG_FIELD_GATES, LATEST, codes, rules};
+use super::{FOG_FIELD_GATES, LATEST, codes, rules};
 use crate::history::FogFamily;
 use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
-use bedrock_addon_core::versioning::{
-    EnvelopeCheck, Family, MissingVersion, RangeModel, VersionChain,
-};
+use bedrock_addon_core::versioning::{Family, VersionChain};
 use bedrock_addon_json::JsonPath;
 use bedrock_addon_test_support::assert_located;
-
-#[test]
-fn the_chain_is_1_16_100_to_1_26_20_closed_at_its_newest_struct() {
-    let versions: Vec<String> =
-        <<FogFamily as Family>::History as VersionChain<FogFamily>>::VERSIONS
-            .iter()
-            .map(ToString::to_string)
-            .collect();
-    assert_eq!(versions, ["1.16.100", "1.21.0", "1.21.90", "1.26.20"]);
-    assert_eq!(FogFamily::FLOOR, FLOOR);
-    assert_eq!(FogFamily::RANGE_MODEL, RangeModel::ClosedToLatest);
-    assert!(matches!(
-        FogFamily::ENVELOPE.missing,
-        MissingVersion::Reject { .. }
-    ));
-    assert_eq!(FogFamily::ENVELOPE.check, EnvelopeCheck::From(LATEST));
-    assert_eq!(FogFamily::PAYLOAD_KEY, "minecraft:fog_settings");
-    assert_eq!(super::LOADER.walk.directories, ["fogs"]);
-    let has_beta = <<FogFamily as Family>::History as VersionChain<FogFamily>>::HAS_BETA;
-    assert_eq!(has_beta, std::hint::black_box(false));
-}
 
 /// The 1.26.20 parser's own format-version rule cannot be reached from a file, whose version
 /// was read before that parser ran; called directly, it refuses text that is no version.

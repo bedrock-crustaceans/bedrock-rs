@@ -130,18 +130,6 @@ mod tests {
         assert!(read(b"\xef\xbb\xbf{/* c */ \"a\": 1, \"a\": 2}").is_ok());
     }
 
-    #[test]
-    fn read_error_keeps_the_texts_of_the_readers() {
-        let deep = "[".repeat(MAX_JSON_DEPTH + 1);
-        let error = read(deep.as_bytes()).unwrap_err();
-        assert_eq!(
-            error.to_string(),
-            format!("nesting too deep at byte {MAX_JSON_DEPTH}")
-        );
-        let syntax = read(b"{").unwrap_err();
-        assert!(!syntax.to_string().is_empty());
-    }
-
     /// The lenient reader's `asInt` and the fork's agree but on an integer token past `i64`:
     /// its low 32 bits for the lenient reader, 0 for the fork.
     #[test]

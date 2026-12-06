@@ -3,15 +3,6 @@
 use crate::common::*;
 
 #[test]
-fn a_number_in_the_open_commands_skips_that_command_only() {
-    let registry = load_fixture("on_open_number");
-    assert_eq!(
-        scene(&registry, "open").on_open_commands,
-        Some(vec![command("/say a"), command("/say b")])
-    );
-}
-
-#[test]
 fn a_command_of_another_type_in_an_open_or_close_list_is_skipped_with_its_list_s_name() {
     let (scene, diagnostics) = one_scene(
         r#"{"scene_tag": "a", "text": "x", "on_open_commands": [true, "/open"], "on_close_commands": ["/close", {}, []]}"#,

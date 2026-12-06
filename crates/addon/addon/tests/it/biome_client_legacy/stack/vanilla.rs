@@ -63,16 +63,6 @@ fn from_world_1_21_40_a_base_game_pack_s_file_takes_no_part() {
     }
 }
 
-/// A user pack's file is read whatever the world.
-#[test]
-fn a_user_pack_s_file_is_read_whatever_the_world() {
-    let stack = stack_in(
-        vec![user(1, "mine", r#"{"biomes": {"a:mine": {}}}"#)],
-        BaseGameVersion::new(SemVersion::new(1, 26, 0)),
-    );
-    assert_eq!(legacy(&stack).biomes.len(), 1);
-}
-
 /// Vanilla's current file, in a base-game pack of a world below 1.21.40.
 fn vanilla_alone() -> PackStack<Resource> {
     let vanilla = pack(

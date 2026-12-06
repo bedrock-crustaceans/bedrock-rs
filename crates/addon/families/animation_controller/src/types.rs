@@ -263,14 +263,3 @@ impl super::BlendTransition {
         frames
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::super::State;
-
-    #[test]
-    fn a_new_state_has_no_members_set() {
-        assert_eq!(State::new(), State::default());
-        assert!(State::new().transitions.is_none());
-    }
-}

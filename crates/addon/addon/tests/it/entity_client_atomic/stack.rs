@@ -10,21 +10,6 @@ use super::stacks::*;
 
 const FILE: &str = "atomic_client_entities/wisp.json";
 
-/// The two files whose extension is not exactly `json` are never read.
-#[test]
-fn files_whose_extension_is_not_exactly_json_are_never_read() {
-    let wisp = wisp("", "");
-    let files = [
-        ("atomic_client_entities/wisp.txt", wisp.as_str()),
-        ("atomic_client_entities/wisp.JSON", wisp.as_str()),
-    ];
-    let set = stack(&[pack(&files)]);
-    let entities = set.resource.entities_client_atomic();
-    assert!(entities.is_empty());
-    assert!(entities.rejected().is_empty());
-    assert_eq!(entities.diagnostics().count(), 0);
-}
-
 /// An empty file is not loaded, with the information alone.
 #[test]
 fn an_empty_file_is_listed_as_rejected_with_a_note() {

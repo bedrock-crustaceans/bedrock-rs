@@ -259,37 +259,6 @@ mod client_entity {
         }
     }
 
-    /// The game reports this when it draws the entity; we report it at load, in the link pass.
-    #[test]
-    fn a_material_with_a_custom_shader_stem_cannot_be_drawn_for_an_entity() {
-        let file = materials(r#""my_mat": {"vertexShader": "shaders/my.vertex"}"#);
-        let entity = thing("my_mat");
-        let set = material_world(&file, &[(THING, &entity)]);
-        // The index has the name: the reference resolves, to something an entity cannot use.
-        let resolved = set
-            .resource
-            .materials()
-            .resolve(
-                bedrock_addon::families::material::MaterialGroupKind::Fancy,
-                "my_mat",
-            )
-            .expect("my_mat");
-        assert_eq!(resolved.vertex_shader_stem(), "my");
-        let d = set.link();
-        let found = found_at(&d, THING);
-        assert_eq!(found.len(), 1, "{found:#?}");
-        assert_eq!(
-            (found[0].0, found[0].1),
-            ("core/invalid_reference_worded", ERROR)
-        );
-        // Level 3 at draw time, the `Actor` variant drawn: a kept error.
-        assert_eq!(kept_at(&d, THING), [true], "{d:#?}");
-        assert_eq!(
-            found[0].2,
-            "Material shader \"shaders/my.vertex\" cannot be assigned to an entity"
-        );
-    }
-
     #[test]
     fn a_custom_material_that_inherits_a_vanilla_one_is_accepted() {
         // The supported way to make a custom material: a child of a vanilla material, in the

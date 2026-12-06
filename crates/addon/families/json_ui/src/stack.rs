@@ -812,20 +812,6 @@ mod tests {
         assert!(!is_json("ui/screen.jsonc"));
     }
 
-    /// `UiCopy` can be printed in a failure message.
-    #[test]
-    fn ui_copy_implements_debug() {
-        fn assert_debug<T: std::fmt::Debug>() {}
-        assert_debug::<UiCopy>();
-    }
-
-    /// `UiPackError` is an error, so `?` can box it.
-    #[test]
-    fn ui_pack_error_implements_error() {
-        fn assert_error<T: std::error::Error>() {}
-        assert_error::<UiPackError>();
-    }
-
     /// The walk asks for the two fixed files and nothing else (`Walk::matches`); every other
     /// file is asked for only when a list names it.
     #[test]

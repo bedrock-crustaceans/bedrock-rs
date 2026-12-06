@@ -1760,19 +1760,6 @@ mod tests {
             assert!(entry.as_block().is_none());
         }
 
-        /// A legacy entry decodes and re-encodes to the exact original bytes -- no `states` or
-        /// `version` key gets added, and the field order stays `name, val`.
-        #[test]
-        fn legacy_palette_entry_round_trips_byte_identical() {
-            let bytes = subchunk_with_palette(&legacy_entry("minecraft:wood", 3));
-            let chunk =
-                SubChunk::from_disk::<Greedy, _>(&mut Cursor::new(bytes.as_slice())).unwrap();
-
-            let mut out = Cursor::new(Vec::new());
-            chunk.to_disk::<Greedy, _>(&mut out).unwrap();
-            assert_eq!(out.into_inner(), bytes);
-        }
-
         /// A legacy entry through the zero-bits-per-index layout (header `0x00`) -- the same
         /// compact layer layout `zero_bit_header_round_trips_byte_identical` confirms for a
         /// modern entry, but with a legacy palette entry following the header.

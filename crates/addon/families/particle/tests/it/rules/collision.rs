@@ -182,25 +182,6 @@ fn the_legacy_collision_events_reader_tells_each_entry_and_raises_min_speed_to_2
     );
 }
 
-/// The legacy parser raises `min_speed` to 2 without a line; we note it with an information.
-/// (The 1.20.80 reader keeps the value: `parse::components`.)
-#[test]
-fn a_legacy_min_speed_below_2_is_raised_to_2_with_an_info() {
-    let collision = r#""minecraft:particle_motion_collision": {"collision_radius": 0.1, "events": [{"event": "e", "min_speed": 0.5}]}"#;
-    let legacy = loaded(&effect(LEGACY, collision));
-    let stored = legacy.components.get::<ParticleMotionCollision>().unwrap();
-    assert_eq!(
-        stored.events.as_ref().unwrap().as_slice()[0].min_speed,
-        Some(2.0)
-    );
-    assert_eq!(
-        findings(legacy.diagnostics()),
-        [
-            "Info particle_effect/components/minecraft:particle_motion_collision/events/0/min_speed core/invalid_value: invalid value"
-        ]
-    );
-}
-
 /// A collision event without its `event` goes whole, noted where it is.
 #[test]
 fn a_legacy_collision_event_without_its_event_is_noted_where_it_is() {

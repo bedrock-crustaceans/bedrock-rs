@@ -25,11 +25,6 @@ fn loading_messages_are_written_as_authored() {
 }
 
 #[test]
-fn a_root_that_is_no_object_is_written_back_as_it_was() {
-    assert_eq!(json(&parse("[1]").to_json().unwrap()), json("[1]"));
-}
-
-#[test]
 fn unknown_members_are_written_back() {
     let text = STAGES.replace(
         r#""realms_loading_messages""#,

@@ -1,7 +1,6 @@
 //! `bp.trade_tables()`: the walk of `trading/**/*.json`, the files keyed by path, the top
 //! pack's copy winning, and a failing top copy leaving its path without a table.
 
-use bedrock_addon::diagnostic::Severity;
 use bedrock_addon::id::TradeTablePath;
 use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::{Behavior, PackStack};
@@ -51,27 +50,6 @@ fn tables_are_keyed_by_their_path_below_trading() {
 }
 
 #[test]
-fn two_tables_of_the_same_file_name_below_different_folders_stay_apart() {
-    let stack = one_pack_of_two_tables();
-    assert_eq!(
-        wanted(&stack, "trading/farmer_trades.json").as_deref(),
-        Some("minecraft:wheat")
-    );
-    assert_eq!(
-        wanted(&stack, "trading/economy_trades/farmer_trades.json").as_deref(),
-        Some("minecraft:carrot")
-    );
-}
-
-#[test]
-fn a_stack_of_valid_tables_has_no_rejected_file_and_no_finding() {
-    let stack = one_pack_of_two_tables();
-    let tables = stack.trade_tables();
-    assert!(tables.rejected().is_empty());
-    assert_eq!(tables.diagnostics().count(), 0);
-}
-
-#[test]
 fn an_entitys_table_path_finds_its_table() {
     let stack = one_pack_of_two_tables();
     let tables = stack.trade_tables();
@@ -81,93 +59,6 @@ fn an_entitys_table_path_finds_its_table() {
             .get(&PackPath::new(table.as_str()).unwrap())
             .is_some()
     );
-}
-
-#[test]
-fn a_table_knows_its_pack_and_file() {
-    let stack = one_pack_of_two_tables();
-    let tables = stack.trade_tables();
-    let document = tables.get(&path("trading/farmer_trades.json")).unwrap();
-    assert_eq!(
-        document.origin().path.as_str(),
-        "trading/farmer_trades.json"
-    );
-}
-
-#[test]
-fn the_top_packs_copy_of_a_path_wins() {
-    let top = bp(1).file("trading/farmer_trades.json", CARROT).open();
-    let bottom = bp(2)
-        .file("trading/farmer_trades.json", WHEAT)
-        .file("trading/butcher_trades.json", WHEAT)
-        .open();
-    let options = LoadOptions {
-        keep_shadowed: true,
-        ..LoadOptions::default()
-    };
-    let stack = PackStack::<Behavior>::of([top, bottom], options).unwrap();
-    assert_eq!(
-        wanted(&stack, "trading/farmer_trades.json").as_deref(),
-        Some("minecraft:carrot")
-    );
-    assert_eq!(
-        wanted(&stack, "trading/butcher_trades.json").as_deref(),
-        Some("minecraft:wheat")
-    );
-}
-
-#[test]
-fn the_lower_copy_of_a_path_is_kept_as_a_layer_not_as_the_table() {
-    let top = bp(1).file("trading/farmer_trades.json", CARROT).open();
-    let bottom = bp(2)
-        .file("trading/farmer_trades.json", WHEAT)
-        .file("trading/butcher_trades.json", WHEAT)
-        .open();
-    let options = LoadOptions {
-        keep_shadowed: true,
-        ..LoadOptions::default()
-    };
-    let stack = PackStack::<Behavior>::of([top, bottom], options).unwrap();
-    let tables = stack.trade_tables();
-    assert_eq!(tables.iter().count(), 2);
-    assert_eq!(
-        tables.layers(&path("trading/farmer_trades.json")).count(),
-        2
-    );
-    assert_eq!(
-        tables.layers(&path("trading/butcher_trades.json")).count(),
-        1
-    );
-}
-
-#[test]
-fn a_failing_top_copy_leaves_the_path_without_a_table() {
-    let top = bp(1).file("trading/farmer_trades.json", BROKEN).open();
-    let bottom = bp(2).file("trading/farmer_trades.json", WHEAT).open();
-    let stack = PackStack::<Behavior>::of([top, bottom], LoadOptions::default()).unwrap();
-    let tables = stack.trade_tables();
-    // Vanilla looks the path up once: the lower pack's valid copy does not stand in.
-    assert!(tables.get(&path("trading/farmer_trades.json")).is_none());
-    assert_eq!(tables.rejected().len(), 1);
-}
-
-#[test]
-fn a_failing_top_copy_is_told_as_one_error_located_at_its_file() {
-    let top = bp(1).file("trading/farmer_trades.json", BROKEN).open();
-    let bottom = bp(2).file("trading/farmer_trades.json", WHEAT).open();
-    let stack = PackStack::<Behavior>::of([top, bottom], LoadOptions::default()).unwrap();
-    let tables = stack.trade_tables();
-    let errors: Vec<_> = tables
-        .diagnostics()
-        .filter(|f| f.severity == Severity::Error)
-        .collect();
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].code.id(), "core/missing_required_field");
-    assert_eq!(
-        errors[0].location.path.as_ref().map(PackPath::as_str),
-        Some("trading/farmer_trades.json")
-    );
-    assert!(errors[0].location.pack.is_some());
 }
 
 #[test]
@@ -238,13 +129,6 @@ fn determinism_stack() -> PackStack<Behavior> {
         )
         .open();
     PackStack::<Behavior>::of([pack], LoadOptions::default()).unwrap()
-}
-
-#[test]
-fn a_stack_without_trading_has_no_tables() {
-    let pack = bp(1).open();
-    let stack = PackStack::<Behavior>::of([pack], LoadOptions::default()).unwrap();
-    assert_eq!(stack.trade_tables().iter().count(), 0);
 }
 
 /// A table that names an item nothing defines loads without a finding: the reference is

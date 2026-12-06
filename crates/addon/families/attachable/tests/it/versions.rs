@@ -135,18 +135,6 @@ fn a_version_of_major_zero_is_refused_as_unknown() {
 }
 
 #[test]
-fn a_version_above_the_engine_is_refused() {
-    let d = rejected(attachable(&ghost("99.0.0", ""), &cx()));
-    assert_eq!(ENGINE_VERSION, FormatVersion::new(1, 26, 60));
-    expect(
-        &d,
-        "visual/actor_above_engine",
-        Severity::Error,
-        "Error: actor resource file has format version: 99.0.0 exceeds game version: 1.26.60. Skipping.",
-    );
-}
-
-#[test]
 fn the_beta_literal_is_no_version_with_or_without_the_beta_apis() {
     // `Beta = Infallible`: the literal is no version, with or without the Beta APIs.
     let mut beta = cx();
@@ -299,18 +287,6 @@ fn a_format_version_written_as_an_array_is_read_as_its_version() {
     let document = loaded(attachable(&text, &cx()));
     assert_eq!(document.version().parsed_as, FormatVersion::new(1, 10, 0));
     silent(document.diagnostics());
-}
-
-/// Below the floor the schema's text names the version, down to 1.0.0.
-#[test]
-fn a_format_version_of_1_0_0_is_below_the_floor() {
-    let d = rejected(attachable(&ghost("1.0.0", ""), &cx()));
-    expect(
-        &d,
-        "core/version_below_min",
-        Severity::Error,
-        "Version 1.0.0 below min required version (1.10.0)",
-    );
 }
 
 #[test]

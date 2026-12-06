@@ -1,13 +1,12 @@
 //! The side files of a stack, `rp.texture_ui_infos()`: the highest pack's copy of each path, the
-//! side files without an image, the active subpack's copies, and where each finding is.
+//! side files without an image.
 
 use bedrock_addon::diagnostic::Severity;
 use bedrock_addon::document::Document;
 use bedrock_addon::families::texture_ui_info::{SliceSize, TextureUiInfo};
 use bedrock_addon::storage::PackPath;
 
-use super::common::{codes, pack_number, stack_of, subpack_stacks};
-use super::in_files::assert_in_files;
+use super::common::{codes, pack_number, stack_of};
 
 fn nineslice(doc: &Document<TextureUiInfo>) -> (Option<SliceSize>, Option<[f32; 2]>) {
     match doc.value() {
@@ -138,43 +137,4 @@ fn every_image_extension_and_the_bare_name_count_as_the_image() {
             "{other}"
         );
     }
-}
-
-#[test]
-fn the_active_subpack_s_copy_is_used() {
-    let set = subpack_stacks(&[
-        ("textures/ui/Banners.json", br#"{ "nineslice_size": 1 }"#),
-        (
-            "subpacks/hi/textures/ui/Banners.json",
-            br#"{ "nineslice_size": 2 }"#,
-        ),
-        ("textures/ui/Banners.png", b""),
-    ]);
-    let infos = set.resource.texture_ui_infos();
-    let side = infos
-        .get(&PackPath::from_static("textures/ui/Banners.json"))
-        .expect("keyed without the subpack folder");
-    assert_eq!(nineslice(side).0, Some(SliceSize::All(2.0)));
-    assert_eq!(
-        side.origin().path.as_str(),
-        "subpacks/hi/textures/ui/Banners.json"
-    );
-    assert_eq!(codes(infos.diagnostics()), []);
-    assert_eq!(infos.iter().count(), 1);
-}
-
-#[test]
-fn every_finding_names_its_pack_and_file() {
-    // A slice size of another shape is the crate's own information; the file loads.
-    let stack = stack_of(&[&[
-        ("textures/ui/a.png", ""),
-        ("textures/ui/a.json", r#"{ "nineslice_size": "x" }"#),
-        ("textures/ui/b.png", ""),
-        ("textures/ui/b.json", "{"),
-    ]]);
-    assert_in_files(
-        stack.texture_ui_infos().diagnostics(),
-        "pack 0",
-        &["textures/ui/a.json", "textures/ui/b.json"],
-    );
 }

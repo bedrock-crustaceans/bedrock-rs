@@ -37,15 +37,6 @@ fn a_floor_knockback_preset_upgrades_with_the_1_26_30_defaults() {
     assert_eq!(preset.slowdown_scale, 0.5);
 }
 
-#[test]
-fn a_1_26_20_pushable_by_entity_becomes_an_empty_preset_list() {
-    // "the empty 1.26.20 struct becomes `{ presets: [] }`".
-    let (marker, d) = older(PushableByEntityV1_26_20::read, "{}");
-    assert!(d.is_empty());
-    let next = PushableByEntityV1_26_30::from(marker.expect("reads"));
-    assert!(next.presets.is_empty());
-}
-
 /// The presets carried from 1.26.30 to 1.26.40 get `require_collision_overlap: false`.
 #[test]
 fn pushable_by_entity_presets_carried_to_1_26_40_do_not_require_overlap() {
@@ -161,25 +152,4 @@ fn an_older_enderman_s_light_teleport_chance_is_kept() {
     let teleport = member(&components, "minecraft:teleport");
     assert_eq!(at(&teleport, "light_teleport_chance"), Some(json("0.01")));
     assert_eq!(at(&teleport, "random_teleports"), Some(json("true")));
-}
-
-/// `behavior.panic.damage_sources`: the typed default is the empty list, and the game picks a
-/// list by the document's version at run time (`PRE_SUMMER_24_UPDATE_DEFAULT_PANIC_DAMAGE_CAUSES`
-/// = [`all`]); the crate's steps write `["all"]` into a document older than 1.21.0 that has none,
-/// so the upgraded document, now at the newest version, keeps the older list.
-#[test]
-fn an_older_panic_keeps_all_damage_sources_after_the_upgrade() {
-    let text = doc(
-        "1.20.0",
-        r#"{"description": {"identifier": "demo:x"},
-            "components": {"minecraft:behavior.panic": {"speed_multiplier": 1.25}}}"#,
-    );
-    let (components, _) = written_components(&text);
-    assert_eq!(
-        at(
-            &member(&components, "minecraft:behavior.panic"),
-            "damage_sources"
-        ),
-        Some(json(r#"["all"]"#))
-    );
 }

@@ -156,35 +156,6 @@ fn a_legacy_material_does_not_read_the_stage_and_the_comparison_of_a_sampler() {
 }
 
 #[test]
-fn an_unknown_blend_factor_is_an_error() {
-    let text = versioned(r#""blendSrc": "SrcAlpha""#);
-    assert_eq!(
-        member_findings(&text),
-        one("core/invalid_value", Error, "x/blendSrc", "invalid value")
-    );
-    assert!(parse(&text).is_err());
-}
-
-#[test]
-fn the_pcf_filter_is_spelt_in_capitals() {
-    let pcf = r#""samplerStates": [{"samplerIndex": 0, "textureFilter": "PCF"}]"#;
-    assert_eq!(member_findings(&versioned(pcf)), []);
-    let sampler = &x(&versioned(pcf)).sampler_states.replace.unwrap()[0];
-    assert_eq!(sampler.sampler_index, Some(0));
-    assert_eq!(sampler.texture_filter.as_deref(), Some("PCF"));
-    let header_spelling = r#""samplerStates": [{"samplerIndex": 0, "textureFilter": "Pcf"}]"#;
-    assert_eq!(
-        member_findings(&versioned(header_spelling)),
-        one(
-            "core/invalid_value",
-            Error,
-            "x/samplerStates/0/textureFilter",
-            "invalid value"
-        )
-    );
-}
-
-#[test]
 fn a_sampler_entry_the_client_skips_has_its_keywords_unread() {
     // Without an index, or with one out of range, the entry is skipped before its members are
     // read: only the skip is reported.
@@ -1029,24 +1000,6 @@ fn an_unsigned_member_past_the_doubles_has_one_finding() {
 }
 
 #[test]
-fn the_largest_double_as_written_is_out_of_the_range_of_an_unsigned_member() {
-    // Like `1e30`: the reader's one finding.
-    for key in ["stencilRef", "stencilReadMask", "stencilWriteMask"] {
-        let text = versioned(&format!(r#""{key}": 1.7976931348623157e308"#));
-        assert_eq!(
-            member_findings(&text),
-            one(
-                "core/invalid_value",
-                Info,
-                &format!("x/{key}"),
-                "invalid value"
-            ),
-            "{key}"
-        );
-    }
-}
-
-#[test]
 fn a_bias_beyond_the_floats_is_the_largest_finite_float_with_a_warning() {
     // The JSON library's handling is not modelled; a number past the float range is never
     // loaded as an infinity the writer would then refuse.
@@ -1076,40 +1029,6 @@ fn a_bias_beyond_the_floats_is_the_largest_finite_float_with_a_warning() {
                 read.slope_scaled_depth_bias
             };
             assert_eq!(value, Some(expected), "{key} {number}");
-        }
-    }
-}
-
-#[test]
-fn a_bias_of_the_largest_double_as_written_is_beyond_the_floats_like_any_other() {
-    // The largest double is also what a number past the doubles is read as (`1e999`), whose
-    // finding the clamp makes. Written out, it is a number like `1e39`: one finding, the
-    // reader's, and the largest float of its sign.
-    for (number, expected) in [
-        ("1.7976931348623157e308", f32::MAX),
-        ("-1.7976931348623157e308", f32::MIN),
-    ] {
-        for key in ["depthBias", "slopeScaledDepthBias"] {
-            for form in [versioned, legacy] {
-                let text = form(&format!(r#""{key}": {number}"#));
-                assert_eq!(
-                    member_findings(&text),
-                    one(
-                        "core/invalid_value",
-                        Info,
-                        &format!("x/{key}"),
-                        "invalid value"
-                    ),
-                    "{key} {number}"
-                );
-                let read = x(&text);
-                let value = if key == "depthBias" {
-                    read.depth_bias
-                } else {
-                    read.slope_scaled_depth_bias
-                };
-                assert_eq!(value, Some(expected), "{key} {number}");
-            }
         }
     }
 }

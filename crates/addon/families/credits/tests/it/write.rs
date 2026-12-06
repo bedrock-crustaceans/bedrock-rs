@@ -32,11 +32,6 @@ fn a_credits_file_is_written_back_as_it_was_read() {
 }
 
 #[test]
-fn a_root_object_is_written_back_as_an_object() {
-    assert_eq!(parse("{}").to_json().unwrap().trim(), "{}");
-}
-
-#[test]
 fn unknown_members_and_absent_members_are_written_back_as_they_were() {
     let text = r#"[ { "note": 1 }, { "section": "s", "disciplines": [ { "x": [] , "titles": [ { "names": [], "y": {} } ] } ] } ]"#;
     let doc = parse(text);

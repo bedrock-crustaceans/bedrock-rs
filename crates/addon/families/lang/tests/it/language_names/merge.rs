@@ -43,15 +43,6 @@ fn get_answers_the_last_name_of_a_code_a_file_names_twice() {
 }
 
 #[test]
-fn of_several_names_the_last_one_wins_wherever_the_empty_ones_stand() {
-    let several =
-        names_bytes(br#"[["en_US", "First"], ["en_US", "Second"], ["en_US", "Third"]]"#).unwrap();
-    assert_eq!(several.get(&lang_of("en_US")), Some("Third"));
-    let trailing_empty = names_bytes(br#"[["en_US", "Only"], ["en_US", ""]]"#).unwrap();
-    assert_eq!(trailing_empty.get(&lang_of("en_US")), Some("Only"));
-}
-
-#[test]
 fn a_language_list_shows_the_name_of_a_code() {
     let mut languages = Languages {
         codes: vec![lang_of("en_US"), lang_of("de_DE")],

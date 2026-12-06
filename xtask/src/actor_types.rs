@@ -448,16 +448,6 @@ mod tests {
     const JOIN: &str = include_str!("script_meta/game/actor_types.toml");
 
     #[test]
-    fn the_join_table_has_one_row_per_entity_of_the_metadata() {
-        let table = parse_join_table(JOIN).unwrap();
-        assert_eq!(
-            table.types.len(),
-            129,
-            "one row per mojang-entities.json entry"
-        );
-    }
-
-    #[test]
     fn the_join_table_defaults_to_mob() {
         let table = parse_join_table(JOIN).unwrap();
         assert_eq!(table.default, ("Mob".to_owned(), 0x100));

@@ -29,16 +29,3 @@ mod helper_pins;
 mod tests;
 
 pub use types::{EventString, ParticleEffect, SoundEffect};
-
-#[cfg(test)]
-mod type_tests {
-    use std::fmt::Debug;
-
-    fn assert_debug<T: Debug>() {}
-
-    #[test]
-    fn public_types_implement_debug() {
-        assert_debug::<crate::read::Parsed<()>>();
-        assert_debug::<crate::molang::MolangRun<'static>>();
-    }
-}

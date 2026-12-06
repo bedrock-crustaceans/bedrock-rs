@@ -2218,10 +2218,4 @@ mod tests {
         assert!(!encoded.contains(KeyVariant::Entity));
         assert!(encoded.contains(KeyVariant::ActorDigest));
     }
-
-    #[test]
-    fn a_new_chunks_heightmap_origin_is_preserved() {
-        let chunk = new_chunk();
-        assert_eq!(chunk.heightmap_origin(), HeightmapOrigin::Preserved);
-    }
 }

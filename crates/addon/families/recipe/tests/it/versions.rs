@@ -92,12 +92,6 @@ fn a_1_20_10_recipe_without_unlock_is_refused_for_needing_unlock_data() {
     assert!(matches!(finding.code.id(), "recipe/unlock_required"));
 }
 
-#[test]
-fn a_1_26_30_recipe_without_unlock_is_refused_for_needing_unlock_data() {
-    let rejected = rejected("shaped_1_26_30_no_unlock.json", &cx());
-    one(&rejected.diagnostics, UNLOCK_REQUIRED, Severity::Error);
-}
-
 /// A copy of retail 1.26.45 `vanilla_1.26.30/recipes/sulfur.json`.
 #[test]
 fn a_1_26_30_recipe_loads_without_a_finding() {

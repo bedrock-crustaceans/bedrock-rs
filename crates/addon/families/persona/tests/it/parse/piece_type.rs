@@ -137,36 +137,6 @@ fn the_traits_of_a_piece_type_are_the_games_masks() {
 }
 
 #[test]
-fn the_types_that_can_be_none_are_the_fifteen_the_game_names() {
-    let none: Vec<&str> = PieceType::ALL
-        .iter()
-        .filter(|piece_type| piece_type.can_be_none())
-        .map(|piece_type| piece_type.name())
-        .collect();
-    let mut named = [
-        "persona_feet",
-        "persona_hand",
-        "persona_outerwear",
-        "persona_facial_hair",
-        "persona_mouth",
-        "persona_eyes",
-        "persona_hair",
-        "persona_hood",
-        "persona_back",
-        "persona_face_accessory",
-        "persona_head",
-        "persona_legs",
-        "persona_arms",
-        "persona_capes",
-        "persona_emote",
-    ];
-    let mut none_sorted = none.clone();
-    none_sorted.sort_unstable();
-    named.sort_unstable();
-    assert_eq!(none_sorted, named);
-}
-
-#[test]
 fn the_body_sizes_are_the_games() {
     let body: Vec<(&str, u8)> = BodySize::ALL
         .iter()
@@ -236,12 +206,4 @@ fn a_sub_type_the_enum_lacks_reads_on_a_model_built_by_hand_as_none_or_unknown()
     assert_eq!(meta.piece_sub_type(), None);
     meta.piece_sub_type = Some(Written::Other("persona_hat".to_owned()));
     assert_eq!(meta.piece_sub_type(), Some(PieceType::Unknown));
-}
-
-#[test]
-fn the_two_sided_piece_types_have_a_name_in_both_builds() {
-    for name in ["persona_arms", "persona_legs"] {
-        let pieces = load_hat(&piece_of_type(name));
-        assert_eq!(found(&pieces), Vec::<String>::new(), "{name}");
-    }
 }

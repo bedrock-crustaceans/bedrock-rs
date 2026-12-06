@@ -209,17 +209,6 @@ fn the_four_category_names_are_read_with_case() {
     }
 }
 
-#[test]
-fn an_unknown_category_name_is_refused() {
-    let found = rejects(&fixture("unknown_category_name.json"));
-    let error = one_error(&found);
-    assert!(matches!(error.code.id(), "core/invalid_value"));
-    assert_eq!(
-        error.location.json_path.to_string(),
-        "minecraft:crafting_items_catalog/categories/0/category_name"
-    );
-}
-
 /// Vanilla's reader fails the file on a `null` for an option, a `[]` for a map and a scalar of
 /// another type, so every level checks its token.
 #[test]

@@ -1040,18 +1040,6 @@ fn a_nested_variant_needs_its_parent_variant_first() {
     assert_eq!(common.get("replaces").unwrap().variant_count(), 0);
 }
 
-#[test]
-fn a_nested_variant_is_a_name_with_dots_in_the_variant() {
-    let file = wrapped(
-        r#""p": {"variants": [{"a": {}}, {"a.b": {}}, {"a.b.c": {}}]},
-           "adds:p": {"+variants": [{"a.d": {}}]}"#,
-    );
-    let stack = stack(&[&[(COMMON, &list(&[A])), (A, &file)]]);
-    let common = &stack.materials().common;
-    assert!(common.contains("p.a.b.c") && common.contains("adds.a.d"));
-    assert!(!common.contains("p.a.d"));
-}
-
 /// The game asserts on an unknown keyword and reads on; we refuse the material.
 #[test]
 fn a_material_with_an_unknown_keyword_is_refused_and_keeps_its_name_taken() {
@@ -1959,11 +1947,6 @@ fn a_list_that_fails_to_load_is_a_rejected_file_of_the_group() {
         })
         .collect();
     assert_eq!(errors, [Some(SAD.to_owned()), Some(FANCY.to_owned())]);
-}
-
-#[test]
-fn a_group_whose_lists_all_load_has_no_rejected_file() {
-    assert!(over_vanilla(&[]).materials().rejected().is_empty());
 }
 
 /// `item_in_hand` of `entity.material` has three

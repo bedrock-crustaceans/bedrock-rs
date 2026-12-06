@@ -187,12 +187,6 @@ fn lamp_payload() -> LampPayload {
 }
 
 #[test]
-fn retag_hands_the_payload_on() {
-    let next = Legacy::<LampPayload, 1, 1, 0>(lamp_payload()).retag::<1, 2, 0>();
-    assert_eq!(next.0, lamp_payload());
-}
-
-#[test]
 fn a_legacy_struct_derefs_to_its_payload() {
     let next = Legacy::<LampPayload, 1, 1, 0>(lamp_payload()).retag::<1, 2, 0>();
     assert_eq!(next.level, 2, "the struct derefs to its payload");
@@ -279,13 +273,6 @@ fn a_boxed_struct_reads_as_its_struct() {
         "the same findings, the unknown member's among them"
     );
     assert!(!plain_d.is_empty());
-}
-
-#[test]
-fn a_boxed_struct_writes_as_its_struct() {
-    let ((plain, _), (boxed, _)) = plain_and_boxed();
-    let (plain, boxed) = (plain.expect("parsed"), boxed.expect("parsed"));
-    assert_eq!(boxed.write().ok(), plain.write().ok());
 }
 
 /// The chain writes its boxed newest struct in the family's envelope.

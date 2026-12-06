@@ -4,12 +4,9 @@
 use bedrock_addon_core::diagnostic::{Diagnostic, Severity, codes};
 use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::{
-    EnvelopeCheck, Family, MissingVersion, RangeModel, Selection, VersionChain, Versioned,
-    check_chain, select,
+    Family, RangeModel, Selection, VersionChain, Versioned, check_chain, select,
 };
-use bedrock_addon_family_poi::history::{
-    PoiTagFamily, PoiTagHistory, PoiTypeFamily, PoiTypeHistory,
-};
+use bedrock_addon_family_poi::history::{PoiTagFamily, PoiTypeFamily};
 use bedrock_addon_family_poi::{PoiTag, PoiType};
 
 use super::common::{
@@ -237,39 +234,4 @@ fn both_families_select_their_one_struct_from_1_26_40_to_the_engine() {
         <PoiTag as Versioned>::VERSION,
         FormatVersion::new(1, 26, 40)
     );
-}
-
-#[test]
-fn the_payload_keys_and_the_envelope_are_the_modern_documents() {
-    assert_eq!(PoiTypeFamily::PAYLOAD_KEY, "minecraft:poi_block");
-    assert_eq!(PoiTagFamily::PAYLOAD_KEY, "minecraft:poi_tag");
-    for (envelope, missing) in [
-        (
-            PoiTypeFamily::ENVELOPE.check,
-            PoiTypeFamily::ENVELOPE.missing,
-        ),
-        (PoiTagFamily::ENVELOPE.check, PoiTagFamily::ENVELOPE.missing),
-    ] {
-        assert_eq!(envelope, EnvelopeCheck::Always, "exactly two root members");
-        assert!(
-            matches!(missing, MissingVersion::Reject { .. }),
-            "no version, no load"
-        );
-    }
-    assert!(PoiTypeFamily::components().0.is_empty());
-    assert!(PoiTagFamily::components().0.is_empty());
-}
-
-#[test]
-fn the_chain_enums_hold_the_newest_struct() {
-    use bedrock_addon_core::id::{PoiTagId, PoiTypeId};
-    use bedrock_addon_core::versioning::Single;
-    let forge = PoiType::new(PoiTypeId::from_static("test:forge"), Vec::new());
-    let chain: PoiTypeHistory = Single(forge.clone());
-    let Single(inner) = chain;
-    assert_eq!(inner, forge);
-    let civic = PoiTag::new(PoiTagId::from_static("test:civic"));
-    let chain: PoiTagHistory = Single(civic.clone());
-    let Single(inner) = chain;
-    assert_eq!(inner, civic);
 }

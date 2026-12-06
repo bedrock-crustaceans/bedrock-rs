@@ -704,47 +704,13 @@ mod tests {
 }
 
 #[cfg(test)]
-mod debug_tests {
-    use super::PackRepository;
-
-    #[test]
-    fn repository_prints_its_contents() {
-        let text = format!("{:?}", PackRepository::new());
-        assert!(text.starts_with("PackRepository"), "{text}");
-        assert!(text.contains("packs") && text.contains("invalid"), "{text}");
-    }
-}
-
-#[cfg(test)]
 mod common_trait_tests {
-    use std::collections::HashSet;
-
-    use super::{PackSelection, WorldPacks};
-    use bedrock_addon_core::version::SemVersion;
-    use uuid::Uuid;
+    use super::WorldPacks;
 
     #[test]
     fn world_packs_default_is_two_empty_lists() {
         let empty = WorldPacks::default();
         assert!(empty.behavior.is_empty() && empty.resource.is_empty());
         assert_eq!(empty, WorldPacks::parse(None, None).unwrap());
-    }
-
-    #[test]
-    fn a_selection_compares_and_hashes() {
-        let selection = PackSelection {
-            pack_id: Uuid::from_u128(1),
-            version: SemVersion::new(1, 0, 0),
-            subpack: None,
-        };
-        let set: HashSet<PackSelection> = [selection.clone(), selection.clone()].into();
-        assert_eq!(set.len(), 1);
-        assert_ne!(
-            selection,
-            PackSelection {
-                subpack: Some("x".into()),
-                ..selection.clone()
-            }
-        );
     }
 }

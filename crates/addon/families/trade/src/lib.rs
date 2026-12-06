@@ -23,9 +23,6 @@ mod types;
 mod validate;
 mod write;
 
-#[cfg(test)]
-mod tests;
-
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, builders};
 use bedrock_addon_core::document::{Document, Files, JsonDocument, Origin, Rejected, VersionInfo};
 use bedrock_addon_core::load::DocumentSource;

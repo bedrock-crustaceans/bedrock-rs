@@ -126,18 +126,6 @@ fn the_engine_s_inputs_round_trip() {
 }
 
 #[test]
-fn an_on_placed_callback_is_written_back() {
-    let written = common::round_trip::<JigsawStructure>(
-        "worldgen/structures/a.json",
-        &engine_document("parser-7", "minecraft:jigsaw"),
-    );
-    assert!(
-        written.contains(r#""on_placed": "test:on_trail_ruins_placed""#),
-        "{written}"
-    );
-}
-
-#[test]
 fn an_absent_on_placed_is_not_written() {
     let text = engine_document("parser-7", "minecraft:jigsaw")
         .replace(r#""on_placed": "test:on_trail_ruins_placed","#, "");

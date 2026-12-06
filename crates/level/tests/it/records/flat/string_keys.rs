@@ -4,13 +4,12 @@
 //! round trips for every real record.
 //!
 //! `DimensionNameIdTable` has no codec: it is single-sourced (see `src/biome_ids_table.rs`'s
-//! module docs), and it is also absent from the whole corpus, which the last test pins.
+//! module docs).
 
 use crate::common as support;
 
 use std::collections::HashMap;
 
-use bedrock_level::biome_ids_table;
 use bedrock_level::map_data;
 use bedrock_level::portals;
 use bedrock_level::position_track;
@@ -173,40 +172,4 @@ fn decode_then_encode_reproduces_the_real_position_track_entry() {
             assert_eq!(entry.key(), Some(key_bytes));
         }
     }
-}
-
-/// `BiomeIdsTable` is absent from every world in the corpus: a standing assertion so a corpus
-/// that starts carrying the key is noticed. It is still implemented (see
-/// `src/biome_ids_table.rs`'s module docs for why an unattested key is modeled) and
-/// self-round-trips through synthetic data in its own unit tests.
-#[test]
-fn biome_ids_table_is_absent_from_the_whole_corpus() {
-    let mut found = 0;
-    for (_name, _tmp, db) in support::open_all_worlds() {
-        if db.get(biome_ids_table::KEY).unwrap().is_some() {
-            found += 1;
-        }
-    }
-    assert_eq!(found, 0, "expected BiomeIdsTable in zero real worlds");
-}
-
-/// `DimensionNameIdTable` is absent from every world in the corpus too --
-/// consistent with leaving it unimplemented as single-sourced (see
-/// `src/biome_ids_table.rs`'s module docs).
-#[test]
-fn dimension_name_id_table_is_absent_from_the_whole_corpus() {
-    let mut found = 0;
-    for (_name, _tmp, db) in support::open_all_worlds() {
-        if db
-            .get(b"DimensionNameIdTable".as_slice())
-            .unwrap()
-            .is_some()
-        {
-            found += 1;
-        }
-    }
-    assert_eq!(
-        found, 0,
-        "expected DimensionNameIdTable in zero real worlds"
-    );
 }

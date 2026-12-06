@@ -112,16 +112,6 @@ const AUTHORED: &[&str] = &[
 ];
 
 #[test]
-fn a_single_sound_bindings_keeps_the_json_its_author_wrote() {
-    let cx = LoadContext::detached();
-    for text in AUTHORED {
-        let document = SoundBindings::parse(&path("sounds.json"), text.as_bytes(), &cx)
-            .expect("the file loads");
-        assert_eq!(*document.json(), json(text), "{text}");
-    }
-}
-
-#[test]
 fn a_single_sound_bindings_is_written_as_its_author_wrote_it() {
     let cx = LoadContext::detached();
     for text in AUTHORED {

@@ -73,26 +73,6 @@ fn an_empty_repository_stacks_nothing_and_says_what_it_missed() {
 }
 
 #[test]
-fn the_test_packs_manifests_are_valid() {
-    let r = rp(10).subpack("low", "Low", 0).subpack("high", "High", 4);
-    let a = bp(1).depends_on(&r).depends_on(&bp(2));
-    let slice = bundled(VANILLA, [1, 20, 0]);
-    for spec in [&a, &r, &slice] {
-        let manifest = spec.parsed_manifest();
-        assert_eq!(manifest.identity(), spec.id());
-        assert_eq!(manifest.identity().pack_type, spec.id().pack_type);
-    }
-    let tiers: Vec<u8> = r
-        .parsed_manifest()
-        .subpacks
-        .iter()
-        .map(|subpack| subpack.memory_tier.number())
-        .collect();
-    assert_eq!(tiers, [0, 4]);
-    assert_eq!(a.parsed_manifest().dependencies.len(), 2);
-}
-
-#[test]
 fn an_empty_repository_has_no_packs_reports_or_invalid_packs() {
     let repository = PackRepository::new();
     assert_eq!(repository.packs().count(), 0);

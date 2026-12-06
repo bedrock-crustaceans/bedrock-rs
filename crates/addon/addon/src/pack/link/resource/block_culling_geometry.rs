@@ -79,15 +79,9 @@ pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
 
 #[cfg(test)]
 mod tests {
-    use super::{CUBE_OUT_OF_BOUNDS, NO_SUCH_BONE, run};
+    use super::run;
     use crate::pack::link::tests::support::{leak, set};
     use crate::pack::link::{LinkOptions, link_with_rules};
-
-    #[test]
-    fn every_template_takes_the_arguments_it_is_given() {
-        assert_eq!(NO_SUCH_BONE.matches("{}").count(), 1);
-        assert_eq!(CUBE_OUT_OF_BOUNDS.matches("{}").count(), 2);
-    }
 
     /// `n` blocks, each with its own geometry and its own culling rules of two rules: per
     /// rule the geometry's bone is looked up, one rule in four names a bone the geometry

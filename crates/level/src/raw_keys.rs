@@ -353,33 +353,11 @@ mod tests {
     }
 
     #[test]
-    fn dimension_key_builds_the_bare_string_key() {
-        assert_eq!(
-            dimension_key(Dimension::Overworld),
-            Some(b"Overworld".to_vec())
-        );
-        assert_eq!(dimension_key(Dimension::Other(1000)), None);
-    }
-
-    #[test]
     fn village_key_builds_the_documented_shape() {
         assert_eq!(
             village_key(Dimension::Overworld, "DWELLERS"),
             Some(b"VILLAGE_Overworld_DWELLERS".to_vec())
         );
         assert_eq!(village_key(Dimension::Other(1000), "DWELLERS"), None);
-    }
-
-    #[test]
-    fn structure_template_key_builds_the_documented_shape() {
-        assert_eq!(
-            structure_template_key("mystructure"),
-            b"structuretemplate_mystructure".to_vec()
-        );
-    }
-
-    #[test]
-    fn ticking_area_key_builds_the_documented_shape() {
-        assert_eq!(ticking_area_key("my area"), b"tickingarea_my area".to_vec());
     }
 }

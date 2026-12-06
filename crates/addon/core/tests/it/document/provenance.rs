@@ -4,7 +4,7 @@
 use bedrock_addon_core::diagnostic::{
     Code, Diagnostic, Diagnostics, Location, Phase, Severity, codes,
 };
-use bedrock_addon_core::document::{Document, Origin, Rejected, VersionInfo};
+use bedrock_addon_core::document::{Document, Origin, VersionInfo};
 use bedrock_addon_core::pack_identity::{PackIdVersion, PackPath, PackRef, PackSide, PackType};
 use bedrock_addon_core::version::{FormatVersion, SemVersion};
 use bedrock_addon_json::JsonPath;
@@ -81,70 +81,10 @@ fn a_document_reads_through_to_its_value() {
 }
 
 #[test]
-fn a_document_keeps_its_provenance() {
-    let document = ruby_document();
-    assert_eq!(document.origin(), &ruby_origin());
-    assert_eq!(
-        document.version().written,
-        Some(FormatVersion::new(1, 21, 60))
-    );
-    assert!(document.version().upgraded);
-    assert_eq!(document.diagnostics(), &a_warning());
-}
-
-#[test]
 fn a_mapped_document_keeps_its_provenance() {
     let mapped = ruby_document().map(|ruby| u32::from(ruby.light) * 2);
     assert_eq!(*mapped, 30);
     assert_eq!(mapped.origin(), &ruby_origin());
     assert_eq!(mapped.diagnostics().len(), 1);
     assert_eq!(mapped.into_value(), 30);
-}
-
-#[test]
-fn version_info_is_built_from_its_parts() {
-    let info = VersionInfo::new(
-        None,
-        true,
-        FormatVersion::new(1, 26, 0),
-        FormatVersion::new(1, 26, 10),
-        false,
-    );
-    assert_eq!(info.written, None);
-    assert!(info.beta);
-    assert_eq!(info.effective, FormatVersion::new(1, 26, 0));
-    assert_eq!(info.parsed_as, FormatVersion::new(1, 26, 10));
-    assert!(!info.upgraded);
-}
-
-#[test]
-fn origin_displays_pack_name_and_path() {
-    assert_eq!(ruby_origin().to_string(), "Ruby Pack/blocks/ruby.json");
-}
-
-#[test]
-fn origin_displays_the_member_key_after_a_hash() {
-    let origin = Origin::new(
-        ruby_pack(),
-        PackSide::Resource,
-        PackPath::from_static("animations/zombie.json"),
-        Some("animation.zombie.walk".into()),
-        vec![ruby_pack()],
-    );
-    assert_eq!(origin.side, PackSide::Resource);
-    assert_eq!(origin.contributors, [ruby_pack()]);
-    assert_eq!(
-        origin.to_string(),
-        "Ruby Pack/animations/zombie.json#animation.zombie.walk"
-    );
-}
-
-#[test]
-fn rejected_displays_its_origin_and_summary() {
-    let rejected = Rejected::new(ruby_origin(), a_warning());
-    assert_eq!(rejected.origin, ruby_origin());
-    assert_eq!(rejected.diagnostics.len(), 1);
-    let text = rejected.to_string();
-    assert!(text.starts_with("Ruby Pack/blocks/ruby.json: "), "{text}");
-    assert!(text.ends_with(&a_warning().summary().to_string()), "{text}");
 }

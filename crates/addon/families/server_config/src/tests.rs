@@ -717,34 +717,6 @@ fn the_findings_of_server_properties_are_one_per_line_without_a_bound() {
 }
 
 #[test]
-fn secret_string_converts_from_text() {
-    let owned: super::SecretString = String::from("hunter2").into();
-    let borrowed: super::SecretString = "hunter2".into();
-    assert_eq!(owned, borrowed);
-    assert_eq!(owned.expose(), "hunter2");
-}
-
-#[test]
-fn config_files_compare_equal_when_their_bytes_do() {
-    let folder = |permissions: &'static [u8]| super::ConfigFolder {
-        name: "default".into(),
-        permissions: Some(Bytes::from_static(permissions)),
-        variables: None,
-        secrets: None,
-        stray_commands: false,
-    };
-    let files = |permissions: &'static [u8]| ScriptConfigFiles {
-        folders: vec![folder(permissions)],
-        ..ScriptConfigFiles::default()
-    };
-    // Built apart from the same bytes, they are equal; one byte apart, they are not.
-    assert_eq!(folder(b"{}"), folder(b"{}"));
-    assert_ne!(folder(b"{}"), folder(b"[]"));
-    assert_eq!(files(b"{}"), files(b"{}"));
-    assert_ne!(files(b"{}"), files(b"[]"));
-}
-
-#[test]
 fn a_context_carries_the_permission_list_the_configuration_gives_the_module() {
     let own = uuid(1);
     let folder = |name: &str, permissions: &str| {

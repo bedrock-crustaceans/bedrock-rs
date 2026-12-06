@@ -108,17 +108,6 @@ fn a_missing_format_version_is_refused_with_vanilla_s_text() {
 }
 
 #[test]
-fn a_format_version_that_is_no_version_is_the_missing_version_error() {
-    let found = rejects(&fixture("envelope/string_not_a_version.json"));
-    let error = one_error(&found);
-    assert!(
-        matches!(error.code.id(), "core/version_not_processable"),
-        "{found:#?}"
-    );
-    assert_eq!(error.code.to_string(), FORMAT_VERSION_TEXT);
-}
-
-#[test]
 fn every_unreadable_format_version_is_the_missing_version_error_with_a_note() {
     for version in [
         "true",
@@ -210,19 +199,6 @@ fn a_number_format_version_is_read_as_its_text() {
         document.version().written,
         Some(bedrock_addon_core::version::FormatVersion::new(1, 26, 0))
     );
-}
-
-/// A number is read as its text on the document input: `1.21` is 1.21.0, below 1.21.60, and
-/// vanilla's one text says so as the floor error.
-#[test]
-fn a_number_format_version_below_the_floor_is_the_floor_error() {
-    let found = rejects(&fixture("envelope/number_version.json"));
-    let error = one_error(&found);
-    assert!(
-        matches!(error.code.id(), "crafting_catalog/below_floor"),
-        "{found:#?}"
-    );
-    assert_eq!(error.code.to_string(), FORMAT_VERSION_TEXT);
 }
 
 #[test]

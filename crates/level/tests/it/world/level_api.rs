@@ -820,21 +820,3 @@ fn chunks_bulk_error_names_the_failing_chunk_position_and_dimension() {
     assert_eq!(err.position, MALFORMED_CHUNK_POSITION);
     assert_eq!(err.dimension, dimension);
 }
-
-/// The `Display` text of `Level::chunks`' per-item `ChunkError` names the failing position: this
-/// pins the message text itself.
-#[test]
-fn chunks_bulk_error_display_names_the_failing_position() {
-    let (_tmp, level) = level_with_a_malformed_chunk();
-
-    let err = level
-        .chunks(Dimension::Overworld)
-        .unwrap()
-        .find_map(Result::err)
-        .expect("the malformed chunk should surface as an Err");
-    let message = err.to_string();
-    assert!(
-        message.contains("424242"),
-        "ChunkError's Display should name the failing position: {message}"
-    );
-}

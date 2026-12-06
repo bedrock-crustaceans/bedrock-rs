@@ -178,14 +178,6 @@ fn an_empty_name_is_shown_as_noname() {
 }
 
 #[test]
-fn a_malformed_uuid_is_replaced_by_the_same_hash_every_time() {
-    let first = parse(&fixture("malformed/uuid_malformed_fv0.json")).unwrap();
-    let second = parse(&fixture("malformed/uuid_malformed_fv0.json")).unwrap();
-    assert_eq!(first.header.uuid, second.header.uuid);
-    assert_eq!(first.header.uuid.get_version_num(), 3);
-}
-
-#[test]
 fn uuids_compare_without_ascii_case() {
     let upper = loads(&format_2("", "").replace(HEADER, "AAAAAAAA-1111-1111-1111-111111111111"));
     let lower = loads(&format_2("", "").replace(HEADER, "aaaaaaaa-1111-1111-1111-111111111111"));

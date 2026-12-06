@@ -280,12 +280,6 @@ fn reading_attribs_whose_every_number_is_too_big_is_linear() {
 }
 
 #[test]
-fn loaded_file_types_implement_debug() {
-    fn assert_debug<T: std::fmt::Debug>() {}
-    assert_debug::<UiFile>();
-}
-
-#[test]
 fn a_control_without_children_has_none() {
     let control = Control {
         component: Component::FormPanel,

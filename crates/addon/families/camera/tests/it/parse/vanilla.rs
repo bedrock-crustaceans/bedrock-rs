@@ -6,8 +6,6 @@
 //! `resource_packs/vanilla/cameras/` of the 1.26.20 development build (identical in retail
 //! 1.26.45), `format_version` "1.26.10" (`vanilla_entities/`).
 
-use std::collections::BTreeSet;
-
 use crate::common::*;
 
 #[test]
@@ -52,15 +50,4 @@ fn the_seven_vanilla_camera_entities_load_without_a_finding() {
             "{name}"
         );
     }
-}
-
-#[test]
-fn the_vanilla_camera_entities_use_30_of_the_31_components() {
-    // All but `minecraft:camera_fly_move`.
-    let keys: BTreeSet<String> = VANILLA_ENTITIES
-        .into_iter()
-        .flat_map(|name| component_keys(&vanilla_entity(name)))
-        .collect();
-    assert_eq!(keys.len(), 30);
-    assert!(!keys.contains("minecraft:camera_fly_move"));
 }

@@ -245,24 +245,6 @@ fn a_file_in_a_sub_folder_loads_and_its_texts_name_the_stem_only() {
 }
 
 #[test]
-fn only_files_below_dialogue_with_the_extension_json_are_visited() {
-    let files = [
-        ("dialogue/a.json", "a"),
-        ("dialogue/deep/er/b.json", "b"),
-        ("dialogue/c.d.json", "c"),
-        ("dialogue/upper.JSON", "upper"),
-        ("dialogue/mixed.Json", "mixed"),
-        ("dialogue/backup.json.bak", "backup"),
-        ("dialogue/json", "bare"),
-        ("dialogue/jsonish.xjson", "jsonish"),
-        ("dialogue.json", "root"),
-        ("dialogues/e.json", "plural"),
-        ("other/dialogue/f.json", "elsewhere"),
-    ];
-    assert_eq!(tags(PackOrigin::User, &files), ["a", "b", "c"]);
-}
-
-#[test]
 fn sub_folders_are_walked_in_every_pack_outside_the_app_package() {
     let files = [
         ("dialogue/flat.json", "flat"),

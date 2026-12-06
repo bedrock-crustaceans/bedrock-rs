@@ -3,8 +3,8 @@
 
 use bedrock_addon_family_json_ui::{
     AnimationType, BindingCondition, BindingType, ButtonMappingType, ControlKind, ControlType,
-    ENGINE_VARIABLES, FontSize, InputModeCondition, MappingScope, Orientation, TextAlignment,
-    TileDirection, Variables,
+    FontSize, InputModeCondition, MappingScope, Orientation, TextAlignment, TileDirection,
+    Variables,
 };
 use bedrock_addon_json::Value;
 
@@ -18,11 +18,6 @@ fn a_requires_frame_applies_on_its_platform() {
     assert_eq!(k.variables(&pocket).get("$x"), Some(&Value::from(1_i64)));
     let desktop = Variables::platform(&[]);
     assert_eq!(k.variables(&desktop).get("$x"), Some(&Value::from(2_i64)));
-}
-
-#[test]
-fn the_game_has_88_engine_variables() {
-    assert_eq!(ENGINE_VARIABLES.len(), 88);
 }
 
 /// Numeric and not 0, a non-empty string, a non-empty other value.

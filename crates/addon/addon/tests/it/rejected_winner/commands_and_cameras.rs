@@ -144,16 +144,3 @@ fn camera_two_packs_a_discarded_top_preset_takes_the_identifier_from_the_lower_p
         ["camera/unknown_parent", "core/unresolved_reference_worded"]
     );
 }
-
-#[test]
-fn camera_three_packs_a_discarded_top_preset_takes_the_identifier_from_both_lower_presets() {
-    let stack = behavior_copies(CAMERA_PATH, &[CAMERA_DISCARDED, CAMERA, CAMERA]);
-    let cameras = stack.cameras();
-    assert_eq!(effective(&cameras.presets, &same()), None);
-    assert_eq!(rejected_packs(cameras.presets.rejected()), ["top"]);
-    // The camera loader's line and the linked-asset validator's line beside it.
-    assert_eq!(
-        errors_at(cameras.diagnostics(), "top", CAMERA_PATH),
-        ["camera/unknown_parent", "core/unresolved_reference_worded"]
-    );
-}

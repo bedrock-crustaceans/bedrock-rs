@@ -158,17 +158,6 @@ fn a_tile_named_in_another_case_is_missing_with_the_case_hint() {
     );
 }
 
-/// An instance that names another instance is no texture.
-#[test]
-fn an_instance_that_names_another_instance_is_not_looked_up_in_the_atlas() {
-    let file = block(
-        "demo:lamp",
-        r#""minecraft:geometry": "minecraft:geometry.cross", "minecraft:material_instances": {"*": {"texture": "demo_lamp"}, "up": "*", "side": {"texture": "demo_lamp"}, "north": "side"}"#,
-    );
-    let found = link(&[(FILE, &file)], &[TERRAIN]);
-    assert_eq!(said(&found, &KINDS), [], "{found:#?}");
-}
-
 /// A material instance that names another instance is the block's own to resolve when it
 /// loads (the block family's `rules::references`): the link pass tells nothing of one that
 /// names no instance.

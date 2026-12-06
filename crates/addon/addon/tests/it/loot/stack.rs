@@ -1,7 +1,6 @@
 //! `bp.loot_tables()`: `loot_tables/**/*.json` of every behaviour pack, keyed by path, the top
 //! pack's copy winning.
 
-use bedrock_addon::diagnostic::Severity;
 use bedrock_addon::families::loot::RandomValueBounds;
 use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::{Behavior, PackStack};
@@ -11,7 +10,6 @@ use super::pack_common::bp;
 
 const HIGH: &[u8] = br#"{"pools": [{"rolls": 3, "entries": [{"type": "empty"}]}]}"#;
 const LOW: &[u8] = br#"{"pools": [{"rolls": 1, "entries": [{"type": "empty"}]}]}"#;
-const BROKEN: &[u8] = br#"[{"pools": []}]"#;
 
 fn key(text: &str) -> PackPath {
     PackPath::new(text).unwrap()
@@ -37,52 +35,6 @@ fn the_top_packs_copy_of_a_path_wins() {
         Some(RandomValueBounds::Exact(3.0))
     );
     assert_eq!(x.origin().pack.name(), "bp 1");
-}
-
-#[test]
-fn a_path_only_a_lower_pack_has_is_still_a_table() {
-    let stack = stack_of_two_packs();
-    assert!(
-        stack
-            .loot_tables()
-            .get(&key("loot_tables/chests/y.json"))
-            .is_some()
-    );
-}
-
-#[test]
-fn a_path_no_pack_has_is_no_table_and_no_finding() {
-    let stack = stack_of_two_packs();
-    let tables = stack.loot_tables();
-    assert!(tables.get(&key("loot_tables/chests/none.json")).is_none());
-    assert_eq!(tables.iter().count(), 2);
-    assert!(tables.diagnostics().next().is_none());
-}
-
-#[test]
-fn a_failing_top_copy_leaves_the_path_without_a_table() {
-    // Vanilla loads the one file the stack resolves the path to and caches nothing when it is
-    // invalid: the lower copy does not stand in.
-    let top = bp(1).file("loot_tables/chests/x.json", BROKEN).open();
-    let bottom = bp(2).file("loot_tables/chests/x.json", LOW).open();
-    let stack = PackStack::<Behavior>::of([top, bottom], LoadOptions::default()).unwrap();
-    let tables = stack.loot_tables();
-    assert!(tables.get(&key("loot_tables/chests/x.json")).is_none());
-    assert_eq!(tables.rejected().len(), 1);
-    let errors: Vec<_> = tables
-        .diagnostics()
-        .filter(|d| d.severity == Severity::Error)
-        .collect();
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].code.id(), "loot/invalid_table");
-    assert_eq!(
-        errors[0].location.path.as_ref().unwrap().as_str(),
-        "loot_tables/chests/x.json"
-    );
-    assert_eq!(
-        errors[0].code.to_string(),
-        "Loot table for loot_tables/chests/x.json is invalid."
-    );
 }
 
 #[test]

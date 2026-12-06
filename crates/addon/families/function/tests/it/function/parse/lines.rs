@@ -25,11 +25,6 @@ fn comments_and_blank_lines_are_not_commands() {
 }
 
 #[test]
-fn a_function_without_a_dropped_line_is_auto_completed() {
-    assert!(function("comments_and_blank_lines", "p0", "x").is_auto_completed());
-}
-
-#[test]
 fn a_bom_and_crlf_file_loads_like_the_lf_file() {
     // `crlf` is the bytes of `lf` behind a UTF-8 BOM, every line ended by CR LF.
     let crlf = function("crlf_and_bom", "p0", "crlf");

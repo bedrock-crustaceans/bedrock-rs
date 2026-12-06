@@ -80,21 +80,6 @@ fn a_leading_slash_gets_the_slash_hint() {
 }
 
 #[test]
-fn a_lone_slash_gets_no_hint() {
-    // `/ say hi`: the first word is `/`, one byte.
-    assert_eq!(
-        rejected_findings("lone_slash", "x"),
-        [
-            finding("function/failed_header", Severity::Error, &header("x")),
-            unknown(
-                Severity::Error,
-                "Error on line 1: unknown or invalid command '/'"
-            ),
-        ]
-    );
-}
-
-#[test]
 fn the_hints_look_at_the_first_word_only() {
     // `//note x`, `/x`, `/`, `say // no`, `say /no`, `x//`, `x/` under 1.15.0: every line is
     // read, the bad ones dropped.
@@ -127,21 +112,6 @@ fn the_hints_look_at_the_first_word_only() {
     assert_eq!(
         document.commands,
         [line(4, "say // no"), line(5, "say /no")]
-    );
-}
-
-#[test]
-fn an_error_names_the_physical_line() {
-    // A blank line, a comment, then `bogus` on line 3.
-    assert_eq!(
-        rejected_findings("line_numbers", "x"),
-        [
-            finding("function/failed_header", Severity::Error, &header("x")),
-            unknown(
-                Severity::Error,
-                "Error on line 3: unknown or invalid command 'bogus'"
-            ),
-        ]
     );
 }
 

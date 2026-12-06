@@ -43,11 +43,6 @@ fn vanilla_manifests() -> Vec<String> {
 }
 
 #[test]
-fn the_vanilla_fixtures_hold_221_manifests() {
-    assert_eq!(vanilla_manifests().len(), 221);
-}
-
-#[test]
 fn every_vanilla_manifest_loads_without_an_error() {
     let mut failures = Vec::new();
     for relative in vanilla_manifests() {

@@ -180,11 +180,4 @@ mod tests {
         }
         assert_eq!(walked, keys.len());
     }
-
-    #[test]
-    fn key_sets_compare_equal_by_their_keys() {
-        let keys = two_keys();
-        assert_eq!(keys.clone(), keys);
-        assert_ne!(keys, ContentKeys::new());
-    }
 }

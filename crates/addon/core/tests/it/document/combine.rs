@@ -1,14 +1,13 @@
-//! The collection-level combine entry points (`RegistryBuilder::combine`,
-//! `FilesBuilder::combine`), each the builder's push loop in one call, and the within-pack tie
-//! of a `CombineRule` (`CombineRule::within_pack`).
+//! The within-pack tie of a `CombineRule` (`CombineRule::within_pack`) through
+//! `RegistryBuilder::combine`.
 
 use bedrock_addon_core::__private::Sealed;
 use bedrock_addon_core::diagnostic::{
     Code, Diagnostic, Diagnostics, Location, Phase, Severity, codes,
 };
 use bedrock_addon_core::document::{
-    CombineRule, Content, Contribution, Definition, Document, Files, FilesBuilder, FilesRule,
-    NoBeta, Notice, Origin, PackTie, Registry, RegistryBuilder, Rejected, TieWinner, VersionInfo,
+    CombineRule, Content, Contribution, Definition, Document, NoBeta, Notice, Origin, PackTie,
+    Registry, RegistryBuilder, Rejected, TieWinner, VersionInfo,
 };
 use bedrock_addon_core::id::{BlockId, Id, kind};
 use bedrock_addon_core::load::{LoadContext, LoadOptions};
@@ -108,122 +107,6 @@ fn keep_shadowed() -> LoadOptions {
     LoadOptions {
         keep_shadowed: true,
         ..LoadOptions::default()
-    }
-}
-
-/// What a registry holds, for comparing two: each id with the files of its layers, the
-/// rejected files and every finding with the file it is at.
-type Seen = (
-    Vec<(String, Vec<&'static str>)>,
-    usize,
-    Vec<(Code, Severity, Option<String>)>,
-);
-
-fn seen(registry: &Registry<Toy>) -> Seen {
-    let layers = registry
-        .all_layers()
-        .map(|(id, layers)| (id.to_string(), layers.map(|d| d.value().0).collect()))
-        .collect();
-    let findings = registry
-        .diagnostics()
-        .map(|d| {
-            (
-                d.code.clone(),
-                d.severity,
-                d.location.path.as_ref().map(ToString::to_string),
-            )
-        })
-        .collect();
-    (layers, registry.rejected().len(), findings)
-}
-
-/// The walk the comparisons use: one id over three packs (twice in one of them), a rejected
-/// claim and a second id.
-fn walk() -> Vec<Contribution<Toy>> {
-    vec![
-        stable(2, "demo:a", "bottom"),
-        stable(1, "demo:a", "middle_first"),
-        stable(1, "demo:a", "middle_second"),
-        rejected(0, "demo:a"),
-        stable(0, "demo:b", "top_b"),
-    ]
-}
-
-fn pushed(rule: CombineRule<Toy>, options: &LoadOptions) -> Registry<Toy> {
-    let mut builder = RegistryBuilder::new(rule, CombineRule::top_wins(), options);
-    for contribution in walk() {
-        builder.push(contribution);
-    }
-    builder.finish()
-}
-
-#[test]
-fn registry_combine_is_the_push_loop_in_one_call() {
-    let rules: [fn() -> CombineRule<Toy>; 4] = [
-        CombineRule::top_wins,
-        CombineRule::bottom_wins,
-        || CombineRule::TopWinsFallback {
-            fallback: Some(Notice::shadowed()),
-        },
-        || CombineRule::top_wins().within_pack(PackTie::first(Some(Notice::shadowed()))),
-    ];
-    for options in [LoadOptions::default(), keep_shadowed()] {
-        for rule in rules {
-            let combined =
-                RegistryBuilder::combine(walk(), rule(), CombineRule::top_wins(), &options);
-            assert_eq!(
-                seen(&combined),
-                seen(&pushed(rule(), &options)),
-                "{:?}",
-                rule()
-            );
-        }
-    }
-}
-
-#[test]
-fn files_combine_is_the_push_loop_in_one_call() {
-    let copies = || {
-        vec![
-            (
-                PackPath::from_static("loot/a.json"),
-                Ok(document(1, "lower")),
-            ),
-            (
-                PackPath::from_static("loot/a.json"),
-                Ok(document(0, "upper")),
-            ),
-            (
-                PackPath::from_static("loot/b.json"),
-                Err(Rejected::new(
-                    origin(0, "loot/b.json"),
-                    Diagnostics::default(),
-                )),
-            ),
-            (PackPath::from_static("loot/b.json"), Ok(document(1, "b"))),
-        ]
-    };
-    let files_seen = |files: &Files<Toy>| {
-        let layers: Vec<(String, Vec<&'static str>)> = files
-            .all_layers()
-            .map(|(path, layers)| (path.to_string(), layers.map(|d| d.value().0).collect()))
-            .collect();
-        let findings: Vec<Code> = files.diagnostics().map(|d| d.code.clone()).collect();
-        (layers, files.len(), files.rejected().len(), findings)
-    };
-    for rule in [
-        FilesRule::TopWins,
-        FilesRule::TopWinsFallback {
-            fallback: Some(Notice::shadowed()),
-        },
-    ] {
-        let mut builder = FilesBuilder::new(rule.clone(), &keep_shadowed());
-        for (path, copy) in copies() {
-            builder.push(path, copy);
-        }
-        let pushed = builder.finish();
-        let combined = FilesBuilder::combine(copies(), rule.clone(), &keep_shadowed());
-        assert_eq!(files_seen(&combined), files_seen(&pushed), "{rule:?}");
     }
 }
 

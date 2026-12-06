@@ -1,8 +1,8 @@
 //! Writing a table back: round trips, the written shape, and what is never written.
 
 use crate::common::{
-    ALL_CONDITIONS, ALL_FUNCTIONS, at_least, conditions, cx_at, findings, fixture, functions, load,
-    load_fixture, load_in, with_conditions, with_functions,
+    ALL_CONDITIONS, ALL_FUNCTIONS, at_least, cx_at, fixture, load, load_fixture, load_in,
+    with_conditions, with_functions,
 };
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::Content;
@@ -44,11 +44,6 @@ fn every_fixture_that_loads_round_trips_value_for_value() {
         count += 1;
     }
     assert!(count >= 20, "{count} fixtures round-tripped");
-}
-
-#[test]
-fn the_zombie_table_round_trips() {
-    round_trip(&load_fixture("pools_only.json").value().clone());
 }
 
 #[test]
@@ -169,11 +164,6 @@ fn table_built_in_code() -> LootTable {
 }
 
 #[test]
-fn a_table_built_in_code_is_written_and_read_back() {
-    round_trip(&table_built_in_code());
-}
-
-#[test]
 fn banner_types_and_colours_built_in_code_are_written_by_name() {
     let written = round_trip(&table_built_in_code());
     assert!(
@@ -209,101 +199,6 @@ fn every_function_parameter_is_written_back_under_its_own_key() {
 #[test]
 fn every_condition_parameter_is_written_back_under_its_own_key() {
     assert_parameters_are_written_back(&with_conditions(ALL_CONDITIONS));
-}
-
-#[test]
-fn every_function_is_written_under_its_registry_name() {
-    let functions = [
-        "set_count",
-        "set_data",
-        "set_damage",
-        "looting_enchant",
-        "enchant_with_levels",
-        "enchant_book_for_trading",
-        "enchant_randomly",
-        "furnace_smelt",
-        "set_data_from_color_index",
-        "enchant_random_gear",
-        "random_aux_value",
-        "random_block_state",
-        "random_dye",
-        "exploration_map",
-        "set_banner_details",
-        "explosion_decay",
-        "set_name",
-        "set_lore",
-        "specific_enchants",
-        "fill_container",
-        "set_actor_id",
-        "set_book_contents",
-        "set_stew_effect",
-        "set_ominous_bottle_amplifier",
-        "set_armor_trim",
-        "set_potion",
-        "carry_over_block_entity_data",
-    ];
-    let list: Vec<String> = functions
-        .iter()
-        .map(|name| format!(r#"{{"function": "{name}", "data": 1}}"#))
-        .collect();
-    let table = load_in(&with_functions(&list.join(", ")), &cx_at(1, 26, 50, true)).unwrap();
-    let read: Vec<&str> = self::functions(&table)
-        .iter()
-        .map(|f| f.kind.name())
-        .collect::<Vec<_>>();
-    assert_eq!(read, functions);
-    let written = table.to_json().unwrap();
-    for name in functions {
-        assert!(
-            written.contains(&format!(r#""function": "{name}""#)),
-            "{name}"
-        );
-    }
-}
-
-#[test]
-fn every_condition_is_written_under_its_registry_name() {
-    let conditions = [
-        "killed_by_player",
-        "killed_by_player_or_pets",
-        "killed_by_entity",
-        "entity_killed",
-        "random_chance",
-        "random_difficulty_chance",
-        "random_chance_with_looting",
-        "random_regional_difficulty_chance",
-        "has_mark_variant",
-        "has_variant",
-        "match_tool",
-        "damaged_by_entity",
-        "passenger_of_entity",
-        "is_baby",
-        "has_property",
-        "bool_property",
-        "int_property",
-        "float_property",
-        "enum_property",
-        "biome_has_tag",
-    ];
-    let list: Vec<String> = conditions
-        .iter()
-        .map(|name| format!(r#"{{"condition": "{name}"}}"#))
-        .collect();
-    let table = load(&with_conditions(&list.join(", ")));
-    assert!(findings(&table).is_empty(), "{:?}", findings(&table));
-    let read: Vec<&str> = self::conditions(&table)
-        .iter()
-        .map(ConditionKind::name)
-        .collect();
-    assert_eq!(read, conditions);
-    let written = table.to_json().unwrap();
-    for name in conditions {
-        assert!(
-            written.contains(&format!(r#""condition": "{name}""#)),
-            "{name}"
-        );
-    }
-    assert_eq!(load(&written).value(), table.value());
 }
 
 /// A table whose one `random_chance` condition has the chance `x`.

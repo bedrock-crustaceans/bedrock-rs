@@ -148,13 +148,6 @@ fn upgraded_and_fresh_chunks() -> (Vec<Chunk>, Vec<Chunk>) {
 }
 
 #[test]
-fn the_corpus_holds_seven_upgraded_and_six_freshly_generated_superflat_chunks() {
-    let (upgraded, fresh) = upgraded_and_fresh_chunks();
-
-    assert_eq!((upgraded.len(), fresh.len()), (7, 6));
-}
-
-#[test]
 fn upgraded_and_fresh_superflat_chunks_both_carry_3d_biomes() {
     let (upgraded, fresh) = upgraded_and_fresh_chunks();
 

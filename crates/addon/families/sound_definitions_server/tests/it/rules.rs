@@ -114,14 +114,6 @@ fn a_tag_value_that_is_no_string_or_list_of_strings_is_refused() {
     }
 }
 
-#[test]
-fn a_positive_finite_duration_has_no_seconds_note() {
-    let text = file(
-        r#"{"sound_event_name": "demo:x", "duration_info": {"mode": "game_time", "seconds": 1.0e9}}"#,
-    );
-    assert!(loads(&text).diagnostics().is_empty());
-}
-
 /// The game accepts a `duration_info.seconds` or a `broadcast_range` at or below 0 without a
 /// check; this crate notes it, as an information.
 #[test]

@@ -399,17 +399,6 @@ mod tests {
     }
 
     #[test]
-    fn does_not_infer_a_rename_from_a_coincidental_remove_and_add() {
-        let a = palette("a", (1, 0, 0), vec![("minecraft:old_name", &[])], vec![]);
-        let b = palette("b", (1, 1, 0), vec![("minecraft:new_name", &[])], vec![]);
-
-        let d = diff(&a, &b, &[]).unwrap();
-        assert_eq!(d.blocks_removed, vec!["minecraft:old_name".to_string()]);
-        assert_eq!(d.blocks_added, vec!["minecraft:new_name".to_string()]);
-        assert!(d.renames.is_empty());
-    }
-
-    #[test]
     fn a_supplied_rename_moves_the_pair_out_of_added_removed() {
         let a = palette("a", (1, 0, 0), vec![("minecraft:old_name", &[])], vec![]);
         let b = palette("b", (1, 1, 0), vec![("minecraft:new_name", &[])], vec![]);

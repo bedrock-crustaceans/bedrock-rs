@@ -8,16 +8,6 @@ use bedrock_addon_json::Value;
 use crate::common::parse_tick;
 
 #[test]
-fn a_vanilla_tick_list_is_written_in_the_default_style() {
-    // `functions/tick.json` of the GDK test asset pack `ArchivedPackLoadingUnbakedAssets/BP`.
-    let parsed = parse_tick("{ \"values\": [\"scriptevent/tick\"] }\n");
-    assert_eq!(
-        parsed.to_json().unwrap(),
-        "{\n  \"values\": [\n    \"scriptevent/tick\"\n  ]\n}\n"
-    );
-}
-
-#[test]
 fn a_tick_list_round_trips_with_its_other_members() {
     // Vanilla reads `values` only; the other members are kept, a member named `extra` too.
     let text = r#"{

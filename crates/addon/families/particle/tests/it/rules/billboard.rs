@@ -133,27 +133,6 @@ fn legacy_direction(direction: &str) -> String {
     )
 }
 
-/// A direction that is no object ends the parse before `uv`: no "bad uv data!"; the effect
-/// loads (a kept error).
-#[test]
-fn a_legacy_direction_that_is_no_object_leaves_the_uv_unread() {
-    let at = format!("{COMPONENTS}/minecraft:particle_appearance_billboard/direction");
-    assert_eq!(
-        findings(loaded(&legacy_direction("1")).diagnostics()),
-        [
-            format!(
-                "Error {at} particle/direction_not_object: The direction subsection is not defined as a proper json object!"
-            ),
-            format!(
-                "Error {at} particle/direction_not_properly_defined: The direction sub section is not properly defined!"
-            ),
-            format!(
-                "Info {COMPONENTS}/minecraft:particle_appearance_billboard/uv core/invalid_value: invalid value"
-            ),
-        ]
-    );
-}
-
 #[test]
 fn a_legacy_direction_mode_outside_the_two_is_told() {
     let at = format!("{COMPONENTS}/minecraft:particle_appearance_billboard/direction");

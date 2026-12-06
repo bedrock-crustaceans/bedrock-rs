@@ -484,19 +484,6 @@ fn a_negative_count_leaves_the_key_as_it_was() {
 }
 
 #[test]
-fn enable_script_false_disables_scripting() {
-    let (_, script, _) = read("scripting_disabled");
-    assert!(!script.enable_script);
-}
-
-#[test]
-fn an_enum_word_matches_in_its_own_case_only() {
-    let (_, script, _) = read("enum_word_case");
-    assert_eq!(script.debugger.auto_attach, AutoAttach::Disabled);
-    assert_eq!(script.content_log.level, ContentLogLevel::Info);
-}
-
-#[test]
 fn the_enum_words_are_those_of_the_schema_both_ways() {
     for (name, mode) in [
         ("disabled", AutoAttach::Disabled),

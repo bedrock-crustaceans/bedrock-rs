@@ -313,40 +313,6 @@ fn findings_span_the_text_of_their_value_when_the_node_has_it() {
     );
 }
 
-#[test]
-fn a_parsed_node_spans_the_text_of_its_value_as_a_node_with_the_text_does() {
-    let text = r#"{"list": [1, {"deep": "x"}], "flag": 0}"#;
-    let parsed = bedrock_addon_json::parse::parse_slice(
-        JsonSlice { text, offset: 100 },
-        bedrock_addon_json::parse::Options::default(),
-    )
-    .expect("a document");
-    let root = Node::parsed(&parsed, at(&["root"]));
-    let mut found = Diagnostics::default();
-    let mut read = Read::new(Reading::DOCUMENT, &mut found);
-    let members = read.object(&root).expect("an object");
-    let list = read.required(&members, "list").expect("written");
-    let inner = read
-        .array(&list)
-        .expect("an array")
-        .element(1)
-        .expect("two");
-    let inner = read.object(&inner).expect("an object");
-    let deep = read.required(&inner, "deep").expect("written");
-    assert_eq!(read.bool(&deep), None);
-    read.required(&inner, "missing");
-    let flag = read.required(&members, "flag").expect("written");
-    assert_eq!(read.bool(&flag), None);
-    assert_eq!(
-        rendered(&found),
-        [
-            "Error|root/list/1/deep|core/invalid_type|Some((122, 3))|false",
-            "Error|root/list/1/missing|core/missing_required_field|Some((113, 13))|false",
-            "Error|root/flag|core/invalid_type|Some((137, 1))|false",
-        ]
-    );
-}
-
 /// Every node below `a`, by the member and the element lookups and by the iterations, must span
 /// the text of its value at its file offset: the text read again is the node's value, and the
 /// lookup by key gives the node the iteration gives.

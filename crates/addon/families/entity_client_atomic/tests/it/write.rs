@@ -35,31 +35,6 @@ fn the_full_document_writes_back_what_it_read() {
     assert_eq!(json(&written), json(&text));
 }
 
-/// Written back as written: no member is invented.
-#[test]
-fn a_partial_scripts_object_is_written_without_invented_members() {
-    let document = loaded(atomic(&partial_scripts(), &cx()));
-    let written = round_trip(&document, |text| atomic(text, &cx()));
-    assert!(!written.contains("initialize"), "{written}");
-}
-
-#[test]
-fn a_default_anchor_switch_cooldown_is_not_written() {
-    let document = loaded(atomic(&avoidance_with_defaults(), &cx()));
-    let written = round_trip(&document, |text| atomic(text, &cx()));
-    assert!(!written.contains("anchor_switch_cooldown"), "{written}");
-}
-
-#[test]
-fn an_empty_companion_block_clipping_is_written_empty() {
-    let document = loaded(atomic(&empty_clipping(), &cx()));
-    let written = round_trip(&document, |text| atomic(text, &cx()));
-    assert!(
-        written.contains(r#""minecraft:companion_block_clipping": {}"#),
-        "{written}"
-    );
-}
-
 /// A wisp built by hand with a box.
 fn built_wisp() -> EntityClientAtomic {
     EntityClientAtomic {

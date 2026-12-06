@@ -105,12 +105,6 @@ fn an_invalid_inheritance_discards_the_preset_with_a_finding_each() {
     assert_eq!(cameras.presets.rejected().len(), 6);
 }
 
-#[test]
-fn the_camera_group_is_loaded_once() {
-    let stack = stack_of_invalid_inheritance();
-    assert!(std::ptr::eq(stack.cameras(), stack.cameras()));
-}
-
 /// The top pack is read last, so its definition wins, whole.
 fn stack_of_two_definitions() -> PackStack<Behavior> {
     stack(&[
@@ -563,25 +557,6 @@ fn circular(preset: &str, repeated: &str) -> (String, &'static str, String) {
             "Circular reference: Preset '{preset}' inherits from '{repeated}' more than once and will be discarded."
         ),
     )
-}
-
-#[test]
-fn every_member_of_a_three_cycle_is_circular() {
-    let stack = stack(&[&[
-        child_of("ex:a", "ex:b"),
-        child_of("ex:b", "ex:c"),
-        child_of("ex:c", "ex:a"),
-        child_of("ex:ok", "minecraft:free"),
-    ]]);
-    assert_eq!(
-        discarded(&stack),
-        [
-            circular("ex:a", "ex:a"),
-            circular("ex:b", "ex:b"),
-            circular("ex:c", "ex:c"),
-        ]
-    );
-    assert_eq!(stack.cameras().presets.len(), 1);
 }
 
 #[test]

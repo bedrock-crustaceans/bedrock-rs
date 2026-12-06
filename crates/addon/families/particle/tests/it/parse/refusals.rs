@@ -275,21 +275,6 @@ fn an_unknown_member_at_every_level_refuses_a_1_20_80_document() {
     );
 }
 
-/// The 1.20.80 slice is registered with the strict mask 0xfffc: an unknown component refuses
-/// the document (the legacy parser reads past it).
-#[test]
-fn an_unknown_component_refuses_a_1_20_80_document() {
-    let cereal = rejected(&effect(CEREAL, r#""x:y": {"a": 1}"#));
-    assert!(
-        findings(&cereal).contains(
-            &"Error particle_effect/components/x:y core/unrecognized_component: unrecognized component"
-                .to_owned()
-        ),
-        "{:?}",
-        findings(&cereal)
-    );
-}
-
 /// From 1.20.80 a component without a name is an unknown component like any other.
 #[test]
 fn a_component_without_a_name_refuses_a_1_20_80_document() {

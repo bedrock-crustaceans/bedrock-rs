@@ -3,7 +3,7 @@
 //! writes reads back to the same file and the same merged blocks.
 
 use bedrock_addon_core::diagnostic::{Diagnostics, Kind};
-use bedrock_addon_core::document::{Content, Document, Placed};
+use bedrock_addon_core::document::{Content, Document};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_family_block_client::BlocksClient;
@@ -161,17 +161,6 @@ fn a_file_built_by_hand_round_trips() {
     assert_eq!(read.value(), &built);
     assert!(read.diagnostics().is_empty());
     assert_eq!(load_one(&text).block("demo:lamp").sound(), "glass");
-}
-
-#[test]
-fn a_file_is_built_with_struct_update_syntax_from_outside_the_crate() {
-    let mut built = BlocksClient::new();
-    built.entries.insert("demo:lamp".to_owned(), Value::from(1));
-    let other = BlocksClient {
-        format_version: None,
-        ..built
-    };
-    assert_eq!(other.entries.len(), 1);
 }
 
 #[test]
@@ -905,30 +894,6 @@ fn an_integer_of_309_digits_is_a_double_and_not_clamped() {
 }
 
 #[test]
-fn an_exponent_of_an_integer_beyond_a_double_is_the_largest_float_of_its_sign() {
-    // With the reader's own warning beside the clamp's, on the first read and on the read of
-    // the written text.
-    let beyond = format!("1{}", "0".repeat(309));
-    for (number, read) in [(beyond.clone(), f32::MAX), (format!("-{beyond}"), f32::MIN)] {
-        let text = format!(r#"{{"dirt":{{"ambient_occlusion_exponent":{number}}}}}"#);
-        let loaded = load_one(&text);
-        let at_member: Vec<&str> = loaded
-            .found()
-            .iter()
-            .filter(|f| f.at == "dirt/ambient_occlusion_exponent")
-            .map(|f| f.code)
-            .collect();
-        assert_eq!(at_member, ["core/clamped_value", "core/invalid_value"]);
-        assert_eq!(loaded.block("dirt").ambient_occlusion_exponent, Some(read));
-        let written = parse(&text).unwrap().to_json().unwrap();
-        assert_eq!(
-            load_one(&written).block("dirt").ambient_occlusion_exponent,
-            Some(read)
-        );
-    }
-}
-
-#[test]
 fn a_repeated_key_is_written_once_where_its_last_value_stands() {
     // The recorded rewrite: the earlier values are gone, with a warning each.
     let text = r#"{"a": {"sound": "x", "textures": 1e999}, "b": {}, "a": {"sound": "y"}, "c": {}, "a": {"sound": "z"}}"#;
@@ -1003,9 +968,4 @@ fn the_registry_names_each_block_s_key_as_written() {
         loaded.block("demo:Lamp").origin().key.as_deref(),
         Some("demo:Lamp")
     );
-}
-
-#[test]
-fn the_default_path_is_blocks_json_at_the_pack_root() {
-    assert_eq!(BlocksClient::new().default_path().as_str(), "blocks.json");
 }

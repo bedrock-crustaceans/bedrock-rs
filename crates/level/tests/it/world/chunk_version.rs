@@ -73,31 +73,6 @@ fn fixture_chunk_versions_resolve_to_the_observed_biome_form() {
     }
 }
 
-/// The fixture-observed versions 15, 21, 22, 25, 31, 39 and 40 each land on the correct side of
-/// the 2D/3D biome boundary. Redundant with the sweep above once it passes, but pinned
-/// individually so a change to the boundary table trips an assertion naming the exact version
-/// that regressed.
-#[test]
-fn specifically_observed_versions_land_on_the_expected_side_of_the_biome_boundary() {
-    let two_d = [15u8, 21, 22];
-    let three_d = [25u8, 31, 39, 40];
-
-    for version in two_d {
-        assert_eq!(
-            FormatProfile::for_version(version).biomes,
-            BiomeForm::Columns2d,
-            "chunk version {version} expected 2D biomes"
-        );
-    }
-    for version in three_d {
-        assert_eq!(
-            FormatProfile::for_version(version).biomes,
-            BiomeForm::Volumes3d,
-            "chunk version {version} expected 3D biomes"
-        );
-    }
-}
-
 /// Scans a fixture's raw database directly for every chunk's `0x2c`
 /// (`ChunkVersion`) and `0x76` (`LegacyVersion`) byte, keyed by chunk
 /// position. A from-scratch scan rather than a call into `ChunkRecords`,

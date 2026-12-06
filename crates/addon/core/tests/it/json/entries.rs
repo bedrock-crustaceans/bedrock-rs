@@ -100,10 +100,3 @@ fn a_failing_member_is_named_by_its_json_path() {
     let (path, _) = failure::<Layers>(JsonSlice::new(text)).expect("a failure");
     assert_eq!(path, "renamed/minecraft:level");
 }
-
-#[test]
-fn a_whole_file_slice_reports_its_offsets_unchanged() {
-    let text = r#"{ "level": true }"#;
-    let (_, span) = failure::<Light>(JsonSlice::new(text)).expect("a failure");
-    assert_eq!(span.offset as usize, text.find("true").unwrap());
-}

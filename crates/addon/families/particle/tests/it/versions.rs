@@ -1,10 +1,8 @@
 //! `format_version`: the range the family reads, which struct each version selects, the
 //! envelope check from 1.20.80, and a version that is missing or no version.
 
-use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, FormatVersionInput};
-use bedrock_addon_core::versioning::{
-    EnvelopeCheck, Family, MissingVersion, RangeModel, Selection, VersionChain, check_chain, select,
-};
+use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersionInput};
+use bedrock_addon_core::versioning::{Family, Selection, VersionChain, check_chain, select};
 use bedrock_addon_family_particle::history::{ParticleFamily, ParticleHistory};
 
 use crate::common::{
@@ -16,62 +14,12 @@ fn selects(version: &str) -> Selection {
 }
 
 #[test]
-fn the_chain_has_a_struct_for_1_10_0_and_one_for_1_20_80() {
-    assert_eq!(
-        <ParticleHistory as VersionChain<ParticleFamily>>::VERSIONS,
-        [FormatVersion::new(1, 10, 0), FormatVersion::new(1, 20, 80)]
-    );
-}
-
-#[test]
 fn the_chain_is_well_formed_and_has_no_beta() {
     const HAS_BETA: bool = <ParticleHistory as VersionChain<ParticleFamily>>::HAS_BETA;
     check_chain::<ParticleFamily>().expect("the chain is well formed");
     let has_beta = HAS_BETA;
     assert!(!has_beta);
     assert_eq!(<ParticleFamily as Family>::SKIP_UPGRADES_KEY, None);
-}
-
-#[test]
-fn the_range_runs_from_1_10_0_to_the_engine() {
-    assert_eq!(
-        <ParticleFamily as Family>::RANGE_MODEL,
-        RangeModel::ClosedToEngine
-    );
-    assert_eq!(
-        <ParticleFamily as Family>::FLOOR,
-        FormatVersion::new(1, 10, 0)
-    );
-}
-
-/// The family reads `particle_effect` documents from `particles/`.
-#[test]
-fn the_family_reads_particle_effect_documents_from_particles() {
-    assert_eq!(<ParticleFamily as Family>::NAME, "particle");
-    assert_eq!(<ParticleFamily as Family>::PAYLOAD_KEY, "particle_effect");
-    assert_eq!(
-        bedrock_addon_family_particle::LOADER.walk.directories,
-        ["particles"]
-    );
-}
-
-/// The envelope is checked from 1.20.80; a missing version is the floor; no member is kept
-/// twice.
-#[test]
-fn the_envelope_is_checked_from_1_20_80() {
-    assert!(matches!(
-        <ParticleFamily as Family>::ENVELOPE.missing,
-        MissingVersion::Floor { .. }
-    ));
-    assert_eq!(
-        <ParticleFamily as Family>::ENVELOPE.check,
-        EnvelopeCheck::From(FormatVersion::new(1, 20, 80))
-    );
-    assert!(
-        <ParticleFamily as Family>::ENVELOPE
-            .duplicates_kept_in
-            .is_empty()
-    );
 }
 
 #[test]

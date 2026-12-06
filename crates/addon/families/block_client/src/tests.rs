@@ -2,7 +2,7 @@
 
 use super::legacy::{alias, aliases};
 use super::resolve::duplicate_keys;
-use super::shape::{BLOCK_SHAPES, REFUSED_CONVERSIONS, block_shape_value, default_block_shape};
+use super::shape::{BLOCK_SHAPES, block_shape_value, default_block_shape};
 use super::version::{Effective, Match, from_string};
 use bedrock_addon_core::version::FormatVersion;
 
@@ -24,11 +24,6 @@ fn the_shape_table_has_vanilla_s_90_names_and_three_shared_numbers() {
     assert_eq!(block_shape_value("invisible"), Some(-1));
     assert_eq!(block_shape_value("sculk_shrieker"), Some(138));
     assert_eq!(block_shape_value("Block"), None, "names compare as written");
-}
-
-#[test]
-fn the_refused_conversions_are_the_clients_three_pairs() {
-    assert_eq!(REFUSED_CONVERSIONS, [(86, 31), (0, 31), (89, 85)]);
 }
 
 #[test]

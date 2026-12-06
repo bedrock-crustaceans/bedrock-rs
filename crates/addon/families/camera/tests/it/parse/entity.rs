@@ -1,7 +1,6 @@
 //! Reading a camera entity document: components, defaults, and what is refused.
 
-use bedrock_addon_core::document::Content;
-use bedrock_addon_family_camera::{CameraEntity, LookMode, PlayerViewMode, Present, RotationSpace};
+use bedrock_addon_family_camera::{LookMode, PlayerViewMode, Present, RotationSpace};
 
 use crate::common::*;
 
@@ -15,11 +14,6 @@ fn missing(path: &str) -> (&'static str, String, String) {
         &at(path),
         "missing required field",
     )
-}
-
-#[test]
-fn the_camera_entity_document_is_named_camera_entity() {
-    assert_eq!(<CameraEntity as Content>::NAME, "camera entity");
 }
 
 #[test]

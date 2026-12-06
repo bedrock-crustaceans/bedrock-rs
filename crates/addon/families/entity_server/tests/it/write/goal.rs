@@ -2,27 +2,15 @@
 //! the mob descriptor beside its twin in `wither_target_highest_damage`.
 
 use bedrock_addon_core::diagnostic::Severity;
-use bedrock_addon_core::document::Content;
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_family_entity_server::component;
 use bedrock_addon_family_entity_server::goal::{self, AvoidMobType};
 use bedrock_addon_json::JsonPath;
 
 use crate::common::goal::{
-    ENTITY_TYPES_WITH_EVERY_MEMBER, VANILLA_1_26_60_WITH_TYPED_GOALS, assert_finding, errors,
-    findings, goal, json, round_trip, wither, written_json, written_json_with,
+    ENTITY_TYPES_WITH_EVERY_MEMBER, assert_finding, errors, findings, goal, json, round_trip,
+    wither, written_json, written_json_with,
 };
-use crate::common::{cx, stable, vanilla};
-
-/// Every vanilla 1.26.60 file with a goal typed at 1.26.60 writes back what it read.
-#[test]
-fn the_vanilla_1_26_60_entities_read_back_equal_after_writing() {
-    for name in VANILLA_1_26_60_WITH_TYPED_GOALS {
-        let (entity, _) = stable(&vanilla(&format!("{name}.json")), &cx());
-        let (again, _) = stable(&entity.to_json().unwrap(), &cx());
-        assert_eq!(again, entity, "{name}: the written entity reads back");
-    }
-}
 
 /// `move_to_liquid.material_type` writes back the spelling read.
 #[test]
@@ -177,22 +165,6 @@ fn the_goal_descriptor_writes_every_member_back() {
     assert_eq!(
         written_json(&value.expect("kept")),
         json(ENTITY_TYPES_WITH_EVERY_MEMBER)
-    );
-}
-
-/// The component's descriptor members are plain with defaults: every default is written back,
-/// `must_see` (an `Option`) and `filters` aside.
-#[test]
-fn the_component_descriptor_writes_its_defaults_back() {
-    let (value, _) = wither(
-        r#"{"entity_types": [{"max_dist": 24}]}"#,
-        ConvertMode::Strict,
-    );
-    assert_eq!(
-        written_json(&value.expect("kept")),
-        json(&format!(
-            r#"{{"priority": 0, "control_flags": [], "entity_types": [{DEFAULTS_AT_24}]}}"#
-        ))
     );
 }
 

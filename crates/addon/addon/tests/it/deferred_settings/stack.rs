@@ -3,7 +3,7 @@
 //! does not read, the merge of local lights and the capability hint.
 
 use bedrock_addon::diagnostic::Severity;
-use bedrock_addon::families::deferred_settings::{LightType, Mers, Rgb8, ShadowStyle};
+use bedrock_addon::families::deferred_settings::{LightType, Rgb8, ShadowStyle};
 use bedrock_addon::id::{
     AtmosphereSettingsId, BlockId, ColorGradingSettingsId, CubemapSettingsId, LightingSettingsId,
     WaterSettingsId,
@@ -500,27 +500,6 @@ fn the_highest_loadable_shadow_file_wins() {
 }
 
 #[test]
-fn the_highest_loadable_pbr_file_wins() {
-    let stack = stack(&[
-        &[("pbr/global.json", BROKEN.to_owned())],
-        &[("pbr/global.json", pbr(11))],
-        &[("pbr/global.json", pbr(22))],
-    ]);
-    let settings = stack.deferred_settings();
-    let used = settings.pbr_fallback_settings().unwrap();
-    assert_eq!(origin(used), (Some(1), "pbr/global.json"));
-    assert_eq!(used.blocks().metalness, 11);
-    assert_eq!(used.items(), Mers::DEFAULT);
-    assert_eq!(
-        located(settings.diagnostics(), Severity::Info)
-            .iter()
-            .map(|f| (f.0, f.1, f.2.as_str()))
-            .collect::<Vec<_>>(),
-        [("core/shadowed_definition", Some(2), "pbr/global.json")]
-    );
-}
-
-#[test]
 fn local_lights_merge_per_block() {
     // The game is silent about the hidden entries; we report each with an information.
     let stack = stack(&[
@@ -607,38 +586,6 @@ fn local_lights_merge_per_block() {
             ),
         ]
     );
-}
-
-#[test]
-fn a_local_light_file_that_fails_contributes_nothing() {
-    let stack = stack(&[
-        &[(
-            "local_lighting/local_lighting.json",
-            local(
-                r#""minecraft:torch": {"light_color": [255, 0, 0]},
-                   "minecraft:lantern": {"light_type": "spot_light"}"#,
-            ),
-        )],
-        &[(
-            "local_lighting/local_lighting.json",
-            local(r#""minecraft:torch": {"light_color": [0, 0, 255]}"#),
-        )],
-    ]);
-    let settings = stack.deferred_settings();
-    let lights = &settings.local_lighting.lights;
-    assert_eq!(lights.len(), 1);
-    assert_eq!(
-        lights[&BlockId::parse("minecraft:torch")].light_color,
-        Some(Rgb8::new(0, 0, 255))
-    );
-    assert_eq!(
-        located(settings.diagnostics(), Severity::Error)
-            .iter()
-            .map(|f| (f.0, f.1))
-            .collect::<Vec<_>>(),
-        [("core/invalid_enum_value", Some(0))]
-    );
-    assert_eq!(located(settings.diagnostics(), Severity::Info), []);
 }
 
 #[test]

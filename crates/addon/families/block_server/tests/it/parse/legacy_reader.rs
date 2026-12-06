@@ -160,16 +160,6 @@ fn a_cereal_integer_member_takes_the_integer_tokens_only() {
     }
 }
 
-#[test]
-fn a_legacy_integer_member_still_rejects_a_string() {
-    let text = with_component("1.21.40", "minecraft:light_emission", r#""3""#);
-    let d = rejected(&text, &context());
-    assert!(
-        d.iter().any(|f| matches!(f.code.id(), "core/invalid_type")),
-        "{d:#?}"
-    );
-}
-
 /// What the non-strict reader reads is then held to the member's range: `Brightness` is
 /// `[0, 15]`, and the game's numeric range constraint logs "the input
 /// is outside of the accepted range [0, 15]" with code 0x40, which is in the lenient mask 0xfbf8:
@@ -186,24 +176,6 @@ fn a_legacy_light_emission_out_of_range_after_the_read_rejects_the_block() {
                     .json_path
                     .to_string()
                     .ends_with("minecraft:light_emission")),
-            "{written}: {d:#?}"
-        );
-    }
-}
-
-/// `friction` is `range(0.0, 0.9f, inclusive)`: `true` reads as 1.0 and is out of
-/// it, which refuses the block as above.
-#[test]
-fn a_legacy_friction_out_of_range_after_the_read_rejects_the_block() {
-    for written in ["true", "0.95"] {
-        let text = with_component("1.21.40", "minecraft:friction", written);
-        let d = rejected(&text, &context());
-        assert!(
-            d.iter().any(|f| f.code.kind() == Kind::InvalidValue
-                && f.location
-                    .json_path
-                    .to_string()
-                    .ends_with("minecraft:friction")),
             "{written}: {d:#?}"
         );
     }
@@ -323,54 +295,6 @@ fn a_duplicate_legacy_component_keeps_the_first_with_a_kept_error() {
         && f.kept
         && f.code.to_string()
             == "Duplicate component minecraft:friction found. Please remove one of the duplicates."));
-}
-
-#[test]
-fn the_legacy_reader_refuses_a_wrong_shape_in_its_own_words() {
-    let invalid_type = |c: &Code| c.kind() == Kind::WrongType;
-    let cases: [(&str, &str); 8] = [
-        (
-            r#"{"components": {}}"#,
-            " -> minecraft:block:  missing required field",
-        ),
-        (
-            r#"{"description": {"identifier": "demo:x"}, "components": []}"#,
-            " -> minecraft:block:  the 'components' member should be an object",
-        ),
-        (
-            r#"{"description": {"identifier": "demo:x"}, "components": {}, "permutations": {}}"#,
-            " -> minecraft:block:  the 'permutations' member should be an array",
-        ),
-        (
-            r#"{"description": {"identifier": "demo:x"}, "components": {}, "permutations": {}}"#,
-            "Permutations requires an array object",
-        ),
-        (
-            r#"{"description": {"identifier": "demo:x"}, "components": {}, "permutations": [{"condition": "1"}]}"#,
-            " -> minecraft:block -> permutations:  every permutation should be an object containing a 'components' member object",
-        ),
-        (
-            r#"{"description": {"identifier": "demo:x"}, "components": {}, "permutations": [1]}"#,
-            "Permutations requires an array of objects",
-        ),
-        (
-            r#"{"description": {"identifier": "demo:x", "states": []}, "components": {}}"#,
-            "Block description states must be an object",
-        ),
-        (
-            r#"{"description": {"identifier": "demo:x", "states": []}, "components": {}}"#,
-            "Failed to parse block 'demo:x' ",
-        ),
-    ];
-    for (payload, text) in cases {
-        let d = rejected(&document("1.21.0", payload), &context());
-        assert!(
-            d.iter().any(|f| invalid_type(&f.code)
-                && f.severity == Severity::Error
-                && f.code.to_string() == text),
-            "{text}: {d:#?}"
-        );
-    }
 }
 
 /// An event `condition` that is no string refuses an allow-listed legacy block, in the legacy

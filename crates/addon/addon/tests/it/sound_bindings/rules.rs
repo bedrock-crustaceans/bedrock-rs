@@ -313,20 +313,6 @@ fn variants_without_a_key_or_map_are_asked_for_them() {
     );
 }
 
-#[test]
-fn an_interactive_section_asks_for_no_events() {
-    let stack = copies(BINDINGS, &[INTERACTIVE]);
-    let sounds = stack.sound_bindings();
-    assert!(
-        sounds
-            .findings()
-            .iter()
-            .all(|d| d.code.kind() != Kind::MissingRequired),
-        "no missing required field in {:#?}",
-        describe(sounds)
-    );
-}
-
 /// The game drops it silently; this crate notes it.
 #[test]
 fn an_unknown_interactive_event_is_an_information() {

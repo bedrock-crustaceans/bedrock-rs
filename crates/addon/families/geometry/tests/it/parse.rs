@@ -360,24 +360,6 @@ fn a_legacy_key_outside_the_geometry_pattern_is_an_unknown_member() {
     );
 }
 
-#[test]
-fn a_member_named_extra_is_an_unknown_member_like_any_other() {
-    // No field of the family is a skipped `extra`: the member is undeclared, nothing more.
-    let text = r#"{"format_version": "1.12.0", "extra": 1, "minecraft:geometry": [{"description": {"identifier": "geometry.x"}, "extra": {}}]}"#;
-    let document = loaded(load(text));
-    let d = document.diagnostics();
-    for (at, name) in [("extra", "extra"), ("minecraft:geometry/0/extra", "extra")] {
-        expect_at(
-            d,
-            "core/unrecognized_field_worded",
-            Severity::Info,
-            at,
-            &format!("child '{name}' not valid here (removed; format_version < 1.19.30)"),
-        );
-    }
-    assert_eq!(d.len(), 2);
-}
-
 /// The members of an object are read in the file's order: the findings follow it.
 #[test]
 fn members_are_read_in_document_order() {

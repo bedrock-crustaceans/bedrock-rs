@@ -182,18 +182,6 @@ fn an_identifier_that_is_an_object_is_a_type_error_and_no_panic() {
     );
 }
 
-/// Below 1.21.60 the game folds its parse errors into one `DimensionLegacyParser expects
-/// jsonString input format: …` text; we report each as its own finding (the reading stops at
-/// the first).
-#[test]
-fn below_1_21_60_a_type_error_is_its_own_finding() {
-    let text = dimension("1.20.0", "minecraft:overworld", &bounds(-64, 320))
-        .replace(r#""min": -64"#, r#""min": "-64""#);
-    let d = rejects(&text);
-    assert_eq!(errors(&d).len(), 1);
-    assert!(!errors(&d)[0].starts_with("DimensionLegacyParser"));
-}
-
 #[test]
 fn a_document_with_only_a_format_version_is_refused_for_its_missing_members() {
     let d = rejects(r#"{"format_version": "1.26.50"}"#);

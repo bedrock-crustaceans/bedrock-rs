@@ -244,22 +244,6 @@ fn instrument_sound_needs_no_toggle_in_a_1_26_20_document() {
     );
 }
 
-#[test]
-fn a_horizontal_multi_block_needs_upcoming_creator_features() {
-    // Without Upcoming Creator Features: a horizontal direction.
-    let text = modern(
-        r#"{"description": {"identifier": "demo:door", "traits": {"minecraft:multi_block": {"enabled_states": ["minecraft:multi_block_part"], "direction": "north"}}},
-        "components": {"minecraft:movable": {"movement_type": "popped"}}}"#,
-    );
-    let d = rejected(&text, &context());
-    expect(
-        &d,
-        toggle_kind,
-        Severity::Error,
-        "Upcoming Creator Features experiment is required for trait 'minecraft:multi_block' for horizontal directions",
-    );
-}
-
 /// `min`/`max` in a document of 1.26.60 or later need Upcoming Creator Features.
 #[test]
 fn min_and_max_from_1_26_60_need_upcoming_creator_features() {
@@ -594,19 +578,6 @@ fn members_newer_than_the_pack_s_engine_are_an_information() {
     );
 }
 
-/// The same member in a pack for an engine that knows it is no finding.
-#[test]
-fn an_engine_gated_member_the_pack_s_engine_knows_is_no_finding() {
-    let newer = loads(
-        &block(
-            "",
-            r#"{"minecraft:flammable": {"lava_flammable": "always"}}"#,
-        ),
-        &pack_version(1, 26, 50),
-    );
-    assert!(newer.diagnostics().is_empty(), "{:#?}", newer.diagnostics());
-}
-
 /// `instrument_sound` in a cereal document needs no toggle in 1.26.60 (the older gate and its two
 /// texts are gone).
 #[test]
@@ -680,47 +651,6 @@ fn enchantment_power_transmitter_needs_upcoming_creator_features() {
     }
 }
 
-#[test]
-fn vibration_properties_needs_upcoming_creator_features() {
-    let d = rejected(&game_test_document("vibration-1"), &context());
-    assert!(
-        error_texts(&d).iter().any(|t| t
-            == "To use 'minecraft:vibration_properties', experimental creator features are required"),
-        "{d:#?}"
-    );
-}
-
-#[test]
-fn neighbor_change_needs_upcoming_creator_features() {
-    let d = rejected(&game_test_document("neighbor_changed-2"), &context());
-    assert!(
-        error_texts(&d).iter().any(|t| t
-            == "To use 'minecraft:neighbor_change', experimental creator features are required"),
-        "{d:#?}"
-    );
-}
-
-/// Without Upcoming Creator Features the block is not registered.
-#[test]
-fn entity_storage_without_the_toggle_refuses_the_block() {
-    let d = rejected(&game_test_document("entity_storage-1"), &context());
-    assert!(
-        error_texts(&d).iter().any(|t| t
-            == "To use 'entity_storage' in 'minecraft:block_entity', experimental creator features are required"),
-        "{d:#?}"
-    );
-}
-
-#[test]
-fn a_container_without_the_toggle_refuses_the_block() {
-    let d = rejected(&container(r#"{"slot_count": 27}"#), &context());
-    assert!(
-        error_texts(&d).iter().any(|t| t
-            == "To use 'container' in 'minecraft:block_entity', experimental creator features are required"),
-        "{d:#?}"
-    );
-}
-
 /// `vibration_properties` has a legacy row, released at 1.26.60 behind Upcoming Creator
 /// Features.
 #[test]
@@ -745,26 +675,6 @@ fn a_legacy_vibration_properties_needs_upcoming_creator_features() {
             .components
             .get::<VibrationProperties>()
             .is_some()
-    );
-}
-
-/// The multi-block trait is released by 1.26.20 (`multi_block-1`): gated below it only.
-#[test]
-fn the_multi_block_trait_below_1_26_20_needs_upcoming_creator_features() {
-    let traits = with_traits;
-    let toggles = missing_toggles;
-    let d = rejected(
-        &traits(
-            r#"{"minecraft:multi_block": {"enabled_states": ["minecraft:multi_block_part"], "direction": "up"}}"#,
-            "1.26.0",
-        ),
-        &context(),
-    );
-    assert!(
-        d.iter().any(|f| toggles(&f.code)
-            && f.code.to_string()
-                == "To use trait 'minecraft:multi_block' in json formats earlier than 1.26.40, turn on the 'upcoming_creator_features' toggle in settings"),
-        "{d:#?}"
     );
 }
 

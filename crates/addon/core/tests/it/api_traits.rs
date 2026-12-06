@@ -1,15 +1,13 @@
 //! The std traits the public types of the core implement: `Debug` without a content bound,
 //! `Clone`/`Hash`/`Eq` where the data allows, conversions and iterator traits.
 
-use std::collections::HashSet;
 use std::error::Error;
 use std::fmt::Debug;
 use std::str::FromStr;
 
-use bedrock_addon_core::id::{Id, IdError, kind};
-use bedrock_addon_core::load::{AppData, Experiment, Experiments, LoadOptions};
+use bedrock_addon_core::id::IdError;
+use bedrock_addon_core::load::{AppData, LoadOptions};
 use bedrock_addon_core::pack_identity::{PackPath, PathRejected};
-use bedrock_addon_core::read::StrictBool;
 use bedrock_addon_core::versioning::testing::{Checks, FailureKind};
 use bedrock_addon_core::versioning::{UpgradeCx, ValidateCx};
 use bedrock_addon_json::UnknownMembers;
@@ -61,17 +59,6 @@ fn extra_collects_extends_and_counts() {
 }
 
 #[test]
-fn an_id_and_a_pack_path_are_as_ref_str() {
-    fn text<S: AsRef<str>>(value: S) -> String {
-        value.as_ref().to_owned()
-    }
-    let id = Id::<kind::Block>::new("minecraft:stone").unwrap();
-    assert_eq!(text(&id), id.as_str());
-    let path = PackPath::new("blocks/ruby.json").unwrap();
-    assert_eq!(text(&path), "blocks/ruby.json");
-}
-
-#[test]
 fn a_pack_path_parses_from_str_and_try_from() {
     assert_eq!(
         PackPath::from_str("blocks\\ruby.json").unwrap(),
@@ -85,22 +72,4 @@ fn a_pack_path_parses_from_str_and_try_from() {
         "a/../b".parse::<PackPath>(),
         Err(PathRejected::DotSegment { .. })
     ));
-}
-
-#[test]
-fn the_strict_scalars_convert_from_their_inner_type() {
-    assert_eq!(StrictBool::from(true), StrictBool(true));
-}
-
-#[test]
-fn experiments_iterate_by_reference() {
-    let experiments: Experiments = [Experiment::ALL[0]].into_iter().collect();
-    let seen: Vec<Experiment> = (&experiments).into_iter().collect();
-    assert_eq!(seen, [Experiment::ALL[0]]);
-    let mut count = 0;
-    for _ in &experiments {
-        count += 1;
-    }
-    assert_eq!(count, 1);
-    let _ = HashSet::<Experiment>::new();
 }

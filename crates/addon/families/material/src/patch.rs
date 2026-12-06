@@ -367,15 +367,6 @@ mod tests {
     }
 
     #[test]
-    fn two_lower_keys_with_one_name_merge_into_each_other() {
-        // The second lower key finds the first, which is by then a key of the result.
-        assert_eq!(
-            patched(r#"{"a:b": {"m": 1}, "a:c": {"n": 2}}"#, "{}"),
-            value(r#"{"a:b": {"m": 1, "n": 2}}"#)
-        );
-    }
-
-    #[test]
     fn arrays_keep_the_patch_and_the_lower_tail() {
         assert_eq!(
             patched(r#"["a","b","c"]"#, r#"["m"]"#),

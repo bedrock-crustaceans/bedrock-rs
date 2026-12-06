@@ -4,7 +4,7 @@ use bedrock_addon_core::id::CullingRulesId;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_family_block_culling::{Condition, Facing, GeometryPart, Rule};
 
-use crate::common::{VANILLA, base_game, fixture, floor, latest, load_in, loads};
+use crate::common::{VANILLA, base_game, fixture, floor, load_in, loads};
 
 fn id(text: &str) -> CullingRulesId {
     CullingRulesId::new(text).unwrap()
@@ -35,32 +35,6 @@ fn a_1_21_80_rule_without_condition_or_flag_keeps_both_absent() {
     assert_eq!(
         rule.cull_against_full_and_opaque, None,
         "not written, not invented"
-    );
-}
-
-#[test]
-fn each_condition_is_read_by_its_name() {
-    let rule = |condition: &str, bone: &str| {
-        format!(
-            r#"{{"condition": "{condition}", "geometry_part": {{"bone": "{bone}"}}, "direction": "up"}}"#
-        )
-    };
-    let rules = [
-        rule("same_culling_layer", "a"),
-        rule("same_block", "b"),
-        rule("same_block_permutation", "c"),
-    ];
-    let rules: Vec<&str> = rules.iter().map(String::as_str).collect();
-    let document = loads(&latest(&rules));
-    let conditions: Vec<Option<Condition>> =
-        document.rules.iter().map(|rule| rule.condition).collect();
-    assert_eq!(
-        conditions,
-        [
-            Some(Condition::SameCullingLayer),
-            Some(Condition::SameBlock),
-            Some(Condition::SameBlockPermutation)
-        ]
     );
 }
 

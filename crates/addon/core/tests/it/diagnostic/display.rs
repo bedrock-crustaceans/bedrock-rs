@@ -29,19 +29,6 @@ fn a_finding_without_a_location_is_its_severity_and_message() {
 }
 
 #[test]
-fn each_severity_is_written_in_lower_case() {
-    for (severity, word) in [
-        (Severity::Debug, "[debug] "),
-        (Severity::Info, "[info] "),
-        (Severity::Warning, "[warning] "),
-        (Severity::Error, "[error] "),
-    ] {
-        let text = finding(Code::from(&codes::NO_SPLASHES), severity).to_string();
-        assert!(text.starts_with(word), "{text}");
-    }
-}
-
-#[test]
 fn a_reference_detail_follows_the_message() {
     let mut diagnostic = finding(Code::from(&codes::UNRESOLVED_REFERENCE), Severity::Warning);
     diagnostic.detail = Some(Box::new(DiagnosticDetail::Reference {

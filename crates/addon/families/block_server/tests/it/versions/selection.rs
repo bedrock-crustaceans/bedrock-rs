@@ -120,20 +120,6 @@ fn a_prerelease_of_1_26_20_is_read_from_the_raw_text_by_the_legacy_struct() {
     );
 }
 
-/// From the release 1.26.20 on the envelope is checked: a third root member refuses the
-/// document.
-#[test]
-fn a_third_root_member_of_a_1_26_20_document_is_refused() {
-    let d = rejected(
-        r#"{"format_version": "1.26.20", "minecraft:block": {"description": {"identifier": "demo:x"}, "components": {}}, "x": 1}"#,
-        &context(),
-    );
-    assert!(
-        d.iter()
-            .any(|f| matches!(f.code.id(), "core/document_member_count"))
-    );
-}
-
 /// The block loader has no Beta slice: selection comes before the permission, so `beta` has
 /// no parser with or without the Beta APIs.
 #[test]

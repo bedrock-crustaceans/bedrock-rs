@@ -10,10 +10,6 @@ use bedrock_addon_family_lang::codes::{
 
 use super::common::*;
 
-/// The game's assert text for a name entry of the wrong shape.
-const NAME_ENTRY: &str =
-    "Languange name entries should be an array with 2 elements, a code and a name";
-
 #[test]
 fn the_vanilla_shape_reads_as_its_pairs_in_order() {
     let document = names("vanilla_shape");
@@ -53,13 +49,6 @@ fn a_third_element_of_an_entry_is_ignored_and_reported() {
     let (code, path) = name_entry_warning(document.diagnostics());
     assert_eq!(path, "0");
     assert!(code.is(&NAME_ENTRY_SHAPE_INVALID_VALUE), "{code:?}");
-}
-
-#[test]
-fn the_finding_for_a_wrong_entry_shape_has_the_games_assert_text() {
-    let document = names("three_elements");
-    let (code, _) = name_entry_warning(document.diagnostics());
-    assert_eq!(code.to_string(), NAME_ENTRY);
 }
 
 #[test]

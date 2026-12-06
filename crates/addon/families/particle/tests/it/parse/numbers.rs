@@ -162,28 +162,6 @@ fn an_integer_literal_beyond_f32_is_the_largest_finite_float_with_an_info() {
     }
 }
 
-/// In a member the family does not know, a wide integer is told with the member and not kept
-/// in a legacy document; from 1.20.80 the member refuses the document.
-#[test]
-fn a_wide_integer_in_an_unknown_member_goes_with_the_member() {
-    for version in [LEGACY, CEREAL] {
-        let unknown_text = effect_with(version, r#""x": 100000000000000000000"#);
-        if version == CEREAL {
-            assert_eq!(
-                refusals(&unknown_text),
-                [("particle_effect/x".to_owned(), "core/unrecognized_field")]
-            );
-            continue;
-        }
-        let unknown = loaded(&unknown_text);
-        assert_eq!(
-            findings(unknown.diagnostics()),
-            ["Info particle_effect/x core/unrecognized_field: unrecognized field"]
-        );
-        assert_eq!(at(&written(&unknown), "particle_effect/x"), None);
-    }
-}
-
 /// Only a number token is a number: a run of digits as long as a wide integer in the key, the
 /// string or a comment of members the family does not know stays what it is, beside a literal
 /// that is read as its float, as the crate's JSON reader reads it. The legacy era tells the

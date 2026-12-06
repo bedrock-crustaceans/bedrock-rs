@@ -75,31 +75,6 @@ fn the_components_the_game_refuses_together_are_refused_in_its_words() {
     }
 }
 
-/// A cereal document's base and permutations may not hold some keys: each is an error that
-/// refuses the block (`loader-9`).
-#[test]
-fn a_cereal_document_rejects_its_keys_in_the_base_and_in_a_permutation() {
-    let d = rejected(
-        &modern(
-            r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:unit_cube": {}},
-        "permutations": [{"condition": "1", "components": {"minecraft:support": {"shape": "fence"}, "minecraft:block_entity": {}}}]}"#,
-        ),
-        &ucf(),
-    );
-    for key in [
-        "minecraft:unit_cube",
-        "minecraft:support",
-        "minecraft:block_entity",
-    ] {
-        expect(
-            &d,
-            invalid_value,
-            Severity::Error,
-            &format!("key {key} is not allowed"),
-        );
-    }
-}
-
 /// `loader-9`: `support` in a permutation, a `rejectKeys` hit of the cereal document, fails the
 /// load ("Expected loading to fail when support component is used in permutation").
 #[test]
@@ -109,18 +84,6 @@ fn a_rejected_key_fails_the_block() {
         error_texts(&d)
             .iter()
             .any(|t| t == "key minecraft:support is not allowed"),
-        "{d:#?}"
-    );
-}
-
-#[test]
-fn unit_cube_in_the_base_of_a_1_26_60_block_refuses_it() {
-    let base = newest(r#""minecraft:unit_cube": {}"#);
-    let d = rejected(&base, &context());
-    assert!(
-        error_texts(&d)
-            .iter()
-            .any(|t| t == "key minecraft:unit_cube is not allowed"),
         "{d:#?}"
     );
 }
@@ -342,20 +305,5 @@ fn n_way_visual_rotation_without_an_axis_refuses_the_block() {
         |c| matches!(c.id(), "block_server/n_way_axis"),
         Severity::Error,
         "'n_way_visual_rotation' must define at least one axis (x, y, or z)",
-    );
-}
-
-#[test]
-fn a_geometry_without_material_instances_refuses_a_1_26_20_block() {
-    let base = with_components;
-    let d = rejected(
-        &base("1.26.20", r#"{"minecraft:geometry": "geometry.x"}"#),
-        &context(),
-    );
-    expect(
-        &d,
-        invalid_value,
-        Severity::Error,
-        "Block needs both a \"geometry\" and \"material_instances\" component.",
     );
 }

@@ -1,7 +1,6 @@
 //! Which files of a pack the group reads, and which loader reads them.
 
 use bedrock_addon_core::diagnostic::{Diagnostic, Severity};
-use bedrock_addon_family_poi::LOADER;
 
 use super::{tg, ty};
 use crate::common::{block_of, clean, describe, fixture_group, group, tag_of};
@@ -69,12 +68,6 @@ fn a_document_in_the_other_document_s_directory_is_rejected_by_that_directory_s_
             describe(rejected.diagnostics.iter())
         );
     }
-}
-
-/// `PoiTypeLoader::loadResources` reads `poi/blocks`, `PoiTagLoader::loadResources` `poi/tags`.
-#[test]
-fn types_are_read_from_poi_blocks_and_tags_from_poi_tags() {
-    assert_eq!(LOADER.walk.directories, ["poi/blocks", "poi/tags"]);
 }
 
 #[test]

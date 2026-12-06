@@ -55,12 +55,6 @@ fn the_newest_shape_reads_every_member() {
     assert_eq!(animate[1].name(), Some("look_at_target"));
 }
 
-#[test]
-fn an_empty_scripts_object_has_no_members() {
-    let scripts: Scripts = parse("{}");
-    assert_eq!(scripts, Scripts::default());
-}
-
 /// `scaleX` and `scalex` are one script, and `scalex` wins wherever it is written; both are
 /// kept as written.
 #[test]

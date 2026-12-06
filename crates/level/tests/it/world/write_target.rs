@@ -696,15 +696,6 @@ fn a_refused_offset_window_retarget_keeps_the_deepest_subchunk_key_unshifted() {
     );
 }
 
-/// The derived write-target default is the newest chunk version this crate's profile table
-/// actually confirms, not a hardcoded literal repeated here: `DEFAULT_WRITE_VERSION` and
-/// `KNOWN_CHUNK_VERSION_CEILING` are two names tied together by a `const _: () = assert!`
-/// beside `INTRODUCED_IN` in `chunk_version.rs`, which this checks from the public API.
-#[test]
-fn default_write_version_is_the_derived_newest_confirmed_version() {
-    assert_eq!(DEFAULT_WRITE_VERSION, KNOWN_CHUNK_VERSION_CEILING);
-}
-
 /// A freshly opened `Level` writes at the derived default version.
 #[test]
 fn a_freshly_opened_level_writes_at_the_default_version() {

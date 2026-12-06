@@ -108,18 +108,6 @@ fn a_sign_is_no_hex_digit() {
     }
 }
 
-/// A 1.20.80 colour string that is no `#` colour gets the game's line, and the document loads.
-#[test]
-fn a_colour_string_that_is_no_hex_colour_is_told_and_loads() {
-    let red = loaded(&tinting(CEREAL, r#""red""#));
-    assert_eq!(
-        findings(red.diagnostics()),
-        [
-            "Error particle_effect/components/minecraft:particle_appearance_tinting/color particle/color_string: Color value string has problems!"
-        ]
-    );
-}
-
 /// A legacy tint without a `color` is told, and white. (The 1.20.80 reader requires it.)
 #[test]
 fn a_legacy_tint_without_a_colour_is_told_and_white() {

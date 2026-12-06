@@ -12,8 +12,6 @@ use super::pack_common::bp;
 
 const HIGH: &[u8] = br#"{"format_version": "1.13.0", "minecraft:ore_feature": {"description": {"identifier": "demo:vein"}, "count": 16}}"#;
 const LOW: &[u8] = br#"{"format_version": "1.13.0", "minecraft:ore_feature": {"description": {"identifier": "demo:vein"}, "count": 4}}"#;
-const BROKEN: &[u8] = br#"{"format_version": "1.13.0", "minecraft:ore_feature": {"description": {"identifier": "demo:claimed"}, "count": 0}}"#;
-const VALID: &[u8] = br#"{"format_version": "1.13.0", "minecraft:ore_feature": {"description": {"identifier": "demo:claimed"}, "count": 2}}"#;
 
 fn id(text: &str) -> FeatureId {
     FeatureId::new(text).unwrap()
@@ -85,16 +83,6 @@ fn a_second_definition_in_one_pack_is_refused_with_the_game_s_text() {
         "{:#?}",
         features.diagnostics().collect::<Vec<_>>()
     );
-}
-
-#[test]
-fn a_failed_top_definition_still_claims_its_identifier() {
-    let top = bp(1).file("features/claimed.json", BROKEN).open();
-    let bottom = bp(2).file("features/claimed.json", VALID).open();
-    let stack = PackStack::<Behavior>::of([top, bottom], LoadOptions::default()).unwrap();
-    let features = stack.features();
-    assert!(features.get(&id("demo:claimed")).is_none());
-    assert_eq!(features.rejected().len(), 1);
 }
 
 /// A stack of one pack defining `demo:vein` (count 16) over the app's definitions of

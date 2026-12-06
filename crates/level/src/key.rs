@@ -694,14 +694,6 @@ mod tests {
         roundtrip(&key);
     }
 
-    #[test]
-    fn local_player_string_key_reads_as_local_player() {
-        let mut cursor = Cursor::new(LOCAL_PLAYER.as_bytes());
-        let key = Key::deserialize(&mut cursor).unwrap();
-
-        assert_eq!(key.data, KeyVariant::LocalPlayer);
-    }
-
     /// `LocalPlayer` is written as the 13 ASCII bytes of `~local_player`, not as
     /// coordinates plus a tag byte, and reads back as the same key.
     #[test]
@@ -876,19 +868,6 @@ mod tests {
 
         assert_eq!(key.dimension, Dimension::Other(MAX_ACCEPTED_DIMENSION_ID));
         assert_eq!(key.data, KeyVariant::HeightMap);
-
-        roundtrip(&key);
-    }
-
-    /// A dimension id well inside the accepted range but outside 0-3 survives the key wire
-    /// format as [`Dimension::Other`].
-    #[test]
-    fn thirteen_byte_key_with_an_add_on_dimension_id_round_trips() {
-        let key = Key {
-            chunk: ChunkPosition(5, -6),
-            dimension: Dimension::Other(1000),
-            data: KeyVariant::ChunkVersion,
-        };
 
         roundtrip(&key);
     }

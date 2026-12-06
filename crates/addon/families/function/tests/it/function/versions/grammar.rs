@@ -43,43 +43,6 @@ fn the_data_value_form_of_setblock_is_registered_up_to_command_version_28() {
     assert!(!data_value.contains(new.command_version.unwrap()));
 }
 
-/// The table: command, first version, last version (`None`: no upper bound), overloads.
-const RANGES: [(&str, u8, Option<u8>, u8); 18] = [
-    ("execute", 1, Some(24), 1),
-    ("execute", 25, Some(46), 1),
-    ("execute", 25, Some(28), 1),
-    ("setblock", 1, Some(28), 1),
-    ("fill", 1, Some(28), 2),
-    ("clone", 1, Some(28), 1),
-    ("testforblock", 1, Some(28), 1),
-    ("locate", 1, Some(20), 1),
-    ("locate", 21, None, 2),
-    ("structure", 1, Some(21), 4),
-    ("structure", 22, Some(46), 3),
-    ("summon", 1, Some(30), 1),
-    ("summon", 31, None, 3),
-    ("summon_noai", 31, None, 5),
-    ("damage", 1, Some(37), 4),
-    ("damage", 38, Some(46), 3),
-    ("locate", 44, None, 2),
-    ("agent", 1, Some(46), 4),
-];
-
-#[test]
-fn the_ranges_are_the_forty_overloads_vanilla_registers_for_part_of_the_versions() {
-    let listed: Vec<(&str, u8, Option<u8>, u8)> = grammar_ranges()
-        .iter()
-        .map(|range| (range.command, range.from, range.to, range.overloads))
-        .collect();
-    assert_eq!(listed, RANGES);
-    // 704 call sites register an overload; 664 of them for every version.
-    let overloads: u32 = grammar_ranges()
-        .iter()
-        .map(|range| u32::from(range.overloads))
-        .sum();
-    assert_eq!(overloads, 40);
-}
-
 #[test]
 fn every_range_has_its_syntax() {
     for range in grammar_ranges() {

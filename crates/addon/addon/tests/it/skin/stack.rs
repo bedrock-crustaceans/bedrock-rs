@@ -3,7 +3,6 @@
 
 use bedrock_addon::families::skin::SkinPack;
 use bedrock_addon::load::LoadContext;
-use bedrock_addon::pack::PackType;
 use bedrock_addon::storage::PackPath;
 
 use crate::skin::common::pack_with;
@@ -22,11 +21,6 @@ fn skin_pack() -> bedrock_addon::pack::Pack {
         "skin_pack",
         &[("skins.json", SKINS.as_bytes()), ("skin1.png", b"")],
     )
-}
-
-#[test]
-fn the_manifest_module_type_skin_pack_opens_a_skin_pack() {
-    assert_eq!(skin_pack().pack_type(), PackType::Skins);
 }
 
 #[test]

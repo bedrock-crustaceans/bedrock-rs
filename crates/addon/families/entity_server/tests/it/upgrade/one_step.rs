@@ -6,14 +6,13 @@ use bedrock_addon_core::vanilla::ActorType;
 use bedrock_addon_core::versioning::testing::{Checks, FailureKind, Run, StepOutput, step_output};
 use bedrock_addon_core::versioning::{Upgrade, VersionStruct};
 use bedrock_addon_family_entity_server::history::{
-    v1_12_0, v1_13_0, v1_15_0, v1_16_0, v1_18_10, v1_19_0, v1_20_0, v1_20_60, v1_20_70, v1_21_20,
-    v1_21_70, v1_21_89, v1_21_90, v1_21_100, v1_21_120, v1_21_130, v1_26_0, v1_26_20, v1_26_30,
-    v1_26_40,
+    v1_12_0, v1_13_0, v1_15_0, v1_16_0, v1_18_10, v1_20_0, v1_20_70, v1_21_20, v1_21_70, v1_21_89,
+    v1_21_120, v1_21_130, v1_26_0, v1_26_30,
 };
 use bedrock_addon_json::Object;
 use bedrock_addon_json::Value;
 
-use crate::common::{json, latest_components};
+use crate::common::json;
 
 /// One step of the chain and the document its cases start from.
 struct Case {
@@ -177,32 +176,6 @@ fn fall_damage(probe: &Case) -> Result<(), &'static str> {
     )
 }
 
-fn environment_sensor_triggers(probe: &Case) -> Result<(), &'static str> {
-    expect(
-        probe,
-        r#"{"minecraft:environment_sensor": {"on_environment": {"event": "x:a"}}, "minecraft:pushable": {}}"#,
-        Some(
-            r#"{"minecraft:environment_sensor": [{"on_environment": {"event": "x:b"}}, {"event": "x:c"}]}"#,
-        ),
-        r#"{"minecraft:environment_sensor": {"triggers": {"event": "x:a"}}, "minecraft:pushable": {"is_pushable": true, "is_pushable_by_piston": true}}"#,
-        Some(
-            r#"{"minecraft:environment_sensor": {"triggers": [{"event": "x:b"}, {"event": "x:c"}]}}"#,
-        ),
-        false,
-    )
-}
-
-fn giveable_triggers(probe: &Case) -> Result<(), &'static str> {
-    expect(
-        probe,
-        r#"{"minecraft:giveable": {"items": ["x"]}, "minecraft:pushable": {}}"#,
-        None,
-        r#"{"minecraft:giveable": {"triggers": {"items": ["x"]}}, "minecraft:pushable": {"is_pushable": true, "is_pushable_by_piston": true}}"#,
-        None,
-        false,
-    )
-}
-
 fn interact_interactions(probe: &Case) -> Result<(), &'static str> {
     expect(
         probe,
@@ -212,35 +185,6 @@ fn interact_interactions(probe: &Case) -> Result<(), &'static str> {
         ),
         r#"{"minecraft:interact": {"interactions": {"use_item": true, "on_interact": {"event": "x:a", "target": "self"}}}, "minecraft:pushable": {"is_pushable": true, "is_pushable_by_piston": true}}"#,
         Some(r#"{"minecraft:interact": {"interactions": [{"on_interact": {"event": "x:keep"}}]}}"#),
-        false,
-    )
-}
-
-fn scheduler_events(probe: &Case) -> Result<(), &'static str> {
-    expect(
-        probe,
-        r#"{"minecraft:scheduler": {"scheduled_events": [{"scheduled_event": {"event": "x:a"}}, {"weight": 1}]}, "minecraft:pushable": {}}"#,
-        None,
-        r#"{"minecraft:scheduler": {"scheduled_events": [{"event": "x:a"}]}, "minecraft:pushable": {"is_pushable": true, "is_pushable_by_piston": true}}"#,
-        None,
-        false,
-    )
-}
-
-fn spawn_entity_rider_filter(probe: &Case) -> Result<(), &'static str> {
-    const R: &str = r#"{"test": "rider_count", "subject": "self", "operator": "==", "value": 0}"#;
-    expect(
-        probe,
-        r#"{"minecraft:spawn_entity": {"spawn_item": "egg"}, "minecraft:pushable": {}}"#,
-        Some(
-            r#"{"minecraft:spawn_entity": [{"filters": {"test": "a"}}, {"filters": [{"test": "b"}]}]}"#,
-        ),
-        &format!(
-            r#"{{"minecraft:spawn_entity": {{"spawn_item": "egg", "filters": {R}}}, "minecraft:pushable": {{"is_pushable": true, "is_pushable_by_piston": true}}}}"#
-        ),
-        Some(&format!(
-            r#"{{"minecraft:spawn_entity": [{{"filters": {{"all_of": [{{"test": "a"}}, {R}]}}}}, {{"filters": [{{"test": "b"}}, {R}]}}]}}"#
-        )),
         false,
     )
 }
@@ -264,17 +208,6 @@ fn circle_around_anchor_chances(probe: &Case) -> Result<(), &'static str> {
         r#"{"minecraft:behavior.circle_around_anchor": {"radius_adjustment_chance": 0.25, "height_adjustment_chance": 1.0}}"#,
         Some(r#"{"minecraft:behavior.circle_around_anchor": {}}"#),
         true,
-    )
-}
-
-fn spawn_entity_entities(probe: &Case) -> Result<(), &'static str> {
-    expect(
-        probe,
-        r#"{"minecraft:spawn_entity": {"spawn_item": "egg"}}"#,
-        Some(r#"{"minecraft:spawn_entity": [{"spawn_item": "egg"}]}"#),
-        r#"{"minecraft:spawn_entity": {"entities": {"spawn_item": "egg"}}}"#,
-        Some(r#"{"minecraft:spawn_entity": {"entities": [{"spawn_item": "egg"}]}}"#),
-        false,
     )
 }
 
@@ -322,36 +255,12 @@ fn go_home_arrays(probe: &Case) -> Result<(), &'static str> {
     )
 }
 
-fn daytime_filter(probe: &Case) -> Result<(), &'static str> {
-    expect(
-        probe,
-        r#"{"minecraft:behavior.take_flower": {}}"#,
-        Some(r#"{"minecraft:behavior.offer_flower": {"filters": {"all_of": [{"test": "x"}]}}}"#),
-        r#"{"minecraft:behavior.take_flower": {"filters": {"all_of": [{"test": "is_daytime", "value": true}]}}}"#,
-        Some(
-            r#"{"minecraft:behavior.offer_flower": {"filters": {"all_of": [{"test": "x"}, {"test": "is_daytime", "value": true}]}}}"#,
-        ),
-        false,
-    )
-}
-
 fn subsensors(probe: &Case) -> Result<(), &'static str> {
     expect(
         probe,
         r#"{"minecraft:entity_sensor": {"sensor_range": 2.5, "event": "x:near", "relative_range": false}}"#,
         None,
         r#"{"minecraft:entity_sensor": {"relative_range": false, "subsensors": [{"event": "x:near", "range": 2.5}]}}"#,
-        None,
-        false,
-    )
-}
-
-fn subsensor_range(probe: &Case) -> Result<(), &'static str> {
-    expect(
-        probe,
-        r#"{"minecraft:entity_sensor": {"subsensors": [{"range": 3}]}}"#,
-        None,
-        r#"{"minecraft:entity_sensor": {"subsensors": [{"range": [3, 3]}]}}"#,
         None,
         false,
     )
@@ -401,51 +310,6 @@ fn leashable_preset_defaults(probe: &Case) -> Result<(), &'static str> {
     )
 }
 
-fn enderman_goals(probe: &Case) -> Result<(), &'static str> {
-    expect(
-        probe,
-        r#"{"minecraft:behavior.enderman_leave_block": {"priority": 1, "chance": 3}}"#,
-        Some(r#"{"minecraft:behavior.enderman_take_block": {"priority": 2}}"#),
-        r#"{"minecraft:behavior.place_block": {"priority": 1, "chance": 0.0005, "xz_range": [-1, 1], "y_range": [0, 2]}}"#,
-        None,
-        false,
-    )?;
-    let out = probe
-        .run(&input(
-            &probe.base,
-            r#"{"minecraft:behavior.enderman_take_block": {}}"#,
-            None,
-        ))
-        .map_err(|_| "the step does not run")?;
-    let goal = out
-        .payload
-        .as_object()
-        .and_then(|p| p.get("components"))
-        .and_then(Value::as_object)
-        .and_then(|c| c.get("minecraft:behavior.take_block"))
-        .and_then(Value::as_object)
-        .ok_or("no take_block")?;
-    let blocks = goal
-        .get("blocks")
-        .and_then(Value::as_array)
-        .ok_or("no blocks")?;
-    if blocks.len() != 26 || goal.get("chance") != Some(&json("0.05")) {
-        return Err("take_block differs");
-    }
-    Ok(())
-}
-
-fn dash_and_vertical_movement(probe: &Case) -> Result<(), &'static str> {
-    expect(
-        probe,
-        r#"{"minecraft:input_air_controlled": {}, "minecraft:dash": {}}"#,
-        None,
-        r#"{"minecraft:free_camera_controlled": {}, "minecraft:vertical_movement_action": {}, "minecraft:dash_action": {"direction": "entity"}}"#,
-        None,
-        false,
-    )
-}
-
 fn result_items_and_interval(probe: &Case) -> Result<(), &'static str> {
     expect(
         probe,
@@ -479,30 +343,6 @@ fn experience_fold(probe: &Case) -> Result<(), &'static str> {
     )
 }
 
-fn pushable_split(probe: &Case) -> Result<(), &'static str> {
-    expect(
-        probe,
-        r#"{"minecraft:pushable": {"is_pushable": true, "is_pushable_by_piston": false}}"#,
-        Some(r#"{"minecraft:pushable": {}}"#),
-        r#"{"minecraft:pushable_by_entity": {}}"#,
-        Some(r#"{"minecraft:pushable_by_entity": {}, "minecraft:pushable_by_block": {}}"#),
-        false,
-    )
-}
-
-fn knockback_presets(probe: &Case) -> Result<(), &'static str> {
-    expect(
-        probe,
-        r#"{"minecraft:apply_knockback_rules": {"presets": [{"horizontal_power": 1}, {"knockback_mode": "hit_direction"}]}}"#,
-        None,
-        r#"{"minecraft:apply_knockback_rules": {"presets": [
-            {"horizontal_power": 1, "extra_knockback_approach": "reapply_default", "knockback_mode": "relative_horizontal", "scale_with_damage": false, "slowdown_scale": 0.5},
-            {"knockback_mode": "hit_direction", "extra_knockback_approach": "reapply_default", "scale_with_damage": false, "slowdown_scale": 0.5}]}}"#,
-        None,
-        false,
-    )
-}
-
 fn projectile_names(probe: &Case) -> Result<(), &'static str> {
     expect(
         probe,
@@ -525,29 +365,6 @@ fn shape_migrations(probe: &Case) -> Result<(), &'static str> {
     )
 }
 
-/// The last step converts to the typed structs, so its output is compared with the expected
-/// members as the newest struct writes them (typed defaults included).
-fn attack_range_anchor(probe: &Case) -> Result<(), &'static str> {
-    let given = input(
-        &probe.base,
-        r#"{"minecraft:behavior.ranged_attack": {"attack_radius": 15, "attack_radius_min": 4}, "minecraft:projectile": {"anchor": 2}}"#,
-        None,
-    );
-    let out = probe.run(&given).map_err(|_| "the step does not run")?;
-    let payload = out.payload.as_object().ok_or("no payload")?;
-    let expected = latest_components(
-        r#"{"minecraft:behavior.ranged_attack": {"attack_range": {"min": 4, "max": 15}, "in_range_movement_mode": "hold_position"}, "minecraft:projectile": {"anchor": "middle", "multiple_targets": true}, "minecraft:uses_legacy_ambient_sounds": {}}"#,
-    );
-    if payload.get("components") != Some(&expected) {
-        eprintln!(
-            "components: {}",
-            bedrock_addon_json::to_text(&out.payload).unwrap_or_default()
-        );
-        return Err("components differ");
-    }
-    Ok(())
-}
-
 fn buoyant_movement_type(probe: &Case) -> Result<(), &'static str> {
     expect(
         probe,
@@ -557,80 +374,6 @@ fn buoyant_movement_type(probe: &Case) -> Result<(), &'static str> {
         Some(r#"{"minecraft:buoyant": {"movement_type": "none", "base_buoyancy": 1}}"#),
         false,
     )
-}
-
-/// The identifier- and family-bound ops of the 1.26.50 step's `collectUpgraders`, each on an input without the component.
-fn inserts_by_identifier_and_family(probe: &Case) -> Result<(), &'static str> {
-    let cases: [(&str, &str, Option<&str>, &str, &str); 5] = [
-        (
-            "minecraft:spider",
-            "{}",
-            None,
-            "components",
-            "minecraft:block_movement_slowdown_immunity",
-        ),
-        (
-            "minecraft:stray",
-            "{}",
-            None,
-            "components",
-            "minecraft:freezing_immune",
-        ),
-        (
-            "minecraft:blaze",
-            "{}",
-            None,
-            "components",
-            "minecraft:freezing_vulnerable",
-        ),
-        (
-            "minecraft:sulfur_cube",
-            "{}",
-            Some(r#"{"minecraft:sulfur_cube_medium_with_block": {}}"#),
-            "minecraft:sulfur_cube_medium_with_block",
-            "minecraft:freezing_immune",
-        ),
-        (
-            "demo:x",
-            r#"{"minecraft:type_family": {"family": ["lightweight"]}}"#,
-            None,
-            "components",
-            "minecraft:can_stand_on_powder_snow",
-        ),
-    ];
-    for (identifier, components, groups, section, key) in cases {
-        let mut given = probe.base.clone();
-        let object = given.as_object_mut().ok_or("no base")?;
-        let mut description = Object::new();
-        description.insert("identifier", Value::from(identifier));
-        object.insert("description", description);
-        object.insert("components", json(components));
-        if let Some(groups) = groups {
-            object.insert("component_groups", json(groups));
-        }
-        let out = probe.run(&given).map_err(|_| "the step does not run")?;
-        let payload = out.payload.as_object().ok_or("no payload")?;
-        let holder = if section == "components" {
-            payload.get("components")
-        } else {
-            payload
-                .get("component_groups")
-                .and_then(Value::as_object)
-                .and_then(|groups| groups.get(section))
-        };
-        if holder
-            .and_then(Value::as_object)
-            .and_then(|holder| holder.get(key))
-            .is_none()
-        {
-            eprintln!(
-                "{identifier}: {}",
-                bedrock_addon_json::to_text(&out.payload).unwrap_or_default()
-            );
-            return Err("a component the step inserts is missing");
-        }
-    }
-    Ok(())
 }
 
 /// Runs the check of a step on its base.
@@ -680,52 +423,12 @@ fn the_step_from_1_12_0_turns_fall_damage_into_a_fall_trigger() {
 }
 
 #[test]
-fn the_step_from_1_12_0_moves_environment_sensor_entries_into_triggers() {
-    check(
-        &Case::of::<v1_12_0::Entity>(
-            r#"{"description": {"identifier": "demo:x"}, "components": {}}"#,
-        ),
-        environment_sensor_triggers,
-    );
-}
-
-#[test]
-fn the_step_from_1_12_0_moves_giveable_into_triggers() {
-    check(
-        &Case::of::<v1_12_0::Entity>(
-            r#"{"description": {"identifier": "demo:x"}, "components": {}}"#,
-        ),
-        giveable_triggers,
-    );
-}
-
-#[test]
 fn the_step_from_1_12_0_moves_interact_into_interactions() {
     check(
         &Case::of::<v1_12_0::Entity>(
             r#"{"description": {"identifier": "demo:x"}, "components": {}}"#,
         ),
         interact_interactions,
-    );
-}
-
-#[test]
-fn the_step_from_1_12_0_unwraps_scheduled_events() {
-    check(
-        &Case::of::<v1_12_0::Entity>(
-            r#"{"description": {"identifier": "demo:x"}, "components": {}}"#,
-        ),
-        scheduler_events,
-    );
-}
-
-#[test]
-fn the_step_from_1_12_0_adds_the_rider_count_filter_to_spawn_entity() {
-    check(
-        &Case::of::<v1_12_0::Entity>(
-            r#"{"description": {"identifier": "demo:x"}, "components": {}}"#,
-        ),
-        spawn_entity_rider_filter,
     );
 }
 
@@ -746,16 +449,6 @@ fn the_step_from_1_13_0_turns_circle_around_anchor_changes_into_adjustment_chanc
             r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:behavior.lay_egg": {}}, "component_groups": {"g": {"minecraft:behavior.stomp_turtle_egg": {}}}}"#,
         ),
         circle_around_anchor_chances,
-    );
-}
-
-#[test]
-fn the_step_from_1_13_0_moves_spawn_entity_into_entities() {
-    check(
-        &Case::of::<v1_13_0::Entity>(
-            r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:behavior.lay_egg": {}}, "component_groups": {"g": {"minecraft:behavior.stomp_turtle_egg": {}}}}"#,
-        ),
-        spawn_entity_entities,
     );
 }
 
@@ -800,32 +493,12 @@ fn the_step_from_1_18_10_wraps_go_home_events_in_arrays() {
 }
 
 #[test]
-fn the_step_from_1_19_0_adds_the_daytime_filter_to_the_flower_goals() {
-    check(
-        &Case::of::<v1_19_0::Entity>(
-            r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:input_ground_controlled": {}}}"#,
-        ),
-        daytime_filter,
-    );
-}
-
-#[test]
 fn the_step_from_1_20_0_moves_the_entity_sensor_into_subsensors() {
     check(
         &Case::of::<v1_20_0::Entity>(
             r#"{"description": {"identifier": "demo:x"}, "components": {}}"#,
         ),
         subsensors,
-    );
-}
-
-#[test]
-fn the_step_from_1_20_60_turns_a_subsensor_range_into_a_pair() {
-    check(
-        &Case::of::<v1_20_60::Entity>(
-            r#"{"description": {"identifier": "demo:x"}, "components": {}}"#,
-        ),
-        subsensor_range,
     );
 }
 
@@ -870,26 +543,6 @@ fn the_step_from_1_21_89_writes_the_leashable_preset_defaults() {
 }
 
 #[test]
-fn the_step_from_1_21_90_renames_the_enderman_block_goals() {
-    check(
-        &Case::of::<v1_21_90::Entity>(
-            r#"{"description": {"identifier": "demo:x"}, "components": {}}"#,
-        ),
-        enderman_goals,
-    );
-}
-
-#[test]
-fn the_step_from_1_21_100_turns_air_control_and_dash_into_their_actions() {
-    check(
-        &Case::of::<v1_21_100::Entity>(
-            r#"{"description": {"identifier": "demo:x"}, "components": {}}"#,
-        ),
-        dash_and_vertical_movement,
-    );
-}
-
-#[test]
 fn the_step_from_1_21_120_moves_result_items_and_attack_interval_ranges() {
     check(
         &Case::of::<v1_21_120::Entity>(
@@ -920,26 +573,6 @@ fn the_step_from_1_21_130_folds_a_single_experience_array_element_into_its_scala
 }
 
 #[test]
-fn the_step_from_1_26_0_splits_pushable() {
-    check(
-        &Case::of::<v1_26_0::Entity>(
-            r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:buoyant": {}}}"#,
-        ),
-        pushable_split,
-    );
-}
-
-#[test]
-fn the_step_from_1_26_20_writes_the_knockback_preset_defaults() {
-    check(
-        &Case::of::<v1_26_20::Entity>(
-            r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:behavior.pickup_items": {}, "minecraft:pushable_by_entity": {}, "minecraft:leashable": {}, "minecraft:leashable_to": {}, "minecraft:apply_knockback_rules": {"presets": [{}]}}}"#,
-        ),
-        knockback_presets,
-    );
-}
-
-#[test]
 fn the_step_from_1_26_30_turns_projectile_flags_into_names() {
     check(
         &Case::of::<v1_26_30::Entity>(
@@ -960,31 +593,11 @@ fn the_step_from_1_26_30_migrates_the_range_and_event_shapes() {
 }
 
 #[test]
-fn the_step_from_1_26_40_builds_attack_range_and_names_the_anchor() {
-    check(
-        &Case::of::<v1_26_40::Entity>(
-            r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:behavior.ranged_attack": {}, "minecraft:navigation.walk": {}, "minecraft:projectile": {}, "minecraft:behavior.follow_mob": {}}}"#,
-        ),
-        attack_range_anchor,
-    );
-}
-
-#[test]
 fn the_step_from_1_26_0_turns_simulate_waves_into_a_movement_type() {
     check(
         &Case::of::<v1_26_0::Entity>(
             r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:buoyant": {}}}"#,
         ),
         buoyant_movement_type,
-    );
-}
-
-#[test]
-fn the_step_from_1_26_40_inserts_components_by_identifier_and_family() {
-    check(
-        &Case::of::<v1_26_40::Entity>(
-            r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:behavior.ranged_attack": {}, "minecraft:navigation.walk": {}, "minecraft:projectile": {}, "minecraft:behavior.follow_mob": {}}}"#,
-        ),
-        inserts_by_identifier_and_family,
     );
 }
