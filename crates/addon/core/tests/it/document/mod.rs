@@ -4,7 +4,6 @@
 mod combine;
 mod component;
 mod default_path;
-mod deref;
 mod files;
 mod merged;
 mod no_beta;

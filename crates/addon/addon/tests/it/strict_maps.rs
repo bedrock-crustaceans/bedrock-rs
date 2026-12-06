@@ -1,7 +1,6 @@
 //! A JSON map level given an array (`[]`, which a coercing read would take
 //! as an empty map) is an `InvalidType` at that level, in every family that has a map level
-//! read by the typed reader. One test per family with a map level; the families without
-//! one are listed below.
+//! read by the typed reader. One test per family with a map level.
 
 use bedrock_addon::diagnostic::{Diagnostic, Diagnostics, Kind};
 use bedrock_addon::document::{Content, Document, Rejected};
@@ -265,117 +264,6 @@ fn entity_client_atomic_maps_that_are_an_array_are_a_type_error() {
             &format!("minecraft:atomic_client_entity/description/{map}"),
         );
     }
-}
-
-/// The families with no JSON map level, each the crate `bedrock_addon_family_<name>` under
-/// `crates/addon/families/`, and the map-typed fields their sources may hold because no JSON
-/// object is read into them (an NBT compound, a `.lang` file, a registry or an index built in
-/// memory). A new map-typed field in one of them fails here, so its JSON level gets a test
-/// above.
-const MAP_FREE: [(&str, &[&str]); 12] = [
-    ("spawn_rules", &[]),
-    ("spawn_groups", &[]),
-    ("feature", &[]),
-    (
-        "feature_rules",
-        &["pub unknown_passes: indexmap::IndexMap<String, Registry<FeatureRule>>,"],
-    ),
-    ("dimension", &[]),
-    ("dialogue", &[]),
-    ("trade", &[]),
-    (
-        "structure",
-        &[
-            "pub palette: IndexMap<String, Palette>,",
-            "pub block_position_data: BTreeMap<i32, BlockPositionData>,",
-        ],
-    ),
-    ("loot", &[]),
-    ("function", &[]),
-    (
-        "poi",
-        &[
-            "pub(crate) blocks: IndexMap<BlockId, PoiTypeId>,",
-            "pub(crate) tags: IndexMap<PoiTagId, TagNode>,",
-        ],
-    ),
-    ("lang", &["pub strings: BTreeMap<String, String>,"]),
-];
-
-/// Every `.rs` file below `dir`.
-fn rust_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            rust_files(&path, out);
-        } else if path.extension().is_some_and(|e| e == "rs") {
-            out.push(path);
-        }
-    }
-}
-
-/// The field declarations of a map type in `source`, trimmed.
-fn map_fields(source: &str) -> Vec<String> {
-    source
-        .lines()
-        .map(str::trim)
-        .filter(|line| {
-            let Some((name, ty)) = line.split_once(": ") else {
-                return false;
-            };
-            let name = name
-                .trim_start_matches("pub(crate) ")
-                .trim_start_matches("pub ");
-            let ty = ty
-                .trim_start_matches("Option<")
-                .trim_start_matches("indexmap::")
-                .trim_start_matches("std::collections::");
-            !name.is_empty()
-                && name.chars().all(|c| c.is_ascii_lowercase() || c == '_')
-                && ["IndexMap<", "HashMap<", "BTreeMap<"]
-                    .iter()
-                    .any(|map| ty.starts_with(map))
-        })
-        .map(str::to_owned)
-        .collect()
-}
-
-#[test]
-fn the_families_without_a_json_map_level_stay_without_one() {
-    let families = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../families");
-    if !families.is_dir() {
-        eprintln!("skipped: no crates/addon/families/ beside this crate (a package built alone)");
-        return;
-    }
-    for (family, allowed) in MAP_FREE {
-        let mut files = Vec::new();
-        rust_files(&families.join(family).join("src"), &mut files);
-        assert!(!files.is_empty(), "{family}");
-        let mut found: Vec<String> = files
-            .iter()
-            .flat_map(|file| map_fields(&std::fs::read_to_string(file).unwrap()))
-            .collect();
-        found.sort();
-        let mut allowed: Vec<String> = allowed.iter().map(|s| (*s).to_owned()).collect();
-        allowed.sort();
-        assert_eq!(
-            found, allowed,
-            "{family}: a new map-typed field needs a strict_maps test"
-        );
-    }
-}
-
-#[test]
-fn the_map_field_scan_sees_a_map_field() {
-    assert_eq!(
-        map_fields("    pub levels: Option<IndexMap<String, Level>>,\n    let x: u8 = 1;"),
-        ["pub levels: Option<IndexMap<String, Level>>,"]
-    );
-    assert_eq!(
-        map_fields("pub(crate) seen: std::collections::HashMap<Id, usize>,"),
-        ["pub(crate) seen: std::collections::HashMap<Id, usize>,"]
-    );
-    assert!(map_fields("let map: IndexMap<String, u8> = IndexMap::new();").is_empty());
 }
 
 #[cfg(feature = "deferred_settings")]

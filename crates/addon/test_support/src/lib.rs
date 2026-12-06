@@ -40,7 +40,6 @@ pub mod files;
 pub mod fixture;
 pub mod json;
 pub mod located;
-pub mod package;
 pub mod packs;
 pub mod scalars;
 pub mod snapshot;

@@ -717,28 +717,3 @@ mod nested {
         assert_eq!(patched, 2, "local and central header");
     }
 }
-
-/// `ZipArchive::extract` (and its unwrapped-root variant) writes to the host file system; the
-/// storage code never calls it. The clippy `disallowed-methods` list enforces the same.
-#[test]
-fn the_storage_code_never_calls_extract() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let needle = concat!(".", "extract", "(");
-    let mut stack = vec![root];
-    while let Some(dir) = stack.pop() {
-        for entry in std::fs::read_dir(dir).unwrap() {
-            let path = entry.unwrap().path();
-            if path.is_dir() {
-                stack.push(path);
-            } else if path.extension().is_some_and(|ext| ext == "rs") {
-                let text = std::fs::read_to_string(&path).unwrap();
-                assert!(!text.contains(needle), "{}", path.display());
-                assert!(
-                    !text.contains(concat!("extract", "_unwrapped_root_dir")),
-                    "{}",
-                    path.display()
-                );
-            }
-        }
-    }
-}

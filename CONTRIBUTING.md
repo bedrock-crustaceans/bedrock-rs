@@ -46,6 +46,11 @@ deserializes a capture from a real client and serializes back to the same bytes.
 `AGENTS.md` walks through the loop step by step, has the test shapes to copy, and sets the test
 layout every crate follows: where each test and fixture goes, one behaviour per test.
 
+A test is concerned with its own crate: it runs that crate's code and checks the result. A
+test that reads source files or `Cargo.toml` as text to enforce a rule about the code (naming,
+layout, which crate depends on which) is a lint, not a test; leave that to the compiler,
+clippy and review. A test that reaches outside its crate deserves a second look in review.
+
 ## Checks
 
 Each check CI runs is a recipe in the `justfile`, and CI calls those recipes on every push and

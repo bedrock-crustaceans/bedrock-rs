@@ -49,7 +49,6 @@ mod block_server;
 mod byte_order_mark;
 #[cfg(feature = "camera")]
 mod camera;
-mod codes_tables;
 #[cfg(feature = "crafting_catalog")]
 mod crafting_catalog;
 #[cfg(feature = "credits")]
@@ -105,14 +104,12 @@ mod loading_messages;
 mod loot;
 #[cfg(feature = "material")]
 mod material;
-mod module_independence;
 #[cfg(feature = "music")]
 mod music;
 mod non_finite;
 #[cfg(feature = "full")]
 mod one_finding_per_number;
 mod pack;
-mod package_includes;
 #[cfg(feature = "particle")]
 mod particle;
 #[cfg(feature = "persona")]

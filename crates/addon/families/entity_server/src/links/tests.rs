@@ -704,38 +704,3 @@ fn a_name_member_names_its_text_and_an_empty_one_nothing() {
         )]
     );
 }
-
-/// The keys of the components the family keeps as JSON, from its component list's source.
-fn dynamic_components() -> Vec<&'static str> {
-    const COMPONENTS: &str = include_str!("../component/mod.rs");
-    COMPONENTS
-        .lines()
-        .filter(|line| line.contains("#[component(name = ") && line.contains("parse = keep_json"))
-        .map(|line| {
-            line.split('"')
-                .nth(1)
-                .expect("the component name is quoted")
-        })
-        .collect()
-}
-
-/// The descriptor table of `dynamic` is the block and item members of the components kept as
-/// JSON, no row more and none less: a member one list gains, the other must.
-#[test]
-fn the_descriptor_members_are_the_block_and_item_members_of_dynamic_components() {
-    let dynamic = dynamic_components();
-    assert!(dynamic.len() > 100, "{}", dynamic.len());
-    let mut of_the_tables: Vec<(&str, &str)> =
-        [table::BLOCKS, table::BLOCKS_AS_ITEMS, table::ITEMS]
-            .into_iter()
-            .flatten()
-            .copied()
-            .filter(|(component, _)| dynamic.contains(component))
-            .collect();
-    of_the_tables.sort_unstable();
-    of_the_tables.dedup();
-    assert_eq!(crate::DESCRIPTORS, of_the_tables);
-    // Sorted, and no component in it that is typed.
-    assert!(crate::DESCRIPTORS.is_sorted());
-    assert_eq!(crate::DESCRIPTORS.len(), 42);
-}

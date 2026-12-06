@@ -361,26 +361,6 @@ fn a_beta_struct_s_parsed_version_is_the_beta_version() {
     );
 }
 
-/// `Document<history::ToyHistory>` derefs to `Document`'s own methods
-/// first, so no generated method may be named like one of them.
-#[test]
-fn no_generated_method_is_named_like_a_document_method() {
-    let source = include_str!("../../../src/versioning/chain.rs");
-    for name in [
-        "value",
-        "into_value",
-        "origin",
-        "version",
-        "diagnostics",
-        "map",
-    ] {
-        assert!(
-            !source.contains(&format!("fn {name}(")),
-            "version_chain! generates `{name}`"
-        );
-    }
-}
-
 /// A document of a chain reaches `Document`'s own methods first and the chain's through `Deref`.
 #[test]
 fn a_document_of_a_chain_reaches_the_chain_s_methods_through_deref() {

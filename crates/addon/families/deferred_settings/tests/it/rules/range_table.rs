@@ -68,8 +68,6 @@ enum Form {
 /// One ranged member.
 #[derive(Clone, Copy, Debug)]
 struct Row {
-    /// The file under `families/deferred_settings/src/` and the constant in it that holds the bounds.
-    source: (&'static str, &'static str),
     payload: Payload,
     /// Every struct version that declares the member at `path`.
     versions: &'static [&'static str],
@@ -83,7 +81,6 @@ struct Row {
 }
 
 const fn row(
-    source: (&'static str, &'static str),
     payload: Payload,
     versions: &'static [&'static str],
     path: &'static str,
@@ -92,7 +89,6 @@ const fn row(
     max: f32,
 ) -> Row {
     Row {
-        source,
         payload,
         versions,
         path,
@@ -118,15 +114,9 @@ const CUBEMAP_ALL: &[&str] = &["1.21.130"];
 fn rows() -> Vec<Row> {
     use Form::{Integer, Keyframed, Number, Vec3};
     use Payload::{Atmosphere, Cubemap, Grading, Lighting, Shadows, Water};
-    let l = "lighting.rs";
-    let w = "water.rs";
-    let a = "atmosphere.rs";
-    let g = "color_grading.rs";
-    let cubemap = "cubemap.rs";
     let mut rows = vec![
         // lighting
         row(
-            (l, "ILLUMINANCE"),
             Lighting,
             LIGHTING_FLAT,
             "directional_lights/sun/illuminance",
@@ -135,7 +125,6 @@ fn rows() -> Vec<Row> {
             110_000.0,
         ),
         row(
-            (l, "ILLUMINANCE"),
             Lighting,
             LIGHTING_FLAT,
             "directional_lights/moon/illuminance",
@@ -144,7 +133,6 @@ fn rows() -> Vec<Row> {
             110_000.0,
         ),
         row(
-            (l, "ORBITAL_OFFSET"),
             Lighting,
             LIGHTING_FLAT,
             "directional_lights/orbital_offset_degrees",
@@ -153,7 +141,6 @@ fn rows() -> Vec<Row> {
             359.99,
         ),
         row(
-            (l, "ILLUMINANCE"),
             Lighting,
             LIGHTING_ORBITAL,
             "directional_lights/orbital/sun/illuminance",
@@ -162,7 +149,6 @@ fn rows() -> Vec<Row> {
             110_000.0,
         ),
         row(
-            (l, "ILLUMINANCE"),
             Lighting,
             LIGHTING_ORBITAL,
             "directional_lights/orbital/moon/illuminance",
@@ -171,7 +157,6 @@ fn rows() -> Vec<Row> {
             110_000.0,
         ),
         row(
-            (l, "ORBITAL_OFFSET"),
             Lighting,
             LIGHTING_ORBITAL,
             "directional_lights/orbital/orbital_offset_degrees",
@@ -180,7 +165,6 @@ fn rows() -> Vec<Row> {
             359.99,
         ),
         row(
-            (l, "DESATURATION"),
             Lighting,
             LIGHTING_ALL,
             "emissive/desaturation",
@@ -191,7 +175,6 @@ fn rows() -> Vec<Row> {
         Row {
             beside: r##""color": "#FFFFFF""##,
             ..row(
-                (l, "AMBIENT"),
                 Lighting,
                 LIGHTING_PLAIN,
                 "ambient/illuminance",
@@ -203,7 +186,6 @@ fn rows() -> Vec<Row> {
         Row {
             beside: r##""color": "#FFFFFF""##,
             ..row(
-                (l, "AMBIENT"),
                 Lighting,
                 &["1.26.0"],
                 "ambient/illuminance",
@@ -213,7 +195,6 @@ fn rows() -> Vec<Row> {
             )
         },
         row(
-            (l, "SKY"),
             Lighting,
             &["1.21.70", "1.21.80"],
             "sky/intensity",
@@ -221,18 +202,9 @@ fn rows() -> Vec<Row> {
             0.1,
             1.0,
         ),
-        row(
-            (l, "SKY"),
-            Lighting,
-            &["1.26.0"],
-            "sky/intensity",
-            Keyframed,
-            0.1,
-            1.0,
-        ),
+        row(Lighting, &["1.26.0"], "sky/intensity", Keyframed, 0.1, 1.0),
         // water
         row(
-            (w, "CHLOROPHYLL"),
             Water,
             WATER_ALL,
             "particle_concentrations/chlorophyll",
@@ -241,7 +213,6 @@ fn rows() -> Vec<Row> {
             10.0,
         ),
         row(
-            (w, "SUSPENDED_SEDIMENT"),
             Water,
             WATER_ALL,
             "particle_concentrations/suspended_sediment",
@@ -250,7 +221,6 @@ fn rows() -> Vec<Row> {
             300.0,
         ),
         row(
-            (w, "CDOM"),
             Water,
             WATER_ALL,
             "particle_concentrations/cdom",
@@ -258,35 +228,10 @@ fn rows() -> Vec<Row> {
             0.0,
             15.0,
         ),
+        row(Water, WATER_ALL, "waves/frequency", Number, 0.01, 3.0),
+        row(Water, WATER_ALL, "waves/octaves", Integer, 1.0, 30.0),
+        row(Water, WATER_ALL, "waves/depth", Number, 0.0, 3.0),
         row(
-            (w, "FREQUENCY"),
-            Water,
-            WATER_ALL,
-            "waves/frequency",
-            Number,
-            0.01,
-            3.0,
-        ),
-        row(
-            (w, "OCTAVES"),
-            Water,
-            WATER_ALL,
-            "waves/octaves",
-            Integer,
-            1.0,
-            30.0,
-        ),
-        row(
-            (w, "DEPTH"),
-            Water,
-            WATER_ALL,
-            "waves/depth",
-            Number,
-            0.0,
-            3.0,
-        ),
-        row(
-            (w, "SAMPLE_WIDTH"),
             Water,
             &["1.21.40", "1.21.80"],
             "waves/sampleWidth",
@@ -294,27 +239,10 @@ fn rows() -> Vec<Row> {
             0.01,
             1.0,
         ),
+        row(Water, WATER_ALL, "waves/speed", Number, 0.01, 10.0),
+        row(Water, WATER_ALL, "waves/pull", Number, -1.0, 1.0),
+        row(Water, WATER_ALL, "waves/mix", Number, 0.0, 1.0),
         row(
-            (w, "SPEED"),
-            Water,
-            WATER_ALL,
-            "waves/speed",
-            Number,
-            0.01,
-            10.0,
-        ),
-        row(
-            (w, "PULL"),
-            Water,
-            WATER_ALL,
-            "waves/pull",
-            Number,
-            -1.0,
-            1.0,
-        ),
-        row((w, "MIX"), Water, WATER_ALL, "waves/mix", Number, 0.0, 1.0),
-        row(
-            (w, "SCALING"),
             Water,
             WATER_ALL,
             "waves/frequency_scaling",
@@ -322,17 +250,8 @@ fn rows() -> Vec<Row> {
             0.0,
             2.0,
         ),
+        row(Water, WATER_ALL, "waves/speed_scaling", Number, 0.0, 2.0),
         row(
-            (w, "SCALING"),
-            Water,
-            WATER_ALL,
-            "waves/speed_scaling",
-            Number,
-            0.0,
-            2.0,
-        ),
-        row(
-            (w, "DIRECTION_INCREMENT"),
             Water,
             WATER_FROM_80,
             "waves/direction_increment",
@@ -340,17 +259,8 @@ fn rows() -> Vec<Row> {
             0.0,
             360.0,
         ),
+        row(Water, WATER_ALL, "waves/shape", Number, 1.0, 10.0),
         row(
-            (w, "SHAPE"),
-            Water,
-            WATER_ALL,
-            "waves/shape",
-            Number,
-            1.0,
-            10.0,
-        ),
-        row(
-            (w, "FRAME_LENGTH"),
             Water,
             WATER_FROM_80,
             "caustics/frame_length",
@@ -358,26 +268,9 @@ fn rows() -> Vec<Row> {
             0.01,
             5.0,
         ),
+        row(Water, WATER_FROM_80, "caustics/scale", Number, 0.1, 5.0),
+        row(Water, WATER_FROM_80, "caustics/power", Number, 1.0, 6.0),
         row(
-            (w, "SCALE"),
-            Water,
-            WATER_FROM_80,
-            "caustics/scale",
-            Number,
-            0.1,
-            5.0,
-        ),
-        row(
-            (w, "POWER"),
-            Water,
-            WATER_FROM_80,
-            "caustics/power",
-            Number,
-            1.0,
-            6.0,
-        ),
-        row(
-            (w, "CONTRIBUTION"),
             Water,
             &["1.26.0", "1.26.20"],
             "biome_water_color_contribution",
@@ -387,7 +280,6 @@ fn rows() -> Vec<Row> {
         ),
         // atmosphere
         row(
-            (a, "STOP"),
             Atmosphere,
             ATMOSPHERE_ALL,
             "horizon_blend_stops/min",
@@ -396,7 +288,6 @@ fn rows() -> Vec<Row> {
             1.0,
         ),
         row(
-            (a, "STOP"),
             Atmosphere,
             ATMOSPHERE_ALL,
             "horizon_blend_stops/start",
@@ -405,7 +296,6 @@ fn rows() -> Vec<Row> {
             1.0,
         ),
         row(
-            (a, "MIE_START"),
             Atmosphere,
             ATMOSPHERE_ALL,
             "horizon_blend_stops/mie_start",
@@ -414,7 +304,6 @@ fn rows() -> Vec<Row> {
             1.2,
         ),
         row(
-            (a, "STOP"),
             Atmosphere,
             ATMOSPHERE_ALL,
             "horizon_blend_stops/max",
@@ -423,7 +312,6 @@ fn rows() -> Vec<Row> {
             1.0,
         ),
         row(
-            (a, "RAYLEIGH"),
             Atmosphere,
             ATMOSPHERE_ALL,
             "rayleigh_strength",
@@ -432,7 +320,6 @@ fn rows() -> Vec<Row> {
             50.0,
         ),
         row(
-            (a, "SUN_MIE"),
             Atmosphere,
             ATMOSPHERE_ALL,
             "sun_mie_strength",
@@ -441,7 +328,6 @@ fn rows() -> Vec<Row> {
             60.0,
         ),
         row(
-            (a, "MOON_MIE"),
             Atmosphere,
             ATMOSPHERE_ALL,
             "moon_mie_strength",
@@ -450,7 +336,6 @@ fn rows() -> Vec<Row> {
             20.0,
         ),
         row(
-            (a, "SUN_GLARE"),
             Atmosphere,
             ATMOSPHERE_ALL,
             "sun_glare_shape",
@@ -460,7 +345,6 @@ fn rows() -> Vec<Row> {
         ),
         // colour grading
         row(
-            (g, "HIGHLIGHTS_MIN"),
             Grading,
             GRADING_ALL,
             "color_grading/highlights/highlightsMin",
@@ -469,7 +353,6 @@ fn rows() -> Vec<Row> {
             20.0,
         ),
         row(
-            (g, "SHADOWS_MAX"),
             Grading,
             GRADING_ALL,
             "color_grading/shadows/shadowsMax",
@@ -478,7 +361,6 @@ fn rows() -> Vec<Row> {
             1.0,
         ),
         row(
-            (g, "TEMPERATURE"),
             Grading,
             &["1.21.90"],
             "color_grading/temperature/temperature",
@@ -488,7 +370,6 @@ fn rows() -> Vec<Row> {
         ),
         // cubemap
         row(
-            (cubemap, "ILLUMINANCE"),
             Cubemap,
             CUBEMAP_ALL,
             "lighting/ambient_light_illuminance",
@@ -497,7 +378,6 @@ fn rows() -> Vec<Row> {
             100_000.0,
         ),
         row(
-            (cubemap, "CONTRIBUTION"),
             Cubemap,
             CUBEMAP_ALL,
             "lighting/sky_light_contribution",
@@ -506,7 +386,6 @@ fn rows() -> Vec<Row> {
             1.0,
         ),
         row(
-            (cubemap, "CONTRIBUTION"),
             Cubemap,
             CUBEMAP_ALL,
             "lighting/directional_light_contribution",
@@ -515,40 +394,27 @@ fn rows() -> Vec<Row> {
             1.0,
         ),
         // shadows
-        row(
-            ("shadows.rs", "TEXEL_SIZE"),
-            Shadows,
-            &["1.21.80"],
-            "texel_size",
-            Integer,
-            1.0,
-            1024.0,
-        ),
+        row(Shadows, &["1.21.80"], "texel_size", Integer, 1.0, 1024.0),
     ];
     // The five controls of each of the three tonal ranges.
-    for (path, source, min, max) in [
-        ("color_grading/midtones/contrast", "CONTRAST", 0.0, 4.0),
-        ("color_grading/midtones/gain", "GAIN", 0.0, 10.0),
-        ("color_grading/midtones/gamma", "GAMMA", 0.0, 4.0),
-        ("color_grading/midtones/offset", "OFFSET", -1.0, 1.0),
-        ("color_grading/midtones/saturation", "SATURATION", 0.0, 10.0),
-        ("color_grading/highlights/contrast", "CONTRAST", 0.0, 4.0),
-        ("color_grading/highlights/gain", "GAIN", 0.0, 10.0),
-        ("color_grading/highlights/gamma", "GAMMA", 0.0, 4.0),
-        ("color_grading/highlights/offset", "OFFSET", -1.0, 1.0),
-        (
-            "color_grading/highlights/saturation",
-            "SATURATION",
-            0.0,
-            10.0,
-        ),
-        ("color_grading/shadows/contrast", "CONTRAST", 0.0, 4.0),
-        ("color_grading/shadows/gain", "GAIN", 0.0, 10.0),
-        ("color_grading/shadows/gamma", "GAMMA", 0.0, 4.0),
-        ("color_grading/shadows/offset", "OFFSET", -1.0, 1.0),
-        ("color_grading/shadows/saturation", "SATURATION", 0.0, 10.0),
+    for (path, min, max) in [
+        ("color_grading/midtones/contrast", 0.0, 4.0),
+        ("color_grading/midtones/gain", 0.0, 10.0),
+        ("color_grading/midtones/gamma", 0.0, 4.0),
+        ("color_grading/midtones/offset", -1.0, 1.0),
+        ("color_grading/midtones/saturation", 0.0, 10.0),
+        ("color_grading/highlights/contrast", 0.0, 4.0),
+        ("color_grading/highlights/gain", 0.0, 10.0),
+        ("color_grading/highlights/gamma", 0.0, 4.0),
+        ("color_grading/highlights/offset", -1.0, 1.0),
+        ("color_grading/highlights/saturation", 0.0, 10.0),
+        ("color_grading/shadows/contrast", 0.0, 4.0),
+        ("color_grading/shadows/gain", 0.0, 10.0),
+        ("color_grading/shadows/gamma", 0.0, 4.0),
+        ("color_grading/shadows/offset", -1.0, 1.0),
+        ("color_grading/shadows/saturation", 0.0, 10.0),
     ] {
-        rows.push(row((g, source), Grading, GRADING_ALL, path, Vec3, min, max));
+        rows.push(row(Grading, GRADING_ALL, path, Vec3, min, max));
     }
     rows
 }
@@ -686,75 +552,10 @@ fn every_ranged_member_takes_its_bounds_and_refuses_the_next_float_beyond_them()
     assert_eq!(documents, 1_524);
 }
 
-/// The bounds constants of `file` under `families/deferred_settings/src/`: `const NAME: Range = …` and the
-/// integer pairs `const NAME: (u8, u8) = …` / `(u16, u16)`; and how often the file builds a
-/// range at all.
-fn declared(file: &str) -> (Vec<String>, usize) {
-    let path = format!("{}/src/{file}", env!("CARGO_MANIFEST_DIR"));
-    let source = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"));
-    let mut names = Vec::new();
-    for line in source.lines() {
-        let line = line.trim_start();
-        let Some(rest) = line
-            .strip_prefix("const ")
-            .or_else(|| line.strip_prefix("pub(crate) const "))
-        else {
-            continue;
-        };
-        let Some((name, kind)) = rest.split_once(": ") else {
-            continue;
-        };
-        if ["Range = ", "(u8, u8) = ", "(u16, u16) = "]
-            .iter()
-            .any(|prefix| kind.starts_with(prefix))
-        {
-            names.push(name.to_owned());
-        }
-    }
-    names.sort();
-    // Every way to build a range: the settings' constructor, core's three (also through the
-    // `NumericRange` name, which each pattern is a suffix of) and a struct literal (which a
-    // `-> Range {` signature would also match, and fail the guard loudly).
-    let built = [
-        "read::range(",
-        "Range::inclusive(",
-        "Range::at_least(",
-        "Range::at_most(",
-        "Range {",
-    ]
-    .iter()
-    .map(|pattern| source.matches(pattern).count())
-    .sum();
-    (names, built)
-}
-
+/// The table lists each member once per struct version.
 #[test]
-fn the_table_names_every_range_the_code_declares() {
+fn the_table_lists_no_member_twice_at_one_version() {
     let rows = rows();
-    for (file, integer_pairs) in [
-        ("lighting.rs", 0),
-        ("water.rs", 1),
-        ("atmosphere.rs", 0),
-        ("color_grading.rs", 0),
-        ("cubemap.rs", 0),
-        ("shadows.rs", 1),
-        // No number of these two payloads has a range.
-        ("pbr.rs", 0),
-        ("local_light.rs", 0),
-    ] {
-        let mut tabled: Vec<String> = rows
-            .iter()
-            .filter(|row| row.source.0 == file)
-            .map(|row| row.source.1.to_owned())
-            .collect();
-        tabled.sort();
-        tabled.dedup();
-        let (declared, built) = declared(file);
-        assert_eq!(tabled, declared, "{file}");
-        // Every range of the file is one of its constants: none is built in place.
-        assert_eq!(built + integer_pairs, declared.len(), "{file}");
-    }
-    // One row per member and struct shape: no member twice at one version.
     let mut seen = std::collections::HashSet::new();
     for row in &rows {
         for version in row.versions {

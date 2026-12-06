@@ -1,7 +1,6 @@
 mod actor_types;
 mod addon_features;
 pub mod codegen;
-mod docs_rs;
 mod entity_schemas;
 mod goal_numeric;
 mod markers;
@@ -623,15 +622,5 @@ mod tests {
         let dir = new_protocol_dir();
         fs::write(dir.path().join(protocol::VERSIONS).join("notes.md"), "").unwrap();
         assert!(write_protocol(dir.path(), unformatted).is_ok());
-    }
-
-    #[test]
-    fn xtask_does_not_depend_on_bedrock_addon() {
-        // A Rust error in the composing crate must not take the generators down with it.
-        let manifest = include_str!("../Cargo.toml");
-        let line = manifest
-            .lines()
-            .find(|line| line.trim_start().starts_with("bedrock_addon ="));
-        assert_eq!(line, None, "xtask/Cargo.toml depends on bedrock_addon");
     }
 }

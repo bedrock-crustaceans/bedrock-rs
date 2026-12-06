@@ -83,6 +83,12 @@ LevelDB values (`from_disk` then `to_disk` in `level`).
 Every crate follows it; a test or fixture anywhere else is in the wrong place.
 
 - **Owner**: a test lives in the crate, and the file, that owns the behaviour it checks.
+- **Own crate only**: a test runs its own crate's code on data and checks what comes out. It
+  never reads source files or manifests as text to police how code is written or named, or
+  which crate depends on which: that is a lint, not a test, and belongs to the compiler (crate
+  and module boundaries, visibility), clippy or review. A test that reaches outside its own
+  crate at all (another crate's sources, manifest or files) deserves a look before it is
+  written or copied.
 - **Unit tests**: a `#[cfg(test)] mod tests` at the bottom of that file.
 - **Integration tests** (the public API, anything that needs a fixture on disk): the crate's one
   target, `tests/it/main.rs`, which holds a `//!` line and `mod` lines only. One module per

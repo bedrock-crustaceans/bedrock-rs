@@ -1,6 +1,6 @@
 //! The registry of diagnostic definition ids: every table of definitions the toolkit raises
 //! from, and the rule that no id appears twice across them. Every `codes.rs` has its `ALL`
-//! table below, behind its family's feature (`codes_tables.rs` scans the sources for it).
+//! table below, behind its family's feature.
 
 use bedrock_addon::diagnostic::CodeMeta;
 use std::collections::BTreeMap;

@@ -1,7 +1,6 @@
 //! One test per fixture pack: the pack loaded alone through `scripts()` and compared, part by
 //! part, with its expected file. The packs that are loaded together are in `stack.rs`.
 
-use super::common::case_files;
 use super::stacks::check;
 
 /// One test per fixture pack, named for what the pack shows: `test => "folder"`.
@@ -98,25 +97,4 @@ fn without_the_function_reader_a_pack_whose_plugin_fails_has_its_bundle() {
 #[test]
 fn without_the_function_reader_a_pack_whose_script_has_a_syntax_error_has_its_bundle() {
     check("syntax_with_function");
-}
-
-/// Every fixture pack has a test above: a pack added to the folder without one fails here.
-#[test]
-fn every_fixture_pack_has_its_test() {
-    let source = [include_str!("fixture_packs.rs"), include_str!("stack.rs")].concat();
-    let dir = super::common::fixtures().join("packs");
-    let mut missing = Vec::new();
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        if !path.is_dir() {
-            continue;
-        }
-        let name = path.file_name().unwrap().to_string_lossy().into_owned();
-        assert!(!case_files(&name).is_empty(), "{name} is empty");
-        let named = source.contains(&format!("\"{name}\""));
-        if !named {
-            missing.push(name);
-        }
-    }
-    assert_eq!(missing, Vec::<String>::new());
 }

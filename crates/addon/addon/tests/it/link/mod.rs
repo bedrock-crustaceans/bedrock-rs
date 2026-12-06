@@ -27,7 +27,6 @@ mod all_groups;
     feature = "flipbooks"
 ))]
 mod partial_view;
-mod rule_files;
 
 // The names of the game's lists.
 #[cfg(all(

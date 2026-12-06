@@ -1,8 +1,7 @@
 //! Zip archives over resident bytes: the index (paths, sizes, limits, duplicates), entry reads,
 //! nested archives, and the writer `PackWriter` calls.
 //!
-//! The `zip` crate runs over `Cursor<Bytes>` only; nothing here touches the host file system
-//! (`extract` is on the clippy disallowed list).
+//! The `zip` crate runs over `Cursor<Bytes>` only; nothing here touches the host file system.
 
 use std::collections::{HashMap, HashSet};
 use std::io::{Cursor, Read, Write};

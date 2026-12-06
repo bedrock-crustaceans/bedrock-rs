@@ -5,7 +5,6 @@
 
 mod common;
 mod construct;
-mod guard;
 mod parse;
 mod rules;
 mod upgrade;

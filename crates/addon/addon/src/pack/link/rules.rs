@@ -43,8 +43,7 @@
 //! written without a parameter list.
 //!
 //! For each module the macro also defines a macro of the module's name: `name! { .. }` is
-//! its argument under the module's needs, for a group that calls a rule by hand. Under
-//! `cfg(test)` it emits `NEEDS`, every module with the features its needs name.
+//! its argument under the module's needs, for a group that calls a rule by hand.
 
 /// The modules and runs of a link group: see the module documentation.
 macro_rules! rules {
@@ -83,21 +82,11 @@ macro_rules! rules {
                 [$(for $each in $list)?] [$($module::$entry [$($($extra),+)?])+]
             }
         )*
-        /// Every module of the group with the features its needs name.
-        #[cfg(test)]
-        pub(super) const NEEDS: &[(&str, &[&str])] = &[
-            $((stringify!($name), $name!(@needs)),)*
-            $(
-                (stringify!($home), $home!(@needs)),
-                $((stringify!($with_name), $with_name!(@needs)),)*
-            )*
-        ];
     };
 }
 
 /// One module of [`rules!`]: `mod name;` under the module's needs and the macro `name!`.
-/// The needs are turned into a `cfg` predicate a member at a time, the feature names
-/// collected beside it.
+/// The needs are turned into a `cfg` predicate a member at a time.
 macro_rules! rule_module {
     (($d:tt) @with [$($state:tt)*] $name:ident any [$($alternatives:tt)*]) => {
         rule_module! { ($d) $name [$($state)*, any[$($alternatives)*]] }
@@ -109,48 +98,38 @@ macro_rules! rule_module {
         rule_module! { @any $d $name [$($alternatives)*] }
     };
     (($d:tt) $name:ident [$($members:tt)*]) => {
-        rule_module! { @all $d $name [] [] [$($members)*] }
+        rule_module! { @all $d $name [] [$($members)*] }
     };
     (@any $d:tt $name:ident [$($feature:literal),+ $(,)?]) => {
-        rule_module! { @emit $d $name [any($(feature = $feature),+)] [$($feature,)+] }
+        rule_module! { @emit $d $name [any($(feature = $feature),+)] }
     };
     (@any $d:tt $name:ident [$([$($feature:literal),+ $(,)?]),+ $(,)?]) => {
-        rule_module! {
-            @emit $d $name [any($(all($(feature = $feature),+)),+)] [$($($feature,)+)+]
-        }
+        rule_module! { @emit $d $name [any($(all($(feature = $feature),+)),+)] }
     };
-    (@all $d:tt $name:ident [$($cfg:tt)*] [$($names:tt)*] []) => {
-        rule_module! { @emit $d $name [all($($cfg)*)] [$($names)*] }
+    (@all $d:tt $name:ident [$($cfg:tt)*] []) => {
+        rule_module! { @emit $d $name [all($($cfg)*)] }
     };
-    (@all $d:tt $name:ident [$($cfg:tt)*] [$($names:tt)*]
-        [$feature:literal $(, $($rest:tt)*)?]) => {
-        rule_module! {
-            @all $d $name [$($cfg)* feature = $feature,] [$($names)* $feature,] [$($($rest)*)?]
-        }
+    (@all $d:tt $name:ident [$($cfg:tt)*] [$feature:literal $(, $($rest:tt)*)?]) => {
+        rule_module! { @all $d $name [$($cfg)* feature = $feature,] [$($($rest)*)?] }
     };
-    (@all $d:tt $name:ident [$($cfg:tt)*] [$($names:tt)*]
+    (@all $d:tt $name:ident [$($cfg:tt)*]
         [any [$($feature:literal),+ $(,)?] $(, $($rest:tt)*)?]) => {
         rule_module! {
-            @all $d $name [$($cfg)* any($(feature = $feature),+),] [$($names)* $($feature,)+]
-            [$($($rest)*)?]
+            @all $d $name [$($cfg)* any($(feature = $feature),+),] [$($($rest)*)?]
         }
     };
-    (@all $d:tt $name:ident [$($cfg:tt)*] [$($names:tt)*]
+    (@all $d:tt $name:ident [$($cfg:tt)*]
         [any [$([$($feature:literal),+ $(,)?]),+ $(,)?] $(, $($rest:tt)*)?]) => {
         rule_module! {
-            @all $d $name [$($cfg)* any($(all($(feature = $feature),+)),+),]
-            [$($names)* $($($feature,)+)+] [$($($rest)*)?]
+            @all $d $name [$($cfg)* any($(all($(feature = $feature),+)),+),] [$($($rest)*)?]
         }
     };
-    (@emit $d:tt $name:ident [$cfg:meta] [$($names:tt)*]) => {
+    (@emit $d:tt $name:ident [$cfg:meta]) => {
         #[cfg($cfg)]
         mod $name;
 
         #[allow(unused_macros, reason = "a helper module has no entry and no call by hand")]
         macro_rules! $name {
-            (@needs) => {
-                &[$($names)*]
-            };
             ($d($d body:tt)*) => {
                 #[cfg($cfg)]
                 {
@@ -235,133 +214,4 @@ macro_rules! rule_state_run {
             }
         }
     };
-}
-
-#[cfg(test)]
-mod tests {
-    use std::collections::BTreeSet;
-
-    /// A group's `NEEDS`: every module with the features its needs name.
-    type Needs = &'static [(&'static str, &'static [&'static str])];
-
-    /// The groups whose rules are listed with `rules!`, each with the needs table the macro
-    /// emits for it. A hand list: a new group joins it here, or its needs go unchecked.
-    const GROUPS: &[(&str, Needs)] = &[
-        ("content", crate::pack::link::content::NEEDS),
-        ("entity", crate::pack::link::entity::NEEDS),
-        ("resource", crate::pack::link::resource::NEEDS),
-        ("visual", crate::pack::link::visual::NEEDS),
-        ("world", crate::pack::link::world::NEEDS),
-    ];
-
-    /// The words of a module name that are no feature of the crate, each with the features
-    /// it may stand for. A family with a client and a server side is a feature per side, and
-    /// its bare name stands for the side a rule name means when it says none: `biome` and
-    /// `block` the server's, `sound_definitions` the client's. In `visual` an `entity` is a
-    /// client entity and an `item` an attachable, so those two words count the client families
-    /// as well.
-    const WORDS: &[(&str, &[&str])] = &[
-        ("biome", &["biome_server"]),
-        ("block", &["block_server"]),
-        ("sound_definitions", &["sound_definitions_client"]),
-        (
-            "entity",
-            &["entity_server", "entity_client", "entity_client_atomic"],
-        ),
-        ("item", &["item", "attachable"]),
-        (
-            "render",
-            &["render_controller", "material", "deferred_settings"],
-        ),
-        (
-            "sound",
-            &["sound_definitions_client", "sound_bindings", "sound_file"],
-        ),
-        ("text", &["lang", "languages"]),
-        ("texture", &["texture_atlas", "texture_file", "texture_set"]),
-        ("ui", &["font", "loading_messages"]),
-        (
-            "user",
-            &["entity_client", "entity_client_atomic", "attachable"],
-        ),
-    ];
-
-    /// The modules named for what they do rather than for the modules they relate.
-    const HELPERS: &[&str] = &["told", "walk"];
-
-    /// The keys of the `[features]` table of the crate's `Cargo.toml`.
-    fn features() -> BTreeSet<&'static str> {
-        let manifest = include_str!("../../../Cargo.toml");
-        manifest
-            .lines()
-            .skip_while(|line| *line != "[features]")
-            .skip(1)
-            .take_while(|line| !line.starts_with('['))
-            .filter(|line| line.starts_with(|c: char| c.is_ascii_alphanumeric()))
-            .filter_map(|line| line.split_once(" = ").map(|(key, _)| key))
-            .collect()
-    }
-
-    /// The words of `module`, each the longest run of its `_`-separated parts that is a
-    /// feature or one of [`WORDS`]; a part that starts no such run is an `Err`.
-    fn words<'m>(module: &'m str, features: &BTreeSet<&str>) -> Vec<Result<String, &'m str>> {
-        let parts: Vec<&str> = module.split('_').collect();
-        let known =
-            |word: &str| features.contains(word) || WORDS.iter().any(|(known, _)| *known == word);
-        let mut words = Vec::new();
-        let mut start = 0;
-        while start < parts.len() {
-            if let Some((end, word)) = (start + 1..=parts.len())
-                .rev()
-                .map(|end| (end, parts[start..end].join("_")))
-                .find(|(_, word)| known(word))
-            {
-                words.push(Ok(word));
-                start = end;
-            } else {
-                words.push(Err(parts[start]));
-                start += 1;
-            }
-        }
-        words
-    }
-
-    /// Every need of a rule module is a feature of the crate, and every word of its name is
-    /// among its needs: `<a>_<b>.rs` is compiled with `a` and `b` on, so a rule that names a
-    /// module runs only when that module is there.
-    #[test]
-    fn every_rule_needs_only_features_the_crate_has_and_its_name_says() {
-        let features = features();
-        assert!(features.len() > 50, "found {} features", features.len());
-        let mut wrong = Vec::new();
-        for (group, modules) in GROUPS {
-            for (module, needs) in *modules {
-                for need in *needs {
-                    if !features.contains(need) {
-                        wrong.push(format!("{group}::{module} needs `{need}`, no feature"));
-                    }
-                }
-                if HELPERS.contains(module) {
-                    continue;
-                }
-                for word in words(module, &features) {
-                    let word = match word {
-                        Ok(word) => word,
-                        Err(part) => {
-                            wrong.push(format!("{group}::{module}: `{part}` names nothing"));
-                            continue;
-                        }
-                    };
-                    let named = match WORDS.iter().find(|(known, _)| *known == word) {
-                        Some((_, features)) => features.iter().any(|f| needs.contains(f)),
-                        None => needs.contains(&word.as_str()),
-                    };
-                    if !named {
-                        wrong.push(format!("{group}::{module} does not need `{word}`"));
-                    }
-                }
-            }
-        }
-        assert_eq!(wrong, [""; 0], "rule modules whose needs and name disagree");
-    }
 }

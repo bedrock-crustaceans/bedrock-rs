@@ -12,7 +12,6 @@ mod full;
 mod io;
 mod keys;
 mod pack_settings;
-mod package_includes;
 mod read;
 #[cfg(feature = "script")]
 mod script_config;

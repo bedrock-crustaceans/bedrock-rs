@@ -199,8 +199,8 @@ impl<T> Document<T> {
     }
 }
 
-// A deliberate exception to the API guidelines (a document is "a `T` with a label");
-// `tests/document_deref.rs` checks that no root type names a method of `Document`.
+// A deliberate exception to the API guidelines (a document is "a `T` with a label"): a root
+// type must not name a field or method after one of `Document`'s, which would hide it.
 impl<T> Deref for Document<T> {
     type Target = T;
 
@@ -517,8 +517,8 @@ impl<T: WriteWith> Writable for Document<T> {
 }
 
 // The writers of a document: inherent, so they come before the value's own `to_json` and
-// `write_json` (`tests/document_deref.rs` lists them), and a document writes its unknown
-// members where `doc.value().to_json()` does not.
+// `write_json`, and a document writes its unknown members where `doc.value().to_json()` does
+// not.
 impl<T: WriteWith> Document<T> {
     /// The whole document in `style`, with its [`unknown`](Self::unknown) members after the
     /// known members of their objects. A member whose object the value no longer holds is
