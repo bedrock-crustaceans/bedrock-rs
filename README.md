@@ -37,7 +37,7 @@ Everything is reached through the `bedrock` crate, enable only the features you 
 - **`network`** - Batching, compression and encryption, plus login helpers.
 - **`auth`** - Xbox Live login verification.
 - **`level`** - Reading and writing worlds.
-- **`form`** - The JSON forms the client renders.
+- **`form`** - The JSON forms the client renders, read and written with serde (`form-serde`) or facet (`form-facet`).
 - **`addon`** - Behaviour and resource packs as typed data
 - **`full`** - All the above.
 

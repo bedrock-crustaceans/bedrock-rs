@@ -15,7 +15,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 bedrock_auth = { path = "../crates/auth", optional = true }
 bedrock_shared = { path = "../crates/shared" }
 bedrock_network_macros = { path = "../crates/network/macros", optional = true }
-bedrock_form = { path = "../crates/form", optional = true }
+bedrock_form = { path = "../crates/form", optional = true, default-features = false }
 bedrock_network_protocol = { path = "../crates/network/protocol", optional = true }
 bedrock_network_core = { path = "../crates/network/core", optional = true }
 bedrock_network = { path = "../crates/network/network", optional = true, default-features = false }
@@ -50,10 +50,13 @@ full = [
     "protocol-packet-trace",
     "network-nethernet-tokio",
     "level",
-    "form",
+    "form-serde",
+    "form-facet",
     "addon-std",
 ]
 form = ["dep:bedrock_form"]
+form-serde = ["form", "bedrock_form/serde"]
+form-facet = ["form", "bedrock_form/facet"]
 addon = ["dep:bedrock_addon"]
 addon-std = ["addon", "dep:bedrock_addon_std"]
 

@@ -1,6 +1,5 @@
 //! The derived writer's text, byte for byte, against the goldens under `tests/fixtures/golden/`.
 
-use bedrock_addon_json::{WriteStyle, Writing, to_text_with};
 use bedrock_form::elems::Element;
 use bedrock_form::elems::button::{Button, ButtonImage};
 use bedrock_form::elems::dropdown::Dropdown;
@@ -14,8 +13,18 @@ use bedrock_form::forms::custom::CustomForm;
 use bedrock_form::forms::modal::ModalForm;
 use bedrock_form::forms::simple::SimpleForm;
 
+use crate::common::Backend;
+
+/// The text every backend writes for `form`, which must be one text.
 fn ours(form: &Form) -> String {
-    to_text_with(form, WriteStyle::COMPACT, Writing::REAL).expect("the form writes")
+    let mut texts = Backend::all()
+        .into_iter()
+        .map(|backend| (backend, backend.write()(form).expect("the form writes")));
+    let (_, first) = texts.next().expect("a backend");
+    for (backend, text) in texts {
+        assert_eq!(text, first, "{backend:?} writes another text");
+    }
+    first
 }
 
 fn button(text: &str, image: Option<ButtonImage>) -> Button {
@@ -140,8 +149,14 @@ fn the_documents_of_the_form_tests_write_the_golden_text() {
         ("modal", include_str!("../fixtures/documents/modal.json")),
         ("simple", include_str!("../fixtures/documents/simple.json")),
     ] {
-        let form = Form::try_from(text).expect("the document reads");
-        assert_eq!(ours(&form), golden(&format!("document_{name}")), "{text}");
+        for backend in Backend::all() {
+            let form = backend.read()(text).expect("the document reads");
+            assert_eq!(
+                ours(&form),
+                golden(&format!("document_{name}")),
+                "{backend:?} {text}"
+            );
+        }
     }
 }
 
@@ -166,19 +181,4 @@ fn floats_keep_their_real_form() {
     assert!(text.contains(r#""min":1.0,"#), "{text}");
     assert!(text.contains(r#""min":1e-7,"#), "{text}");
     assert_eq!(text, golden("floats"));
-}
-
-#[test]
-fn a_non_finite_float_is_refused() {
-    let form = Form::Custom(CustomForm {
-        title: "t".into(),
-        elements: vec![Element::Slider(Slider {
-            text: "s".into(),
-            min: f64::NAN,
-            max: 1.0,
-            step_size: 1.0,
-            default: 0.0,
-        })],
-    });
-    assert!(to_text_with(&form, WriteStyle::COMPACT, Writing::REAL).is_err());
 }

@@ -131,12 +131,16 @@ impls of them. Each fetching function has a sync and an `_async` twin; a change 
 to both. Tests use a key generated in the test, an `AuthOIDC` built by hand around it, and
 `test_support::FakeHttp` with `block_on` for anything that fetches.
 
-**`form`**: the JSON forms the client renders. The writer is `#[derive(Json)]` (through
-`bedrock_addon_json`'s `derive` feature), the read is a hand `TryFrom<&Value>` per type over
-`read.rs`'s helpers, with `FormError` carrying the `JsonPath` of the member it refuses. Oracle: the
-JSON the client sends back or accepts. Tests in `forms/mod.rs` compare a parsed literal against a
-hand-built value; `tests/it/write.rs` pins the written text against `tests/fixtures/golden/`,
-and `tests/it/read.rs` pins what a spread of texts reads as or is refused with; add to them.
+**`form`**: the JSON forms the client renders, read and written by serde (feature `serde`, the
+default) or facet (`facet`). The types derive both under `cfg_attr`, each wire attribute spelled
+once per backend: a change to one spelling is a change to both. `src/serde.rs` and `src/facet.rs`
+each give `from_str` and `to_string`; `Form`'s `TryFrom` uses serde when its feature is on.
+Oracle: the JSON the client accepts. Every test runs through each backend the build has
+(`backends()` in `forms/mod.rs`, `Backend::all()` in `tests/it/common`): `forms/mod.rs` compares
+a parsed literal against a hand-built value, `tests/it/write.rs` requires every backend to write
+the text under `tests/fixtures/golden/`, and `tests/it/read.rs` pins, per backend, what a spread
+of texts reads as or is refused with (facet-json takes texts serde_json refuses); add to them.
+Run them with `--all-features`, as CI does; the default build tests serde alone.
 
 **`level`**: LevelDB keys (`key.rs`), sub-chunks, biomes, player and settings NBT. The LevelDB
 backend itself is `db.rs` and `iter.rs`, pure Rust on top of `rusty-leveldb`;
@@ -196,9 +200,9 @@ four loader kinds (registry, files, merged, hand-written); run it before and aft
   local `Cargo.lock` makes `just ready` red too): `cargo update -p raknet-tokio` first, then
   diagnose. Report what you excluded; never present an excluded crate as passing.
 - Feature-gated code compiles only with the feature on: `auth-ureq`, `auth-reqwest`,
-  `protocol`'s per-version features, and every crate behind the `bedrock` facade. A change that
-  builds under a crate's default features has not been built the way CI builds it
-  (`--all-features`).
+  `protocol`'s per-version features, `form`'s `facet`, and every crate behind the `bedrock`
+  facade. A change that builds under a crate's default features has not been built the way CI
+  builds it (`--all-features`).
 - `bedrock_addon_core::test_cost` (the linear-cost measure the addon tests use) and
   `bedrock_addon_core::read::fixed_path::testing` build only under core's `test-cost` feature: a
   crate whose tests reach them turns it on in a `[dev-dependencies]` line on core.

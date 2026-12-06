@@ -1,58 +1,28 @@
-use bedrock_addon_json::{EncodeError, JsonPath, JsonType, parse::Fault};
 use thiserror::Error;
 
 /// Why a form could not be read from JSON or written as JSON.
 ///
-/// Every read failure names the [`JsonPath`] of the member that caused it.
-#[derive(Error, Debug, Clone, PartialEq)]
+/// The variants a backend gives exist only under its feature: [`Serde`](Self::Serde) under
+/// `serde`, [`FacetRead`](Self::FacetRead) and [`FacetWrite`](Self::FacetWrite) under `facet`.
+#[derive(Error, Debug)]
 #[non_exhaustive]
 pub enum FormError {
-    /// The text is not JSON.
-    #[error("the text is not JSON: {0}")]
-    Syntax(#[from] Fault),
-    /// A member holds another kind of value than the form takes there.
-    #[error("expected {expected} at `{at}`, found {found}")]
-    WrongType {
-        /// Where in the document.
-        at: JsonPath,
-        /// What the form takes there.
-        expected: &'static str,
-        /// What the document holds there.
-        found: JsonType,
+    /// `serde_json` refused the text, or could not write the form.
+    #[cfg(feature = "serde")]
+    #[error("serde_json: {0}")]
+    Serde(#[from] serde_json::Error),
+    /// `facet-json` refused the text.
+    #[cfg(feature = "facet")]
+    #[error("facet-json could not read the form: {0}")]
+    FacetRead(#[from] facet_json::DeserializeError),
+    /// `facet-json` could not write the form.
+    #[cfg(feature = "facet")]
+    #[error("facet-json could not write the form: {0}")]
+    FacetWrite(#[from] facet_format::SerializeError<facet_json::JsonSerializeError>),
+    /// A slider of a custom form holds NaN or an infinity, which JSON cannot spell.
+    #[error("element {element} of the form is a slider holding a number JSON cannot spell")]
+    NotFinite {
+        /// The index of the slider among the form's elements.
+        element: usize,
     },
-    /// A number the member cannot hold: a fraction or a value out of range for an `i32`.
-    #[error("the number at `{at}` is not a whole number that fits an i32")]
-    NotAnI32 {
-        /// Where in the document.
-        at: JsonPath,
-    },
-    /// A member the form requires is absent.
-    #[error("missing member `{key}` at `{at}`")]
-    MissingMember {
-        /// The object that lacks it.
-        at: JsonPath,
-        /// The member's name.
-        key: &'static str,
-    },
-    /// A member the form has no place for.
-    #[error("unknown member `{key}` at `{at}`")]
-    UnknownMember {
-        /// The object that holds it.
-        at: JsonPath,
-        /// The member's name.
-        key: String,
-    },
-    /// A `type` that names none of the variants.
-    #[error("unknown type `{found}` at `{at}`, expected one of {expected:?}")]
-    UnknownVariant {
-        /// The `type` member.
-        at: JsonPath,
-        /// What the document holds there.
-        found: String,
-        /// The names the member takes.
-        expected: &'static [&'static str],
-    },
-    /// The form cannot be written as JSON (a slider value that is not finite).
-    #[error("the form cannot be written: {0}")]
-    Write(#[from] EncodeError),
 }

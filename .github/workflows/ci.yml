@@ -75,7 +75,8 @@ jobs:
             packages: -p 'bedrock_addon*' -p xtask
           - name: form
             key: form
-            packages: -p bedrock_form
+            # Both JSON backends, each behind its feature.
+            packages: -p bedrock_form --all-features
           - name: auth
             key: auth
             packages: -p bedrock_auth

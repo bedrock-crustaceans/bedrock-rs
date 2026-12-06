@@ -11,7 +11,22 @@ workspace = true
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
+[features]
+default = ["serde"]
+# Read and write the forms with serde and serde_json.
+serde = ["dep:serde", "dep:serde_json"]
+# Read and write the forms with facet and facet-json.
+facet = ["dep:facet", "dep:facet-json", "dep:facet-format"]
+
 [dependencies]
 thiserror.workspace = true
-bedrock_addon_json = { path = "../addon/json", features = ["derive"] }
 
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+
+facet = { workspace = true, optional = true }
+# `fast` writes a float in its shortest round-trip spelling (`1.0`, `1e-7`); without it a float
+# is written by `Display`, which drops the `.0` and never uses an exponent.
+facet-json = { workspace = true, optional = true, features = ["fast"] }
+# Names the write error, which facet-json does not re-export.
+facet-format = { workspace = true, optional = true }
