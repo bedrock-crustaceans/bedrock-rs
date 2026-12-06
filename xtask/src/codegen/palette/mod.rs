@@ -396,22 +396,6 @@ mod tests {
         );
     }
 
-    /// The output of a run against the real pinned dumps is what is already checked in, so a
-    /// stale commit is caught the same way an uncommitted regeneration would be, rather than
-    /// only failing in CI's own "run the generator and diff" step.
-    #[test]
-    fn the_generated_output_is_what_is_checked_in() {
-        let project = project_with_the_pinned_dumps();
-        generate(project.path()).expect("generation against the pinned dumps should succeed");
-
-        assert_eq!(
-            snapshot(&generated_dir(&project_root())),
-            snapshot(&generated_dir(project.path())),
-            "generated output differs from what's checked in -- run `cargo xtask \
-             generate-palette` and commit the result"
-        );
-    }
-
     /// The pinned `v1.20.10.1` dump (the earliest version this generator covers), parsed:
     /// the facts below are checked against it directly, rather than only against the generated
     /// Rust, so that they say the *parser* understood the real input, independent of whether

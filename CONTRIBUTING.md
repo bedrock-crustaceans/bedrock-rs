@@ -68,6 +68,7 @@ just fmt              # format every crate, `ready` only checks (`just fmt-check
 just clippy           # every target and feature, warnings as errors
 just test             # nextest over the workspace, `just test -p bedrock_level` for one crate
 just check-versions   # each version crate as the facade builds it
+just check-generated  # every generator again; fails when one rewrites a file
 just doctest          # doctests, takes `-p` like `test`
 ```
 

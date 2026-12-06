@@ -268,7 +268,7 @@ pub fn is_spawn_rule_identifier(name: &str) -> bool {
 /// takes in place of the identifier of a particle effect. Lower-case, sorted bytewise.
 ///
 /// The 98 names of the game's particle type enumeration
-/// (`xtask/src/script_meta/game/particle_types.txt`), and the two names the game's own
+/// (`tests/fixtures/particle_types.txt`), and the two names the game's own
 /// entity files give `minecraft:explode.particle_effect` that the enumeration lacks
 /// (`wind_burst`, `breeze_wind_burst`: `wind_charge_projectile.json` and
 /// `breeze_wind_charge_projectile.json`; the explosion's own names).
@@ -607,11 +607,10 @@ mod tests {
     /// nothing else.
     #[test]
     fn the_particle_types_are_the_generated_list_and_the_two_explosion_names() {
-        let mut expected: Vec<&str> =
-            include_str!("../../../../xtask/src/script_meta/game/particle_types.txt")
-                .lines()
-                .chain(["breeze_wind_burst", "wind_burst"])
-                .collect();
+        let mut expected: Vec<&str> = include_str!("../tests/fixtures/particle_types.txt")
+            .lines()
+            .chain(["breeze_wind_burst", "wind_burst"])
+            .collect();
         expected.sort_unstable();
         assert_eq!(PARTICLE_TYPES.as_slice(), expected.as_slice());
     }

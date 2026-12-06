@@ -301,90 +301,91 @@ fn error(message: impl Into<String>) -> io::Error {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
 
-    fn workspace_root() -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR"))
-            .parent()
-            .unwrap()
-            .to_path_buf()
-    }
-
-    fn committed_manifest() -> String {
-        fs::read_to_string(workspace_root().join(MANIFEST)).unwrap()
-    }
-
-    fn committed_features() -> BTreeMap<String, Vec<String>> {
-        features_of(&parse(&committed_manifest(), MANIFEST).unwrap())
-    }
-
-    fn families() -> Vec<Family> {
-        read_families(&workspace_root().join(FAMILIES)).unwrap()
-    }
-
-    #[test]
-    fn the_family_lines_of_the_addon_manifest_are_generated() {
-        let generated = generate(&workspace_root()).unwrap();
-        assert!(
-            generated == committed_manifest(),
-            "{MANIFEST} is not what `cargo xtask addon-features` generates; run it"
+    /// A workspace with the composing crate's manifest and three family crates, `fog` with a
+    /// `molang` feature. The manifest has a hand line named after `fog` that pulls in more than
+    /// its crate, a second hand feature `languages` over the `lang` crate, and a hand `molang`
+    /// entry.
+    fn tree() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        let file = |path: &str, text: &str| {
+            let path = dir.path().join(path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        };
+        file(
+            MANIFEST,
+            &format!(
+                "[package]\nname = \"bedrock_addon\"\n\n[features]\n\
+                 fog = [\"dep:bedrock_addon_family_fog\", \"dep:nbtx\"]\n\
+                 languages = [\"dep:bedrock_addon_family_lang\"]\n\
+                 {FEATURES_BEGIN}\nmolang = [\"dep:molang\"]\n{FEATURES_END}\n\n\
+                 [dependencies]\n{DEPENDENCIES_BEGIN}\n{DEPENDENCIES_END}\n"
+            ),
         );
-    }
-
-    #[test]
-    fn the_family_forwards_of_the_std_manifest_are_generated() {
-        let generated = generate_std(&workspace_root()).unwrap();
-        let committed = fs::read_to_string(workspace_root().join(STD_MANIFEST)).unwrap();
-        assert!(
-            generated == committed,
-            "{STD_MANIFEST} is not what `cargo xtask addon-features` generates; run it"
-        );
-    }
-
-    #[test]
-    fn every_family_crate_has_a_feature() {
-        let features = committed_features();
-        for family in families() {
-            let line = features.get(&family.name);
-            let dep = format!("dep:{}", family.crate_name());
-            assert!(
-                line.is_some_and(|line| line.contains(&dep)),
-                "{} has no feature `{}` enabling {dep}",
-                family.dir,
-                family.name
+        let family = |dir: &str, features: &str| {
+            file(
+                &format!("{FAMILIES}/{dir}/Cargo.toml"),
+                &format!("[package]\nname = \"{CRATE_PREFIX}{dir}\"\n\n[features]\n{features}"),
             );
-        }
+        };
+        family("fog", "molang = []\n");
+        family("lang", "");
+        family("loot", "");
+        dir
+    }
+
+    /// The features of the manifest the generator writes for [`tree`].
+    fn generated_features() -> BTreeMap<String, Vec<String>> {
+        let tree = tree();
+        features_of(&parse(&generate(tree.path()).unwrap(), MANIFEST).unwrap())
     }
 
     #[test]
-    fn full_is_every_family_feature() {
-        let features = committed_features();
-        let full: BTreeSet<&str> = features["full"].iter().map(String::as_str).collect();
-        let over_a_family: BTreeSet<&str> = features
-            .iter()
-            .filter(|(_, entries)| {
-                entries
-                    .iter()
-                    .any(|entry| entry.starts_with(&format!("dep:{CRATE_PREFIX}")))
-            })
-            .map(|(name, _)| name.as_str())
-            .collect();
-        assert_eq!(full, over_a_family);
+    fn every_family_crate_without_a_hand_line_of_its_name_gets_a_feature_of_its_name() {
+        // A second `fog` line would be a duplicate key, which the parse refuses.
+        let features = generated_features();
+        assert_eq!(features["lang"], ["dep:bedrock_addon_family_lang"]);
+        assert_eq!(features["loot"], ["dep:bedrock_addon_family_loot"]);
+        assert_eq!(
+            features["fog"],
+            ["dep:bedrock_addon_family_fog", "dep:nbtx"]
+        );
     }
 
     #[test]
-    fn molang_forwards_every_family_with_a_molang_feature() {
-        let features = committed_features();
-        let forwarded: BTreeSet<String> = features["molang"]
-            .iter()
-            .filter_map(|entry| entry.strip_suffix("?/molang"))
-            .map(str::to_owned)
-            .collect();
-        let with_molang: BTreeSet<String> = families()
-            .iter()
-            .filter(|family| family.features.contains("molang"))
-            .map(Family::crate_name)
-            .collect();
-        assert_eq!(forwarded, with_molang);
+    fn full_is_every_family_feature_the_hand_lines_included() {
+        assert_eq!(
+            generated_features()["full"],
+            ["fog", "lang", "languages", "loot"]
+        );
+    }
+
+    #[test]
+    fn molang_keeps_its_hand_entries_and_forwards_every_family_with_a_molang_feature() {
+        assert_eq!(
+            generated_features()["molang"],
+            ["dep:molang", "bedrock_addon_family_fog?/molang"]
+        );
+    }
+
+    #[test]
+    fn every_family_crate_gets_an_optional_path_dependency() {
+        let tree = tree();
+        let manifest = parse(&generate(tree.path()).unwrap(), MANIFEST).unwrap();
+        let dependencies = manifest["dependencies"].as_table().unwrap();
+        let names: Vec<&String> = dependencies.keys().collect();
+        assert_eq!(
+            names,
+            [
+                "bedrock_addon_family_fog",
+                "bedrock_addon_family_lang",
+                "bedrock_addon_family_loot"
+            ]
+        );
+        assert_eq!(
+            dependencies["bedrock_addon_family_fog"]["path"].as_str(),
+            Some("../families/fog")
+        );
     }
 }

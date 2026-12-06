@@ -1,6 +1,6 @@
-//! The documents of the legacy probe that no test or fixture has: one per member a step or
-//! legacy reader reads with no op that carries a value, and one per starting version of a
-//! chain that no test or fixture has a document of.
+//! The documents of the legacy probe that no fixture has: one per member a step or legacy
+//! reader reads with no op that carries a value, and one per starting version of a chain that
+//! no fixture has a document of.
 
 /// More legacy documents of a family, each with its version.
 #[expect(
@@ -10,6 +10,20 @@
 pub(super) fn documents_of_the_probe(family: &str) -> &'static [(&'static str, &'static str)] {
     match family {
         "item" => &[
+            // Repeated repair entries over one item, with a durability.
+            (
+                "1.16.100",
+                r#"{"format_version": "1.16.100", "minecraft:item": {"description": {"identifier": "demo:wand"}, "components": {"minecraft:durability": {"max_durability": 10}, "minecraft:max_stack_size": 1, "minecraft:repairable": {"repair_items": [{"items": ["minecraft:stick"], "repair_amount": 1}, {"items": ["minecraft:stick", "demo:none_a"], "repair_amount": 1}, {"items": ["demo:none_b"], "repair_amount": 1}]}}}}"#,
+            ),
+            // A document of each starting version that no fixture has.
+            (
+                "1.20.30",
+                r#"{"format_version": "1.20.30", "minecraft:item": {"description": {"identifier": "demo:x"}, "components": {"minecraft:max_stack_size": 16}}}"#,
+            ),
+            (
+                "1.21.90",
+                r#"{"format_version": "1.21.90", "minecraft:item": {"description": {"identifier": "demo:x"}, "components": {"minecraft:max_stack_size": 16}}}"#,
+            ),
             // A legacy member beside the member a step writes it to.
             (
                 "1.20.40",
@@ -168,6 +182,11 @@ pub(super) fn documents_of_the_probe(family: &str) -> &'static [(&'static str, &
             ),
         ],
         "block" => &[
+            // Permutations whose conditions repeat, each with its own components.
+            (
+                "1.21.60",
+                r#"{"format_version": "1.21.60", "minecraft:block": {"description": {"identifier": "demo:lamp", "states": {"demo:lit": [false, true]}}, "components": {}, "permutations": [{"condition": "q.block_state('demo:lit') == false", "components": {"minecraft:breathability": "air"}}, {"condition": "q.block_state('demo:lit') == true", "components": {"minecraft:placement_filter": {"conditions": [{"allowed_faces": ["up"], "block_filter": ["demo:none"]}]}}}, {"condition": "q.block_state('demo:lit') == false", "components": {"minecraft:breathability": "air"}}, {"condition": "q.block_state('demo:lit') == true", "components": {"minecraft:placement_filter": {"conditions": [{"allowed_faces": ["up"], "block_filter": ["demo:nothing"]}]}}}]}}"#,
+            ),
             // Each legacy member beside its successor.
             (
                 "1.19.10",
@@ -259,6 +278,10 @@ pub(super) fn documents_of_the_probe(family: &str) -> &'static [(&'static str, &
         )],
         "geometry" => &[
             (
+                "0.0.0",
+                r#"{"format_version": "0.0.0", "geometry.x": {"bones": [{"name": "a", "mirror": "true", "cubes": [{"origin": [0, 0, 0], "size": [1, 1, 1], "mirror": "false"}]}]}}"#,
+            ),
+            (
                 "1.14.0",
                 r#"{"format_version": "1.14.0", "minecraft:geometry": [{"description": {"identifier": "geometry.x"}, "bones": [{"name": "body", "cubes": [{"origin": [0, 0, 0], "size": [1, 1, 1]}]}]}]}"#,
             ),
@@ -268,6 +291,10 @@ pub(super) fn documents_of_the_probe(family: &str) -> &'static [(&'static str, &
             ),
         ],
         "biome_client" => &[
+            (
+                "1.21.40",
+                r#"{"format_version": "1.21.40", "minecraft:client_biome": {"description": {"identifier": "minecraft:plains"}, "components": {}}}"#,
+            ),
             (
                 "1.21.70",
                 r#"{"format_version": "1.21.70", "minecraft:client_biome": {"description": {"identifier": "minecraft:cherry_grove"}, "components": {}}}"#,
@@ -287,6 +314,17 @@ pub(super) fn documents_of_the_probe(family: &str) -> &'static [(&'static str, &
             (
                 "1.21.120",
                 r#"{"format_version": "1.21.120", "minecraft:client_biome": {"description": {"identifier": "test:moved"}, "components": {}}}"#,
+            ),
+        ],
+        "sound_definitions" => &[
+            (
+                "1.20.20",
+                r#"{"format_version": "1.20.20", "sound_definitions": {"music.x": {"category": "music", "sounds": [{"name": "sounds/music/x", "stream": true}, "sounds/music/y"]}}}"#,
+            ),
+            // Streamed and plain sounds side by side, and `sounds` written as an object.
+            (
+                "1.20.20",
+                r#"{"format_version": "1.20.20", "sound_definitions": {"x": {"sounds": [{"name": "a", "stream": false}, {"name": "b"}, "c", {"name": "d", "stream": true, "allow_concurrent_streaming": true}]}, "y": {"sounds": {"k": {"name": "e", "stream": true}}}}}"#,
             ),
         ],
         _ => &[],

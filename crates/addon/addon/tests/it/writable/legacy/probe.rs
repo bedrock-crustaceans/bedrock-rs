@@ -569,8 +569,8 @@ pub(crate) type ReadFn = dyn Fn(&str) -> Outcome + Send + Sync;
 /// A family of the probe.
 pub(crate) struct Family {
     pub(crate) name: &'static str,
-    /// The family crates whose tests and fixtures hold its documents (a folder of this
-    /// package's `tests/it/` for a family that is no crate): see `documents::test_documents`.
+    /// The family crates whose fixtures hold its documents (a folder of this package's
+    /// `tests/fixtures/` for a family that is no crate): see `documents::test_documents`.
     pub(crate) folders: &'static [&'static str],
     /// The keys a step's payload is wrapped in to make a document.
     pub(crate) keys: &'static [&'static str],

@@ -80,3 +80,22 @@ fn every_command_is_found_by_name_and_alias() {
         }
     }
 }
+
+#[test]
+fn every_command_enum_is_referenced_by_a_parameter() {
+    let referenced: std::collections::BTreeSet<&str> = vanilla::commands()
+        .iter()
+        .flat_map(|command| command.overloads)
+        .flat_map(|overload| overload.params)
+        .filter_map(|param| vanilla::command_enum(param.type_name))
+        .map(|found| found.name)
+        .collect();
+    assert_eq!(referenced.len(), vanilla::command_enums().len());
+}
+
+#[test]
+fn an_enum_is_found_by_its_upper_case_name_and_keeps_its_own_case() {
+    let aim = vanilla::command_enum("AIMASSISTACTIONSET").unwrap();
+    assert_eq!(aim.name, "AimAssistActionSet");
+    assert_eq!(aim.values, ["set"]);
+}

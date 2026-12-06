@@ -33,12 +33,10 @@ fn write(dir: &Path, path: &str, bytes: &[u8]) {
     fs::write(path, bytes).unwrap();
 }
 
-/// `crates/addon/storage/tests/fixtures/<path>`.
+/// The storage crate's fixture at `path`: the pack containers are its format.
 #[cfg(any(feature = "zip", feature = "encrypted"))]
 fn storage_fixture(path: &str) -> std::path::PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../storage/tests/fixtures")
-        .join(path)
+    bedrock_addon_test_support::fixture::of("storage").join(path)
 }
 
 fn sequential() -> Options {

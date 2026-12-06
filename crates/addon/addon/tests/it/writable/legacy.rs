@@ -5,10 +5,9 @@
 //! One test per family with an upgrade chain or a legacy reader. Its inputs are LEGACY
 //! documents of every version a step of the family starts from:
 //!
-//! * the documents of the family's own tests and fixtures that carry a `format_version` below
-//!   the newest, or none: every JSON literal of the family crate's tests, of its stack tests
-//!   and of the link tests of its rules here, and every small `.json` file of the family
-//!   crate's fixtures (`documents::test_documents`);
+//! * the documents of the family's fixtures that carry a `format_version` below the newest, or
+//!   none: every small `.json` file of the family crate's fixtures and of its folder of this
+//!   package's fixtures (`documents::test_documents`);
 //! * the documents of `documents_of_the_probe`, written for the members a step reads with no
 //!   op that carries a value (the `callback` ops);
 //! * and the inputs the probe MAKES of these, each probed at the one member it was

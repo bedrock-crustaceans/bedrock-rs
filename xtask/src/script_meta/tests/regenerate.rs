@@ -1,18 +1,12 @@
-//! The committed tables against the metadata repository itself: `cargo xtask script-meta
-//! --samples $BEDROCK_ADDON_CORPUS/bedrock-samples` must leave the three generated files
-//! unchanged, and the tag must pass every check. Skipped when that checkout is absent.
+//! The step over the metadata repository itself: the tag of
+//! `$BEDROCK_ADDON_CORPUS/bedrock-samples` passes every check. Skipped when that checkout is
+//! absent.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use bedrock_addon_test_support::corpus;
 
 use super::step::{self, Check, Level};
-
-/// The committed file the step writes to `out` (a path from the workspace root).
-fn committed(out: &str) -> String {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    std::fs::read_to_string(root.join(out)).unwrap_or_else(|error| panic!("{out}: {error}"))
-}
 
 /// The metadata checkout, or `None` (with a message) without one.
 fn samples_dir() -> Option<PathBuf> {
@@ -29,29 +23,6 @@ fn samples_dir() -> Option<PathBuf> {
             format_args!("{} is missing", dir.display()),
         );
         None
-    }
-}
-
-#[test]
-fn the_generator_reproduces_the_committed_files() {
-    let Some(dir) = samples_dir() else {
-        return;
-    };
-    let samples = step::read_samples(&dir).unwrap();
-    let generated = step::generate(&samples).unwrap_or_else(|errors| {
-        let lines: Vec<String> = errors.iter().map(ToString::to_string).collect();
-        panic!("the samples tag fails its checks:\n{}", lines.join("\n"))
-    });
-    for (text, path) in [
-        (&generated.versions, step::VERSIONS_OUT),
-        (&generated.vanilla_ids, step::VANILLA_IDS_OUT),
-        (&generated.commands, step::COMMANDS_OUT),
-    ] {
-        let formatted = step::format(text).unwrap();
-        assert!(
-            formatted == committed(path),
-            "{path} is stale: run `cargo xtask script-meta --samples <metadata checkout>`"
-        );
     }
 }
 

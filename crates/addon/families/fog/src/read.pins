@@ -137,13 +137,6 @@ Error|minecraft:fog_settings|core/missing_required_field|missing required field|
 None
 == {
   "description": {
-    "identifier": "test:fog"
-  }
-}
-
-Some(FogSettings { description: FogDescription { identifier: Id<fog>("test:fog"), extra: UnknownMembers({}) }, distance: None, volumetric: None, extra: UnknownMembers({}) })
-== {
-  "description": {
     "identifier": "minecraft:fog_default"
   },
   "distance": {

@@ -35,6 +35,24 @@ jobs:
           tool: just
       - run: just fmt-check
 
+  # Every generator run again; a file it rewrites was stale or edited by hand.
+  generated:
+    name: Generated files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: generated
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: just check-generated
+
   clippy:
     name: Clippy (${{ matrix.os }})
     strategy:

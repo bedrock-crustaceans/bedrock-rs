@@ -3,10 +3,10 @@
 
 /// The game's level sound event names, lower case, sorted for binary search.
 ///
-/// The 571 names the game binds, the generated list `level_sound_events.txt` under
-/// `xtask/src/script_meta/game/`. `undefined` is one of them, the `Undefined` value: vanilla's
-/// creaking names it as its ambient sound for no sound, and only a `sounds.json` binding
-/// refuses it. It includes names the published sample schemas omit, such as
+/// The 571 names the game binds, the generated list
+/// `tests/fixtures/level_sound_events.txt`. `undefined` is one of them, the `Undefined` value:
+/// vanilla's creaking names it as its ambient sound for no sound, and only a `sounds.json`
+/// binding refuses it. It includes names the published sample schemas omit, such as
 /// `ice_ball.break`.
 pub const LEVEL_SOUND_EVENTS: &[&str] = &[
     "absorb_block",
@@ -614,10 +614,9 @@ mod tests {
     /// The table is the generated list of the names the game binds (`level_sound_events.txt`).
     #[test]
     fn the_table_is_the_generated_list() {
-        let generated: Vec<&str> =
-            include_str!("../../../../xtask/src/script_meta/game/level_sound_events.txt")
-                .lines()
-                .collect();
+        let generated: Vec<&str> = include_str!("../tests/fixtures/level_sound_events.txt")
+            .lines()
+            .collect();
         assert_eq!(LEVEL_SOUND_EVENTS, generated.as_slice());
         assert_eq!(LEVEL_SOUND_EVENTS.len(), 571);
     }

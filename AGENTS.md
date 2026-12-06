@@ -193,10 +193,10 @@ with `bedrock_addon_json`'s `parse` and write with its `Writer`. The tables unde
 `core/src/vanilla/generated/`, `vanilla/src/generated/`, `families/script/src/meta/generated/`
 and the entity schema tables are generator output (`cargo xtask script-meta`, `actor-types`,
 `entity-schemas`): change `xtask/` and regenerate, never edit by hand. So are the family blocks
-between the marker comments of `crates/addon/addon/Cargo.toml` (`cargo xtask addon-features`,
-whose check test fails when they are stale). The test that
-regenerates them reads a checkout of Mojang's `bedrock-samples` repository at a release tag from
-`$BEDROCK_ADDON_CORPUS/bedrock-samples`. `addon/benches/skeleton.rs` is the Criterion bench of the
+between the marker comments of `crates/addon/addon/Cargo.toml` (`cargo xtask addon-features`).
+`just check-generated` runs every generator and fails when one rewrites a file; `script-meta`
+and `actor-types` read a checkout of Mojang's `bedrock-samples` repository at a release tag
+from `$BEDROCK_ADDON_CORPUS/bedrock-samples` and run only when it is set. `addon/benches/skeleton.rs` is the Criterion bench of the
 four loader kinds (registry, files, merged, hand-written); run it before and after a change to
 `core/src/load` with the command in its header and put the numbers in the commit body.
 
