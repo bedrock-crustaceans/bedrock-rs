@@ -23,16 +23,16 @@ pub enum Form {
     #[cfg_attr(feature = "facet", facet(rename = "custom_form"))]
     Custom(CustomForm),
     /// [`ModalForm`] represents a modal form.
-    /// These forms consist of a body containing text and two [`Buttons`](Button) at the bottom,
+    /// These forms consist of a body containing text and two [`Buttons`](crate::elems::button::Button) at the bottom,
     /// usually labeled "Yes" (`gui.yes` for automatic translation) and "No" (`gui.no` for automatic translation)
     /// While the button text can be customized,
-    /// unlike a [`SimpleForm`](crate::forms::SimpleForm), they cannot include images next to them.
+    /// unlike a [`SimpleForm`], they cannot include images next to them.
     #[cfg_attr(feature = "serde", serde(rename = "modal"))]
     #[cfg_attr(feature = "facet", facet(rename = "modal"))]
     Modal(ModalForm),
     /// [`SimpleForm`] represents a form consisting of a title,
     /// body, and a set of buttons beneath the body.
-    /// These [`Buttons`](Button) can optionally include images alongside them.
+    /// These [`Buttons`](crate::elems::button::Button) can optionally include images alongside them.
     #[cfg_attr(feature = "serde", serde(rename = "form"))]
     #[cfg_attr(feature = "facet", facet(rename = "form"))]
     Simple(SimpleForm),
@@ -64,7 +64,7 @@ impl Form {
 
 #[cfg(all(feature = "facet", not(feature = "serde")))]
 use crate::facet as json;
-/// The backend behind the `TryFrom` conversions: serde when its feature is on, facet otherwise.
+// The backend behind the `TryFrom` conversions: serde when its feature is on, facet otherwise.
 #[cfg(feature = "serde")]
 use crate::serde as json;
 
@@ -311,5 +311,24 @@ mod tests {
     #[test]
     fn try_from_reads_with_serde_when_its_feature_is_on() {
         assert!(matches!(Form::try_from("{"), Err(FormError::Serde(_))));
+    }
+
+    #[cfg(all(feature = "facet", not(feature = "serde")))]
+    #[test]
+    fn try_from_reads_with_facet_when_serde_is_off() {
+        assert!(matches!(Form::try_from("{"), Err(FormError::FacetRead(_))));
+    }
+
+    #[test]
+    fn try_from_writes_what_the_backend_reads_back() {
+        let form = Form::Custom(CustomForm {
+            title: "t".into(),
+            elements: vec![Element::Toggle(Toggle {
+                text: "x".into(),
+                default: true,
+            })],
+        });
+        let written = String::try_from(form.clone()).unwrap();
+        assert_eq!(Form::try_from(written).unwrap(), form);
     }
 }

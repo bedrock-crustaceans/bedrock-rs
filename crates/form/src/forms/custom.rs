@@ -11,7 +11,7 @@ use crate::elems::Element;
 pub struct CustomForm {
     /// Refers to the title.
     pub title: String,
-    /// All elements in the [`CustomForm`](CustomForm). Sequence is maintained.
+    /// All elements in the [`CustomForm`]. Sequence is maintained.
     #[cfg_attr(feature = "serde", serde(rename = "content"))]
     #[cfg_attr(feature = "facet", facet(rename = "content"))]
     pub elements: Vec<Element>,

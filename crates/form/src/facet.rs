@@ -1,4 +1,5 @@
-//! Reading and writing forms with `facet-json`.
+//! Reading and writing forms with `facet-json`, which reads more texts than `serde_json` does:
+//! the [crate docs](crate) list them.
 
 use crate::error::FormError;
 use crate::forms::Form;

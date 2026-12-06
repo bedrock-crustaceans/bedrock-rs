@@ -75,8 +75,8 @@ jobs:
             packages: -p 'bedrock_addon*' -p xtask
           - name: form
             key: form
-            # Both JSON backends, each behind its feature.
-            packages: -p bedrock_form --all-features
+            # The default build is the serde backend; the step after the tests adds the others.
+            packages: -p bedrock_form
           - name: auth
             key: auth
             packages: -p bedrock_auth
@@ -106,6 +106,13 @@ jobs:
         if: matrix.group.key == 'protocol-network'
         shell: bash
         run: just check-versions
+      # The form crate's other JSON backend builds: facet alone, and both at once.
+      - name: Form with each backend
+        if: matrix.group.key == 'form'
+        shell: bash
+        run: |
+          just test -p bedrock_form --no-default-features --features facet
+          just test -p bedrock_form --all-features
       # The generated per-version block-palette tables are off by default; their tests run here.
       - name: Vanilla data with the generated palettes
         if: matrix.group.key == 'level'

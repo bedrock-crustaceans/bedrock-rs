@@ -140,7 +140,8 @@ Oracle: the JSON the client accepts. Every test runs through each backend the bu
 a parsed literal against a hand-built value, `tests/it/write.rs` requires every backend to write
 the text under `tests/fixtures/golden/`, and `tests/it/read.rs` pins, per backend, what a spread
 of texts reads as or is refused with (facet-json takes texts serde_json refuses); add to them.
-Run them with `--all-features`, as CI does; the default build tests serde alone.
+Run them under the default features, `--no-default-features --features facet` and
+`--all-features`, as CI does: each build gates different code.
 
 **`level`**: LevelDB keys (`key.rs`), sub-chunks, biomes, player and settings NBT. The LevelDB
 backend itself is `db.rs` and `iter.rs`, pure Rust on top of `rusty-leveldb`;
