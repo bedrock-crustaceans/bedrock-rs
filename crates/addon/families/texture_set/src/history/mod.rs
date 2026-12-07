@@ -1,11 +1,12 @@
 //! Texture sets as written, and the chain that reads them.
 //!
-//! The chain is `v1_16_100 → v1_21_30`. The client has no upgrade path: each of its two schemas
-//! reads only the documents whose `format_version` is exactly its version, and both fill the
-//! same runtime value. The one step is therefore the identity; it exists so the newest
+//! The chain is `v1_16_100 → v1_21_30 → v1_26_60`. The client has no upgrade path: each of its
+//! three schemas reads only the documents whose `format_version` is exactly its version, and all
+//! fill the same runtime value. The steps are therefore the identity; they exist so the newest
 //! document is a single type. Texture sets have no beta struct.
 
 pub mod v1_16_100;
+pub mod v1_21_30;
 
 use super::TextureSet;
 use super::upgrade_document;
@@ -24,8 +25,10 @@ bedrock_addon_core::version_chain! {
     pub enum TextureSetHistory {
         /// Format 1.16.100 exactly: four layers.
         V1_16_100(v1_16_100::TextureSet),
-        /// Format 1.21.30 exactly: the newest document.
-        V1_21_30(TextureSet),
+        /// Format 1.21.30 exactly: the five layers, read by `JsonUtil`.
+        V1_21_30(v1_21_30::TextureSet),
+        /// Format 1.26.60 exactly: the newest document, read by Cereal, `color` required.
+        V1_26_60(TextureSet),
     }
 }
 

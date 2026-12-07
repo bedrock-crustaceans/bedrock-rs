@@ -1,4 +1,4 @@
-//! Simplified spawn rules (behind the Simplified Spawn Rules experiment): a cereal struct, read
+//! Simplified spawn rules (format 1.21.60 up to the engine version): a cereal struct, read
 //! member by member by core's reader (`versioning::read_payload_with`); its numeric constraints and the placement-name validator.
 
 use super::codes;
@@ -16,8 +16,8 @@ use bedrock_addon_json::JsonPath;
 use bedrock_addon_json::{EncodeError, JsonSlice, Value};
 use bedrock_addon_shared_spawn::read::finding;
 
-/// Spawn rules in the simplified shape (format 1.21.60 and later, with the Simplified Spawn Rules
-/// experiment on): where an entity spawns is a named placement, and each condition is a weight
+/// Spawn rules in the simplified shape (format 1.21.60 and later, below the engine version):
+/// where an entity spawns is a named placement, and each condition is a weight
 /// with herds, permutations, a mob event and a biome filter.
 ///
 /// JSON: `{"format_version": "1.21.60", "minecraft:spawn_rules": {"description": {"identifier"},

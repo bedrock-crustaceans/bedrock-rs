@@ -3,9 +3,9 @@
 //! parse. Every finding carries the text the client logs, where it logs one.
 
 use super::codes;
-use super::history::{TextureSetHistory, v1_16_100};
+use super::history::{TextureSetHistory, v1_16_100, v1_21_30};
 use super::types::{LayerKind, LayerValue, Rgb, Rgba, TextureName, TextureSet};
-use bedrock_addon_core::diagnostic::cereal::unknown_child_option;
+use bedrock_addon_core::diagnostic::cereal::{missing_required_field, unknown_child_option};
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
     Code, CodeDef, Diagnostic, DiagnosticDetail, Diagnostics, Severity,
@@ -26,16 +26,20 @@ pub(super) const PAYLOAD: &str = "minecraft:texture_set";
 
 /// The first schema version.
 pub(super) const V1_16_100: FormatVersion = known::V1_16_100;
-/// The second, and newest, schema version.
+/// The second schema version, the last of the `JsonUtil` schemas.
 pub(super) const V1_21_30: FormatVersion = known::V1_21_30;
+/// The third, and newest, schema version: the one the client reads with a Cereal document.
+pub(super) const V1_26_60: FormatVersion = known::V1_26_60;
 
-/// Which of the two schemas reads a file.
+/// Which of the three schemas reads a file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Schema {
     /// Exactly 1.16.100.
     V1_16_100,
     /// Exactly 1.21.30.
     V1_21_30,
+    /// Exactly 1.26.60.
+    V1_26_60,
 }
 
 impl Schema {
@@ -44,7 +48,13 @@ impl Schema {
         match self {
             Self::V1_16_100 => V1_16_100,
             Self::V1_21_30 => V1_21_30,
+            Self::V1_26_60 => V1_26_60,
         }
+    }
+
+    /// Whether the client reads this version with a Cereal document, not a `JsonUtil` schema.
+    fn is_cereal(self) -> bool {
+        reads_as_cereal(self.version())
     }
 
     /// The schema a version selects: an exact match of the numbers and of the pre-release
@@ -53,13 +63,18 @@ impl Schema {
         if version.is_any() || !version.pre_release.is_empty() {
             return None;
         }
-        [Self::V1_16_100, Self::V1_21_30]
+        [Self::V1_16_100, Self::V1_21_30, Self::V1_26_60]
             .into_iter()
             .find(|schema| {
                 let v = schema.version();
                 (version.major, version.minor, version.patch) == (v.major, v.minor, v.patch)
             })
     }
+}
+
+/// Whether the client reads a document of `format` with a Cereal document: from 1.26.60 on.
+fn reads_as_cereal(format: FormatVersion) -> bool {
+    format >= V1_26_60
 }
 
 /// What reading a file gave: the struct its version selects, when every rule passed.
@@ -117,7 +132,7 @@ fn select_schema(written: Option<&Value>, file: &str, d: &mut Diagnostics) -> Op
         d.push(Diagnostic::warn(code).at(version_at));
         return None;
     };
-    // Any version but the two.
+    // Any version but the three.
     let schema = Schema::of(&version);
     if schema.is_none() {
         let code = codes::SET_UNSUPPORTED_VERSION.with([version.to_string(), file.to_owned()]);
@@ -171,15 +186,35 @@ pub(super) fn read(bytes: &[u8], file: &str, d: &mut Diagnostics) -> Read {
             d.push(unknown_option("'object'", payload_at.clone()));
             None
         }
-        Some((payload, Some(_))) => read_layers(payload, schema, &payload_at, d),
+        Some((payload, Some(_))) => {
+            let layers = read_layers(payload, schema, &payload_at, d);
+            // `color` is a required member of the Cereal document.
+            layers.filter(|layers| !schema.is_cereal() || has_colour(layers, &payload_at, d))
+        }
     };
     if errors(d) > before {
-        d.push(closing(&codes::SET_SCHEMA_FAILED, root_at));
+        // A Cereal document closes with its own line, not the schema-failed one.
+        if schema.is_cereal() {
+            d.push(cereal_closing(file, root_at));
+        } else {
+            d.push(closing(&codes::SET_SCHEMA_FAILED, root_at));
+        }
         return none(Some(schema));
     }
     let Some(layers) = layers else {
         return none(Some(schema));
     };
+    if schema.is_cereal() {
+        if let Some(rule) = cereal_validation(&layers) {
+            d.push(Diagnostic::of(rule).at(payload_at));
+            d.push(cereal_closing(file, root_at));
+            return none(Some(schema));
+        }
+        return Read {
+            value: Some(TextureSetHistory::V1_26_60(layers)),
+            schema: Some(schema),
+        };
+    }
     // The post-validation, on the members as written.
     let written_layers = payload.and_then(Value::as_object);
     let names = written_layers
@@ -198,7 +233,8 @@ pub(super) fn read(bytes: &[u8], file: &str, d: &mut Diagnostics) -> Read {
             heightmap: layers.heightmap,
             metalness_emissive_roughness: layers.metalness_emissive_roughness,
         }),
-        Schema::V1_21_30 => TextureSetHistory::V1_21_30(layers),
+        Schema::V1_21_30 => TextureSetHistory::V1_21_30(v1_21_30::TextureSet::from(layers)),
+        Schema::V1_26_60 => TextureSetHistory::V1_26_60(layers),
     };
     Read {
         value: Some(value),
@@ -209,6 +245,11 @@ pub(super) fn read(bytes: &[u8], file: &str, d: &mut Diagnostics) -> Read {
 /// The line the client logs after a failed pass.
 fn closing(line: &'static CodeDef<0>, at: JsonPath) -> Diagnostic {
     Diagnostic::of(line).at(at)
+}
+
+/// The line the client logs after a rejected document of the Cereal format.
+fn cereal_closing(file: &str, at: JsonPath) -> Diagnostic {
+    Diagnostic::of(codes::CEREAL_FAILED.with([file])).at(at)
 }
 
 /// A member the schema has no child for. The client logs nothing of its own for it.
@@ -222,6 +263,31 @@ fn unknown_member(at: JsonPath) -> Diagnostic {
 fn unknown_option(allowed: &str, at: JsonPath) -> Diagnostic {
     let code = bedrock_addon_core::diagnostic::cereal::unknown_child_option(allowed);
     Diagnostic::error(code).at(at)
+}
+
+/// Whether the Cereal document `layers` has its required `color`; tells the missing member
+/// when it has none.
+fn has_colour(layers: &TextureSet, payload_at: &JsonPath, d: &mut Diagnostics) -> bool {
+    let present = layers.color.is_some();
+    if !present {
+        let at = payload_at.child(LayerKind::Color.key());
+        d.push(Diagnostic::error(missing_required_field()).at(at));
+    }
+    present
+}
+
+/// The rule of the Cereal document's own validation that `layers` breaks: checked after the
+/// read, in the game's order.
+fn cereal_validation(layers: &TextureSet) -> Option<&'static CodeDef<0>> {
+    if layers.heightmap.is_some() && layers.normal.is_some() {
+        return Some(&codes::SET_HEIGHTMAP_AND_NORMAL_CEREAL);
+    }
+    if layers.metalness_emissive_roughness.is_some()
+        && layers.metalness_emissive_roughness_subsurface.is_some()
+    {
+        return Some(&codes::SET_MER_AND_MERS_CEREAL);
+    }
+    None
 }
 
 /// The first rule of the post-validation that `members` (each key of the payload, and whether
@@ -266,9 +332,12 @@ pub(super) fn read_layers(
 ) -> Option<TextureSet> {
     let before = d.len();
     let set = {
-        let mut read = KitRead::new(Reading::OWN, d)
-            .unknown_severity(Severity::Error)
-            .format(Some(schema.version()));
+        let mut read = KitRead::new(Reading::OWN, d).format(Some(schema.version()));
+        // The JsonUtil schemas fail on an unknown member; the Cereal document leaves the
+        // severity to the reading.
+        if !schema.is_cereal() {
+            read = read.unknown_severity(Severity::Error);
+        }
         read_document::<TextureSet>(&Node::new(layers, at.clone()), &mut read)
     };
     set.filter(|_| !d.iter().skip(before).any(Diagnostic::rejects))
@@ -373,6 +442,9 @@ impl Channels for Rgb {
 /// string or an array of channels. A value no child takes, or a four-member object (the client
 /// loads a zero colour; the crate rejects it), is told with the client's text.
 fn layer<C: Channels>(node: &Node<'_>, read: &mut KitRead<'_>) -> Option<LayerValue<C>> {
+    if read.known_format().is_some_and(reads_as_cereal) {
+        return cereal_layer(node, read);
+    }
     match colour(node.value()) {
         Colour::Name(name) => Some(LayerValue::Texture(name)),
         Colour::Hex(text) => {
@@ -399,6 +471,39 @@ fn layer<C: Channels>(node: &Node<'_>, read: &mut KitRead<'_>) -> Option<LayerVa
             None
         }
     }
+}
+
+/// A colour layer of a 1.26.60 set: `variant<Color255RGBA, string>` or `variant<Color255RGB,
+/// string>`. An image name, `#` and the channels' digits in hex, or one integer of 0 to 255
+/// per channel; any other value is the colour type's one line.
+fn cereal_layer<C: Channels>(node: &Node<'_>, read: &mut KitRead<'_>) -> Option<LayerValue<C>> {
+    let refusal = if C::COUNT == 4 {
+        &codes::COLOR_255_RGBA
+    } else {
+        &codes::COLOR_255_RGB
+    };
+    let value = match colour(node.value()) {
+        Colour::Name(name) => Some(LayerValue::Texture(name)),
+        Colour::Hex(text) => parse_hex(text, 2 * C::COUNT).map(|v| LayerValue::Hex(C::hex(v))),
+        Colour::Array(array) if array.len() == C::COUNT => {
+            byte_channels(array).map(|channels| LayerValue::Array(C::array(channels)))
+        }
+        Colour::Array(_) | Colour::FourMembers | Colour::Other => None,
+    };
+    if value.is_none() {
+        read.refuse(node, Code::from(refusal));
+    }
+    value
+}
+
+/// The elements of `array` as channels, when each is an integer of 0 to 255.
+fn byte_channels(array: &[Value]) -> Option<[f32; 4]> {
+    let mut channels = [0.0; 4];
+    for (slot, element) in channels.iter_mut().zip(array) {
+        let number = element.as_number().filter(|number| number.is_integer())?;
+        *slot = f32::from(u8::try_from(number.as_i64()?).ok()?);
+    }
+    Some(channels)
 }
 
 impl FromJson for LayerValue<Rgba> {

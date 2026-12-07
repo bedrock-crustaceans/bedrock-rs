@@ -1,9 +1,9 @@
-//! What the spawn tests share: contexts with and without the Simplified Spawn Rules experiment,
-//! loading one document, and finding diagnostics by code, severity and text.
+//! What the spawn tests share: contexts with and without experiments, loading one document, and
+//! finding diagnostics by code, severity and text.
 
 use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Severity};
 use bedrock_addon_core::document::{Content, Document, Rejected};
-use bedrock_addon_core::load::{Experiment, Experiments, LoadContext, LoadOptions};
+use bedrock_addon_core::load::{LoadContext, LoadOptions};
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::pack_identity::PackType;
 use bedrock_addon_core::version::MinEngineVersion;
@@ -31,19 +31,12 @@ pub fn with_options(options: &LoadOptions) -> LoadContext {
     cx
 }
 
-/// The options of a world with the Simplified Spawn Rules experiment on.
-pub fn simplified_options() -> LoadOptions {
-    let mut experiments = Experiments::new();
-    experiments.insert(Experiment::SimplifiedSpawnRules);
-    LoadOptions {
-        experiments,
+/// The context of a world with every experiment it can turn on.
+pub fn every_experiment() -> LoadContext {
+    with_options(&LoadOptions {
+        experiments: bedrock_addon_test_support::experiments::every_toggle(),
         ..LoadOptions::default()
-    }
-}
-
-/// The context with the Simplified Spawn Rules experiment on.
-pub fn experiment() -> LoadContext {
-    with_options(&simplified_options())
+    })
 }
 
 /// Loads `text` as `spawn_rules/x.json`.

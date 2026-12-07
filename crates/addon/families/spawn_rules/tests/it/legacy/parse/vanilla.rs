@@ -5,7 +5,11 @@ use bedrock_addon_core::id::EntityId;
 use bedrock_addon_family_spawn_rules::{Condition, Difficulty, MobSpawnRules, OneOrMany};
 use bedrock_addon_family_spawn_rules::{PopulationControl, SpawnRules};
 
-use crate::common::{DROP_4, context, engine_standard_template, fixture, found, loads, standard};
+use bedrock_addon_core::diagnostic::Severity;
+
+use crate::common::{
+    DROP_4, context, engine_standard_template, fixture, found, loads, names, rejected, standard,
+};
 
 /// The two conditions of the all-keys document, and the spawn rules of the first.
 fn all_keys() -> (Condition, MobSpawnRules, Condition) {
@@ -157,6 +161,18 @@ fn frostbite_has_three_conditions_of_weights_50_45_and_25() {
         .map(Condition::spawn_weight)
         .collect();
     assert_eq!(weights, [50, 45, 25]);
+}
+
+/// Vanilla's 1.26.70 stray declares the engine's own version. The game picks the reader by the
+/// version alone, in every world, and its simplified parser (half open to the engine) does not
+/// read the engine's version: the game refuses its own file.
+#[test]
+fn the_1_26_70_stray_is_refused_in_every_world() {
+    let d = rejected(&fixture("vanilla_1.26.70/stray.json"), &context());
+    assert_eq!(
+        names(&d, Severity::Error),
+        ["core/no_parser_for_version", "spawn_rules/failed_rules"]
+    );
 }
 
 #[test]

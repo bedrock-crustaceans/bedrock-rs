@@ -222,14 +222,13 @@ pub static TYPE_NOT_RECOGNIZED: CodeDef<2> = CodeDef::new(
 .game("Type '{}' not recognized for control: {}");
 
 /// A child that fails to be created fails its parent: the parent's namespace and name, then the
-/// child's.
+/// child's. The crate's own finding: the game's assert that said it is gone since 1.26.70.
 pub static CHILD_NOT_CREATED: CodeDef<4> = CodeDef::new(
     "json_ui/child_not_created",
     Kind::InvalidValue,
     Class::Lint,
     "{}.{} failed to create its child {}.{}",
-)
-.game("UIControlFactory parent control \"{}.{}\" failed to create child control \"{}.{}\", did you add a new type? Did you add it to the string-to-type function?");
+);
 
 /// An `ignored` that is neither a bool, an integer nor a binding.
 pub static IGNORED_INVALID: CodeDef<0> = CodeDef::new(
@@ -312,7 +311,7 @@ pub static ANCHOR_UNRECOGNIZED: CodeDef<1> = CodeDef::new(
     Class::Lint,
     "unknown anchor {}",
 )
-.game("Unrecognized anchor or alignment value: '{}'");
+.game("JSON UI unrecognized anchor or alignment value: '{}'");
 
 /// An `orientation` the game does not know.
 pub static ORIENTATION_UNKNOWN: CodeDef<1> = CodeDef::new(
@@ -380,14 +379,14 @@ pub static DEBUG_COLOR_UNRECOGNIZED: CodeDef<0> = CodeDef::new(
 
 // ---- expressions ----
 
-/// A quote in an expression that is never closed.
-pub static UNCLOSED_QUOTES: CodeDef<0> = CodeDef::new(
+/// A quote in an expression that is never closed; the argument is the whole expression.
+pub static UNCLOSED_QUOTES: CodeDef<1> = CodeDef::new(
     "json_ui/unclosed_quotes",
     Kind::InvalidValue,
     Class::Lint,
-    "a quote that is never closed",
+    "a quote that is never closed in {}",
 )
-.game("You didn't close your quotes >:( \n");
+.game("JSON UI parse failure: Unterminated string in expression: '{}'");
 
 /// A `#` in an expression outside quotes.
 pub static BARE_HASH: CodeDef<0> = CodeDef::new(
@@ -396,7 +395,7 @@ pub static BARE_HASH: CodeDef<0> = CodeDef::new(
     Class::Lint,
     "a # outside quotes",
 )
-.game("The # sign cannot be used without providing quotes around it!");
+.game("JSON UI parse failure: The # sign cannot be used without quotes around it");
 
 // ---- bindings ----
 

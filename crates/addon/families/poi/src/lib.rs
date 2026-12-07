@@ -3,7 +3,8 @@
 //! Points of interest: the two documents of a behaviour pack's `poi/blocks` and `poi/tags`,
 //! `minecraft:poi_block` (a POI type: the blocks that are one) and `minecraft:poi_tag` (a tag
 //! and its place in the tag hierarchy), each one struct at format 1.26.40, loaded together as
-//! the `Poi` group behind the `poi` experiment.
+//! the `Poi` group. From 1.26.70 the game reads them from every pack; before, only while the
+//! `poi` experiment was on.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
@@ -37,7 +38,7 @@ use bedrock_addon_core::id::{PoiTagId, PoiTypeId, kind};
 use bedrock_addon_core::load::{self, CollectionLoader, LoadContext, StackCx, Walk, WalkFile};
 use bedrock_addon_core::load::{Experiment, Reported};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
-use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
+use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, known};
 use bedrock_addon_core::versioning::{
     BelowFloor, DocumentRead, Envelope, Family, InputKind, Loaded, MissingVersion, NoComponents,
     Parsed, Single, ValidateCx, finish_file, parse_as_written, parse_document,
@@ -55,7 +56,7 @@ use resolve::{TagRecord, TypeRecord, resolve};
 /// A type is keyed by its `description.identifier`; the definition loaded last wins (the
 /// stack is walked from the lowest pack up, so the highest pack's), and a block listed by two
 /// types belongs to the one loaded last. The tag documents of one identifier are unioned.
-/// Nothing is loaded without the `poi` experiment.
+/// A context below 1.26.70 loads nothing without the `poi` experiment.
 #[derive(Debug)]
 #[non_exhaustive]
 pub struct Poi {
@@ -65,8 +66,8 @@ pub struct Poi {
     pub tags: Registry<PoiTag>,
     /// What the documents resolve to together: each block's type and the tag hierarchy.
     pub(crate) resolved: resolve::Resolved,
-    /// The findings of the group itself: the experiment gate and the checks over every
-    /// document.
+    /// The findings of the group itself: the experiment gate (below 1.26.70) and the checks
+    /// over every document.
     pub(crate) findings: Diagnostics,
 }
 
@@ -180,7 +181,7 @@ impl JsonDocument for PoiType {
     type Family = PoiTypeFamily;
     const SIDES: &'static [PackSide] = &[PackSide::Behavior];
 
-    /// Not read at all without the `poi` experiment.
+    /// Below 1.26.70, not read at all without the `poi` experiment.
     fn read(origin: Origin, bytes: &[u8], cx: &LoadContext) -> DocumentRead<PoiTypeFamily> {
         read::<PoiTypeFamily>(origin, bytes, cx)
     }
@@ -246,7 +247,7 @@ impl JsonDocument for PoiTag {
     type Family = PoiTagFamily;
     const SIDES: &'static [PackSide] = &[PackSide::Behavior];
 
-    /// Not read at all without the `poi` experiment.
+    /// Below 1.26.70, not read at all without the `poi` experiment.
     fn read(origin: Origin, bytes: &[u8], cx: &LoadContext) -> DocumentRead<PoiTagFamily> {
         read::<PoiTagFamily>(origin, bytes, cx)
     }
@@ -292,15 +293,16 @@ fn malformed() -> Diagnostic {
     Diagnostic::of(core_codes::SYNTAX.with(["not UTF-8 JSON within the nesting limit"]))
 }
 
-/// Whether the POI documents of a pack loaded with `cx` are read at all: vanilla builds the
-/// whole POI system, its loaders included, only under the `poi` experiment: when the level is
-/// set up, the experiment check skips the registry, both loaders and the serialisation.
+/// Whether the POI documents of a pack loaded with `cx` are read at all. From 1.26.70 the game
+/// builds the POI registry and walks `poi/blocks` and `poi/tags` of every pack when it sets the
+/// level up, with no experiment test. Before, the whole system (registry, both loaders and the
+/// serialisation) was built only under the `poi` experiment, a toggle the game no longer has.
 fn enabled(cx: &LoadContext) -> bool {
-    cx.experiments.contains(Experiment::Poi)
+    cx.engine_version >= known::V1_26_70 || cx.experiments.contains(Experiment::Poi)
 }
 
-/// The finding of a file that is not read because the `poi` experiment is off
-/// (the crate's own note: vanilla says nothing).
+/// The finding of a file that is not read because the `poi` experiment is off, in a context
+/// below 1.26.70 (the crate's own note: vanilla says nothing).
 fn gate_closed() -> Diagnostic {
     Diagnostic::of(&core_codes::MISSING_TOGGLES).severity(Severity::Info)
 }
@@ -435,7 +437,8 @@ pub enum PoiFile {
     Type(Box<Contribution<PoiType>>),
     /// A file of `poi/tags`, loaded as a `minecraft:poi_tag` document.
     Tag(Box<Contribution<PoiTag>>),
-    /// A file of a pack loaded without the `poi` experiment: not read, only where it is.
+    /// A file of a pack loaded below 1.26.70 without the `poi` experiment: not read, only
+    /// where it is.
     Gated(Box<Origin>),
 }
 
@@ -451,8 +454,8 @@ fn contribution<D: JsonDefinition>(file: &WalkFile, cx: &LoadContext) -> Contrib
 
 /// Parses one walked file as the document of its directory: `poi/blocks` holds types and
 /// `poi/tags` tags, whatever the payload key says (a file of the other kind has no payload
-/// under the key its loader asks for: `MissingPayload`). Without the `poi` experiment the
-/// file is not read at all.
+/// under the key its loader asks for: `MissingPayload`). Below 1.26.70 and without the `poi`
+/// experiment the file is not read at all.
 fn parse_walk_file(file: &WalkFile, cx: &LoadContext) -> PoiFile {
     if !enabled(cx) {
         return PoiFile::Gated(Box::new(origin_of(file)));

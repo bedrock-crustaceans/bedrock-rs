@@ -239,6 +239,29 @@ fn a_renderer_must_be_one_the_game_has() {
     );
 }
 
+/// The 1.26.70 paper doll reads `coco_presentation` (a string) and `use_live_player` (a bool).
+#[test]
+fn the_paper_dolls_presentation_members_are_typed() {
+    let doll = |members: &str| {
+        format!(r#""k": {{ "type": "custom", "renderer": "paper_doll_renderer", {members} }}"#)
+    };
+    clean(&doll(
+        r#""coco_presentation": "ambient", "use_live_player": true"#,
+    ));
+    expect(
+        &doll(r#""coco_presentation": 1"#),
+        "json_ui/expected_string",
+        "JSON UI parse failure - expected a string.",
+        "k/coco_presentation",
+    );
+    expect(
+        &doll(r#""use_live_player": "yes""#),
+        "json_ui/expected_bool",
+        "JSON UI parse failure - expected a bool.",
+        "k/use_live_player",
+    );
+}
+
 /// The Android 1.26.20 binary logs "Unrecognized renderer" for it; we accept it, because
 /// vanilla's own `hud_screen.json` uses it and the Windows retail build has it.
 #[test]
@@ -404,7 +427,7 @@ fn each_unknown_enum_value_has_its_text() {
     for (definition, text) in [
         (
             r#""k": { "type": "panel", "anchor_to": "middle" }"#,
-            "Unrecognized anchor or alignment value: 'middle'",
+            "JSON UI unrecognized anchor or alignment value: 'middle'",
         ),
         (
             r#""k": { "type": "label", "text": "t", "text_alignment": "justify" }"#,
@@ -448,7 +471,7 @@ fn each_unknown_enum_value_has_its_text() {
         assert_eq!(
             (found.0, found.1.as_str()),
             (
-                if text.starts_with("Unrecognized anchor") {
+                if text.starts_with("JSON UI unrecognized anchor") {
                     "json_ui/anchor_unrecognized"
                 } else if text.starts_with("JSON UI parse failure - Text Alignment") {
                     "json_ui/text_alignment_invalid"

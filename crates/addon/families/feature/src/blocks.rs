@@ -229,6 +229,66 @@ pub struct MultiBlockFeature {
     pub may_replace: Option<Vec<BlockDescriptor>>,
 }
 
+// ---- crevasse --------------------------------------------------------------------------------
+
+/// `minecraft:crevasse_feature` (engine 1.26.70, format 1.26.50): a crevasse carved into the
+/// surface and filled, its length, width and depth chosen within the bounds each member states.
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[schema(molang = DESCRIPTOR_TAGS)]
+pub struct CrevasseFeature {
+    /// JSON `description`.
+    pub description: Description,
+    /// The longest end-to-end length in blocks, 4 to 16 (JSON `max_length`; absent is 16).
+    #[schema(min = 4, max = 16)]
+    pub max_length: Option<JsonInt>,
+    /// The widest cross-section in blocks, 2 to 8 (JSON `max_width`; absent is 4).
+    #[schema(min = 2, max = 8)]
+    pub max_width: Option<JsonInt>,
+    /// The connected horizontal footprint needed before carving begins, 1 to 32 (JSON
+    /// `min_footprint`; absent is 10).
+    #[schema(min = 1, max = 32)]
+    pub min_footprint: Option<JsonInt>,
+    /// The horizontal curvature of the path, 0 to 16 (JSON `twistiness`; absent is 4).
+    #[schema(min = 0.0, max = 16.0)]
+    pub twistiness: Option<f32>,
+    /// The range the carve depth is chosen from, each end 4 to 32 blocks below the surface
+    /// (JSON `carve_depth`; absent is 6 to 10).
+    #[schema(min = 4, max = 32)]
+    pub carve_depth: Option<IntRange>,
+    /// The range of the depth from which blocks are filled, each end 0 to 32 (JSON
+    /// `fill_depth`; absent is 4 to 6).
+    #[schema(min = 0, max = 32)]
+    pub fill_depth: Option<IntRange>,
+    /// The block at the surface of the crevasse; absent leaves it open (JSON `surface_block`).
+    pub surface_block: Option<BlockDescriptor>,
+    /// The block the crevasse is filled with; absent leaves it empty (JSON `fill_block`).
+    pub fill_block: Option<BlockDescriptor>,
+}
+
+impl CrevasseFeature {
+    /// The longest length: `max_length`, or 16.
+    pub fn longest(&self) -> i32 {
+        self.max_length.as_ref().map_or(16, |length| length.0)
+    }
+
+    /// The widest cross-section: `max_width`, or 4.
+    pub fn widest(&self) -> i32 {
+        self.max_width.as_ref().map_or(4, |width| width.0)
+    }
+
+    /// The footprint needed: `min_footprint`, or 10.
+    pub fn footprint(&self) -> i32 {
+        self.min_footprint
+            .as_ref()
+            .map_or(10, |footprint| footprint.0)
+    }
+
+    /// The curvature: `twistiness`, or 4.
+    pub fn curvature(&self) -> f32 {
+        self.twistiness.unwrap_or(4.0)
+    }
+}
+
 // ---- multiface, fossil, geode ------------------------------------------------------------------
 
 /// `minecraft:multiface_feature`: a block that covers faces of neighbouring blocks and spreads.
@@ -584,6 +644,12 @@ pub(crate) const MULTI_BLOCK_FORMAT: FormatVersion = known::V1_26_40;
 /// The engine that adds `horizontal_tree_decoration_feature`.
 pub(crate) const HORIZONTAL_TREE_DECORATION_ENGINE: FormatVersion = known::V1_26_40;
 
+/// The format floor of `crevasse_feature` (feature version 6).
+pub(crate) const CREVASSE_FORMAT: FormatVersion = known::V1_26_50;
+
+/// The engine that adds `crevasse_feature`.
+pub(crate) const CREVASSE_ENGINE: FormatVersion = known::V1_26_70;
+
 strict_struct!(GrowingPlantFeature, V1_13_0);
 strict_struct!(PartiallyExposedBlobFeature, V1_13_0);
 strict_struct!(VegetationPatchFeature, V1_13_0);
@@ -609,6 +675,7 @@ refers!(AttachConditions {
     "diagonal" => diagonal,
 });
 refers!(MultiBlockFeature { "places_block" => places_block, "may_replace" => may_replace });
+refers!(CrevasseFeature { "surface_block" => surface_block, "fill_block" => fill_block });
 refers!(MultifaceFeature { "places_block" => places_block, "can_place_on" => can_place_on });
 refers!(FossilFeature { "ore_block" => ore_block });
 refers!(GeodeFeature {

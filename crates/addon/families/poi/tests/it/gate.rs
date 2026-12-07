@@ -1,22 +1,35 @@
-//! The `poi` experiment gate: without the experiment a pack's POI files are not read, only
-//! counted once.
+//! The gate on the engine and the `poi` experiment: from 1.26.70 every pack's POI files are
+//! read with no experiment; below that, without the experiment they are not read, only counted
+//! once.
 
 use bedrock_addon_core::diagnostic::{Diagnostic, Severity, codes};
 use bedrock_addon_core::document::{Content, JsonDocument};
-use bedrock_addon_core::load::LoadOptions;
+use bedrock_addon_core::load::{LoadContext, LoadOptions};
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_family_poi::history;
 use bedrock_addon_family_poi::{PoiTag, PoiType};
 
 use super::common::{
-    block_of, context, context_with, describe, file, fixture_group_with, found, group_with,
-    load_with, loads, names, tag_of,
+    block_of, context, context_before_1_26_70, describe, file, fixture_group_in,
+    fixture_group_with, found, group_in, group_of_packs, load_with, loads, names,
+    poi_experiment_options, tag_of,
 };
 
-/// A single-file load without the experiment: one `MissingToggles` info and no value.
+/// The context of a game below 1.26.70 with no experiment.
+fn off() -> LoadContext {
+    context_before_1_26_70(&LoadOptions::default())
+}
+
+/// A group of `files` loaded below 1.26.70 without the experiment.
+fn gated_group(files: &[(&str, &str)]) -> bedrock_addon_family_poi::Poi {
+    group_in(files, &LoadOptions::default(), &off())
+}
+
+/// A single-file load below 1.26.70 without the experiment: one `MissingToggles` info and no
+/// value.
 #[track_caller]
 fn gated<T: Content + std::fmt::Debug>(text: &str) {
-    let off = context_with(&LoadOptions::default(), false);
+    let off = off();
     let rejected = load_with::<T>(text, &off).expect_err("the gate is closed");
     assert_eq!(rejected.diagnostics.iter().count(), 1);
     let finding = rejected.diagnostics.iter().next().unwrap();
@@ -25,8 +38,20 @@ fn gated<T: Content + std::fmt::Debug>(text: &str) {
 }
 
 #[test]
-fn a_group_without_the_experiment_parses_nothing_and_says_so_once() {
+fn a_1_26_70_pack_reads_its_poi_documents_without_the_experiment() {
     let poi = fixture_group_with("no_experiment", &LoadOptions::default(), false);
+    assert_eq!(
+        (poi.types.len(), poi.tags.len()),
+        (1, 0),
+        "{}",
+        describe(poi.diagnostics())
+    );
+    assert_eq!(found(&poi, "core/missing_toggles").len(), 0);
+}
+
+#[test]
+fn a_group_below_1_26_70_without_the_experiment_parses_nothing_and_says_so_once() {
+    let poi = fixture_group_in("no_experiment", &LoadOptions::default(), &off());
     assert_eq!(
         (poi.types.len(), poi.tags.len()),
         (0, 0),
@@ -53,12 +78,49 @@ fn a_group_without_the_experiment_parses_nothing_and_says_so_once() {
 }
 
 #[test]
-fn without_the_experiment_a_tag_file_is_gated_too() {
-    let poi = group_with(
-        &[("poi/tags/civic.json", &tag_of("test:civic", ""))],
-        &LoadOptions::default(),
-        false,
+fn below_1_26_70_the_gate_reports_once_per_pack_at_its_first_file() {
+    let forge = block_of("test:forge", "", r#"["minecraft:anvil"]"#);
+    let civic = tag_of("test:civic", "");
+    let top: &[(&str, &str)] = &[
+        ("poi/blocks/b.json", &forge),
+        ("poi/tags/a.json", &civic),
+        ("poi/blocks/sub/c.json", &forge),
+    ];
+    let low: &[(&str, &str)] = &[("poi/tags/z.json", &civic)];
+    let bare: &[(&str, &str)] = &[("blocks/x.json", "{}")];
+    let poi = group_of_packs(&[top, low, bare], &LoadOptions::default(), &off());
+    let mut places: Vec<(Option<usize>, Option<&str>)> = found(&poi, "core/missing_toggles")
+        .iter()
+        .map(|d| {
+            (
+                d.location
+                    .pack
+                    .as_ref()
+                    .and_then(bedrock_addon_core::pack_identity::PackRef::index),
+                file(d),
+            )
+        })
+        .collect();
+    places.sort();
+    assert_eq!(
+        places,
+        [
+            (Some(0), Some("poi/blocks/b.json")),
+            (Some(1), Some("poi/tags/z.json"))
+        ],
+        "one per pack with POI files, at the first in walk order"
     );
+    assert_eq!(
+        poi.diagnostics().count(),
+        2,
+        "{}",
+        describe(poi.diagnostics())
+    );
+}
+
+#[test]
+fn below_1_26_70_without_the_experiment_a_tag_file_is_gated_too() {
+    let poi = gated_group(&[("poi/tags/civic.json", &tag_of("test:civic", ""))]);
     assert_eq!(poi.tags.len(), 0);
     assert_eq!(
         names(poi.diagnostics(), Severity::Info),
@@ -67,12 +129,8 @@ fn without_the_experiment_a_tag_file_is_gated_too() {
 }
 
 #[test]
-fn without_the_experiment_a_broken_file_is_not_even_read() {
-    let poi = group_with(
-        &[("poi/blocks/broken.json", "{ this is not JSON")],
-        &LoadOptions::default(),
-        false,
-    );
+fn below_1_26_70_without_the_experiment_a_broken_file_is_not_even_read() {
+    let poi = gated_group(&[("poi/blocks/broken.json", "{ this is not JSON")]);
     assert_eq!(names(poi.diagnostics(), Severity::Error), [] as [&str; 0]);
     assert_eq!(
         names(poi.diagnostics(), Severity::Info),
@@ -81,8 +139,13 @@ fn without_the_experiment_a_broken_file_is_not_even_read() {
 }
 
 #[test]
-fn with_the_experiment_the_same_broken_file_is_an_error() {
-    let poi = super::common::group(&[("poi/blocks/broken.json", "{ this is not JSON")]);
+fn below_1_26_70_with_the_experiment_the_same_broken_file_is_an_error() {
+    let options = poi_experiment_options();
+    let poi = group_in(
+        &[("poi/blocks/broken.json", "{ this is not JSON")],
+        &options,
+        &context_before_1_26_70(&options),
+    );
     assert_eq!(
         names(poi.diagnostics(), Severity::Error),
         ["core/document_json"]
@@ -107,7 +170,7 @@ fn a_tag_loaded_on_its_own_without_the_experiment_is_rejected_unparsed() {
 
 #[test]
 fn parsing_as_written_is_gated_like_the_whole_load() {
-    let off = context_with(&LoadOptions::default(), false);
+    let off = off();
     let path = PackPath::new("poi/document.json").unwrap();
     let forge = block_of("test:forge", "", r#"["minecraft:anvil"]"#);
     let civic = tag_of("test:civic", "");
@@ -127,7 +190,7 @@ fn parsing_as_written_is_gated_like_the_whole_load() {
 #[test]
 fn the_upgrade_is_gated_like_the_whole_load() {
     let on = context();
-    let off = context_with(&LoadOptions::default(), false);
+    let off = off();
     let path = PackPath::new("poi/document.json").unwrap();
     let forge = block_of("test:forge", "", r#"["minecraft:anvil"]"#);
     let civic = tag_of("test:civic", "");

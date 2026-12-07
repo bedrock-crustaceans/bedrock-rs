@@ -588,14 +588,24 @@ pub(crate) fn enchant_options(node: &Node<'_>, read: &mut Read<'_>) -> Option<Ve
     })
 }
 
-/// `carry_over_block_entity_data.dynamic_properties`: a bool; anything else logs vanilla's
-/// error and keeps `false`: a kept error, since the function and the table load.
-pub(crate) fn dynamic_properties(node: &Node<'_>, read: &mut Read<'_>) -> Option<bool> {
+/// A flag of `carry_over_block_entity_data`: a bool; anything else logs the game's error `code`
+/// and keeps `false`: a kept error, since the function and the table load.
+fn bool_flag(node: &Node<'_>, read: &mut Read<'_>, code: &'static CodeDef<0>) -> Option<bool> {
     let flag = node.value().as_bool();
     if flag.is_none() {
-        tell(read, node, &codes::DYNAMIC_PROPERTIES);
+        tell(read, node, code);
     }
     flag
+}
+
+/// `carry_over_block_entity_data.dynamic_properties`.
+pub(crate) fn dynamic_properties(node: &Node<'_>, read: &mut Read<'_>) -> Option<bool> {
+    bool_flag(node, read, &codes::DYNAMIC_PROPERTIES)
+}
+
+/// `carry_over_block_entity_data.entity_storage`.
+pub(crate) fn entity_storage(node: &Node<'_>, read: &mut Read<'_>) -> Option<bool> {
+    bool_flag(node, read, &codes::ENTITY_STORAGE)
 }
 
 /// A banner type: a name or 0..1; any other value is vanilla's error and keeps the default.

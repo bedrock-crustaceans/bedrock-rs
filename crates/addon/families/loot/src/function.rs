@@ -201,6 +201,9 @@ pub enum FunctionKind {
         /// JSON `dynamic_properties`: also copy the dynamic properties (default `false`).
         #[schema(read_with = read::dynamic_properties, reads_null)]
         dynamic_properties: Option<bool>,
+        /// JSON `entity_storage`: also copy the stored entities (default `false`).
+        #[schema(read_with = read::entity_storage, reads_null)]
+        entity_storage: Option<bool>,
     },
 }
 

@@ -3,7 +3,7 @@
 
 use bedrock_addon_family_spawn_rules::Placement;
 
-use crate::common::{REGISTERED, engine, experiment, found, load, loads, modern, simplified};
+use crate::common::{REGISTERED, context, engine, found, load, loads, modern, simplified};
 
 /// A simplified document with a placement of `kind` and every other placement member given, and
 /// one condition using the herd, permutation and mob event members.
@@ -24,7 +24,7 @@ fn every_placement_type_reads_as_written() {
         "minecraft:in_lava",
         "minecraft:no_restrictions",
     ] {
-        let document = loads(&full_placement(kind), &experiment());
+        let document = loads(&full_placement(kind), &context());
         assert!(
             document.diagnostics().is_empty(),
             "{kind}: {:#?}",
@@ -37,7 +37,7 @@ fn every_placement_type_reads_as_written() {
 
 #[test]
 fn the_other_placement_members_read_as_written() {
-    let document = loads(&full_placement("minecraft:on_ground"), &experiment());
+    let document = loads(&full_placement("minecraft:on_ground"), &context());
     let placement = simplified(&document).placement.as_ref().unwrap();
     assert_eq!(placement.resolved_heightmap(), "minecraft:motion_blocking");
     assert_eq!(placement.resolved_spawn_predicate(), "minecraft:animal");
@@ -49,7 +49,7 @@ fn the_other_placement_members_read_as_written() {
 
 #[test]
 fn a_herd_without_a_min_reads_a_min_of_1() {
-    let document = loads(&full_placement("minecraft:on_ground"), &experiment());
+    let document = loads(&full_placement("minecraft:on_ground"), &context());
     let herds = simplified(&document).conditions.as_ref().unwrap()[0]
         .herds
         .clone()
@@ -59,7 +59,7 @@ fn a_herd_without_a_min_reads_a_min_of_1() {
 
 #[test]
 fn an_empty_herd_reads_a_min_and_a_max_of_1() {
-    let document = loads(&full_placement("minecraft:on_ground"), &experiment());
+    let document = loads(&full_placement("minecraft:on_ground"), &context());
     let herds = simplified(&document).conditions.as_ref().unwrap()[0]
         .herds
         .clone()
@@ -73,7 +73,7 @@ fn a_herd_in_the_middle_of_several_reads_its_own_members() {
         "1.21.60",
         r#", "conditions": [{"weight": 1, "herds": [{"min": 1}, {"max": 6}, {"min": 2, "max": 6, "event": "minecraft:make_white"}]}]"#,
     );
-    let document = loads(&text, &experiment());
+    let document = loads(&text, &context());
     let herds = simplified(&document).conditions.as_ref().unwrap()[0]
         .herds
         .clone()
@@ -83,7 +83,7 @@ fn a_herd_in_the_middle_of_several_reads_its_own_members() {
 
 #[test]
 fn a_permutation_reads_its_weight_and_min_guaranteed() {
-    let document = loads(&full_placement("minecraft:on_ground"), &experiment());
+    let document = loads(&full_placement("minecraft:on_ground"), &context());
     let condition = &simplified(&document).conditions.as_ref().unwrap()[0];
     let permute = &condition.permute_types.as_ref().unwrap()[0];
     assert_eq!((permute.weight, permute.min_guaranteed), (2, Some(1)));
@@ -91,14 +91,14 @@ fn a_permutation_reads_its_weight_and_min_guaranteed() {
 
 #[test]
 fn a_mob_event_filter_reads_as_written() {
-    let document = loads(&full_placement("minecraft:on_ground"), &experiment());
+    let document = loads(&full_placement("minecraft:on_ground"), &context());
     let condition = &simplified(&document).conditions.as_ref().unwrap()[0];
     assert_eq!(condition.mob_event_filter, Some("x:event".to_owned()));
 }
 
 #[test]
 fn a_placement_of_registered_names_loads_without_a_finding() {
-    let document = loads(&modern("1.21.60", REGISTERED), &experiment());
+    let document = loads(&modern("1.21.60", REGISTERED), &context());
     assert!(
         document.diagnostics().is_empty(),
         "{:#?}",
@@ -115,7 +115,7 @@ fn a_placement_of_registered_names_loads_without_a_finding() {
 fn a_document_without_a_placement_reads_its_optional_members_as_absent() {
     let document = loads(
         &modern("1.21.60", r#", "conditions": [{"weight": 99}]"#),
-        &experiment(),
+        &context(),
     );
     assert!(document.diagnostics().is_empty());
     let rules = simplified(&document);
@@ -128,7 +128,7 @@ fn a_document_without_a_placement_reads_its_optional_members_as_absent() {
 
 #[test]
 fn a_document_with_only_a_description_loads() {
-    assert!(load(&modern("1.21.60", ""), &experiment()).is_ok());
+    assert!(load(&modern("1.21.60", ""), &context()).is_ok());
 }
 
 #[test]
@@ -138,7 +138,7 @@ fn a_herd_with_min_above_max_loads_without_a_finding() {
             "1.21.60",
             r#", "conditions": [{"weight": 1, "herds": [{"min": 5, "max": 2}]}]"#,
         ),
-        &experiment(),
+        &context(),
     );
     assert!(document.diagnostics().is_empty());
 }
@@ -150,7 +150,7 @@ fn placement_names_without_a_namespace_resolve_to_the_games_defaults() {
             "1.21.60",
             r#", "placement": {"heightmap": "motion_blocking", "spawn_predicate": "monster"}, "conditions": []"#,
         ),
-        &experiment(),
+        &context(),
     );
     let placement = simplified(&document).placement.as_ref().unwrap();
     assert_eq!(
@@ -181,7 +181,7 @@ fn an_empty_placement_type_resolves_to_the_default_without_a_finding() {
             "1.21.60",
             r#", "placement": {"type": ""}, "conditions": []"#,
         ),
-        &experiment(),
+        &context(),
     );
     assert!(document.diagnostics().is_empty());
 }
@@ -189,7 +189,7 @@ fn an_empty_placement_type_resolves_to_the_default_without_a_finding() {
 #[test]
 fn the_engine_s_simplified_documents_load_without_a_finding() {
     for name in ["case-5.json", "case-6.json", "case-8.json", "case-9.json"] {
-        let document = loads(&engine(name), &experiment());
+        let document = loads(&engine(name), &context());
         assert!(
             found(document.diagnostics()).is_empty(),
             "{name}: {:#?}",

@@ -97,7 +97,8 @@ fn carry_over_with_the_experiment_is_accepted_without_dynamic_properties() {
     assert_eq!(
         functions(&on)[0].kind,
         FunctionKind::CarryOverBlockEntityData {
-            dynamic_properties: None
+            dynamic_properties: None,
+            entity_storage: None
         }
     );
 }

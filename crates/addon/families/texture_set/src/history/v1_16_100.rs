@@ -1,10 +1,10 @@
 //! The texture set of format 1.16.100: the first schema, without
 //! `metalness_emissive_roughness_subsurface`.
 
-use super::super::TextureSet as Latest;
 use super::super::read::{Schema, V1_16_100};
 use super::super::types::{LayerValue, Rgb, Rgba, TextureName};
 use super::super::write::{self, parse_layers};
+use super::v1_21_30::TextureSet as Next;
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::schema::Json;
 use bedrock_addon_core::version::FormatVersion;
@@ -53,9 +53,9 @@ impl VersionStruct for TextureSet {
 }
 
 impl TextureSet {
-    /// The same layers as the newest document holds them.
-    fn widen(self) -> Latest {
-        Latest {
+    /// The same layers as the 1.21.30 document holds them.
+    fn widen(self) -> Next {
+        Next {
             color: self.color,
             normal: self.normal,
             heightmap: self.heightmap,
@@ -68,9 +68,9 @@ impl TextureSet {
 /// The step `v1_16_100 → v1_21_30`: the four layers move unchanged and
 /// `metalness_emissive_roughness_subsurface` is absent.
 impl Upgrade for TextureSet {
-    type Next = Latest;
+    type Next = Next;
 
-    fn upgrade(self, _: &mut UpgradeCx<'_>) -> Latest {
+    fn upgrade(self, _: &mut UpgradeCx<'_>) -> Next {
         self.widen()
     }
 }

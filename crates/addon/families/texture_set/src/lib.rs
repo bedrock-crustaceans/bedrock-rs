@@ -9,10 +9,12 @@
 //! of the layers, are the stack's composition of this family with the texture files.
 //!
 //! The file's own rules stay hand code, as the client has them (`read`): the empty file, the
-//! version that selects one of its two schemas, the root's members, the post-validation. The
+//! version that selects one of its three schemas, the root's members, the post-validation. The
 //! layers are the derived read of [`TextureSet`] under that schema's format version
 //! (`metalness_emissive_roughness_subsurface` is `since_format` 1.21.30, an unknown member
 //! below it), with the client's texts; the colour parse is a leaf read of [`LayerValue`].
+//! Format 1.26.60 is the client's Cereal document: `color` is required, it has its own two
+//! validation lines and its own colour texts, and no `JsonUtil` closing line follows a failure.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
@@ -384,7 +386,7 @@ mod reading_table {
                 missing version: rejected: NoValidVersion
                 below floor: UseFormatVersion
                 empty document: Error
-                1.16.100..=1.21.30 (0..=1): json Own/ConvertAndTell/ClampAndTell/Warn/reports/lenient/Refuse, mcb Own/ConvertAndTell/ClampAndTell/Warn/reports/lenient/Refuse
+                1.16.100..=1.26.60 (0..=2): json Own/ConvertAndTell/ClampAndTell/Warn/reports/lenient/Refuse, mcb Own/ConvertAndTell/ClampAndTell/Warn/reports/lenient/Refuse
             ",
         );
     }

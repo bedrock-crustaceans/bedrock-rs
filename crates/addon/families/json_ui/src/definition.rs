@@ -400,6 +400,10 @@ pub(crate) struct Definition {
     use_player_paperdoll: Option<Value>,
     #[schema(read_by = "custom", getter = "bool")]
     use_skin_gui_scale: Option<Value>,
+    #[schema(read_by = "custom", getter = "string")]
+    coco_presentation: Option<Value>,
+    #[schema(read_by = "custom", getter = "bool")]
+    use_live_player: Option<Value>,
     #[schema(read_by = "custom", getter = "number")]
     camera_tilt_degrees: Option<Value>,
     #[schema(read_by = "custom", getter = "rotation")]

@@ -1,5 +1,5 @@
-//! Which shape and which version a document reads as: the two chains, the experiment that routes
-//! a file to the simplified shape, the floor, the ceiling and the missing or malformed
+//! Which shape and which version a document reads as: the two chains, the version that routes a
+//! file to the simplified shape, the floor, the ceiling and the missing or malformed
 //! `format_version`.
 
 use bedrock_addon_core::diagnostic::Severity;
@@ -9,8 +9,8 @@ use bedrock_addon_core::versioning::{Family, RangeModel, Selection, check_chain,
 use bedrock_addon_family_spawn_rules::{SimplifiedFamily, SpawnFamily, SpawnRules};
 
 use crate::common::{
-    REGISTERED, closes_with, context, document, experiment, has_text, legacy, loads, modern, names,
-    paths, rejected, standard, with,
+    closes_with, context, document, every_experiment, has_text, legacy, loads, modern, names,
+    rejected, standard,
 };
 
 fn selects<F: Family>(version: &str) -> Selection {
@@ -64,10 +64,10 @@ fn the_simplified_family_selects_its_struct_from_1_21_60_below_the_engine() {
 }
 
 #[test]
-fn a_beta_document_is_refused_in_both_shapes() {
+fn a_beta_document_is_refused_in_every_world() {
     // Neither family has a beta struct (`Beta = Infallible`).
     let text = document("beta", r#"{"description": {"identifier": "x:mob"}}"#);
-    for cx in [context(), experiment()] {
+    for cx in [context(), every_experiment()] {
         let d = rejected(&text, &cx);
         assert_eq!(
             names(&d, Severity::Error),
@@ -77,42 +77,49 @@ fn a_beta_document_is_refused_in_both_shapes() {
     }
 }
 
+/// The game picks the reader by `format_version` alone, in every world: a file of the standard
+/// shape at 1.21.70 is read as the simplified shape, whose conditions have no
+/// `minecraft:weight`, and is refused.
 #[test]
-fn without_the_experiment_every_version_reads_as_standard() {
-    for text in [
-        animal("1.8.0"),
-        animal("1.21.60"),
-        animal(&engine()),
-        modern("1.21.60", REGISTERED),
-    ] {
-        assert!(is_standard(&text, &context()), "{text}");
+fn a_standard_shape_file_at_1_21_70_is_refused_as_simplified_in_every_world() {
+    let text = document(
+        "1.21.70",
+        r#"{"description": {"identifier": "x:mob", "population_control": "animal"}, "conditions": [{"minecraft:weight": {"default": 3}}]}"#,
+    );
+    for cx in [context(), every_experiment()] {
+        let d = rejected(&text, &cx);
+        assert_eq!(
+            names(&d, Severity::Error),
+            ["core/missing_required_field", "spawn_rules/failed_rules"],
+            "{d:#?}"
+        );
     }
 }
 
 #[test]
-fn with_the_experiment_a_1_21_60_document_reads_as_simplified() {
-    let text = document("1.21.60", r#"{"description": {"identifier": "x:mob"}}"#);
-    assert!(matches!(
-        loads(&text, &experiment()).value(),
-        SpawnRules::Simplified(_)
-    ));
-}
-
-#[test]
-fn with_the_experiment_a_document_below_1_21_60_reads_as_standard() {
-    for version in ["1.8.0", "1.21.0", "1.21.50"] {
-        assert!(is_standard(&animal(version), &experiment()), "{version}");
+fn the_version_alone_selects_the_shape_in_every_world() {
+    for cx in [context(), every_experiment()] {
+        for version in ["1.8.0", "1.21.0", "1.21.50", "1.21.59"] {
+            assert!(is_standard(&animal(version), &cx), "{version}");
+        }
+        for version in ["1.21.60", "1.21.70", "1.26.60"] {
+            let text = document(version, r#"{"description": {"identifier": "x:mob"}}"#);
+            assert!(
+                matches!(loads(&text, &cx).value(), SpawnRules::Simplified(_)),
+                "{version}"
+            );
+        }
     }
 }
 
 #[test]
-fn a_standard_file_under_the_experiment_keeps_its_semantics() {
+fn a_standard_file_keeps_its_semantics() {
     // The game reads `[1.8.0, 1.21.60)` with its legacy parser and upgrades it lossily; we keep
     // the standard rules as they are.
     let text = legacy(
         r#"{"minecraft:weight": {"default": 3}, "minecraft:density_limit": {"surface": 2}, "minecraft:permute_type": [{"weight": 1, "entity_type": "x:a", "guaranteed_count": 1}]}"#,
     );
-    let document = loads(&text, &experiment());
+    let document = loads(&text, &context());
     let condition = &standard(&document).conditions.as_ref().unwrap()[0];
     assert_eq!(condition.to_spawn_rules().surface_cap, 2);
     assert_eq!(condition.to_spawn_rules().guaranteed.len(), 1);
@@ -124,7 +131,7 @@ fn a_new_shape_below_1_21_60_has_its_new_keys_told_unknown() {
         "1.21.0",
         r#"{"description": {"identifier": "x:mob", "population_control": "animal"}, "placement": {}, "conditions": [{"weight": 1}]}"#,
     );
-    let document = loads(&text, &experiment());
+    let document = loads(&text, &context());
     assert!(matches!(document.value(), SpawnRules::Standard(_)));
     assert_eq!(
         names(document.diagnostics(), Severity::Info),
@@ -133,38 +140,10 @@ fn a_new_shape_below_1_21_60_has_its_new_keys_told_unknown() {
 }
 
 #[test]
-fn the_new_shape_without_the_experiment_has_its_new_keys_told_unknown() {
-    // The game never looks at `placement` or the unprefixed keys; we tell them.
-    let off = loads(&modern("1.21.60", REGISTERED), &context());
-    let mut unknown = paths(&with(off.diagnostics(), |c| {
-        matches!(c.id(), "core/unrecognized_field")
-    }));
-    unknown.sort();
-    assert_eq!(
-        unknown,
-        [
-            "minecraft:spawn_rules/conditions/0/weight",
-            "minecraft:spawn_rules/placement",
-        ]
-    );
-}
-
-#[test]
-fn the_new_shape_without_the_experiment_lacks_a_population_control() {
-    // The missing pool leaves the rules unregistered.
-    let off = loads(&modern("1.21.60", REGISTERED), &context());
-    assert!(
-        names(off.diagnostics(), Severity::Info).contains(&"core/missing_required_field"),
-        "{:#?}",
-        off.diagnostics()
-    );
-}
-
-#[test]
 fn a_missing_format_version_reads_as_1_8_0_with_an_info() {
     // The game refuses the file; we read it at the floor and tell it.
     let text = r#"{"minecraft:spawn_rules": {"description": {"identifier": "x:mob", "population_control": "animal"}}}"#;
-    for cx in [context(), experiment()] {
+    for cx in [context(), every_experiment()] {
         let document = loads(text, &cx);
         assert!(matches!(document.value(), SpawnRules::Standard(_)));
         assert_eq!(standard(&document).effective_version().to_string(), "1.8.0");
@@ -224,9 +203,9 @@ fn a_format_version_written_as_an_array_reads_as_1_8_0() {
 }
 
 #[test]
-fn a_version_below_the_floor_or_beyond_the_engine_is_refused_under_the_experiment() {
+fn a_version_below_the_floor_or_beyond_the_engine_is_refused() {
     for version in ["1.7.0", "99.0.0"] {
-        let d = rejected(&modern(version, r#", "conditions": []"#), &experiment());
+        let d = rejected(&modern(version, r#", "conditions": []"#), &context());
         assert_eq!(
             names(&d, Severity::Error)[0],
             "core/no_parser_for_version",
@@ -238,7 +217,7 @@ fn a_version_below_the_floor_or_beyond_the_engine_is_refused_under_the_experimen
 #[test]
 fn the_engine_version_has_no_simplified_parser() {
     let engine = engine();
-    let d = rejected(&modern(&engine, r#", "conditions": []"#), &experiment());
+    let d = rejected(&modern(&engine, r#", "conditions": []"#), &context());
     assert!(
         has_text(
             &d,
@@ -258,6 +237,6 @@ fn a_version_just_below_the_engine_loads_as_simplified() {
         ENGINE_VERSION.minor,
         ENGINE_VERSION.patch - 10
     );
-    let loaded = loads(&modern(&below, r#", "conditions": []"#), &experiment());
+    let loaded = loads(&modern(&below, r#", "conditions": []"#), &context());
     assert!(matches!(loaded.value(), SpawnRules::Simplified(_)));
 }

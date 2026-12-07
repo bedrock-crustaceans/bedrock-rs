@@ -58,6 +58,17 @@ pub static SET_POST_FAILED: CodeDef<0> = CodeDef::new(
 )
 .game("Failed to post-validate schema ");
 
+/// The line after a 1.26.60-format document that was rejected, whichever rule rejected it; the
+/// argument is the file's path. The 1.26.70 game logs it at the end of its Cereal loader, and
+/// the 1.26.60 game has no such line.
+pub static CEREAL_FAILED: CodeDef<1> = CodeDef::new(
+    "texture_set/cereal_failed",
+    Kind::Closing,
+    Class::Error,
+    "texture set of the Cereal format failed to load",
+)
+.game("Failed to load texture set definition JSON at: {}");
+
 /// A required member is absent; the argument is its name.
 pub static SET_REQUIRED_CHILD: CodeDef<1> = CodeDef::new(
     "texture_set/set_required_child",
@@ -130,6 +141,44 @@ pub static SET_HEIGHTMAP_AND_NORMAL: CodeDef<0> = CodeDef::new(
 )
 .game("TextureSet contains both `heightmap` AND `normal` layers - this is not currently supported, and one should be removed");
 
+/// Both `heightmap` and `normal`, at format 1.26.60 (the Cereal document's own validation).
+pub static SET_HEIGHTMAP_AND_NORMAL_CEREAL: CodeDef<0> = CodeDef::new(
+    "texture_set/set_heightmap_and_normal_cereal",
+    Kind::InvalidValue,
+    Class::Error,
+    "invalid value",
+)
+.game("TextureSet contains both 'heightmap' AND 'normal' layers - one should be removed.");
+
+/// Both composite layers, at format 1.26.60 (the Cereal document's own validation).
+pub static SET_MER_AND_MERS_CEREAL: CodeDef<0> = CodeDef::new(
+    "texture_set/set_mer_and_mers_cereal",
+    Kind::InvalidValue,
+    Class::Error,
+    "invalid value",
+)
+.game("TextureSet contains both 'metalness_emissive_roughness' AND 'metalness_emissive_roughness_subsurface' layers.");
+
+/// A four-channel colour (`Color255RGBA`) of a 1.26.60 set that is not four integers of 0 to
+/// 255 and not `#` and eight hex digits.
+pub static COLOR_255_RGBA: CodeDef<0> = CodeDef::new(
+    "texture_set/color_255_rgba",
+    Kind::InvalidValue,
+    Class::Error,
+    "invalid value",
+)
+.game("Expected [r, g, b, a], with values in the 0-255 range, or a hex value with 8 characters (e.g. ARGB as #FFFFFFFF).");
+
+/// A three-channel colour (`Color255RGB`) of a 1.26.60 set that is not three integers of 0 to
+/// 255 and not `#` and six hex digits.
+pub static COLOR_255_RGB: CodeDef<0> = CodeDef::new(
+    "texture_set/color_255_rgb",
+    Kind::InvalidValue,
+    Class::Error,
+    "invalid value",
+)
+.game("Expected [r, g, b], with values in the 0-255 range, or a hex value with 6 characters (e.g. RGB as #FFFFFF).");
+
 /// A colour that is no array of three or more and no string.
 pub static BAD_COLOR: CodeDef<0> = CodeDef::new(
     "texture_set/bad_color",
@@ -165,6 +214,7 @@ pub static ALL: &[&CodeMeta] = &[
     SET_UNSUPPORTED_VERSION.meta(),
     SET_SCHEMA_FAILED.meta(),
     SET_POST_FAILED.meta(),
+    CEREAL_FAILED.meta(),
     SET_REQUIRED_CHILD.meta(),
     SET_HEX_8.meta(),
     SET_HEX_6.meta(),
@@ -173,6 +223,10 @@ pub static ALL: &[&CodeMeta] = &[
     SET_MER_AND_SINGLE.meta(),
     SET_MER_AND_MERS.meta(),
     SET_HEIGHTMAP_AND_NORMAL.meta(),
+    SET_HEIGHTMAP_AND_NORMAL_CEREAL.meta(),
+    SET_MER_AND_MERS_CEREAL.meta(),
+    COLOR_255_RGBA.meta(),
+    COLOR_255_RGB.meta(),
     BAD_COLOR.meta(),
     NOT_INTEGRAL.meta(),
     SET_NO_IMAGE.meta(),

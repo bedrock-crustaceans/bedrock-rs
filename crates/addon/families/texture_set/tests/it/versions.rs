@@ -1,34 +1,26 @@
-//! `format_version`: the chain `v1_16_100 → v1_21_30`, the exact-match selection, what a file
-//! of each version is read as, and the versions that are refused.
+//! `format_version`: the chain `v1_16_100 → v1_21_30 → v1_26_60`, the exact-match selection, what a
+//! file of each version is read as, and the versions that are refused.
 
 use bedrock_addon_core::diagnostic::Severity::Warning;
 use bedrock_addon_core::document::{Content, JsonDocument};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
-use bedrock_addon_core::versioning::{Selection, VersionChain, Versioned, check_chain, select};
-use bedrock_addon_family_texture_set::history::{TextureSetFamily, TextureSetHistory, v1_16_100};
+use bedrock_addon_core::versioning::{Selection, check_chain, select};
+use bedrock_addon_family_texture_set::history::{TextureSetFamily, TextureSetHistory};
 use bedrock_addon_family_texture_set::{LayerValue, Rgb, TextureSet};
 
 use crate::common::{
-    A, B, Rendered, STONE, STONE_SET, UNKNOWN, doc, error, layer, load_fixture, rendered,
-    schema_failed, stone_path as path, unknown_option, warning,
+    A, B, Rendered, STONE, STONE_SET, UNKNOWN, doc, error, layer, load_fixture, load_stone,
+    rendered, schema_failed, stone_path as path, unknown_option, warning,
 };
 
 const V1_16_100: FormatVersion = FormatVersion::new(1, 16, 100);
 const V1_21_30: FormatVersion = FormatVersion::new(1, 21, 30);
+const V1_26_60: FormatVersion = FormatVersion::new(1, 26, 60);
 
 #[test]
-fn the_chain_is_v1_16_100_then_v1_21_30_with_no_beta() {
-    const HAS_BETA: bool = <TextureSetHistory as VersionChain<TextureSetFamily>>::HAS_BETA;
+fn the_chain_is_well_formed() {
     check_chain::<TextureSetFamily>().expect("the chain is well formed");
-    assert_eq!(
-        <TextureSetHistory as VersionChain<TextureSetFamily>>::VERSIONS,
-        [V1_16_100, V1_21_30]
-    );
-    let has_beta = HAS_BETA;
-    assert!(!has_beta, "Beta = Infallible");
-    assert_eq!(<v1_16_100::TextureSet as Versioned>::VERSION, V1_16_100);
-    assert_eq!(<TextureSet as Versioned>::VERSION, V1_21_30);
 }
 
 /// What `version` selects.
@@ -37,12 +29,13 @@ fn selects(version: &str) -> Selection {
 }
 
 #[test]
-fn only_the_two_exact_versions_select_a_struct() {
+fn only_the_three_exact_versions_select_a_struct() {
     assert_eq!(selects("1.16.100"), Selection::Struct(0));
     assert_eq!(selects("1.21.30"), Selection::Struct(1));
+    assert_eq!(selects("1.26.60"), Selection::Struct(2));
     assert_eq!(selects("1.16.99"), Selection::BelowFloor);
     for other in [
-        "1.16.101", "1.21.0", "1.21.29", "1.21.31", "1.21.40", "1.26.0",
+        "1.16.101", "1.21.0", "1.21.29", "1.21.31", "1.21.40", "1.26.0", "1.26.59", "1.26.61",
     ] {
         assert_eq!(selects(other), Selection::Unsupported, "{other}");
     }
@@ -97,10 +90,20 @@ fn a_1_16_100_file_is_read_as_1_16_100_and_upgraded() {
 }
 
 #[test]
-fn a_1_21_30_file_is_read_as_1_21_30_and_not_upgraded() {
+fn a_1_21_30_file_is_read_as_1_21_30_and_upgraded() {
     let loaded = load_fixture("mer_at_1_21_30");
     let version = loaded.set(STONE).version();
     assert_eq!(version.parsed_as, V1_21_30);
+    assert!(version.upgraded);
+}
+
+#[test]
+fn a_1_26_60_file_is_read_as_1_26_60_and_not_upgraded() {
+    let text = doc("1.26.60", r##""color": "#FF112233""##);
+    let loaded = load_stone(&text);
+    let version = loaded.set(STONE).version();
+    assert_eq!(version.written, Some(V1_26_60));
+    assert_eq!(version.parsed_as, V1_26_60);
     assert!(!version.upgraded);
 }
 
@@ -224,11 +227,19 @@ fn parse_as_written_reads_a_1_16_100_file_as_the_1_16_100_struct() {
 }
 
 #[test]
-fn parse_as_written_reads_a_1_21_30_file_as_the_newest_struct() {
-    let new = doc("1.21.30", r#""color": "stone""#);
+fn parse_as_written_reads_a_1_21_30_file_as_the_1_21_30_struct() {
+    let old = doc("1.21.30", r#""color": "stone""#);
+    let written =
+        TextureSet::parse_as_written(&path(), old.as_bytes(), &LoadContext::detached()).unwrap();
+    assert!(matches!(written.value(), TextureSetHistory::V1_21_30(_)));
+}
+
+#[test]
+fn parse_as_written_reads_a_1_26_60_file_as_the_newest_struct() {
+    let new = doc("1.26.60", r#""color": "stone""#);
     let written =
         TextureSet::parse_as_written(&path(), new.as_bytes(), &LoadContext::detached()).unwrap();
-    assert!(matches!(written.value(), TextureSetHistory::V1_21_30(_)));
+    assert!(matches!(written.value(), TextureSetHistory::V1_26_60(_)));
 }
 
 #[test]

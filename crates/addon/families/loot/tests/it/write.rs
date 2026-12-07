@@ -358,7 +358,7 @@ fn carry_over_writes_its_parameter_back() {
     let cx = cx_at(1, 26, 50, true);
     let table = load_in(
         &with_functions(
-            r#"{"function": "carry_over_block_entity_data", "dynamic_properties": true}"#,
+            r#"{"function": "carry_over_block_entity_data", "dynamic_properties": true, "entity_storage": true}"#,
         ),
         &cx,
     )
@@ -368,6 +368,7 @@ fn carry_over_writes_its_parameter_back() {
         written.contains(r#""dynamic_properties": true"#),
         "{written}"
     );
+    assert!(written.contains(r#""entity_storage": true"#), "{written}");
     assert_eq!(load_in(&written, &cx).unwrap().value(), table.value());
 }
 

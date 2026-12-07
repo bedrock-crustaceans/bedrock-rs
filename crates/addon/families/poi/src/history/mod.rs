@@ -34,7 +34,7 @@ pub type PoiTagHistory = Single<PoiTagFamily>;
 ///
 /// # Errors
 ///
-/// Returns [`Rejected`] when a check refuses the document, or the `poi` experiment is off; it
+/// Returns [`Rejected`] when a check refuses the document, or the context is below 1.26.70 with the `poi` experiment off; it
 /// carries every finding about the file.
 pub fn upgrade_type(
     document: Document<PoiTypeHistory>,
@@ -47,7 +47,7 @@ pub fn upgrade_type(
 ///
 /// # Errors
 ///
-/// Returns [`Rejected`] when a check refuses the document, or the `poi` experiment is off; it
+/// Returns [`Rejected`] when a check refuses the document, or the context is below 1.26.70 with the `poi` experiment off; it
 /// carries every finding about the file.
 pub fn upgrade_tag(
     document: Document<PoiTagHistory>,

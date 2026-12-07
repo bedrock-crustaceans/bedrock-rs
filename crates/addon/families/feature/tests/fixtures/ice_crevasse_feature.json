@@ -1,0 +1,1 @@
+{"format_version":"1.26.50","minecraft:crevasse_feature":{"description":{"identifier":"minecraft:ice_crevasse_feature"},"max_width":4,"max_length":16,"min_footprint":10,"twistiness":4.0,"carve_depth":{"range_min":6,"range_max":10},"fill_depth":{"range_min":4,"range_max":6},"fill_block":"minecraft:water","surface_block":"minecraft:brittle_ice"}}

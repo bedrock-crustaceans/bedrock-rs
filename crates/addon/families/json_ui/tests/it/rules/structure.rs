@@ -60,18 +60,32 @@ fn a_child_that_cannot_be_created_is_reported_with_its_parent() {
     let found = lint(
         r#""p": { "type": "panel", "controls": [ { "c": { "type": "nope" } }, { "d@a.missing": {} }, { "e@a.p": {} } ] }"#,
     );
-    let texts: Vec<&str> = found.iter().map(|f| f.1.as_str()).collect();
+    let codes: Vec<&str> = found.iter().map(|f| f.0).collect();
     assert_eq!(
-        texts,
+        codes,
         [
-            "Type 'nope' not recognized for control: c",
-            "UIControlFactory parent control \"a.p\" failed to create child control \"a.c\", did you add a new type? Did you add it to the string-to-type function?",
-            "Type not specified (or @-base not found) for control: d",
-            "UIControlFactory parent control \"a.p\" failed to create child control \"a.d\", did you add a new type? Did you add it to the string-to-type function?",
+            "json_ui/type_not_recognized",
+            "json_ui/child_not_created",
+            "json_ui/type_not_specified",
+            "json_ui/child_not_created",
         ]
     );
     assert_eq!(found[0].2, "p/controls/0/c/type");
     assert_eq!(found[2].2, "p/controls/1/d@a.missing");
+}
+
+/// 1.26.70 dropped the assert that said it: the parent's failure is the crate's own finding.
+#[test]
+fn the_parent_of_a_child_that_cannot_be_created_has_no_line_of_the_game() {
+    let stack = one_file(
+        r#"{ "namespace": "a", "p": { "type": "panel", "controls": [ { "c": { "type": "nope" } } ] } }"#,
+    );
+    let parent_failure = stack
+        .ui()
+        .diagnostics()
+        .find(|finding| finding.code.id() == "json_ui/child_not_created")
+        .expect("the parent's failure is reported");
+    assert_eq!(parent_failure.vanilla(), None);
 }
 
 /// A child whose base carries a variable is the game's to resolve.

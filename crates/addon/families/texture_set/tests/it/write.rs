@@ -7,8 +7,8 @@ use bedrock_addon_json::Value;
 use crate::common::{doc, fixture_text, parse};
 
 /// Sets of each version and value form: the vanilla file with a uniform layer, hex and array
-/// colours, image names.
-fn texts() -> [String; 4] {
+/// colours, image names, channels the reader had to correct.
+fn texts() -> [String; 6] {
     [
         fixture_text(
             "vanilla_flame_atlas",
@@ -26,12 +26,19 @@ fn texts() -> [String; 4] {
             "1.16.100",
             r#""color": "stone", "metalness_emissive_roughness": "stone_mer""#,
         ),
+        doc(
+            "1.26.60",
+            r##""color": "#FF112233", "metalness_emissive_roughness": "#BBCCDD", "normal": "stone_n""##,
+        ),
+        // A fractional and two out-of-range channels, which the 1.21.30 reader keeps with a
+        // finding: written at 1.26.60 they must read again.
+        doc("1.21.30", r#""color": [0.5, 300, -1, 255]"#),
     ]
 }
 
-/// The written text is plain JSON with two members: `format_version` 1.21.30 and the payload.
+/// The written text is plain JSON with two members: `format_version` 1.26.60 and the payload.
 #[test]
-fn a_set_is_written_at_1_21_30_with_its_payload() {
+fn a_set_is_written_at_1_26_60_with_its_payload() {
     for text in texts() {
         let set = parse(&text);
         let written = set.to_json().unwrap();
@@ -40,7 +47,7 @@ fn a_set_is_written_at_1_21_30_with_its_payload() {
         let root = value.as_object().unwrap();
         assert_eq!(
             root.get("format_version").and_then(Value::as_str).unwrap(),
-            "1.21.30",
+            "1.26.60",
             "{text}"
         );
         assert_eq!(root.len(), 2, "{text}");
@@ -70,7 +77,7 @@ fn a_layer_the_set_does_not_hold_is_not_written() {
             .unwrap()
             .split_whitespace()
             .collect::<String>(),
-        r#"{"format_version":"1.21.30","minecraft:texture_set":{"color":"stone"}}"#
+        r#"{"format_version":"1.26.60","minecraft:texture_set":{"color":"stone"}}"#
     );
 }
 

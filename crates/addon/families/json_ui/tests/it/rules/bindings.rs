@@ -139,7 +139,7 @@ fn an_open_quote_in_an_expression_is_reported() {
     expect(
         &binding("(#a = 'x)"),
         "json_ui/unclosed_quotes",
-        "You didn't close your quotes >:( \n",
+        "JSON UI parse failure: Unterminated string in expression: '(#a = 'x)'",
         "k/bindings/0/binding_name",
     );
 }
@@ -152,7 +152,7 @@ fn a_bare_hash_in_an_expression_is_reported() {
     expect(
         &binding("(# = 1)"),
         "json_ui/bare_hash",
-        "The # sign cannot be used without providing quotes around it!",
+        "JSON UI parse failure: The # sign cannot be used without quotes around it",
         "k/bindings/0/binding_name",
     );
     // within quotes a hash is text

@@ -1,9 +1,10 @@
 //! Unit tests of the feature module's tables: the payload keys, the chains and their ranges.
 
-use super::{Fam, FeatureType, KEYS, TypeFn, with_type};
 use super::{
-    MultiBlockFeature, OreFeature, ScatterFeature, SingleBlockFeature, SnapToSurfaceFeature,
+    CrevasseFeature, MultiBlockFeature, OreFeature, ScatterFeature, SingleBlockFeature,
+    SnapToSurfaceFeature,
 };
+use super::{Fam, FeatureType, KEYS, TypeFn, with_type};
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput, known};
 use bedrock_addon_core::versioning::{Selection, VersionChain, check_chain, select};
 use bedrock_addon_test_support::assert_located;
@@ -19,9 +20,9 @@ impl TypeFn<&'static str> for Key {
 
 #[test]
 fn every_registered_key_dispatches_to_its_own_type() {
-    // The 25 keys of engine 1.26.20, the three added by engine 1.26.45 and
-    // multipart_block_column.
-    assert_eq!(KEYS.len(), 29);
+    // The 25 keys of engine 1.26.20, the three added by engine 1.26.45,
+    // multipart_block_column and crevasse.
+    assert_eq!(KEYS.len(), 30);
     for key in KEYS {
         assert_eq!(with_type(key, Key), Some(*key));
     }
@@ -68,6 +69,7 @@ fn every_chain_is_contiguous_and_ends_at_its_latest_struct() {
             "minecraft:multi_block_feature" | "minecraft:multipart_block_column_feature" => {
                 vec![v(1, 26, 40)]
             }
+            "minecraft:crevasse_feature" => vec![v(1, 26, 50)],
             _ => vec![v(1, 13, 0)],
         };
         assert_eq!(versions, expected, "{key}");
@@ -100,7 +102,7 @@ fn versions_select_by_the_closed_to_engine_model() {
     assert_eq!(selects::<OreFeature>(1, 12, 0), Selection::BelowFloor);
     assert_eq!(selects::<OreFeature>(1, 26, 50), Selection::Struct(0));
     assert_eq!(selects::<OreFeature>(1, 26, 60), Selection::Struct(0));
-    assert_eq!(selects::<OreFeature>(1, 26, 61), Selection::Unsupported);
+    assert_eq!(selects::<OreFeature>(1, 26, 71), Selection::Unsupported);
     assert_eq!(
         selects::<MultiBlockFeature>(1, 26, 30),
         Selection::BelowFloor
@@ -109,6 +111,8 @@ fn versions_select_by_the_closed_to_engine_model() {
         selects::<MultiBlockFeature>(1, 26, 40),
         Selection::Struct(0)
     );
+    assert_eq!(selects::<CrevasseFeature>(1, 26, 49), Selection::BelowFloor);
+    assert_eq!(selects::<CrevasseFeature>(1, 26, 70), Selection::Struct(0));
 }
 
 /// The duplicate findings of one pack holding two definitions of `demo:vein`, on an engine of
@@ -270,6 +274,13 @@ mod reading_table {
             below floor: UseFormatVersion
             empty document: Error
             1.13.0..=1.13.0 (0..=0): json Absent/Strict/Error/Warn/reports/lenient/Refuse, mcb Own/Strict/Error/Warn/reports/lenient/Refuse
+            minecraft:crevasse_feature
+            text: Root, clamps beyond a double: true, duplicates kept in: []
+            envelope: Always
+            missing version: rejected: NoValidVersion
+            below floor: UseFormatVersion
+            empty document: Error
+            1.26.50..=1.26.50 (0..=0): json Absent/Strict/Error/Warn/reports/lenient/Refuse, mcb Own/Strict/Error/Warn/reports/lenient/Refuse
             minecraft:fossil_feature
             text: Root, clamps beyond a double: true, duplicates kept in: []
             envelope: Always

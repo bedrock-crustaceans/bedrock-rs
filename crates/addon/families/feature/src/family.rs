@@ -420,6 +420,10 @@ feature_types! {
     ConditionalList(placement::ConditionalListFeature) = "minecraft:conditional_list",
         ConditionalListHistory [V1_13_0(placement::ConditionalListFeature)],
         strict = V1_13_0;
+    /// `minecraft:crevasse_feature` (engine 1.26.70, format 1.26.50).
+    Crevasse(blocks::CrevasseFeature) = "minecraft:crevasse_feature",
+        CrevasseHistory [V1_26_50(blocks::CrevasseFeature)],
+        strict = blocks::CREVASSE_FORMAT, since_engine = blocks::CREVASSE_ENGINE, floor = blocks::CREVASSE_FORMAT;
     /// `minecraft:fossil_feature`.
     Fossil(blocks::FossilFeature) = "minecraft:fossil_feature",
         FossilHistory [V1_13_0(blocks::FossilFeature)],

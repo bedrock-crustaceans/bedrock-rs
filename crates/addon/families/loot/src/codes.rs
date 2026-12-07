@@ -99,6 +99,17 @@ pub static DYNAMIC_PROPERTIES: CodeDef<0> = CodeDef::new(
 )
 .game("Error loading loot table \"carry_over_block_entity_data\" dynamic_properties as it is not a bool");
 
+/// `carry_over_block_entity_data`'s `entity_storage` that is no boolean: a kept error.
+pub static ENTITY_STORAGE: CodeDef<0> = CodeDef::new(
+    "loot/entity_storage",
+    Kind::WrongType,
+    Class::KeptError,
+    "entity_storage is not a boolean",
+)
+.game(
+    "Error loading loot table \"carry_over_block_entity_data\" entity_storage as it is not a bool",
+);
+
 /// A condition that is no object; it is dropped: a kept error.
 pub static CONDITION_OBJECT: CodeDef<0> = CodeDef::new(
     "loot/condition_object",
@@ -233,6 +244,7 @@ pub static ALL: &[&CodeMeta] = &[
     UNSUPPORTED_FUNCTION.meta(),
     UCF_FUNCTION.meta(),
     DYNAMIC_PROPERTIES.meta(),
+    ENTITY_STORAGE.meta(),
     CONDITION_OBJECT.meta(),
     CONDITION_OPERATOR.meta(),
     UNKNOWN_CONDITION.meta(),

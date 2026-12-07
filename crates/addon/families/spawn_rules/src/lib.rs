@@ -1,10 +1,11 @@
 //! Spawn rules: `SpawnRules`, `StandardSpawnRules`, `SimplifiedSpawnRules`, `Condition`.
 //!
 //! Spawn rules (`spawn_rules/**/*.json` of a behaviour pack, `minecraft:spawn_rules`). A
-//! spawn-rules file is read in one of two shapes, never upgraded from one to the other: the 1.8.0
-//! shape ([`StandardSpawnRules`]) always, the 1.21.60 shape ([`SimplifiedSpawnRules`]) when the
-//! Simplified Spawn Rules experiment is on and the file is 1.21.60 or newer. The simplified shape
-//! is read by core's reader (its types derive `Schema`); the 1.8.0 shape is read by
+//! spawn-rules file is read in one of two shapes, never upgraded from one to the other, chosen by
+//! its `format_version` alone, in every world, as the game does: the 1.8.0 shape
+//! ([`StandardSpawnRules`]) below 1.21.60, the 1.21.60 shape ([`SimplifiedSpawnRules`]) from
+//! 1.21.60 up to, not including, the engine version; the game has no parser at or above that. The
+//! simplified shape is read by core's reader (its types derive `Schema`); the 1.8.0 shape is read by
 //! `bedrock_addon_shared_spawn::legacy`, which spawn groups share: the game's hand parser's
 //! identifier-first shell, then the derived reader of its types under the game's jsoncpp
 //! accessors (`Scalars::Accessors`).
@@ -33,8 +34,8 @@ use bedrock_addon_core::document::{
 use bedrock_addon_core::id::SpawnRulesId;
 use bedrock_addon_core::id::kind;
 use bedrock_addon_core::load::DocumentSource;
+use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::load::{CollectionLoader, Walk, WalkFile};
-use bedrock_addon_core::load::{Experiment, LoadContext};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{
@@ -52,16 +53,16 @@ use bedrock_addon_shared_spawn::load::{
 
 /// How one entity spawns (`minecraft:spawn_rules`): the rules in the shape the file was read in.
 ///
-/// A file is read as [`SpawnRules::Simplified`] when the Simplified Spawn Rules experiment is on
-/// and its `format_version` is 1.21.60 or newer, and as [`SpawnRules::Standard`] otherwise; one
-/// shape is never converted into the other.
+/// A file is read as [`SpawnRules::Simplified`] when its `format_version` is 1.21.60 or newer,
+/// and as [`SpawnRules::Standard`] otherwise, whatever the world's experiments; one shape is
+/// never converted into the other.
 #[derive(Clone, Debug, PartialEq)]
 #[doc(alias = "minecraft:spawn_rules")]
 #[doc(alias = "spawn_rules")]
 pub enum SpawnRules {
     /// The 1.8.0 shape.
     Standard(StandardSpawnRules),
-    /// The 1.21.60 shape (Simplified Spawn Rules experiment).
+    /// The 1.21.60 shape.
     Simplified(SimplifiedSpawnRules),
 }
 
@@ -223,13 +224,15 @@ pub(crate) const SIMPLIFIED_READING: Reading = InputKind::FirstRun
     .strict()
     .with_keeps_unknown(true);
 
-/// Whether the simplified family takes a file of version `file`: the experiment is on and the
-/// file says 1.21.60 or newer. The standard family takes every other file.
-fn simplified_selected(file: Option<FormatVersion>, cx: &LoadContext) -> bool {
-    cx.experiments.contains(Experiment::SimplifiedSpawnRules) && file.is_some_and(|v| v >= V1_21_60)
+/// Whether the simplified family takes a file of version `file`: the file says 1.21.60 or
+/// newer. The standard family takes every other file. The game chooses by the version alone, in
+/// every world; the simplified slice's own upper bound (the engine version, excluded) then
+/// refuses a file at or above it.
+fn simplified_selected(file: Option<FormatVersion>) -> bool {
+    file.is_some_and(|v| v >= V1_21_60)
 }
 
-/// Loads one spawn-rules file, routed by the experiment and its version.
+/// Loads one spawn-rules file, routed by its version.
 pub(crate) fn parse_rules(
     pack: PackRef,
     side: PackSide,
@@ -240,7 +243,7 @@ pub(crate) fn parse_rules(
     let origin = origin(pack, side, path);
     let (identifier, result) = load_file(&origin, bytes, &codes::FAILED_RULES, |text, origin| {
         let version = file_version(JsonSlice::new(text));
-        if simplified_selected(version, cx) {
+        if simplified_selected(version) {
             load_family::<SimplifiedFamily, _>(text, cx, origin, SpawnRules::Simplified)
         } else {
             load_family::<SpawnFamily, _>(text, cx, origin, SpawnRules::Standard)

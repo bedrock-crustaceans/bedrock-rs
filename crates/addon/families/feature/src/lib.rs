@@ -15,11 +15,11 @@
 pub mod codes;
 pub mod history;
 pub use blocks::{
-    AttachConditions, ExposedFace, FossilFeature, GeodeFeature, GrowingPlantFeature,
-    GrowthDirection, HeightWeight, HorizontalTreeDecorationFeature, MultiBlockFeature,
-    MultifaceFeature, MultipartBlockColumnFeature, OreFeature, PartiallyExposedBlobFeature,
-    PlacesBlock, ReplaceRule, SculkPatchFeature, SingleBlockFeature, VegetationPatchFeature,
-    VegetationSurface, WeightedHeight, WeightedSpecifier,
+    AttachConditions, CrevasseFeature, ExposedFace, FossilFeature, GeodeFeature,
+    GrowingPlantFeature, GrowthDirection, HeightWeight, HorizontalTreeDecorationFeature,
+    MultiBlockFeature, MultifaceFeature, MultipartBlockColumnFeature, OreFeature,
+    PartiallyExposedBlobFeature, PlacesBlock, ReplaceRule, SculkPatchFeature, SingleBlockFeature,
+    VegetationPatchFeature, VegetationSurface, WeightedHeight, WeightedSpecifier,
 };
 pub use carver::{CaveCarverFeature, NetherCaveCarverFeature, UnderwaterCaveCarverFeature};
 #[doc(hidden)]

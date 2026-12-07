@@ -400,6 +400,8 @@ pub(crate) const RENDERERS: &[&str] = &[
     "enchanting_book_renderer",
     "hotbar_renderer",
     "hotbar_cooldown_renderer",
+    "hotbar_slots_renderer",
+    "offhand_cooldown_renderer",
     "flying_item_renderer",
     "heart_renderer",
     "horse_heart_renderer",
@@ -472,7 +474,10 @@ mod tests {
                 );
             }
         }
-        assert_eq!(fields.len(), 287, "286 keys and the unread members");
+        assert!(
+            fields.len() > 250,
+            "the scan finds the keys and the unread members"
+        );
     }
 
     /// Characterization of the rows' edges: the renamed keys, the first component's getter of

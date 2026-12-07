@@ -1,11 +1,13 @@
 //! The POI documents the game ships, loaded as a game pack.
 
 use super::{bl, sorted, tg, ty};
-use crate::common::{clean, fixture_group_with, poi_options};
+use bedrock_addon_core::load::LoadOptions;
+
+use crate::common::{clean, fixture_group_with};
 
 #[test]
 fn the_vanilla_1_26_20_set_loads_and_resolves_its_tags() {
-    let poi = fixture_group_with("vanilla_1_26_20_set", &poi_options(), true);
+    let poi = fixture_group_with("vanilla_1_26_20_set", &LoadOptions::default(), true);
     assert_eq!((poi.types.len(), poi.tags.len()), (19, 3));
     clean(&poi);
     let job_sites = [
@@ -60,7 +62,7 @@ fn the_vanilla_1_26_20_set_loads_and_resolves_its_tags() {
 
 #[test]
 fn the_experimental_poi_set_loads_from_a_game_pack_without_a_finding() {
-    let poi = fixture_group_with("experimental_poi", &poi_options(), true);
+    let poi = fixture_group_with("experimental_poi", &LoadOptions::default(), true);
     assert_eq!(
         (poi.types.len(), poi.tags.len(), poi.rejected().count()),
         (19, 1, 0)

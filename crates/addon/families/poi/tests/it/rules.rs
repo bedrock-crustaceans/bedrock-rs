@@ -8,8 +8,8 @@ use bedrock_addon_core::pack_identity::{PackPath, PackRef};
 use bedrock_addon_family_poi::{PoiTag, PoiType};
 
 use super::common::{
-    FORGE, block, block_document, block_of, context, context_with, describe, errors_at, fixture,
-    forge_with, load_with, loads, names, rejected, tag_of,
+    FORGE, block, block_document, block_of, context, context_before_1_26_70, describe, errors_at,
+    fixture, forge_with, load_with, loads, names, rejected, tag_of,
 };
 
 #[test]
@@ -289,7 +289,7 @@ fn a_tag_file_that_fails_closes_with_the_same_type_text() {
 
 #[test]
 fn a_file_the_experiment_gate_refuses_has_no_closing_line() {
-    let off = context_with(&LoadOptions::default(), false);
+    let off = context_before_1_26_70(&LoadOptions::default());
     let gated = load_with::<PoiType>(&block(FORGE), &off).expect_err("gated");
     assert!(
         !gated

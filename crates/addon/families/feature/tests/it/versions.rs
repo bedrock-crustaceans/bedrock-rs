@@ -255,6 +255,26 @@ fn multi_block_feature_is_an_unknown_type_below_format_1_26_40() {
     loads(&doc("1.26.40", "multi_block_feature", members), &cx());
 }
 
+const CREVASSE: &str = r#""max_width": 4"#;
+
+/// `crevasse_feature` is registered at feature version 6 (format 1.26.50) by engine 1.26.70:
+/// a document below the format is in no schema of the type, and an older engine has not
+/// registered the type at all.
+#[test]
+fn crevasse_feature_needs_format_1_26_50_and_engine_1_26_70() {
+    loads(
+        &doc("1.26.50", "crevasse_feature", CREVASSE),
+        &engine(1, 26, 70),
+    );
+    let below_format = rejects(&doc("1.26.49", "crevasse_feature", CREVASSE), &cx());
+    unknown_feature_type(&below_format, "crevasse_feature");
+    let old_engine = rejects(
+        &doc("1.26.50", "crevasse_feature", CREVASSE),
+        &engine(1, 26, 60),
+    );
+    unknown_feature_type(&old_engine, "crevasse_feature");
+}
+
 const MULTIPART: &str = r#""tip_block": "minecraft:pointed_dripstone", "frustum_block": "minecraft:pointed_dripstone", "middle_block": "minecraft:pointed_dripstone", "base_block": "minecraft:pointed_dripstone", "height_range": [2, 6], "weighted_heights": [{"value": 3, "weight": 2}], "direction": "DOWN""#;
 
 /// `multipart_block_column_feature` is registered at `MultiBlockFeatureUpdate` (the fifth

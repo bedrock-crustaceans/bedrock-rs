@@ -36,7 +36,6 @@ fn a_tags_expression_takes_the_molang_version_of_the_format_version() {
         ("1.8.0", MolangVersion::V0),
         ("1.17.40", MolangVersion::V4),
         ("1.20.70", MolangVersion::V12),
-        ("1.21.100", MolangVersion::V13),
     ] {
         assert_eq!(
             version_of(&tagged(version, "q.any_tag('dirt')"), &context()),
@@ -192,8 +191,8 @@ mod compiled {
     }
 
     #[test]
-    fn an_empty_tags_expression_at_molang_13_is_a_syntax_error_with_the_no_tokens_text() {
-        let high = loads(&tagged("1.21.100", ""), &checking());
+    fn an_empty_tags_expression_at_molang_12_is_a_syntax_error_with_the_no_tokens_text() {
+        let high = loads(&tagged("1.21.50", ""), &checking());
         assert!(!high.diagnostics().has_errors());
         assert!(
             molang(high.diagnostics()).contains(&(DiagCode::Syntax, Severity::Error)),

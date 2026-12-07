@@ -2,6 +2,7 @@
 //! versions, and the version chains of the two documents.
 
 use bedrock_addon_core::diagnostic::{Diagnostic, Severity, codes};
+use bedrock_addon_core::load::LoadOptions;
 use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::{
     Family, RangeModel, Selection, VersionChain, Versioned, check_chain, select,
@@ -11,7 +12,7 @@ use bedrock_addon_family_poi::{PoiTag, PoiType};
 
 use super::common::{
     FORGE, block_document, context_with, describe, fixture, fixture_group, is_closing, load_with,
-    loads, names, poi_options, rejected, tag_of,
+    loads, names, rejected, tag_of,
 };
 
 /// The version one patch above the engine's.
@@ -157,8 +158,10 @@ fn the_beta_literal_has_no_struct() {
         names(d.iter(), Severity::Error),
         ["core/no_parser_for_version"]
     );
-    let mut options = poi_options();
-    options.beta_apis = true;
+    let options = LoadOptions {
+        beta_apis: true,
+        ..LoadOptions::default()
+    };
     let text = block_document("beta", FORGE);
     let d = load_with::<PoiType>(&text, &context_with(&options, false))
         .expect_err("no beta struct")

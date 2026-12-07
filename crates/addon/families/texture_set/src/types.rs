@@ -143,7 +143,7 @@ impl LayerKind {
     }
 }
 
-/// A texture set (`minecraft:texture_set`, format 1.21.30): the layers of one texture for the
+/// A texture set (`minecraft:texture_set`, format 1.26.60): the layers of one texture for the
 /// ray-traced and the deferred renderers. The file sits beside its texture as
 /// `<texture>.texture_set.json`.
 ///

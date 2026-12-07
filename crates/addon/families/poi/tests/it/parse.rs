@@ -4,6 +4,7 @@
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity, codes};
 use bedrock_addon_core::document::Content;
 use bedrock_addon_core::id::{BlockId, PoiTagId, PoiTypeId};
+use bedrock_addon_core::load::LoadOptions;
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::{ParseCx, VersionStruct};
@@ -12,7 +13,7 @@ use bedrock_addon_json::{JsonPath, JsonSlice};
 
 use super::common::{
     FORGE, block, block_of, context, context_with, describe, errors_at, fixture, forge_with,
-    is_closing, load_with, loads, names, poi_options, rejected, tag, tag_of,
+    is_closing, load_with, loads, names, rejected, tag, tag_of,
 };
 
 /// Requires `text` to be rejected as a type with exactly the error `code` at `path`.
@@ -141,7 +142,7 @@ fn a_full_type_loads_with_every_member_as_given() {
 #[test]
 fn a_type_of_the_game_loads_in_a_base_game_pack() {
     let text = fixture("vanilla_meeting/poi/blocks/meeting.json");
-    let meeting = load_with::<PoiType>(&text, &context_with(&poi_options(), true))
+    let meeting = load_with::<PoiType>(&text, &context_with(&LoadOptions::default(), true))
         .unwrap_or_else(|r| panic!("rejected: {}", describe(r.diagnostics.iter())));
     assert_eq!(meeting.tickets(), 32);
     assert_eq!(meeting.usable_distance(), 6);

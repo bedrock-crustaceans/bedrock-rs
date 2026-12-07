@@ -2,7 +2,7 @@
 //! envelope is core's `write_envelope`), through the derived `ToJson`. A layer the value does
 //! not hold is not written; what stays here is how a uniform colour is spelt.
 
-use super::read::{Schema, V1_21_30, read_layers};
+use super::read::{Schema, V1_26_60, read_layers};
 use super::types::{LayerValue, Rgb, Rgba, TextureSet};
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics};
@@ -13,12 +13,12 @@ use bedrock_addon_json::jsoncpp::lenient::read_lenient;
 use bedrock_addon_json::{EncodeError, JsonSlice, Value, Writer};
 
 impl Versioned for TextureSet {
-    const VERSION: FormatVersion = V1_21_30;
+    const VERSION: FormatVersion = V1_26_60;
 }
 
 impl VersionStruct for TextureSet {
     fn parse(payload: JsonSlice<'_>, cx: &ParseCx<'_>, d: &mut Diagnostics) -> Option<Self> {
-        parse_layers(payload, Schema::V1_21_30, &cx.at, d)
+        parse_layers(payload, Schema::V1_26_60, &cx.at, d)
     }
 
     fn write(&self) -> Result<Value, EncodeError> {

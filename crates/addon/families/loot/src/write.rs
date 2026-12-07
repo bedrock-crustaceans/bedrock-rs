@@ -158,8 +158,12 @@ fn parameters<'a>(
             put(o, w, "material", material.as_ref())?;
             put(o, w, "pattern", pattern.as_ref())
         }
-        FunctionKind::CarryOverBlockEntityData { dynamic_properties } => {
-            put(o, w, "dynamic_properties", dynamic_properties.as_ref())
+        FunctionKind::CarryOverBlockEntityData {
+            dynamic_properties,
+            entity_storage,
+        } => {
+            put(o, w, "dynamic_properties", dynamic_properties.as_ref())?;
+            put(o, w, "entity_storage", entity_storage.as_ref())
         }
         // The kinds without parameters, and any a later version adds.
         _ => Ok(()),

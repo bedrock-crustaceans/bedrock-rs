@@ -160,6 +160,11 @@ fn the_vanilla_fixtures_round_trip() {
 }
 
 #[test]
+fn the_vanilla_ice_crevasse_round_trips() {
+    round_trip(&fixture("ice_crevasse_feature.json"), &cx());
+}
+
+#[test]
 fn every_internal_type_round_trips_from_a_base_game_pack() {
     for json in &internal_type_documents() {
         round_trip(json, &base_game());

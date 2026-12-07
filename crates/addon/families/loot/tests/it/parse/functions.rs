@@ -183,14 +183,14 @@ fn every_function_reads_its_parameters() {
     assert_eq!(kinds(read_functions(&text)), expected);
 }
 
-/// What a `carry_over_block_entity_data` function with `dynamic_properties` set to the JSON
-/// `value` reads as, and how many findings it raises.
-fn carry_over_with(value: &str) -> (FunctionKind, usize) {
+/// What a `carry_over_block_entity_data` function with `member` set to the JSON `value` reads
+/// as, and how many findings it raises.
+fn carry_over_with(member: &str, value: &str) -> (FunctionKind, usize) {
     let table = load_in(
         &with_functions(&format!(
-            r#"{{"function": "carry_over_block_entity_data", "dynamic_properties": {value}}}"#
+            r#"{{"function": "carry_over_block_entity_data", "{member}": {value}}}"#
         )),
-        &cx_at(1, 26, 50, true),
+        &cx_at(1, 26, 70, true),
     )
     .unwrap();
     (functions(&table)[0].kind.clone(), findings(&table).len())
@@ -200,10 +200,21 @@ fn carry_over_with(value: &str) -> (FunctionKind, usize) {
 fn carry_over_reads_a_bool_of_either_value() {
     for (value, expected) in [("true", Some(true)), ("false", Some(false))] {
         assert_eq!(
-            carry_over_with(value),
+            carry_over_with("dynamic_properties", value),
             (
                 FunctionKind::CarryOverBlockEntityData {
-                    dynamic_properties: expected
+                    dynamic_properties: expected,
+                    entity_storage: None
+                },
+                0
+            )
+        );
+        assert_eq!(
+            carry_over_with("entity_storage", value),
+            (
+                FunctionKind::CarryOverBlockEntityData {
+                    dynamic_properties: None,
+                    entity_storage: expected
                 },
                 0
             )
@@ -212,17 +223,21 @@ fn carry_over_reads_a_bool_of_either_value() {
 }
 
 #[test]
-fn carry_over_reads_a_dynamic_properties_that_is_no_bool_as_absent_with_one_finding() {
-    for value in ["1", "null", "\"true\""] {
-        assert_eq!(
-            carry_over_with(value),
-            (
-                FunctionKind::CarryOverBlockEntityData {
-                    dynamic_properties: None
-                },
-                1
-            )
-        );
+fn carry_over_reads_a_flag_that_is_no_bool_as_absent_with_one_finding() {
+    for member in ["dynamic_properties", "entity_storage"] {
+        for value in ["1", "null", "\"true\""] {
+            assert_eq!(
+                carry_over_with(member, value),
+                (
+                    FunctionKind::CarryOverBlockEntityData {
+                        dynamic_properties: None,
+                        entity_storage: None
+                    },
+                    1
+                ),
+                "{member}: {value}"
+            );
+        }
     }
 }
 

@@ -3,7 +3,8 @@
 //!
 //! A fixture is `tests/fixtures/<name>/`: one behaviour-pack tree (`poi/…`) or, for a
 //! stack, `stack/<n>_<pack>/poi/…` with `0_…` the highest priority. Unless a test says
-//! otherwise the `poi` experiment is on.
+//! otherwise the context is the crate's engine, 1.26.70, which reads POI documents with no
+//! experiment.
 
 #![allow(dead_code, reason = "each test module uses part of the helpers")]
 
@@ -18,6 +19,7 @@ use bedrock_addon_core::load::{
 use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::pack_identity::{PackRef, PackSide, PackType};
 use bedrock_addon_core::version::MinEngineVersion;
+use bedrock_addon_core::version::known;
 use bedrock_addon_family_poi::{LOADER, Poi};
 use uuid::Uuid;
 
@@ -32,8 +34,9 @@ pub fn fixture(rest: &str) -> String {
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-/// The world options with the `poi` experiment on.
-pub fn poi_options() -> LoadOptions {
+/// The options of a world with the `poi` experiment on, which only a game below 1.26.70 reads
+/// POI documents for.
+pub fn poi_experiment_options() -> LoadOptions {
     let mut experiments = Experiments::new();
     experiments.insert(Experiment::Poi);
     LoadOptions {
@@ -53,9 +56,17 @@ pub fn context_with(options: &LoadOptions, base_game: bool) -> LoadContext {
     )
 }
 
-/// A behaviour-pack context at the engine version with the `poi` experiment on.
+/// A behaviour-pack context of a game below 1.26.70, loaded with `options`: it reads POI
+/// documents only under the `poi` experiment.
+pub fn context_before_1_26_70(options: &LoadOptions) -> LoadContext {
+    let mut cx = context_with(options, false);
+    cx.engine_version = known::V1_26_60;
+    cx
+}
+
+/// A behaviour-pack context at the engine version, 1.26.70, with no experiment.
 pub fn context() -> LoadContext {
-    context_with(&poi_options(), false)
+    context_with(&LoadOptions::default(), false)
 }
 
 /// Loads `text` as the document of type `T` at `poi/<file>` with `cx`.
@@ -67,7 +78,7 @@ pub fn load_with<T: Content>(text: &str, cx: &LoadContext) -> Result<Document<T>
     )
 }
 
-/// Loads `text` as the document of type `T`, the `poi` experiment on.
+/// Loads `text` as the document of type `T` at the engine version.
 pub fn load<T: Content>(text: &str) -> Result<Document<T>, Rejected> {
     load_with(text, &context())
 }
@@ -166,30 +177,41 @@ pub fn tag_of(identifier: &str, rest: &str) -> String {
 /// `options`: the files the loader's walk reads, in its order, through the loader's own parse
 /// and combine. `base_game` loads the pack as one the game ships.
 pub fn group_with(files: &[(&str, &str)], options: &LoadOptions, base_game: bool) -> Poi {
-    let cx = context_with(options, base_game);
-    let mut walked: Vec<(usize, PackPath, &str)> = files
-        .iter()
-        .filter_map(|(path, text)| {
-            let path = PackPath::new(path).expect("a pack path");
-            LOADER
-                .walk
-                .matches(&path)
-                .map(|directory| (directory, path, *text))
-        })
-        .collect();
-    walked.sort_by(|a, b| (a.0, a.1.as_str()).cmp(&(b.0, b.1.as_str())));
-    let pack = PackRef::new(
-        0,
-        bedrock_addon_core::pack_identity::PackIdVersion::new(
-            Uuid::from_u128(7),
-            bedrock_addon_core::version::SemVersion::new(1, 0, 0),
-            PackType::Behavior,
-        ),
-        "pack",
-    );
-    let parsed = walked
-        .into_iter()
-        .map(|(_, path, text)| {
+    group_in(files, options, &context_with(options, base_game))
+}
+
+/// [`group_with`] loading every file with `cx`, which `options` must have made.
+pub fn group_in(files: &[(&str, &str)], options: &LoadOptions, cx: &LoadContext) -> Poi {
+    group_of_packs(&[files], options, cx)
+}
+
+/// The group of the POI files of several behaviour packs, top pack first (stack index 0), each
+/// pack's files walked as [`group_with`] walks them and the packs from the lowest up, as the
+/// loader's walk does.
+pub fn group_of_packs(packs: &[&[(&str, &str)]], options: &LoadOptions, cx: &LoadContext) -> Poi {
+    let mut parsed = Vec::new();
+    for (index, files) in packs.iter().enumerate().rev() {
+        let mut walked: Vec<(usize, PackPath, &str)> = files
+            .iter()
+            .filter_map(|(path, text)| {
+                let path = PackPath::new(path).expect("a pack path");
+                LOADER
+                    .walk
+                    .matches(&path)
+                    .map(|directory| (directory, path, *text))
+            })
+            .collect();
+        walked.sort_by(|a, b| (a.0, a.1.as_str()).cmp(&(b.0, b.1.as_str())));
+        let pack = PackRef::new(
+            index,
+            bedrock_addon_core::pack_identity::PackIdVersion::new(
+                Uuid::from_u128(7 + index as u128),
+                bedrock_addon_core::version::SemVersion::new(1, 0, 0),
+                PackType::Behavior,
+            ),
+            "pack",
+        );
+        parsed.extend(walked.into_iter().map(|(_, path, text)| {
             let file = WalkFile {
                 pack: pack.clone(),
                 side: PackSide::Behavior,
@@ -197,15 +219,15 @@ pub fn group_with(files: &[(&str, &str)], options: &LoadOptions, base_game: bool
                 key: path,
                 bytes: text.as_bytes().to_vec().into(),
             };
-            (LOADER.parse)(&file, &cx)
-        })
-        .collect();
+            (LOADER.parse)(&file, cx)
+        }));
+    }
     (LOADER.combine)(parsed, &StackCx::new(options, &[]))
 }
 
-/// The group of one pack of `files` (`(path, text)`), the `poi` experiment on.
+/// The group of one pack of `files` (`(path, text)`) at the engine version.
 pub fn group(files: &[(&str, &str)]) -> Poi {
-    group_with(files, &poi_options(), false)
+    group_with(files, &LoadOptions::default(), false)
 }
 
 /// The files below the fixture directory `name`, as `(path in the pack, text)`.
@@ -237,17 +259,22 @@ fn fixture_files(name: &str) -> Vec<(String, String)> {
 /// The group of the fixture `name`, one pack tree, with `options`; `base_game` as in
 /// [`group_with`].
 pub fn fixture_group_with(name: &str, options: &LoadOptions, base_game: bool) -> Poi {
+    fixture_group_in(name, options, &context_with(options, base_game))
+}
+
+/// The group of the fixture `name`, one pack tree, loaded with `cx` as [`group_in`].
+pub fn fixture_group_in(name: &str, options: &LoadOptions, cx: &LoadContext) -> Poi {
     let files = fixture_files(name);
     let borrowed: Vec<(&str, &str)> = files
         .iter()
         .map(|(path, text)| (path.as_str(), text.as_str()))
         .collect();
-    group_with(&borrowed, options, base_game)
+    group_in(&borrowed, options, cx)
 }
 
-/// The group of the fixture `name`, a user pack with the `poi` experiment on.
+/// The group of the fixture `name`, a user pack at the engine version.
 pub fn fixture_group(name: &str) -> Poi {
-    fixture_group_with(name, &poi_options(), false)
+    fixture_group_with(name, &LoadOptions::default(), false)
 }
 
 /// The errors of `findings` as `(code, JSON path)`, the closing line left out.

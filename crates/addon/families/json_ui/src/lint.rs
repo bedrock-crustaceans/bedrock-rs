@@ -511,11 +511,11 @@ impl<'d> Cx<'_, 'd> {
         }
         for issue in tokenize(text).1 {
             let code = match issue {
-                // A quote that is never closed.
-                Issue::UnclosedQuote => &codes::UNCLOSED_QUOTES,
-                Issue::BareHash => &codes::BARE_HASH,
+                // A quote that is never closed; the game names the whole expression.
+                Issue::UnclosedQuote => codes::UNCLOSED_QUOTES.with([text]),
+                Issue::BareHash => Code::from(&codes::BARE_HASH),
                 // `<=`, `>=` and `%` are not operators.
-                Issue::UnsupportedOperator(_) => &core_codes::UNSUPPORTED_OPERATOR,
+                Issue::UnsupportedOperator(_) => Code::from(&core_codes::UNSUPPORTED_OPERATOR),
             };
             self.raise_at(path, key, code);
         }

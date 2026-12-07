@@ -224,3 +224,32 @@ fn a_dynamic_properties_that_is_no_bool_is_an_error_with_the_game_s_text() {
         "Error loading loot table \"carry_over_block_entity_data\" dynamic_properties as it is not a bool"
     );
 }
+
+/// The game reads `dynamic_properties` first, then `entity_storage`, and tells each wrong member.
+#[test]
+fn the_two_carry_over_flags_are_told_in_the_order_the_game_reads_them() {
+    let table = load_in(
+        &with_functions(
+            r#"{"function": "carry_over_block_entity_data", "entity_storage": 1, "dynamic_properties": 1}"#,
+        ),
+        &cx_at(1, 26, 70, true),
+    )
+    .unwrap();
+    let found: Vec<_> = findings(&table)
+        .iter()
+        .map(|f| (f.code.id(), path(f)))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (
+                "loot/dynamic_properties",
+                "pools/0/entries/0/functions/0/dynamic_properties".to_owned()
+            ),
+            (
+                "loot/entity_storage",
+                "pools/0/entries/0/functions/0/entity_storage".to_owned()
+            ),
+        ]
+    );
+}

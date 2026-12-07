@@ -11,7 +11,7 @@ use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, DiagnosticDetail, Phase, Severity};
 use bedrock_addon_core::document::Content;
 use bedrock_addon_core::id::{BlockId, PoiTagId, PoiTypeId};
-use bedrock_addon_core::load::{Experiment, Experiments, LoadOptions};
+use bedrock_addon_core::load::LoadOptions;
 use bedrock_addon_core::load::{LoadContext, StackCx, WalkFile};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide, PackType};
 
@@ -22,19 +22,9 @@ fn type_document(identifier: &str, blocks: &str) -> String {
     )
 }
 
-/// The options with the `poi` experiment on.
-fn options() -> LoadOptions {
-    let mut experiments = Experiments::new();
-    experiments.insert(Experiment::Poi);
-    LoadOptions {
-        experiments,
-        ..LoadOptions::default()
-    }
-}
-
 /// The group of `files` (`(path, text)`), loaded as app-data-less files outside any pack.
 fn group(files: &[(&str, String)]) -> Poi {
-    let options = options();
+    let options = LoadOptions::default();
     let cx = LoadContext::for_pack(
         &options,
         uuid::Uuid::from_u128(7),
@@ -341,7 +331,7 @@ fn a_value_the_writer_refuses_is_an_error_of_validate_not_silence() {
         "minecraft:poi_block/tickets"
     );
     // And every value the types can hold is written: the extremes validate cleanly.
-    let options = options();
+    let options = LoadOptions::default();
     let cx = LoadContext::for_pack(
         &options,
         uuid::Uuid::from_u128(7),
@@ -391,7 +381,7 @@ fn an_unknown_block_carries_the_registry_s_text() {
 #[test]
 fn the_byte_members_read_every_scalar_as_pinned() {
     use std::fmt::Write as _;
-    let options = options();
+    let options = LoadOptions::default();
     let cx = LoadContext::for_pack(
         &options,
         uuid::Uuid::from_u128(7),

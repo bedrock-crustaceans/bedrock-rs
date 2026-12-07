@@ -1,9 +1,12 @@
 //! The schemas of the feature types other than scatter and single block: what each reads and
 //! the members it refuses.
 
+use bedrock_addon_core::shared::IntRange;
 use bedrock_addon_family_feature::{BlockList, Chance, Feature, StepDirection, Surface};
 
-use crate::common::{base_game, cx, doc, engine, error_at, fixture, has_text, loads, rejects};
+use crate::common::{
+    above_info, base_game, cx, doc, engine, error_at, fixture, has_text, loads, rejects,
+};
 
 #[test]
 fn an_ore_s_replace_rules_are_read_at_1_13_0_and_1_26_0() {
@@ -504,4 +507,107 @@ fn a_1_26_50_snap_feature_reads_search_range_and_a_wall_surface() {
     };
     assert_eq!(feature.search_range.0, 12);
     assert_eq!(feature.surface, Some(Surface::Wall));
+}
+
+#[test]
+fn the_vanilla_ice_crevasse_is_read() {
+    let json = fixture("ice_crevasse_feature.json");
+    let document = loads(&json, &cx());
+    assert!(
+        above_info(document.diagnostics()).is_empty(),
+        "{:#?}",
+        document.diagnostics()
+    );
+    let Feature::Crevasse(crevasse) = document.into_value() else {
+        panic!("not a crevasse");
+    };
+    // The members the file writes, which are held and not left to the accessors' defaults.
+    assert_eq!(crevasse.max_length.as_ref().map(|v| v.0), Some(16));
+    assert_eq!(crevasse.max_width.as_ref().map(|v| v.0), Some(4));
+    assert_eq!(crevasse.min_footprint.as_ref().map(|v| v.0), Some(10));
+    assert_eq!(crevasse.twistiness, Some(4.0));
+    let depth = |range: &Option<IntRange>| range.as_ref().map(|range| (range.min, range.max));
+    assert_eq!(depth(&crevasse.carve_depth), Some((6, 10)));
+    assert_eq!(depth(&crevasse.fill_depth), Some((4, 6)));
+    assert!(crevasse.fill_block.is_some() && crevasse.surface_block.is_some());
+}
+
+/// The accessors give the member, and the game's default for an absent one.
+#[test]
+fn a_crevasse_member_stands_over_the_game_s_default() {
+    let read = |members: &str| {
+        let Feature::Crevasse(crevasse) =
+            loads(&doc("1.26.50", "crevasse_feature", members), &cx()).into_value()
+        else {
+            panic!("not a crevasse");
+        };
+        crevasse
+    };
+    let absent = read("");
+    assert_eq!(
+        (
+            absent.longest(),
+            absent.widest(),
+            absent.footprint(),
+            absent.curvature()
+        ),
+        (16, 4, 10, 4.0)
+    );
+    assert!(absent.carve_depth.is_none() && absent.fill_depth.is_none());
+    assert!(absent.surface_block.is_none() && absent.fill_block.is_none());
+    let written =
+        read(r#""max_length": 7, "max_width": 3, "min_footprint": 20, "twistiness": 0.5"#);
+    assert_eq!(
+        (
+            written.longest(),
+            written.widest(),
+            written.footprint(),
+            written.curvature()
+        ),
+        (7, 3, 20, 0.5)
+    );
+}
+
+#[test]
+fn a_crevasse_member_at_either_end_of_its_bounds_is_read() {
+    for members in [
+        r#""max_length": 4, "max_width": 2, "min_footprint": 1, "twistiness": 0"#,
+        r#""max_length": 16, "max_width": 8, "min_footprint": 32, "twistiness": 16"#,
+        r#""carve_depth": {"range_min": 4, "range_max": 32}"#,
+        r#""fill_depth": {"range_min": 0, "range_max": 32}"#,
+    ] {
+        let document = loads(&doc("1.26.50", "crevasse_feature", members), &cx());
+        assert!(
+            above_info(document.diagnostics()).is_empty(),
+            "{members}: {:#?}",
+            document.diagnostics()
+        );
+    }
+}
+
+#[test]
+fn a_crevasse_member_out_of_its_bounds_is_refused() {
+    for (members, id, tail) in [
+        (r#""max_width": 9"#, "core/outside_range", "max_width"),
+        (r#""max_length": 3"#, "core/outside_range", "max_length"),
+        (
+            r#""min_footprint": 33"#,
+            "core/outside_range",
+            "min_footprint",
+        ),
+        (r#""twistiness": 16.5"#, "core/outside_range", "twistiness"),
+        (
+            r#""carve_depth": {"range_min": 2, "range_max": 10}"#,
+            "feature/range_min_out_of_range",
+            "carve_depth",
+        ),
+        (
+            r#""fill_depth": {"range_min": 0, "range_max": 33}"#,
+            "feature/range_max_out_of_range",
+            "fill_depth",
+        ),
+    ] {
+        let d = rejects(&doc("1.26.50", "crevasse_feature", members), &cx());
+        error_at(&d, id, tail);
+    }
 }

@@ -3,7 +3,7 @@
 use bedrock_addon_core::diagnostic::{Code, Severity};
 
 use crate::common::{
-    closes_with, document, engine, experiment, found, has_text, loads, modern, names, paths,
+    closes_with, context, document, engine, found, has_text, loads, modern, names, paths,
     placement_warning, rejected, simplified, with,
 };
 
@@ -25,7 +25,7 @@ fn unrecognized(code: &Code) -> bool {
 /// names loads with one warning per name.
 #[test]
 fn an_unregistered_placement_loads_with_a_warning_per_name() {
-    let document = loads(&engine("case-7.json"), &experiment());
+    let document = loads(&engine("case-7.json"), &context());
     assert_eq!(
         found(document.diagnostics()),
         [
@@ -60,7 +60,7 @@ fn an_unknown_placement_type_is_a_warning_and_resolves_to_no_restrictions() {
             "1.21.60",
             r#", "placement": {"type": "x:floating"}, "conditions": []"#,
         ),
-        &experiment(),
+        &context(),
     );
     assert_eq!(
         names(unknown.diagnostics(), Severity::Info),
@@ -84,7 +84,7 @@ fn placement_names_without_a_namespace_are_a_warning_each() {
             "1.21.60",
             r#", "placement": {"heightmap": "motion_blocking", "spawn_predicate": "monster"}, "conditions": []"#,
         ),
-        &experiment(),
+        &context(),
     );
     assert_eq!(with(document.diagnostics(), unresolved).len(), 2);
 }
@@ -92,7 +92,7 @@ fn placement_names_without_a_namespace_are_a_warning_each() {
 /// The engine's description without an identifier.
 #[test]
 fn an_empty_description_is_refused_for_its_identifier_and_closed_with_the_loader_s_line() {
-    let refused = found(&rejected(&engine("case-10.json"), &experiment()));
+    let refused = found(&rejected(&engine("case-10.json"), &context()));
     assert_eq!(refused.len(), 2, "{refused:#?}");
     assert_eq!(
         (refused[0].0.as_str(), refused[0].1, refused[0].2.as_str()),
@@ -135,7 +135,7 @@ fn a_negative_weight_herd_minimum_or_permutation_value_is_refused_at_its_member(
     ] {
         let d = rejected(
             &modern("1.21.60", &format!(r#", "conditions": [{body}]"#)),
-            &experiment(),
+            &context(),
         );
         let found = with(&d, |c| matches!(c.id(), "core/invalid_value"));
         assert_eq!(paths(&found), [at], "{body}");
@@ -155,7 +155,7 @@ fn a_condition_or_permutation_without_a_weight_is_refused_at_its_member() {
     ] {
         let d = rejected(
             &modern("1.21.60", &format!(r#", "conditions": [{body}]"#)),
-            &experiment(),
+            &context(),
         );
         let missing = with(&d, |c| matches!(c.id(), "core/missing_required_field"));
         assert_eq!(paths(&missing), [at], "{body}: {d:#?}");
@@ -165,7 +165,7 @@ fn a_condition_or_permutation_without_a_weight_is_refused_at_its_member() {
 
 #[test]
 fn the_standard_keys_at_1_21_60_are_told_unknown() {
-    let d = rejected(&legacy_shape_at_1_21_60(), &experiment());
+    let d = rejected(&legacy_shape_at_1_21_60(), &context());
     let mut unknown = paths(&with(&d, unrecognized));
     unknown.sort();
     assert_eq!(
@@ -180,7 +180,7 @@ fn the_standard_keys_at_1_21_60_are_told_unknown() {
 
 #[test]
 fn the_standard_shape_at_1_21_60_is_refused_for_the_missing_weight() {
-    let d = rejected(&legacy_shape_at_1_21_60(), &experiment());
+    let d = rejected(&legacy_shape_at_1_21_60(), &context());
     let missing = with(&d, |c| matches!(c.id(), "core/missing_required_field"));
     assert_eq!(
         paths(&missing),
@@ -199,7 +199,7 @@ fn legacy_shape_at_1_21_60() -> String {
 #[test]
 fn a_third_root_member_is_refused_with_the_games_text() {
     let third = r#"{"format_version": "1.21.60", "minecraft:spawn_rules": {"description": {"identifier": "x:mob"}}, "extra": 1}"#;
-    let d = rejected(third, &experiment());
+    let d = rejected(third, &context());
     assert!(
         has_text(
             &d,
@@ -215,7 +215,7 @@ fn a_third_root_member_is_refused_with_the_games_text() {
 fn a_payload_under_another_key_is_refused_with_the_games_text() {
     // The loader asks for the key `minecraft:spawn_rules`, so the other key is refused.
     let other = r#"{"format_version": "1.21.60", "minecraft:spawn_groups": {}}"#;
-    let d = rejected(other, &experiment());
+    let d = rejected(other, &context());
     assert_eq!(
         names(&d, Severity::Error)[0],
         "core/payload_under_other_key"
@@ -238,7 +238,7 @@ fn herds_given_as_an_object_are_refused_as_a_wrong_type_at_the_member() {
             "1.21.60",
             r#", "conditions": [{"weight": 1, "herds": {"min": 2}}]"#,
         ),
-        &experiment(),
+        &context(),
     );
     let wrong = with(&d, |c| matches!(c.id(), "core/invalid_type"));
     assert_eq!(
@@ -269,7 +269,7 @@ fn a_scalar_of_another_type_is_refused_at_its_member() {
         ),
     ] {
         let text = modern("1.21.60", &format!(r#", "conditions": [{body}]"#));
-        let d = rejected(&text, &experiment());
+        let d = rejected(&text, &context());
         let found: Vec<_> = d
             .iter()
             .filter(|f| matches!(f.code.id(), "core/invalid_type"))

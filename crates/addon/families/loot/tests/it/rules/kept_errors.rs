@@ -5,13 +5,33 @@ use crate::common::{
 };
 use bedrock_addon_core::diagnostic::Severity;
 
+/// The `carry_over_block_entity_data` rows of [`kept_error_rows`]: each flag that is no bool.
+fn carry_over_rows() -> Vec<(String, bool, String, String)> {
+    ["dynamic_properties", "entity_storage"]
+        .into_iter()
+        .map(|flag| {
+            (
+                with_functions(&format!(
+                    r#"{{"function": "carry_over_block_entity_data", "{flag}": "yes"}}"#
+                )),
+                true,
+                format!("pools/0/entries/0/functions/0/{flag}"),
+                format!(
+                    "Error loading loot table \"carry_over_block_entity_data\" {flag} as it is not a bool"
+                ),
+            )
+        })
+        .collect()
+}
+
 /// The tables whose one finding is a kept error of the game's content log: the table, whether it
 /// needs the upcoming-creator-features experiment, where the finding is, and its text.
 fn kept_error_rows() -> Vec<(String, bool, String, String)> {
     const F0: &str = "pools/0/entries/0/functions/0";
     let pattern = r#"{"pattern": "bri", "color": "red"}"#;
     let seven = [pattern; 7].join(", ");
-    vec![
+    let mut rows = carry_over_rows();
+    rows.extend([
         (
             with_conditions("7"),
             false,
@@ -53,12 +73,6 @@ fn kept_error_rows() -> Vec<(String, bool, String, String)> {
             false,
             "pools/0/entries/0".into(),
             "Every entry of \"entries\" must specify a type of either \"item\", \"loot_table\", or \"empty\". Given: nope".into(),
-        ),
-        (
-            with_functions(r#"{"function": "carry_over_block_entity_data", "dynamic_properties": "yes"}"#),
-            true,
-            format!("{F0}/dynamic_properties"),
-            "Error loading loot table \"carry_over_block_entity_data\" dynamic_properties as it is not a bool".into(),
         ),
         (
             with_functions(r#"{"function": "enchant_book_for_trading", "enchantments": 7}"#),
@@ -106,7 +120,8 @@ fn kept_error_rows() -> Vec<(String, bool, String, String)> {
             format!("{F0}/patterns/0/color"),
             "Invalid color input in banner pattern \"x\"\n".into(),
         ),
-    ]
+    ]);
+    rows
 }
 
 #[test]

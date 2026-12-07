@@ -2,7 +2,7 @@
 //! as, and the values that are refused.
 
 use bedrock_addon_core::diagnostic::Severity::{Error, Info};
-use bedrock_addon_family_texture_set::{LayerKind, LayerValue, TextureSet};
+use bedrock_addon_family_texture_set::{LayerKind, LayerValue, TextureName, TextureSet};
 
 use crate::common::{
     A, B, CLAMPED, COLOUR_TYPES, STONE, UNKNOWN, doc, error, finding, layer, load_fixture,
@@ -358,4 +358,40 @@ fn uniform_layers_name_no_image() {
     };
     assert_eq!(set.texture(LayerKind::Color), None);
     assert_eq!(set.textures().count(), 0);
+}
+
+#[test]
+fn a_1_26_60_set_reads_colour_hex_mer_and_normal() {
+    let document = parse(&doc(
+        "1.26.60",
+        r##""color": "#FF112233", "metalness_emissive_roughness": "#BBCCDD", "normal": "stone_n""##,
+    ));
+    assert_eq!(
+        document.color,
+        Some(LayerValue::Hex(rgba(0x11, 0x22, 0x33, 0xFF)))
+    );
+    assert_eq!(
+        document.metalness_emissive_roughness,
+        Some(LayerValue::Hex(rgb(0xBB, 0xCC, 0xDD)))
+    );
+    assert_eq!(
+        document.normal.as_ref().map(TextureName::as_str),
+        Some("stone_n")
+    );
+}
+
+#[test]
+fn the_same_body_reads_alike_at_1_21_30_and_1_26_60() {
+    // Mojang's `TextureSetParser_Cereal_And_Legacy_Parity_*` tests.
+    for body in [
+        r#""color": [1, 2, 3, 4], "metalness_emissive_roughness": [5, 6, 7]"#,
+        r##""color": "#11223344", "metalness_emissive_roughness_subsurface": "#AABBCCDD""##,
+        r#""color": "stone", "normal": "stone_n""#,
+    ] {
+        assert_eq!(
+            parse(&doc("1.26.60", body)),
+            parse(&doc("1.21.30", body)),
+            "{body}"
+        );
+    }
 }
