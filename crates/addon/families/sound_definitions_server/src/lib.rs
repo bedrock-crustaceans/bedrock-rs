@@ -3,7 +3,8 @@
 //! it plays. One stable struct at exactly 1.26.60; no other version, `"beta"` included, has a
 //! parser. The file is read strictly (an
 //! unknown member, a wrong type, a `null` member or a failed constraint rejects the whole
-//! file).
+//! file). A text the game finds no version of 1.26.60 or later in is not parsed at all: what
+//! is told of it is about the version alone.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
@@ -14,7 +15,7 @@ mod validate;
 
 use indexmap::IndexMap;
 
-use bedrock_addon_core::diagnostic::{Diagnostic, Phase};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Phase};
 use bedrock_addon_core::document::{
     CombineRule, Contribution, Definition, Document, JsonDocument, JsonPlaced, NoBeta, Origin,
     Registry, RegistryBuilder, Rejected,
@@ -111,6 +112,13 @@ fn with_last_wins<R>(bytes: &[u8], read: impl FnOnce(&[u8]) -> R) -> R {
     }
 }
 
+/// The rejection of the file at `origin` for the one `finding`.
+fn rejected(origin: Origin, finding: Diagnostic) -> Rejected {
+    let mut diagnostics = Diagnostics::default();
+    diagnostics.push(finding);
+    Rejected::located(origin, diagnostics)
+}
+
 impl JsonDocument for SoundMetadataFile {
     type Family = MetadataFamily;
     const SIDES: &'static [PackSide] = &[PackSide::Behavior];
@@ -119,6 +127,9 @@ impl JsonDocument for SoundMetadataFile {
     /// "1.26.60"` is read, by any pack (no toggle); the file is rejected as a whole for any
     /// error in it.
     fn read(origin: Origin, bytes: &[u8], cx: &LoadContext) -> DocumentRead<MetadataFamily> {
+        if let Some(finding) = read::unparsed(bytes) {
+            return DocumentRead::Rejected(None, rejected(origin, finding));
+        }
         with_last_wins(bytes, |text| {
             parse_document::<MetadataFamily>(origin, text, cx)
         })
@@ -130,6 +141,10 @@ impl JsonDocument for SoundMetadataFile {
         bytes: &[u8],
         cx: &LoadContext,
     ) -> Result<Document<MetadataHistory>, Rejected> {
+        if let Some(finding) = read::unparsed(bytes) {
+            let origin = Origin::file(PackRef::app_data(), PackSide::Behavior, path.clone());
+            return Err(rejected(origin, finding));
+        }
         with_last_wins(bytes, |text| {
             parse_document_as_written::<MetadataFamily>(PackSide::Behavior, path, text, cx)
         })

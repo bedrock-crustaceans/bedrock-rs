@@ -131,3 +131,69 @@ fn a_file_without_a_broadcast_range_is_fine_for_an_older_engine() {
     old.engine_version = FormatVersion::new(1, 26, 45);
     assert!(parse_with(&file(CLICK), &old).is_ok());
 }
+
+/// The code and path of everything a refused `text` is told.
+#[track_caller]
+fn told(text: &str) -> Vec<(String, String)> {
+    rejected(text)
+        .iter()
+        .map(|finding| {
+            let at = finding.location.json_path.to_string();
+            (finding.code.id().to_owned(), at)
+        })
+        .collect()
+}
+
+fn only(code: &str, at: &str) -> [(String, String); 1] {
+    [(code.to_owned(), at.to_owned())]
+}
+
+// The game picks the version out of the raw text before it parses anything, and keeps a text it
+// has no version for unparsed: `{` is the text of its own test of a music pack's server file.
+#[test]
+fn a_text_with_no_format_version_in_it_has_no_valid_version() {
+    for text in ["", "{", "x", "[]", "\"x\"", "null", "{}"] {
+        assert_eq!(told(text), only("core/no_valid_version", ""), "{text:?}");
+    }
+}
+
+#[test]
+fn a_format_version_value_that_nothing_ends_is_malformed() {
+    for text in [
+        r#"{"format_version":"1.26.60""#,
+        r#"{"format_version":[1, 26, 60"#,
+        r#"{"format_version""#,
+    ] {
+        assert_eq!(
+            told(text),
+            only("core/malformed_format_version", "format_version"),
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn a_text_below_the_slice_s_version_is_not_parsed() {
+    for text in [
+        r#"{"format_version":"1.20.0", "minecraft:server_sound_definitions": ["#,
+        // The first `format_version` written is the version, also of a member written twice.
+        r#"{"format_version":"1.20.0","format_version":"1.26.60","minecraft:server_sound_definitions":[]}"#,
+    ] {
+        assert_eq!(
+            told(text),
+            only("core/no_parser_for_version", "format_version"),
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn a_broken_text_of_the_slice_s_version_is_told_it_does_not_parse() {
+    for text in [
+        r#"{"format_version":"1.26.60","#,
+        r#"{"format_version":"1.26.60","minecraft:server_sound_definitions":[,]}"#,
+        r#"{"format_version":"1.26.60","minecraft:server_sound_definitions":[]} x"#,
+    ] {
+        assert_eq!(told(text), only("core/document_json", ""), "{text}");
+    }
+}
