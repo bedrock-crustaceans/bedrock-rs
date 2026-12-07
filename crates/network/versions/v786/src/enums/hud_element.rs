@@ -1,9 +1,9 @@
 use bedrock_network_macros::ProtoCodec;
 
 #[derive(ProtoCodec, Clone, Debug)]
-#[enum_repr(u32)]
+#[enum_repr(i32)]
 #[enum_endianness(var)]
-#[repr(u32)]
+#[repr(i32)]
 pub enum HudElement {
     PaperDoll = 0,
     Armor = 1,
