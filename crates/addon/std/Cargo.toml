@@ -58,6 +58,7 @@ loading_messages = ["bedrock_addon/loading_messages"]
 loot = ["bedrock_addon/loot"]
 material = ["bedrock_addon/material"]
 music = ["bedrock_addon/music"]
+music_pack = ["bedrock_addon/music_pack"]
 particle = ["bedrock_addon/particle"]
 persona = ["bedrock_addon/persona"]
 poi = ["bedrock_addon/poi"]
@@ -120,6 +121,7 @@ full = [
     "loot",
     "material",
     "music",
+    "music_pack",
     "particle",
     "persona",
     "poi",

@@ -75,6 +75,11 @@ fn tables() -> Vec<(&'static str, &'static [&'static CodeMeta])> {
         ),
         #[cfg(feature = "skin")]
         ("skin", bedrock_addon::families::skin::codes::ALL),
+        #[cfg(feature = "music_pack")]
+        (
+            "music_pack",
+            bedrock_addon::families::music_pack::codes::ALL,
+        ),
         #[cfg(feature = "attachable")]
         (
             "attachable",

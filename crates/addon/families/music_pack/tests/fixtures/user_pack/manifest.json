@@ -1,0 +1,20 @@
+
+				{
+					"format_version": 2,
+					"header": {
+						"description": "desc",
+						"name": "Basic Pack",
+						"uuid": "00000000-0000-0000-0000-000000000001",
+						"version": [0, 0, 0],
+						"min_engine_version": [ 1, 21, 30 ]
+					},
+					"modules": [
+						{
+							"description": "mod",
+							"type": "music",
+							"uuid": "53644fac-a276-42e5-843f-a3c6f169a9ab",
+							"version": [0, 0, 1]
+						}
+					]
+				}
+		

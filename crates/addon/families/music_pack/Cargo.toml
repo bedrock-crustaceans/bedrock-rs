@@ -1,0 +1,23 @@
+[package]
+name = "bedrock_addon_family_music_pack"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[dependencies]
+bedrock_addon_core = { path = "../../core" }
+bedrock_addon_json = { path = "../../json" }
+# A music pack's two documents are read and written by the families of those documents.
+bedrock_addon_family_sound_definitions_client = { path = "../sound_definitions_client" }
+bedrock_addon_family_sound_definitions_server = { path = "../sound_definitions_server" }
+uuid = { workspace = true }
+
+[dev-dependencies]
+bedrock_addon_test_support = { path = "../../test_support" }

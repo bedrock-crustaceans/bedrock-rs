@@ -559,6 +559,7 @@ macro_rules! with_families {
                 particle, particle_names: Particle = |set| registered(set.resource.particles());
             }
             "legacy_path_mapping" legacy_path_mapping = bedrock_addon_family_legacy_path_mapping {}
+            "music_pack" music_pack = bedrock_addon_family_music_pack {}
             "persona" persona = bedrock_addon_family_persona {}
             "server_config" server_config = bedrock_addon_family_server_config {}
             "skin" skin = bedrock_addon_family_skin {}
