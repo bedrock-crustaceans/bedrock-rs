@@ -52,7 +52,7 @@ fn each_preset_version_selects_the_struct_whose_range_holds_it() {
         selects::<PresetFamily>(&ENGINE_VERSION.to_string()),
         Selection::Struct(1)
     );
-    assert_eq!(selects::<PresetFamily>("1.26.61"), Selection::Unsupported);
+    assert_eq!(selects::<PresetFamily>("1.26.71"), Selection::Unsupported);
 }
 
 #[test]
@@ -63,20 +63,20 @@ fn each_list_version_selects_the_struct_whose_range_holds_it() {
         selects::<ListFamily>(&ENGINE_VERSION.to_string()),
         Selection::Struct(0)
     );
-    assert_eq!(selects::<ListFamily>("1.26.61"), Selection::Unsupported);
+    assert_eq!(selects::<ListFamily>("1.26.71"), Selection::Unsupported);
 }
 
 #[test]
 fn each_spline_version_selects_the_struct_whose_range_holds_it() {
     assert_eq!(selects::<SplineFamily>("1.25.90"), Selection::BelowFloor);
     assert_eq!(selects::<SplineFamily>("1.26.0"), Selection::Struct(0));
-    assert_eq!(selects::<SplineFamily>("1.26.61"), Selection::Unsupported);
+    assert_eq!(selects::<SplineFamily>("1.26.71"), Selection::Unsupported);
 }
 
 #[test]
 fn each_entity_version_selects_the_struct_whose_range_holds_it() {
     assert_eq!(selects::<EntityFamily>("0.0.0"), Selection::Struct(0));
-    assert_eq!(selects::<EntityFamily>("1.26.61"), Selection::Unsupported);
+    assert_eq!(selects::<EntityFamily>("1.26.71"), Selection::Unsupported);
 }
 
 #[test]
@@ -115,8 +115,8 @@ fn a_preset_at_the_floor_loads() {
 
 #[test]
 fn a_preset_above_the_engine_is_unsupported() {
-    let d = rejects(preset(&preset_json("1.26.61", r#""identifier": "ex:a""#)));
-    assert_eq!(errors(&d), [unsupported("1.26.61"), failed_presets()]);
+    let d = rejects(preset(&preset_json("1.26.71", r#""identifier": "ex:a""#)));
+    assert_eq!(errors(&d), [unsupported("1.26.71"), failed_presets()]);
 }
 
 #[test]
@@ -312,7 +312,7 @@ fn a_list_at_1_19_50_loads() {
 
 #[test]
 fn a_list_above_the_engine_is_invalid() {
-    let d = rejects(list(&list_json("1.26.61", "ex:l", r#"["minecraft:free"]"#)));
+    let d = rejects(list(&list_json("1.26.71", "ex:l", r#"["minecraft:free"]"#)));
     assert_eq!(
         errors(&d),
         [
@@ -393,7 +393,7 @@ fn a_three_integer_spline_version_loads() {
 
 #[test]
 fn a_spline_version_outside_1_26_0_to_the_engine_is_unsupported() {
-    for version in ["1.25.90", "1.26.61"] {
+    for version in ["1.25.90", "1.26.71"] {
         let d = rejects(spline(&format!(
             r#"{{"format_version": "{version}", {}}}"#,
             splines_payload()
@@ -435,7 +435,7 @@ fn one_struct_at_0_0_0_reads_every_entity_version_up_to_the_engines() {
 
 #[test]
 fn an_entity_version_above_the_engine_is_unsupported() {
-    let text = entity_json("minecraft:free", "").replace("1.26.10", "1.26.61");
+    let text = entity_json("minecraft:free", "").replace("1.26.10", "1.26.71");
     assert_eq!(
         errors(&rejects(entity(&text)))[0].0,
         "core/no_parser_for_version"

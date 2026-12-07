@@ -568,6 +568,17 @@ macro_rules! writer_rows {
                     |k| k == "sounds/sound_definitions.json"
                 )],
             ));
+            #[cfg(feature = "shifts")]
+            rows.push(Row::of(
+                "Shifts",
+                vec![$crate::writer_kind!(
+                    "shifts",
+                    ba::families::shifts::ShiftsFile,
+                    Value,
+                    Behavior,
+                    |k| k == "shifts.json"
+                )],
+            ));
             #[cfg(feature = "deferred_settings")]
             rows.push(Row::of(
                 "DeferredSettings",

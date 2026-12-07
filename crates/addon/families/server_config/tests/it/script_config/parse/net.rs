@@ -4,7 +4,7 @@
 use bedrock_addon_core::diagnostic::codes::NET_CONFIG_REJECTED;
 use bedrock_addon_family_server_config::ServerNet;
 
-use crate::script_config::common::{config, configured, net, net_findings};
+use crate::script_config::common::{MODULE, config, configured, net, net_findings, server_net};
 
 /// The finding of a member, then the error that rejects the entry.
 fn rejected_for(code: &str, member: &str) -> Vec<(String, String, String)> {
@@ -21,7 +21,7 @@ fn rejected_for(code: &str, member: &str) -> Vec<(String, String, String)> {
 #[test]
 fn no_entry_leaves_requests_unrestricted() {
     let config = config("wildcard");
-    let net = &config.default.permissions.server_net;
+    let net = server_net(&config);
     assert_eq!(*net, ServerNet::Unrestricted);
     assert!(net.allows_uri("http://anything.example/"));
     assert!(!net.requires_tls());
@@ -50,14 +50,16 @@ fn an_entry_with_every_member_loads_each() {
 fn an_unknown_member_denies_every_request() {
     // The game ignores the entry and leaves requests unrestricted; we deny them.
     let config = config("net_unknown_member");
-    let net = &config.default.permissions.server_net;
+    let net = server_net(&config);
     assert_eq!(*net, ServerNet::Denied);
     assert!(!net.allows_uri("https://127.0.0.1:9/allowed"));
     let finding = config.diagnostics().first_error().unwrap();
     assert!(matches!(
         finding.code.args_of(&NET_CONFIG_REJECTED),
-        Some([module, errors])
-            if module == "@minecraft/server-net" && errors.starts_with(" -> bogus_key:")
+        Some([module, pack, errors])
+            if module == "@minecraft/server-net"
+                && pack == MODULE
+                && errors.starts_with(" -> bogus_key:")
     ));
 }
 
@@ -73,10 +75,7 @@ fn each_integer_member_has_its_range() {
         for inside in [0, max] {
             let config = net(&format!("{{\"{member}\": {inside}}}"));
             assert!(config.diagnostics().is_empty(), "{member} {inside}");
-            assert!(matches!(
-                config.default.permissions.server_net,
-                ServerNet::Configured(_)
-            ));
+            assert!(matches!(server_net(&config), ServerNet::Configured(_)));
         }
         for outside in [format!("{}", max + 1), "-1".to_owned()] {
             let config = net(&format!("{{\"{member}\": {outside}}}"));
@@ -85,7 +84,7 @@ fn each_integer_member_has_its_range() {
                 rejected_for("core/invalid_value", member),
                 "{member} {outside}"
             );
-            assert_eq!(config.default.permissions.server_net, ServerNet::Denied);
+            assert_eq!(*server_net(&config), ServerNet::Denied);
         }
     }
     let config = net(r#"{"max_body_bytes": 4294967295, "max_websocket_connections": 65535}"#);
@@ -115,7 +114,7 @@ fn an_integer_wider_than_64_bits_is_out_of_range_not_a_wrong_type() {
             rejected_for("core/invalid_type", "max_body_bytes")[0],
             "{wrong}"
         );
-        assert_eq!(config.default.permissions.server_net, ServerNet::Denied);
+        assert_eq!(*server_net(&config), ServerNet::Denied);
     }
 }
 
@@ -141,7 +140,7 @@ fn wrong_types_of_the_other_members_refuse_the_entry() {
             rejected_for("core/invalid_type", path),
             "{entry}"
         );
-        assert_eq!(config.default.permissions.server_net, ServerNet::Denied);
+        assert_eq!(*server_net(&config), ServerNet::Denied);
     }
 }
 
@@ -181,7 +180,7 @@ fn force_tls_false_still_requires_tls() {
     let net = configured(&config);
     assert_eq!(net.force_tls, Some(false));
     assert!(net.requires_tls());
-    assert!(config.default.permissions.server_net.requires_tls());
+    assert!(server_net(&config).requires_tls());
 }
 
 #[test]
@@ -203,6 +202,19 @@ fn a_wildcard_in_an_allowed_uri_is_a_literal_prefix() {
     let net = configured(&config);
     assert!(!net.allows_uri("http://127.0.0.1:9/allowed/x"));
     assert!(net.allows_uri("http://127.0.0.1:9/*"));
+}
+
+/// 1.26.70: an element that is exactly `*` allows every URI; any other element stays a prefix.
+#[test]
+fn a_lone_star_in_allowed_uris_allows_every_uri() {
+    let config = net(r#"{"allowed_uris": ["*"]}"#);
+    assert_eq!(net_findings(&config), []);
+    let allowed = configured(&config);
+    assert!(allowed.allows_uri("https://example.com/a"));
+    assert!(allowed.allows_uri("ws://x/y"));
+    // A star among other elements is the same element.
+    let config = net(r#"{"allowed_uris": ["https://only.example/", "*"]}"#);
+    assert!(configured(&config).allows_uri("http://other.example/"));
 }
 
 #[test]
@@ -245,7 +257,7 @@ fn an_allowed_uri_admits_by_prefix_with_the_request_s_scheme_in_any_case() {
 fn an_entry_that_is_no_object_denies_every_request() {
     // The game reads no settings and leaves requests unrestricted, in silence; we deny them.
     let config = config("net_not_an_object");
-    assert_eq!(config.default.permissions.server_net, ServerNet::Denied);
+    assert_eq!(*server_net(&config), ServerNet::Denied);
     assert!(config.default.permissions.module_permissions.is_empty());
 }
 

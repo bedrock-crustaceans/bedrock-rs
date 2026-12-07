@@ -453,6 +453,10 @@ pub mod kind {
         /// An item tag (`minecraft:is_food`): declared by the items that carry it, compared
         /// as written.
         ItemTag = "item tag", Syntax::Free;
+        /// A shift collection of `shifts.json` (`mypack:seasons`): compared byte for byte, as the
+        /// game's registry compares it (a namespaced kind would fold the case). The family checks
+        /// the namespace itself.
+        ShiftCollection = "shift collection", Syntax::Free;
     }
 }
 
@@ -566,3 +570,5 @@ pub type TrimMaterialId = Id<kind::TrimMaterial>;
 pub type LevelSoundEventName = Id<kind::LevelSoundEvent>;
 /// An item tag.
 pub type ItemTagId = Id<kind::ItemTag>;
+/// A shift collection name.
+pub type ShiftCollectionName = Id<kind::ShiftCollection>;

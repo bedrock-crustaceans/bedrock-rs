@@ -61,16 +61,20 @@ const TABLE: &[(Experiment, Option<&str>)] = &[
     (Experiment::Y2026Drop3, Some("y_2026_drop_3")),
     (Experiment::Mao, Some("mao")),
     (Experiment::CreatorWorldClocks, Some("creator_world_clocks")),
-    // The newest experiment.
     (Experiment::Y2026Drop4, Some("y_2026_drop_4")),
+    // The newest experiment.
+    (
+        Experiment::NetherSpawningBalance,
+        Some("nether_spawning_balance"),
+    ),
 ];
 
 #[test]
 fn every_row_of_the_table_has_its_save_name() {
     assert_eq!(
         TABLE.len(),
-        29,
-        "the table has 28 older experiments and y_2026_drop_4"
+        30,
+        "the table has 29 older experiments and nether_spawning_balance"
     );
     for (experiment, save_name) in TABLE {
         assert_eq!(experiment.save_name(), *save_name, "{experiment:?}");
@@ -109,21 +113,37 @@ fn save_names_are_case_sensitive() {
 #[test]
 fn a_known_save_name_sets_its_bit() {
     let mut experiments = Experiments::new();
-    assert_eq!(
-        experiments.insert_save_name("gametest"),
-        SaveName::Known(Experiment::BetaApis)
-    );
-    assert!(experiments.contains(Experiment::BetaApis));
+    for (name, expected) in [
+        ("gametest", Experiment::BetaApis),
+        ("offhand_parity", Experiment::OffhandParity),
+        ("nether_spawning_balance", Experiment::NetherSpawningBalance),
+    ] {
+        assert_eq!(
+            experiments.insert_save_name(name),
+            SaveName::Known(expected),
+            "{name}"
+        );
+        assert!(experiments.contains(expected), "{name}");
+    }
     assert!(experiments.unknown().is_empty());
 }
 
 #[test]
-fn a_deprecated_name_goes_to_unknown_though_1_26_20_had_the_experiment() {
+fn a_deprecated_name_goes_to_unknown_though_an_older_build_had_the_experiment() {
     // `furnace_recipe_book`, `custom_projectiles` and `y_2026_drop_2` were 1.26.20 toggles
-    // and are deprecated names from 1.26.45 on; a deprecated name goes to `unknown`. The table
-    // still names their variants.
+    // and are deprecated names from 1.26.45 on; `y_2026_drop_3` and `creator_world_clocks`
+    // were already deprecated names in 1.26.60, and `poi` and `y_2026_drop_4` are from
+    // 1.26.70 on. A deprecated name goes to `unknown`. The table still names their variants.
     let mut experiments = Experiments::new();
-    for name in ["furnace_recipe_book", "custom_projectiles", "y_2026_drop_2"] {
+    for name in [
+        "furnace_recipe_book",
+        "custom_projectiles",
+        "y_2026_drop_2",
+        "y_2026_drop_3",
+        "creator_world_clocks",
+        "poi",
+        "y_2026_drop_4",
+    ] {
         assert_eq!(
             experiments.insert_save_name(name),
             SaveName::Deprecated,
@@ -133,7 +153,15 @@ fn a_deprecated_name_goes_to_unknown_though_1_26_20_had_the_experiment() {
     assert!(experiments.iter().next().is_none());
     assert_eq!(
         experiments.unknown(),
-        ["furnace_recipe_book", "custom_projectiles", "y_2026_drop_2"]
+        [
+            "furnace_recipe_book",
+            "custom_projectiles",
+            "y_2026_drop_2",
+            "y_2026_drop_3",
+            "creator_world_clocks",
+            "poi",
+            "y_2026_drop_4",
+        ]
     );
     assert_eq!(
         Experiment::from_save_name("furnace_recipe_book"),
@@ -188,17 +216,4 @@ fn the_molang_mask_numbers_experiments_by_our_discriminant() {
         .collect();
     assert_eq!(experiments.molang_mask(), expected);
     assert_eq!(experiments.molang_mask().bits(), (1 << 1) | (1 << 21));
-}
-
-/// The game knows `y_2026_drop_4`, the experiment of the vanilla pack
-/// `experimental_y_2026_drop_4`; a world that saves it turns it on.
-#[test]
-fn the_y_2026_save_name_is_an_experiment() {
-    let mut experiments = Experiments::new();
-    let SaveName::Known(experiment) = experiments.insert_save_name("y_2026_drop_4") else {
-        panic!("y_2026_drop_4 is no experiment's save name");
-    };
-    assert_eq!(experiment.save_name(), Some("y_2026_drop_4"));
-    assert!(experiments.contains(experiment));
-    assert!(experiments.unknown().is_empty());
 }

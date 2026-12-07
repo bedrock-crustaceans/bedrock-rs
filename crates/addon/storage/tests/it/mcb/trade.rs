@@ -1,6 +1,7 @@
 //! `tiers` bodies.
 
 use super::{Body, assert_unsupported, document};
+use crate::common::fixture;
 use bedrock_addon_storage::mcb::to_json_text;
 
 const VERSION: (u16, u16, u32) = (1, 26, 10);
@@ -90,4 +91,31 @@ fn a_pinned_field_off_its_value_is_unsupported() {
     body = item(body.raw(&[1, 1]), (1, 1), "minecraft:stick", 0.0);
     body = body.i32(1).i32(7).raw(&[0]).i32(1).i32(0);
     assert_unsupported(table(body));
+}
+
+/// From 1.26.70 the game bakes a trade table at the version of its slice (1.21.30), where it
+/// baked the source's `format_version` (1.26.10) before: the body is the same.
+#[test]
+fn a_1_21_30_bake_reads_as_its_1_26_10_header_did() {
+    let at_1_21_30 = fixture("mcb/butcher_trades_1_21_30.json");
+    let mut at_1_26_10 = at_1_21_30.clone();
+    at_1_26_10[6] = 0x1a;
+    at_1_26_10[8] = 0x0a;
+    let text = to_json_text(&at_1_21_30).unwrap();
+    assert_eq!(
+        text,
+        to_json_text(&at_1_26_10).unwrap().replacen(
+            r#""format_version":"1.26.10""#,
+            r#""format_version":"1.21.30""#,
+            1
+        )
+    );
+    assert!(
+        text.starts_with(concat!(
+            r#"{"format_version":"1.21.30","tiers":[{"groups":[{"num_to_select":-1,"trades":["#,
+            r#"{"wants":[{"choice":[{"quantity":{"min":14,"max":18},"#,
+            r#""item":"minecraft:porkchop","functions":[]}]}]"#
+        )),
+        "{text}"
+    );
 }

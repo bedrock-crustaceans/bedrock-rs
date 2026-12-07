@@ -1,0 +1,10 @@
+{
+  "allowed_modules": [
+    "@minecraft/server"
+  ],
+  "module_permissions": {
+    "@minecraft/server": {
+      "max_player_command_permission_level": "gamedirectors"
+    }
+  }
+}

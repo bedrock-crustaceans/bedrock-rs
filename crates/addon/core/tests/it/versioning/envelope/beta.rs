@@ -3,24 +3,45 @@
 
 use bedrock_addon_core::diagnostic::Code;
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_core::load::{Experiment, LoadContext};
 use bedrock_addon_core::versioning::{BETA_VERSION, Loaded};
 
 use crate::versioning::common::{BETA_TOY, beta_cx, load_toy, load_with, the_only_error};
 use crate::versioning::toy::Toy;
-use crate::versioning::toy_variants::{Open, Stable, ToggleOnly};
+use crate::versioning::toy_variants::{Declaring, Open, Stable, ToggleOnly};
 
-/// A beta document in a pack that is not a base-game pack fails without the Beta APIs toggle,
-/// with the game's own text.
+/// A beta document in a pack that is not a base-game pack fails without the Beta APIs toggle;
+/// a beta schema that declares no experiment is refused with the form that names none.
 #[test]
 fn a_beta_document_outside_a_base_game_pack_needs_the_beta_apis_toggle() {
     let outcome = load_toy(BETA_TOY);
     assert_eq!(outcome.diagnostics.len(), 1, "{:?}", outcome.diagnostics);
     let code = the_only_error(&outcome);
     assert_eq!(code, Code::from(&core_codes::BETA_FORMAT_VERSION));
-    assert_eq!(
-        code.to_string(),
-        "Using a beta format_version is only allowed for base packs or when the BetaApis toggle is enabled."
+}
+
+/// A beta schema that declares experiments admits its document when one of them is on, and
+/// only then; the refusal names them, quoted and sorted by save name
+/// (`srv_BetaExperimentalField_NonBasePackWithUnrelatedExperiment_FailsAdmission`).
+#[test]
+fn a_beta_schema_that_declares_an_experiment_admits_the_document_when_it_is_on() {
+    let declared = core_codes::BETA_FORMAT_VERSION_EXPERIMENTS
+        .with(["'test_experiment', 'upcoming_creator_features'"]);
+    let mut unrelated = LoadContext::detached();
+    unrelated.experiments.insert(Experiment::VoxelShapes);
+    for cx in [LoadContext::detached(), unrelated] {
+        let code = the_only_error(&load_with::<Declaring>(BETA_TOY, &cx));
+        assert_eq!(code, declared);
+    }
+    let mut creator_features = LoadContext::detached();
+    creator_features
+        .experiments
+        .insert(Experiment::UpcomingCreatorFeatures);
+    let outcome = load_with::<Declaring>(BETA_TOY, &creator_features);
+    assert!(
+        matches!(outcome.value, Some(Loaded::Beta(_))),
+        "{:?}",
+        outcome.diagnostics
     );
 }
 

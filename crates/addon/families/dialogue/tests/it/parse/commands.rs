@@ -3,7 +3,7 @@
 
 use bedrock_addon_core::document::Content;
 use bedrock_addon_core::pack_identity::PackPath;
-use bedrock_addon_core::version::MinEngineVersion;
+use bedrock_addon_core::version::{CURRENT_COMMAND_VERSION, MinEngineVersion};
 use bedrock_addon_family_dialogue::{ActionMode, DialogueFile, NpcAction};
 
 use crate::common::*;
@@ -73,7 +73,7 @@ fn a_command_carries_the_command_version_of_the_pack_s_min_engine_version() {
     let unset = parse(context_at(None));
     assert_eq!(
         unset.scenes[0].on_open_commands.as_ref().unwrap()[0].version,
-        46
+        CURRENT_COMMAND_VERSION
     );
     let old = parse(context_at(Some(MinEngineVersion::new(1, 17, 0))));
     assert_eq!(

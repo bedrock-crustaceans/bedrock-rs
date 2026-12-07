@@ -223,7 +223,7 @@ fn below_the_floor_is_unsupported_naming_the_identifier_and_the_floor() {
 /// An open-ended family takes every version up to the engine version.
 #[test]
 fn a_document_between_1_26_51_and_the_engine_version_loads() {
-    for version in ["1.26.51", "1.26.55", "1.26.60"] {
+    for version in ["1.26.51", "1.26.60", "1.26.70"] {
         let outcome = load_toy(&toy_at(&format!(r#""{version}""#)));
         assert!(
             matches!(outcome.value, Some(Loaded::Stable(_))),
@@ -236,8 +236,8 @@ fn a_document_between_1_26_51_and_the_engine_version_loads() {
 
 #[test]
 fn a_version_above_the_engine_has_no_parser() {
-    let code = the_only_error(&load_toy(&toy_at(r#""1.26.61""#)));
-    assert_eq!(code, core_codes::NO_PARSER_FOR_VERSION.with(["1.26.61"]));
+    let code = the_only_error(&load_toy(&toy_at(r#""1.26.71""#)));
+    assert_eq!(code, core_codes::NO_PARSER_FOR_VERSION.with(["1.26.71"]));
 }
 
 /// The game's text prints the version as the input parsed it: a partial version gets its

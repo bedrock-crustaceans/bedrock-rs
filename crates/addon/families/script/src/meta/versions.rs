@@ -93,8 +93,9 @@ pub fn modules() -> &'static [ModuleEntry] {
     MODULES
 }
 
-/// The release tag of the metadata the catalog was generated from (`v1.26.50.4`): a pack
-/// written for a newer game may name a version this tag does not ship.
+/// The tag of the published metadata the catalog was generated from (a release or a preview
+/// tag of Mojang's samples repository): a pack written for a newer game may name a version this
+/// tag does not ship.
 pub fn samples_tag() -> &'static str {
     SAMPLES_TAG
 }

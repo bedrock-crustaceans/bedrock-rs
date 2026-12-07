@@ -147,8 +147,8 @@ pub enum DialogueText {
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Json)]
 #[schema(write_with = write::command)]
 pub struct StoredCommand {
-    /// The command version: the one the pack's `min_engine_version` maps to (46 for a pack
-    /// without one).
+    /// The command version: the one the pack's `min_engine_version` maps to (the current one for a
+    /// pack without one).
     pub version: u8,
     /// The command as written, without surrounding whitespace; a leading `/` is kept.
     pub raw: String,
@@ -633,7 +633,7 @@ impl Button {
 }
 
 impl StoredCommand {
-    /// A command at the current command version (46), the one a pack without
+    /// A command at the current command version, the one a pack without
     /// `min_engine_version` gets. The text is kept as given; a loaded command is trimmed.
     pub fn new(raw: impl Into<String>) -> StoredCommand {
         StoredCommand {

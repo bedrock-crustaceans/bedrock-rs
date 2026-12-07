@@ -23,7 +23,9 @@ const MOLANG: &str = r#"{ "math_functions": [ { "description": "Absolute Value",
       "queries": [ { "description": "Height.", "min_args": 0, "name": "query.above_top_solid", "return_type": "float",
         "version_ranges": [ { "first_version": "0.0.0", "query_sets": [ "world_gen" ] } ] },
         { "description": "Old.", "max_args": 2, "min_args": 1, "name": "query.old", "return_type": "bool",
-        "version_ranges": [ { "first_version": "1.0.0", "last_version": "1.20.0", "query_sets": [ "default", "tags" ] } ] } ] }"#;
+        "version_ranges": [ { "first_version": "1.0.0", "last_version": "1.20.0", "query_sets": [ "default", "tags" ] } ] },
+        { "description": "Laying.", "experiments": [ "gametest" ], "max_args": 0, "min_args": 0, "name": "query.is_laying", "return_type": "bool",
+        "version_ranges": [ { "first_version": "0.0.0", "query_sets": [ "default" ] } ] } ] }"#;
 
 #[test]
 fn molang_queries_read_their_argument_counts_and_version_ranges() {
@@ -33,6 +35,16 @@ fn molang_queries_read_their_argument_counts_and_version_ranges() {
     assert_eq!(
         file.queries[1].version_ranges[0].last_version.as_deref(),
         Some("1.20.0")
+    );
+}
+
+#[test]
+fn a_molang_query_reads_the_experiments_that_gate_it() {
+    let file = MolangQueriesFile::parse(MOLANG.as_bytes()).unwrap();
+    assert_eq!(file.queries[0].experiments, None);
+    assert_eq!(
+        file.queries[2].experiments.as_deref(),
+        Some(&["gametest".to_owned()][..])
     );
 }
 

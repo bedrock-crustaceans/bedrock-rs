@@ -4,9 +4,9 @@
 use bedrock_addon_core::diagnostic::DiagnosticDetail;
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::diagnostic::codes::{
-    UNMATCHED_CONFIG_FOLDER, UNMATCHED_CONFIG_FOLDER_EXPECTED,
+    NET_CONFIG_REJECTED, UNMATCHED_CONFIG_FOLDER, UNMATCHED_CONFIG_FOLDER_EXPECTED,
 };
-use bedrock_addon_family_script::ScriptPlugin;
+use bedrock_addon_family_script::{ScriptModuleRef, ScriptPlugin};
 use bedrock_addon_family_server_config::{
     ConfigSource, PackPermissions, PluginVerdict, ScriptConfig,
 };
@@ -457,4 +457,45 @@ fn without_a_plugin_every_folder_but_default_is_unmatched() {
     let alone = every_kind_of_folder().unmatched_folders(&[]);
     assert_eq!(alone.len(), 7);
     assert_eq!(alone.max_severity(), Some(Severity::Info));
+}
+
+/// The server loads an entry when a pack asks for it and names that pack in the error: a
+/// rejected entry of `default` is told once for each script module that falls back to it, and
+/// not for a module that has a folder of its own.
+#[test]
+fn a_rejected_default_entry_is_told_for_each_module_that_falls_back_to_it() {
+    const FIRST: &str = "a0000000-0000-4000-8000-0000000000a1";
+    const SECOND: &str = "a0000000-0000-4000-8000-0000000000a2";
+    const REJECTED: &str = r#"{"module_permissions": {"@minecraft/server-net": {"bogus_key": 1}}}"#;
+    let config = folders(&[("default", REJECTED), (MODULE, SERVER_ONLY)]);
+    // The error is the pack's, so reading the folder tells nothing of it.
+    assert!(
+        config.diagnostics().is_empty(),
+        "{:?}",
+        config.diagnostics()
+    );
+    let modules = [FIRST, MODULE, SECOND].map(|module| ScriptModuleRef {
+        pack_uuid: uuid(HEADER),
+        module_uuid: uuid(module),
+    });
+    let told: Vec<(Vec<String>, String, String)> = config
+        .default_rejections(modules)
+        .iter()
+        .map(|d| {
+            let args = d.code.args_of(&NET_CONFIG_REJECTED).expect("a rejection");
+            (
+                args[..2].to_vec(),
+                d.location.path.as_ref().unwrap().to_string(),
+                d.location.json_path.to_string(),
+            )
+        })
+        .collect();
+    let at = |module: &str| {
+        (
+            vec!["@minecraft/server-net".to_owned(), module.to_owned()],
+            "config/default/permissions.json".to_owned(),
+            "module_permissions/@minecraft~1server-net".to_owned(),
+        )
+    };
+    assert_eq!(told, [at(FIRST), at(SECOND)]);
 }

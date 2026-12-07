@@ -245,7 +245,7 @@ fn a_beta_document_needs_a_base_game_pack_or_the_beta_apis() {
             &refused,
             |c| matches!(c.id(), "core/beta_format_version"),
             Severity::Error,
-            "Using a beta format_version is only allowed for base packs or when the BetaApis toggle is enabled.",
+            "Using a beta format_version is only allowed for base packs, when the BetaApis toggle is enabled, or when an experiment declared by the beta schema is enabled.",
         ),
         "{:?}",
         texts(&refused)

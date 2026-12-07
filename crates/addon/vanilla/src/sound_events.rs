@@ -3,10 +3,9 @@
 
 /// The game's level sound event names, lower case, sorted for binary search.
 ///
-/// The 571 names the game binds. `undefined` is one of them, the `Undefined` value:
-/// vanilla's creaking names it as its ambient sound for no sound, and only a `sounds.json`
-/// binding refuses it. It includes names the published sample schemas omit, such as
-/// `ice_ball.break`.
+/// The 576 names the game binds, the same as the samples' `LevelSoundEvent.json`. `undefined`
+/// is one of them, the `Undefined` value: vanilla's creaking names it as its ambient sound for
+/// no sound, and only a `sounds.json` binding refuses it.
 pub const LEVEL_SOUND_EVENTS: &[&str] = &[
     "absorb_block",
     "activate",
@@ -186,10 +185,13 @@ pub const LEVEL_SOUND_EVENTS: &[&str] = &[
     "convert_mooshroom",
     "convert_to_drowned",
     "convert_to_frog",
+    "convert_to_frostbite",
     "convert_to_stray",
+    "convert_to_zombie",
     "converted_to_zombified",
     "copper.wax.off",
     "copper.wax.on",
+    "crack",
     "crafter.craft",
     "crafter.disable_slot",
     "crafter.fail",
@@ -275,7 +277,7 @@ pub const LEVEL_SOUND_EVENTS: &[&str] = &[
     "hurt.in.water",
     "hurt.reduced",
     "hurt.screamer",
-    "ice_ball.break",
+    "ice_ball.throw",
     "icebomb.hit",
     "ignite",
     "imitate.blaze",
@@ -291,6 +293,7 @@ pub const LEVEL_SOUND_EVENTS: &[&str] = &[
     "imitate.enderman",
     "imitate.endermite",
     "imitate.evocation_illager",
+    "imitate.frostbite",
     "imitate.ghast",
     "imitate.guardian",
     "imitate.happy_ghast",
@@ -478,6 +481,7 @@ pub const LEVEL_SOUND_EVENTS: &[&str] = &[
     "record.creator",
     "record.creator_music_box",
     "record.far",
+    "record.flurry",
     "record.lava_chicken",
     "record.mall",
     "record.mellohi",
@@ -612,8 +616,10 @@ mod tests {
 
     #[test]
     fn a_name_is_found_as_written_or_without_case() {
-        assert!(is_level_sound_event("ice_ball.break"));
+        assert!(is_level_sound_event("ice_ball.throw"));
+        assert!(is_level_sound_event("record.flurry"));
         assert!(is_level_sound_event("undefined"));
+        assert!(!is_level_sound_event("ice_ball.break"));
         assert!(!is_level_sound_event("Ambient"));
         assert_eq!(level_sound_event("Ambient"), Some("ambient"));
         assert_eq!(

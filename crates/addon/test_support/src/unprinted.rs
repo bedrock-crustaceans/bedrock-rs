@@ -617,6 +617,10 @@ macro_rules! unprinted {
                     found,
                 );
             }
+            #[cfg(feature = "shifts")]
+            {
+                registry(&format!("Shifts {B}"), b.shifts(), &nothing, found);
+            }
             #[cfg(feature = "biome_client")]
             {
                 registry(

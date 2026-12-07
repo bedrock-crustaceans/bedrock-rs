@@ -1,4 +1,4 @@
-//! The committed module catalog against the published metadata of v1.26.50.4: its modules,
+//! The committed module catalog against the published metadata of v1.26.70.26-preview: its modules,
 //! their versions, stubs and wrappers, peers and the versions only the engine serves.
 
 use bedrock_addon_core::version::SemVersion;
@@ -148,8 +148,8 @@ fn a_module_is_found_by_its_uuid_in_either_case() {
 #[test]
 fn each_module_ships_the_versions_of_the_tag() {
     let mut server: Vec<String> = (0..=19).map(|minor| format!("1.{minor}.0")).collect();
-    server.extend((0..=10).map(|minor| format!("2.{minor}.0")));
-    server.push("2.11.0-beta".to_owned());
+    server.extend((0..=12).map(|minor| format!("2.{minor}.0")));
+    server.push("2.13.0-beta".to_owned());
     assert_eq!(versions("@minecraft/server"), server);
     assert_eq!(versions("@minecraft/server-bindings"), server);
     let ui = [
@@ -160,7 +160,9 @@ fn each_module_ships_the_versions_of_the_tag() {
         "2.0.0",
         "2.1.0",
         "2.2.0",
-        "2.3.0-beta",
+        "2.3.0",
+        "2.4.0",
+        "2.5.0-beta",
     ];
     assert_eq!(versions("@minecraft/server-ui"), ui);
     assert_eq!(versions("@minecraft/server-ui-bindings"), ui);
@@ -182,7 +184,7 @@ fn each_module_ships_the_versions_of_the_tag() {
         assert_eq!(versions(module), ["1.0.0-beta"], "{module}");
     }
     let total: usize = meta::modules().iter().map(|m| m.versions.len()).sum();
-    assert_eq!(total, 91);
+    assert_eq!(total, 99);
 }
 
 #[test]
@@ -211,7 +213,7 @@ fn versions_are_in_version_order_with_one_beta_last() {
 
 #[test]
 fn stubs_point_at_the_same_version_of_their_bindings() {
-    // `server` 2.11.0-beta points at index 31 of `server-bindings`.
+    // `server` 2.13.0-beta points at index 33 of `server-bindings`.
     let server = meta::module("@minecraft/server").unwrap();
     assert_eq!(
         server.shape,
@@ -219,8 +221,8 @@ fn stubs_point_at_the_same_version_of_their_bindings() {
             parent: "@minecraft/server-bindings"
         }
     );
-    let beta = find_version("@minecraft/server", "2.11.0-beta");
-    assert_eq!(beta.parent_version, Some(31));
+    let beta = find_version("@minecraft/server", "2.13.0-beta");
+    assert_eq!(beta.parent_version, Some(33));
     for stub in meta::modules() {
         let ModuleShape::Stub { parent } = stub.shape else {
             continue;
@@ -244,7 +246,7 @@ fn a_stub_s_wrapper_module_follows_its_major() {
         Some("@minecraft/server-bindings-v2-wrapper")
     );
     assert_eq!(
-        find_version("@minecraft/server", "2.11.0-beta").wrapper,
+        find_version("@minecraft/server", "2.13.0-beta").wrapper,
         Some("@minecraft/server-bindings-wrapper")
     );
     assert_eq!(
@@ -252,7 +254,7 @@ fn a_stub_s_wrapper_module_follows_its_major() {
         Some("@minecraft/server-ui-bindings-v1-wrapper")
     );
     assert_eq!(
-        find_version("@minecraft/server-ui", "2.3.0-beta").wrapper,
+        find_version("@minecraft/server-ui", "2.5.0-beta").wrapper,
         Some("@minecraft/server-ui-bindings-wrapper")
     );
     assert_eq!(
@@ -291,16 +293,16 @@ fn a_stub_s_own_peer_replaces_its_bindings_peer() {
         [common_peer("1.0.0"), server_peer(&["2.0.0"], None)]
     );
     // The beta stub's own `server [2.0.0]` replaces its bindings' `server [2.0.0,
-    // 2.11.0-beta]` the same way.
+    // 2.13.0-beta]` the same way.
     assert_eq!(
-        peer_summary(find_version("@minecraft/server-ui-bindings", "2.3.0-beta").peers),
+        peer_summary(find_version("@minecraft/server-ui-bindings", "2.5.0-beta").peers),
         [
             common_peer("1.0.0"),
-            server_peer(&["2.0.0", "2.11.0-beta"], None)
+            server_peer(&["2.0.0", "2.13.0-beta"], None)
         ]
     );
     assert_eq!(
-        peer_summary(find_version("@minecraft/server-ui", "2.3.0-beta").peers),
+        peer_summary(find_version("@minecraft/server-ui", "2.5.0-beta").peers),
         [
             common_peer("1.0.0"),
             server_peer(&["2.0.0"], Some("@minecraft/server-wrapper"))
@@ -328,10 +330,10 @@ fn a_native_module_keeps_its_own_peers() {
 
 #[test]
 fn a_shipped_version_converts_to_a_sem_version() {
-    let beta = find_version("@minecraft/server", "2.11.0-beta");
+    let beta = find_version("@minecraft/server", "2.13.0-beta");
     assert_eq!(
         SemVersion::from(beta),
-        SemVersion::parse("2.11.0-beta").unwrap()
+        SemVersion::parse("2.13.0-beta").unwrap()
     );
     assert!(SemVersion::from(beta).is_pre_release());
     let release = find_version("@minecraft/common", "1.2.0");

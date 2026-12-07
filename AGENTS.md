@@ -210,7 +210,8 @@ reads a family's fixtures with `bedrock_addon_test_support::fixture::of("familie
 helpers the add-on crates share are in `bedrock_addon_test_support`.
 The tests that load whole trees of the game's packs (`full` in `std/tests/it`) and the vanilla
 gate (`vanilla_gate`) need files that are not in the repository: they read
-`BEDROCK_ADDON_CORPUS` and `BEDROCK_ADDON_VANILLA_1_26_60` and skip without them, which is not a
+`BEDROCK_ADDON_CORPUS` and `BEDROCK_ADDON_VANILLA_1_26_70` (the experiment-pack rows of `addon`'s
+`pack::vanilla` also read `BEDROCK_ADDON_VANILLA_1_26_60`) and skip without them, which is not a
 pass; report which ran. A skipped test prints `SKIPPED (not a pass): <what>: <reason>`, which
 nextest shows at the end of the run for the corpus-gated tests (`.config/nextest.toml` names
 them by `binary_id(=<package>::it)` and module path; a new one joins it); count them with
@@ -222,8 +223,8 @@ and the entity schema tables are generator output (`cargo xtask script-meta`, `a
 `entity-schemas`): change `xtask/` and regenerate, never edit by hand. So are the family blocks
 between the marker comments of `crates/addon/addon/Cargo.toml` (`cargo xtask addon-features`).
 `just check-generated` runs every generator and fails when one rewrites a file; `script-meta`
-and `actor-types` read a checkout of Mojang's `bedrock-samples` repository at a release tag
-from `$BEDROCK_ADDON_CORPUS/bedrock-samples` and run only when it is set. `addon/benches/skeleton.rs` is the Criterion bench of the
+and `actor-types` read a checkout of Mojang's `bedrock-samples` repository at a release or preview
+tag from `$BEDROCK_ADDON_CORPUS/bedrock-samples` and run only when it is set. `addon/benches/skeleton.rs` is the Criterion bench of the
 four loader kinds (registry, files, merged, hand-written); run it before and after a change to
 `core/src/load` with the command in its header and put the numbers in the commit body.
 

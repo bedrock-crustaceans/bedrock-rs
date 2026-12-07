@@ -19,6 +19,7 @@ use bedrock_addon_json::parse::{Options, parse_slice};
 use bedrock_addon_json::{JsonPath, Span};
 use bedrock_addon_json::{JsonSlice, PrepareError, Prepared, Winner};
 
+use super::net::EntryRejection;
 use super::{
     COMMANDS_FILE, CONFIG_DIR, ConfigFolder, ConfigSource, DEFAULT_DIR, PERMISSIONS_FILE,
     PackScriptConfig, SECRETS_FILE, ScriptConfig, ScriptConfigFiles, UnreadableFile,
@@ -279,9 +280,10 @@ pub(super) fn parse(files: &ScriptConfigFiles) -> ScriptConfig {
         let failed = unreadable
             .get(&Some(&*folder.name))
             .map_or(&[][..], Vec::as_slice);
-        let (pack, gap) = read_folder(folder, failed, &mut config.diagnostics);
+        let (pack, gap, rejections) = read_folder(folder, failed, &mut config.diagnostics);
         if &*folder.name == DEFAULT_DIR {
             config.default = pack;
+            config.default_rejections = rejections;
         } else {
             // Folders of one name are neighbours here; the later one stands.
             if gaps
@@ -308,12 +310,13 @@ struct Gap {
     secrets: bool,
 }
 
-/// One folder: its three files, each on its own.
+/// One folder: its three files, each on its own, and the errors of its module entries that the
+/// server tells for the packs that ask for them.
 fn read_folder(
     folder: &ConfigFolder,
     unreadable: &[&UnreadableFile],
     d: &mut Diagnostics,
-) -> (PackScriptConfig, Gap) {
+) -> (PackScriptConfig, Gap, Vec<EntryRejection>) {
     let name = &*folder.name;
     let mut pack = PackScriptConfig {
         source: if name == DEFAULT_DIR {
@@ -324,6 +327,7 @@ fn read_folder(
         ..PackScriptConfig::default()
     };
     let mut gap = Gap::default();
+    let mut rejections = Vec::new();
     // The server's order: permissions, variables, secrets.
     for file in ConfigFolder::FILES {
         let mut sink = Sink::new(Some(name), file, d);
@@ -334,9 +338,10 @@ fn read_folder(
         match file {
             PERMISSIONS_FILE => match &folder.permissions {
                 Some(bytes) => {
-                    let read = permissions::read(bytes, &mut sink);
+                    let read = permissions::read(bytes, name, &mut sink);
                     gap.allowed_modules = read.lacks_allowed_modules;
                     pack.permissions = read.permissions;
+                    rejections = read.default_rejections;
                 }
                 None => gap.allowed_modules = true,
             },
@@ -362,7 +367,7 @@ fn read_folder(
             None,
         );
     }
-    (pack, gap)
+    (pack, gap, rejections)
 }
 
 /// `PackConfigShadowsDefault`: a folder a script module can use (its name is a UUID in the

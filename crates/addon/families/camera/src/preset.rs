@@ -155,7 +155,8 @@ pub enum ControlScheme {
 /// The aim assist a preset turns on (`aim_assist`); every member is optional.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct PresetAimAssist {
-    /// The aim-assist preset to use (JSON `preset`).
+    /// The aim-assist preset to use (JSON `preset`). An id no aim-assist preset has is no
+    /// error at load; the client logs one when the camera preset is activated.
     pub preset: Option<AimAssistPresetId>,
     /// How targets are picked (JSON `target_mode`).
     pub target_mode: Option<TargetMode>,

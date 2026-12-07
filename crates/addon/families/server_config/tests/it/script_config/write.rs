@@ -196,6 +196,40 @@ fn a_server_net_configuration_built_by_hand_is_written_as_its_entry() {
 }
 
 #[test]
+fn a_server_module_maximum_built_by_hand_is_written_as_its_entry() {
+    let permissions = PackPermissions {
+        allowed_modules: vec!["@minecraft/server".to_owned()],
+        max_player_command_permission_level: Some(CommandPermissionLevel::GameDirectors),
+        ..PackPermissions::default()
+    };
+    let written = permissions.to_json().unwrap();
+    assert_eq!(
+        read(&written),
+        read(
+            r#"{"allowed_modules": ["@minecraft/server"], "module_permissions": {"@minecraft/server": {"max_player_command_permission_level": "gamedirectors"}}}"#
+        )
+    );
+    let config = folder(Some(&written), None, None);
+    assert!(config.diagnostics().is_empty());
+    assert_eq!(
+        config
+            .default
+            .permissions
+            .max_player_command_permission_level,
+        Some(CommandPermissionLevel::GameDirectors)
+    );
+    // `internal` is no level of this member.
+    let internal = PackPermissions {
+        max_player_command_permission_level: Some(CommandPermissionLevel::Internal),
+        ..PackPermissions::default()
+    };
+    assert_eq!(
+        refused(internal.to_json()),
+        "module_permissions/@minecraft~1server/max_player_command_permission_level"
+    );
+}
+
+#[test]
 fn a_written_pack_folder_gives_the_findings_it_gave() {
     // A pack folder beside a `default` that has a list: without the member the folder is
     // pointed out (it allows nothing and hides `default`); with an empty list written on

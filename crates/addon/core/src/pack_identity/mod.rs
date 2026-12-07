@@ -433,6 +433,8 @@ pub enum PackType {
     Skins = 7,
     /// A world template (`world_template`).
     WorldTemplate = 8,
+    /// A music-track pack (`music`); the game's `MusicTrack`, never on a world's stack.
+    Music = 9,
 }
 
 /// The side a document came from, as a value.

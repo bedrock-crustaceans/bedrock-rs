@@ -41,7 +41,9 @@ minecraft:black_bundle
 minecraft:black_cushion
 minecraft:black_dye
 minecraft:black_harness
+minecraft:black_pocket_jukebox
 minecraft:blade_pottery_sherd
+minecraft:blank_disc
 minecraft:blaze_powder
 minecraft:blaze_rod
 minecraft:blaze_spawn_egg
@@ -51,6 +53,7 @@ minecraft:blue_cushion
 minecraft:blue_dye
 minecraft:blue_egg
 minecraft:blue_harness
+minecraft:blue_pocket_jukebox
 minecraft:board
 minecraft:boat
 minecraft:bogged_spawn_egg
@@ -72,6 +75,7 @@ minecraft:brown_cushion
 minecraft:brown_dye
 minecraft:brown_egg
 minecraft:brown_harness
+minecraft:brown_pocket_jukebox
 minecraft:brush
 minecraft:bucket
 minecraft:bundle
@@ -96,6 +100,7 @@ minecraft:cherry_chest_boat
 minecraft:cherry_door
 minecraft:cherry_hanging_sign
 minecraft:cherry_sign
+minecraft:chest_boat
 minecraft:chest_minecart
 minecraft:chicken
 minecraft:chicken_spawn_egg
@@ -148,6 +153,7 @@ minecraft:cyan_bundle
 minecraft:cyan_cushion
 minecraft:cyan_dye
 minecraft:cyan_harness
+minecraft:cyan_pocket_jukebox
 minecraft:danger_pottery_sherd
 minecraft:dark_oak_boat
 minecraft:dark_oak_chest_boat
@@ -367,10 +373,12 @@ minecraft:gray_bundle
 minecraft:gray_cushion
 minecraft:gray_dye
 minecraft:gray_harness
+minecraft:gray_pocket_jukebox
 minecraft:green_bundle
 minecraft:green_cushion
 minecraft:green_dye
 minecraft:green_harness
+minecraft:green_pocket_jukebox
 minecraft:guardian_spawn_egg
 minecraft:gunpowder
 minecraft:guster_banner_pattern
@@ -428,14 +436,17 @@ minecraft:light_blue_bundle
 minecraft:light_blue_cushion
 minecraft:light_blue_dye
 minecraft:light_blue_harness
+minecraft:light_blue_pocket_jukebox
 minecraft:light_gray_bundle
 minecraft:light_gray_cushion
 minecraft:light_gray_dye
 minecraft:light_gray_harness
+minecraft:light_gray_pocket_jukebox
 minecraft:lime_bundle
 minecraft:lime_cushion
 minecraft:lime_dye
 minecraft:lime_harness
+minecraft:lime_pocket_jukebox
 minecraft:lingering_potion
 minecraft:llama_spawn_egg
 minecraft:lodestone_compass
@@ -444,6 +455,7 @@ minecraft:magenta_bundle
 minecraft:magenta_cushion
 minecraft:magenta_dye
 minecraft:magenta_harness
+minecraft:magenta_pocket_jukebox
 minecraft:magma_cream
 minecraft:magma_cube_spawn_egg
 minecraft:mangrove_boat
@@ -472,6 +484,7 @@ minecraft:music_disc_chirp
 minecraft:music_disc_creator
 minecraft:music_disc_creator_music_box
 minecraft:music_disc_far
+minecraft:music_disc_flurry
 minecraft:music_disc_lava_chicken
 minecraft:music_disc_mall
 minecraft:music_disc_mellohi
@@ -519,6 +532,7 @@ minecraft:orange_bundle
 minecraft:orange_cushion
 minecraft:orange_dye
 minecraft:orange_harness
+minecraft:orange_pocket_jukebox
 minecraft:oxidized_copper_door
 minecraft:painting
 minecraft:pale_oak_boat
@@ -542,8 +556,10 @@ minecraft:pink_bundle
 minecraft:pink_cushion
 minecraft:pink_dye
 minecraft:pink_harness
+minecraft:pink_pocket_jukebox
 minecraft:pitcher_pod
 minecraft:plenty_pottery_sherd
+minecraft:pocket_jukebox
 minecraft:poisonous_potato
 minecraft:polar_bear_spawn_egg
 minecraft:poplar_boat
@@ -569,6 +585,7 @@ minecraft:purple_bundle
 minecraft:purple_cushion
 minecraft:purple_dye
 minecraft:purple_harness
+minecraft:purple_pocket_jukebox
 minecraft:quartz
 minecraft:rabbit
 minecraft:rabbit_foot
@@ -586,6 +603,7 @@ minecraft:red_bundle
 minecraft:red_cushion
 minecraft:red_dye
 minecraft:red_harness
+minecraft:red_pocket_jukebox
 minecraft:redstone
 minecraft:repeater
 minecraft:resin_brick
@@ -655,6 +673,7 @@ minecraft:tide_armor_trim_smithing_template
 minecraft:tnt_minecart
 minecraft:torchflower_seeds
 minecraft:totem_of_undying
+minecraft:track_disc
 minecraft:trader_llama_spawn_egg
 minecraft:trial_key
 minecraft:trident
@@ -688,6 +707,7 @@ minecraft:white_bundle
 minecraft:white_cushion
 minecraft:white_dye
 minecraft:white_harness
+minecraft:white_pocket_jukebox
 minecraft:wild_armor_trim_smithing_template
 minecraft:wind_charge
 minecraft:witch_spawn_egg
@@ -708,6 +728,7 @@ minecraft:yellow_bundle
 minecraft:yellow_cushion
 minecraft:yellow_dye
 minecraft:yellow_harness
+minecraft:yellow_pocket_jukebox
 minecraft:zoglin_spawn_egg
 minecraft:zombie_horse_spawn_egg
 minecraft:zombie_nautilus_spawn_egg

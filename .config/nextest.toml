@@ -17,7 +17,7 @@ failure-output = "immediate-final"
 final-status-level = "slow"
 
 # The corpus gates: a test that needs the game's files (`BEDROCK_ADDON_CORPUS`,
-# `BEDROCK_ADDON_VANILLA_1_26_60`) and finds none returns early and passes after printing
+# `BEDROCK_ADDON_VANILLA_1_26_70`) and finds none returns early and passes after printing
 # `SKIPPED (not a pass): <what>: <reason>` (`bedrock_addon_test_support::corpus`). The tests
 # that hold such a gate show what they printed at the end of the run, so those lines are seen:
 # std's corpus modules (`full`, `smoke`, `vanilla_gate`) and the writable probes whole (nearly

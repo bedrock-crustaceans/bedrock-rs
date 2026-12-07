@@ -90,6 +90,38 @@ fn an_assignment_is_allowed_in_neither() {
     }
 }
 
+/// Assignments stay allowed where random and die rolls are not (an atomic client entity's
+/// `initialize` and `pre_animation`).
+#[test]
+fn no_random_keeps_assignments_and_refuses_every_random_operation() {
+    const NO_RANDOM: MolangFieldSpec = MolangFieldSpec {
+        ops: OpsRule::NoRandom,
+        ..MolangFieldSpec::DEFAULT
+    };
+    let cx = pack(1, 21, 100);
+    assert_eq!(
+        check("v.x = 1;", &NO_RANDOM, Side::Client, &cx).outcome,
+        MolangOutcome::Ok
+    );
+    for random in [
+        "v.x = math.random(0, 1);",
+        "v.x = math.random_integer(0, 5);",
+        "v.x = math.die_roll(2, 0, 1);",
+        "v.x = math.die_roll_integer(2, 0, 5);",
+    ] {
+        let checked = check(random, &NO_RANDOM, Side::Client, &cx);
+        assert!(
+            matches!(checked.outcome, MolangOutcome::Failed(_)),
+            "{random}"
+        );
+        assert_eq!(
+            messages(&checked.diagnostics),
+            [LanguageMessage::OperationNotAllowed],
+            "{random}"
+        );
+    }
+}
+
 /// The two allow-lists name queries the standard catalogues declare.
 #[test]
 fn the_allow_lists_name_queries_the_standard_catalogues_declare() {

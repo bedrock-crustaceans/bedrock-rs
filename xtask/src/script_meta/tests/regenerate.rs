@@ -50,7 +50,7 @@ fn the_samples_tag_has_no_warning() {
 
 #[test]
 fn the_samples_tag_has_three_engine_only_versions() {
-    // Check 15: the three engine-only versions of v1.26.50.4.
+    // Check 15: the three engine-only versions of v1.26.70.26-preview.
     let Some(report) = samples_report() else {
         return;
     };

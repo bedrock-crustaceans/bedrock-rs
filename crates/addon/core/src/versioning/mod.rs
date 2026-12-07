@@ -69,7 +69,7 @@ use std::fmt;
 
 use crate::diagnostic::{CodeDef, Diagnostics, Severity, codes};
 use crate::document::ComponentSet;
-use crate::load::{LoadContext, LoadRequirement};
+use crate::load::{Experiment, LoadContext, LoadRequirement};
 use crate::molang::{MolangFields, MolangVisitor};
 use crate::vanilla::ActorType;
 use crate::version::{FormatVersion, FormatVersionInput};
@@ -571,6 +571,10 @@ pub trait Family: Sized + 'static {
     type Beta;
     /// Who may load beta documents.
     const BETA_PERMISSION: BetaPermission = BetaPermission::BetaApisOrBaseGame;
+    /// The experiments the beta struct's members are bound behind (the game's
+    /// `puv.required_experiment`): under [`BetaPermission::BetaApisOrBaseGame`] one of them on
+    /// admits a beta document too, and a refusal names them. Empty by default.
+    const BETA_EXPERIMENTS: &'static [Experiment] = &[];
     /// Who may load this beta document, given its payload object and the load context: a
     /// family whose input formats gate beta differently (item: JSON by the toggle alone, MCB
     /// by the pack-version check) chooses here. Default
@@ -736,9 +740,10 @@ pub enum RangeModel {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum BetaPermission {
-    /// The pack-version check of the Cereal parser: the Beta APIs toggle or a base-game pack; a
-    /// refusal says "Using a beta `format_version` is only allowed for base packs or when the
-    /// `BetaApis` toggle is enabled."
+    /// The pack-version check of the Cereal parser (`canLoadBeta`): the Beta APIs toggle, a
+    /// base-game pack, or one of the family's [`BETA_EXPERIMENTS`](Family::BETA_EXPERIMENTS);
+    /// a refusal is `core/beta_format_version`, or `core/beta_format_version_experiments`
+    /// naming the declared experiments.
     BetaApisOrBaseGame,
     /// Anyone (atomic client entities: vanilla hard-codes the permission on).
     Always,
@@ -774,7 +779,7 @@ pub struct ExperimentalField {
     /// A dotted path inside the owner (`"components.minecraft:x.flag"`).
     pub name: &'static str,
     /// The experiment that must be on.
-    pub experiment: crate::load::Experiment,
+    pub experiment: Experiment,
 }
 
 /// Which context a component may appear in.

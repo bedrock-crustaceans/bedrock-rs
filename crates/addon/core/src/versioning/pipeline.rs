@@ -17,7 +17,7 @@ use crate::diagnostic::{
     Code, Diagnostic, DiagnosticDetail, Diagnostics, Location, Phase, Severity,
 };
 use crate::document::VersionInfo;
-use crate::load::LoadContext;
+use crate::load::{LoadContext, LoadRequirement};
 use crate::molang::{MolangContext, MolangFields, not_checked};
 use crate::pack_identity::PackPath;
 use crate::read::{EnvelopeVersion, RootProbe, probe_envelope};
@@ -535,6 +535,34 @@ pub(super) fn molang_context(written: &FormatVersionInput, cx: &LoadContext) -> 
     )
 }
 
+/// The game's `canLoadBeta` for a beta document of `F`: admitted in a base-game pack, with the
+/// Beta APIs toggle, or with one of the experiments `F`'s beta struct declares
+/// ([`Family::BETA_EXPERIMENTS`]) on. A refusal names the declared experiments, quoted and
+/// sorted by save name, when there are any.
+fn beta_refusal<F: Family>(cx: &LoadContext) -> Option<Code> {
+    let declared = F::BETA_EXPERIMENTS;
+    if cx.beta_apis
+        || cx.is_base_game_pack
+        || declared
+            .iter()
+            .any(|e| LoadRequirement::Experiment(*e).satisfied(cx))
+    {
+        return None;
+    }
+    if declared.is_empty() {
+        return Some(Code::from(&core_codes::BETA_FORMAT_VERSION));
+    }
+    let mut names: Vec<&str> = declared.iter().filter_map(|e| e.save_name()).collect();
+    names.sort_unstable();
+    names.dedup();
+    let list = names
+        .iter()
+        .map(|name| format!("'{name}'"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    Some(core_codes::BETA_FORMAT_VERSION_EXPERIMENTS.with([list]))
+}
+
 /// The version an envelope gives, without loading it: `None` when absent, unreadable, `"beta"`
 /// or the text is not an object. What a caller routing between two families of one payload
 /// key routes by.
@@ -806,15 +834,13 @@ impl Run {
                 }
                 let refusal = match F::beta_permission(object, cx) {
                     BetaPermission::Always => None,
-                    BetaPermission::BetaApisOrBaseGame => (!cx.beta_apis && !cx.is_base_game_pack)
-                        .then_some(&core_codes::BETA_FORMAT_VERSION),
+                    BetaPermission::BetaApisOrBaseGame => beta_refusal::<F>(cx),
                     BetaPermission::BetaApis => {
-                        (!cx.beta_apis).then_some(&core_codes::BETA_DOCUMENTS)
+                        (!cx.beta_apis).then(|| Code::from(&core_codes::BETA_DOCUMENTS))
                     }
                 };
                 if let Some(code) = refusal {
-                    self.diagnostics
-                        .push(error(Code::from(code), version_at(), None));
+                    self.diagnostics.push(error(code, version_at(), None));
                     return None;
                 }
                 Some((written, StructIndex::Beta))

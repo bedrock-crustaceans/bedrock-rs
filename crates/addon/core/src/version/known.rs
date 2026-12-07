@@ -64,9 +64,12 @@ pub const V1_26_40: FormatVersion = FormatVersion::new(1, 26, 40);
 /// 1.26.50: the version of several newest slices (sixteen declarations in ten crates).
 pub const V1_26_50: FormatVersion = FormatVersion::new(1, 26, 50);
 
-/// 1.26.60: the engine version the crate tracks today ([`ENGINE_VERSION`](super::ENGINE_VERSION)
-/// is declared from it) and the newest slice of several families.
+/// 1.26.60: the newest slice of several families.
 pub const V1_26_60: FormatVersion = FormatVersion::new(1, 26, 60);
+
+/// 1.26.70: the engine version the crate tracks today ([`ENGINE_VERSION`](super::ENGINE_VERSION)
+/// is declared from it).
+pub const V1_26_70: FormatVersion = FormatVersion::new(1, 26, 70);
 
 #[cfg(test)]
 mod tests {
@@ -93,6 +96,7 @@ mod tests {
             ("V1_26_40", V1_26_40),
             ("V1_26_50", V1_26_50),
             ("V1_26_60", V1_26_60),
+            ("V1_26_70", V1_26_70),
         ];
         for (name, version) in all {
             assert_eq!(format!("V{}", version.to_string().replace('.', "_")), name);

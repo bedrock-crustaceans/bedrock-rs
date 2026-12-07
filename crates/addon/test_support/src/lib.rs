@@ -3,6 +3,7 @@
 //! - [`corpus`]: the line a test prints when the game's files it needs are absent.
 //! - [`diagnostics`]: findings as lines and by code.
 //! - [`document`]: the outcome of a document read, loaded or refused, and its round trip.
+//! - [`experiments`]: every experiment a world can turn on.
 //! - [`files`]: the files below a folder and the pack folders in one.
 //! - [`fixture`]: the `tests/fixtures` folder a package's tests read, from its manifest directory.
 //! - [`json`](mod@json): test JSON, read by the parser, with comments or strictly.
@@ -36,6 +37,7 @@
 pub mod corpus;
 pub mod diagnostics;
 pub mod document;
+pub mod experiments;
 pub mod files;
 pub mod fixture;
 pub mod json;

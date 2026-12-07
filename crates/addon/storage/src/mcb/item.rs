@@ -20,7 +20,7 @@
 //! | `hand_equipped` | `01` (`value: true`) |
 //! | `icon` | `textures`: count × (key, texture) strings |
 //! | `max_stack_size` | `value` (one byte), `00` (the 1.26.30 twins write `{}`; the game reads the value) |
-//! | `projectile` | `00 00 00 00`, `projectile_entity` (string) |
+//! | `projectile` | `minimum_critical_power` (f32: `00 00 00 00` pinned below 1.26.70, written unless -1.0 from 1.26.70), `projectile_entity` (string) |
 //! | `storage_item` | `40 00 00 00 01`, `banned_items`: count × (`01`, the string `name`, the item name), `00` |
 //! | `storage_weight_limit` | `40 00 00 00` (twin: `{}`) |
 //! | `storage_weight_modifier` | `04 00 00 00` (twin: `{}`) |
@@ -54,8 +54,28 @@ const COMPONENTS: [&str; 14] = [
     "minecraft:throwable",
 ];
 
-/// The payload of an item document.
+/// What a `projectile`'s `minimum_critical_power` is in the layout of the slice a document was
+/// saved in.
+#[derive(Clone, Copy)]
+enum CriticalPower {
+    /// Always 0.0 (the member's default before 1.26.70 and the one value seen), so four zero
+    /// bytes and no member in the text.
+    Zero,
+    /// A float, which the 1.26.70 slice defaults to -1.0: written unless it is that.
+    Float,
+}
+
+/// The payload of an item document baked at 1.26.30 to 1.26.50.
 pub(super) fn decode(bytes: &[u8]) -> Decoded<McbValue> {
+    decode_with(bytes, CriticalPower::Zero)
+}
+
+/// The payload of an item document baked at 1.26.70.
+pub(super) fn decode_1_26_70(bytes: &[u8]) -> Decoded<McbValue> {
+    decode_with(bytes, CriticalPower::Float)
+}
+
+fn decode_with(bytes: &[u8], power: CriticalPower) -> Decoded<McbValue> {
     let reader = &mut Reader::new(bytes);
     let identifier = reader.string()?;
     let category = reader.string()?;
@@ -72,7 +92,7 @@ pub(super) fn decode(bytes: &[u8]) -> Decoded<McbValue> {
     let count = reader.u32()?;
     let mut components = Members::new();
     for _ in 0..count {
-        let (name, value) = component(reader)?;
+        let (name, value) = component(reader, power)?;
         insert(&mut components, name.into(), value)?;
     }
     reader.end()?;
@@ -83,7 +103,7 @@ pub(super) fn decode(bytes: &[u8]) -> Decoded<McbValue> {
 }
 
 /// One component: its name by the hash, and its JSON.
-fn component(reader: &mut Reader<'_>) -> Decoded<(&'static str, McbValue)> {
+fn component(reader: &mut Reader<'_>, power: CriticalPower) -> Decoded<(&'static str, McbValue)> {
     let empty = || object(Vec::new());
     let name = named(reader.u32()?, &COMPONENTS).ok_or(UNSUPPORTED)?;
     let value = match name {
@@ -137,11 +157,7 @@ fn component(reader: &mut Reader<'_>) -> Decoded<(&'static str, McbValue)> {
             object(vec![("textures".into(), object(textures))])
         }
         "minecraft:max_stack_size" => max_stack_size(reader)?,
-        "minecraft:projectile" => {
-            reader.pinned(&[0, 0, 0, 0])?;
-            let entity = reader.string()?;
-            object(vec![("projectile_entity".into(), string(entity))])
-        }
+        "minecraft:projectile" => projectile(reader, power)?,
         "minecraft:storage_item" => {
             reader.pinned(&[64, 0, 0, 0, 1])?;
             let banned = reader.list(|reader| {
@@ -172,6 +188,22 @@ fn component(reader: &mut Reader<'_>) -> Decoded<(&'static str, McbValue)> {
         _ => return Err(UNSUPPORTED),
     };
     Ok((name, value))
+}
+
+/// `projectile`: `minimum_critical_power`, then `projectile_entity`.
+fn projectile(reader: &mut Reader<'_>, power: CriticalPower) -> Decoded<McbValue> {
+    let mut members = Members::new();
+    match power {
+        CriticalPower::Zero => reader.pinned(&[0, 0, 0, 0])?,
+        CriticalPower::Float => {
+            let minimum = reader.f32()?;
+            if minimum.to_bits() != (-1.0_f32).to_bits() {
+                members.push(("minimum_critical_power".into(), McbValue::F32(minimum)));
+            }
+        }
+    }
+    members.push(("projectile_entity".into(), string(reader.string()?)));
+    Ok(object(members))
 }
 
 /// `max_stack_size`: its one member `value` (the game's default is 64), one byte, then `00`:

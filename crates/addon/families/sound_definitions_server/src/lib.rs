@@ -60,7 +60,7 @@ impl Family for MetadataFamily {
     const NAME: &'static str = "server_sound_definitions";
     const PAYLOAD_KEY: &'static str = "minecraft:server_sound_definitions";
     // The one slice covers `[1.26.60, end]`, where the end is the larger of the slice's version
-    // and the game's current version, which is 1.26.60: the engine version closes it.
+    // and the game's current version, which is 1.26.70: the engine version closes it.
     const FLOOR: FormatVersion = V1_26_60;
     const ENVELOPE: Envelope = Envelope {
         // The loader reads the document as JSON input: the version as the game reads it from the
@@ -304,15 +304,17 @@ mod tests {
     }
 
     #[test]
-    fn only_the_current_format_selects_the_struct() {
+    fn only_the_formats_from_1_26_60_to_the_engine_select_the_struct() {
         let selects =
             |text: &str| select::<MetadataFamily>(&FormatVersionInput::parse(text).unwrap());
-        assert_eq!(selects("1.26.60"), Selection::Struct(0));
+        for version in ["1.26.60", "1.26.61", "1.26.70"] {
+            assert_eq!(selects(version), Selection::Struct(0), "{version}");
+        }
         for other in [
             "1.26.40",
             "1.26.50",
             "1.26.60-beta.1",
-            "1.26.61",
+            "1.26.71",
             "9999.9999.9999",
         ] {
             assert!(!matches!(selects(other), Selection::Struct(_)), "{other}");

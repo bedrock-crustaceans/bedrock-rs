@@ -21,6 +21,7 @@ mod net;
 mod permissions;
 mod properties;
 mod read;
+mod server;
 mod stack;
 mod values;
 mod write;
@@ -28,7 +29,7 @@ mod write;
 #[cfg(test)]
 mod tests;
 
-pub use net::{NetModuleConfig, ServerNet};
+pub use net::{ALLOW_ALL_URIS, NetModuleConfig, ServerNet};
 pub use properties::{
     AutoAttach, ContentLogLevel, ContentLogProperties, DebuggerProperties,
     DiagnosticsCaptureProperties, PropertyLine, ScriptProperties, SentryProperties,
@@ -68,7 +69,10 @@ pub const COMMANDS_FILE: &str = "commands.json";
 pub const PROPERTIES_FILE: &str = "server.properties";
 /// The `allowed_modules` element that allows every module.
 pub const WILDCARD_MODULE: &str = "*";
-/// The only module whose `module_permissions` entry anything reads.
+/// The module whose `module_permissions` entry holds the maximum command permission level.
+pub const SERVER_MODULE: &str = "@minecraft/server";
+/// The module whose `module_permissions` entry holds the network rules; with
+/// [`SERVER_MODULE`], one of the two entries anything reads.
 pub const SERVER_NET_MODULE: &str = "@minecraft/server-net";
 /// The longest line of `server.properties` the server reads, in bytes.
 // The server reads a line into a buffer of 4096 bytes, the last of which is the terminator.
@@ -76,6 +80,11 @@ pub const PROPERTIES_LINE_MAX: usize = 4095;
 /// The oldest engine that accepts `max_websocket_payload_size` in a server-net entry; an
 /// older one refuses the member.
 pub const PAYLOAD_SIZE_SINCE: FormatVersion = FormatVersion::new(1, 26, 36);
+/// The oldest engine that reads the `@minecraft/server` entry of `module_permissions`.
+pub const SERVER_MODULE_SINCE: FormatVersion = FormatVersion::new(1, 26, 70);
+/// The oldest engine in which the `allowed_uris` element [`ALLOW_ALL_URIS`] admits every URI;
+/// an older one takes it as a prefix no URI starts with.
+pub const WILDCARD_URI_SINCE: FormatVersion = FormatVersion::new(1, 26, 70);
 
 /// The files of a server's `config/` folder, as a driver read them.
 ///
@@ -191,6 +200,9 @@ pub struct ScriptConfig {
     /// `config/commands.json`; `None` when it is absent or was refused.
     pub commands: Option<CommandsConfig>,
     pub(crate) diagnostics: Diagnostics,
+    /// The errors of the module entries of `default` that failed to load, told for each pack
+    /// that falls back to it ([`default_rejections`](Self::default_rejections)).
+    pub(crate) default_rejections: Vec<net::EntryRejection>,
 }
 
 impl ScriptConfig {
@@ -214,7 +226,8 @@ impl ScriptConfig {
     }
 
     /// What the files said while they were read, folders in name order and `commands.json`
-    /// last.
+    /// last. The error of a `default` module entry that failed to load is not among them: the
+    /// server names the pack that asks for the entry ([`default_rejections`](Self::default_rejections)).
     pub fn diagnostics(&self) -> &Diagnostics {
         &self.diagnostics
     }
@@ -273,14 +286,19 @@ pub struct PackPermissions {
     /// it does not equal the hand-built one (this takes part in `PartialEq`).
     pub allowed_modules_written: bool,
     /// Settings per module (JSON `module_permissions`): module name → key → any JSON. Only
-    /// the entry of [`SERVER_NET_MODULE`] is read by anything; it is kept here as written
-    /// and its meaning is [`server_net`](Self::server_net).
+    /// the entries of [`SERVER_NET_MODULE`] and [`SERVER_MODULE`] are read by anything; they are
+    /// kept here as written and their meaning is [`server_net`](Self::server_net) and
+    /// [`max_player_command_permission_level`](Self::max_player_command_permission_level).
     pub module_permissions: IndexMap<String, IndexMap<String, Value>>,
     /// The permission level of the commands a script runs (JSON `commands_permission_level`);
     /// `None` leaves them at their normal level.
     pub commands_permission_level: Option<CommandPermissionLevel>,
     /// What `@minecraft/server-net` may reach, from its `module_permissions` entry.
     pub server_net: ServerNet,
+    /// The highest command permission level a script may give a player (JSON
+    /// `max_player_command_permission_level` of the `@minecraft/server` entry); `None` sets no
+    /// maximum. From 1.26.70 ([`SERVER_MODULE_SINCE`]).
+    pub max_player_command_permission_level: Option<CommandPermissionLevel>,
     /// Unknown members, kept for writing. The server ignores them.
     pub extra: UnknownMembers,
 }

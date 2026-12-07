@@ -2,10 +2,11 @@
 //! and the members the server does not know.
 
 use bedrock_addon_core::diagnostic::Severity;
+use bedrock_addon_core::diagnostic::codes::NET_CONFIG_REJECTED;
 use bedrock_addon_family_server_config::{CommandPermissionLevel, ConfigSource};
 use bedrock_addon_json::Value;
 
-use crate::script_config::common::{config, permissions};
+use crate::script_config::common::{MODULE, config, permissions};
 
 // ---- allowed_modules ----
 
@@ -79,8 +80,104 @@ fn a_member_named_extra_is_an_unknown_member() {
 #[test]
 fn another_module_s_settings_are_kept() {
     let config = config("other_module_settings");
-    let settings = &config.default.permissions.module_permissions["@minecraft/server"];
+    let settings = &config.default.permissions.module_permissions["@minecraft/server-ui"];
     assert_eq!(settings["a"], Value::from(1_i64));
+}
+
+/// 1.26.70: the `@minecraft/server` entry has one member, a command permission level whose
+/// names are not those of `commands_permission_level`.
+#[test]
+fn the_server_module_entry_reads_a_maximum_command_level() {
+    let config = permissions(
+        "default",
+        r#"{"allowed_modules":["@minecraft/server"],"module_permissions":{"@minecraft/server":{"max_player_command_permission_level":"gamedirectors"}}}"#,
+    );
+    assert_eq!(
+        config
+            .default
+            .permissions
+            .max_player_command_permission_level,
+        Some(CommandPermissionLevel::GameDirectors)
+    );
+    assert!(
+        config.diagnostics().is_empty(),
+        "{:?}",
+        config.diagnostics()
+    );
+    for (name, level) in [
+        ("any", CommandPermissionLevel::Any),
+        ("admin", CommandPermissionLevel::Admin),
+        ("host", CommandPermissionLevel::Host),
+        ("owner", CommandPermissionLevel::Owner),
+    ] {
+        let config = permissions(
+            "default",
+            &format!(
+                r#"{{"module_permissions":{{"@minecraft/server":{{"max_player_command_permission_level":"{name}"}}}}}}"#
+            ),
+        );
+        assert_eq!(
+            config
+                .default
+                .permissions
+                .max_player_command_permission_level,
+            Some(level),
+            "{name}"
+        );
+    }
+}
+
+/// The member is optional: an empty entry loads with no maximum.
+#[test]
+fn an_empty_server_module_entry_loads_with_no_maximum() {
+    let config = permissions(
+        "default",
+        r#"{"module_permissions":{"@minecraft/server":{}}}"#,
+    );
+    assert_eq!(
+        config
+            .default
+            .permissions
+            .max_player_command_permission_level,
+        None
+    );
+    assert!(config.diagnostics().is_empty());
+}
+
+#[test]
+fn the_server_module_entry_refuses_the_commands_json_spellings() {
+    // `commands.json` names `game_directors` and `internal`; this member does not.
+    for written in [r#""game_directors""#, r#""internal""#, r#""Admin""#, "1"] {
+        let config = permissions(
+            MODULE,
+            &format!(
+                r#"{{"module_permissions":{{"@minecraft/server":{{"max_player_command_permission_level":{written}}}}}}}"#
+            ),
+        );
+        assert_eq!(
+            config.packs[MODULE]
+                .permissions
+                .max_player_command_permission_level,
+            None,
+            "{written}"
+        );
+        let rejected: Vec<_> = config
+            .diagnostics()
+            .iter()
+            .filter_map(|d| {
+                let args = d.code.args_of(&NET_CONFIG_REJECTED)?;
+                Some((args[..2].to_vec(), d.location.json_path.to_string()))
+            })
+            .collect();
+        assert_eq!(
+            rejected,
+            [(
+                vec!["@minecraft/server".to_owned(), MODULE.to_owned()],
+                "module_permissions/@minecraft~1server".to_owned()
+            )],
+            "{written}"
+        );
+    }
 }
 
 #[test]

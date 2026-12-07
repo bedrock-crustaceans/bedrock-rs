@@ -192,6 +192,10 @@ fn the_tests_vanilla_registers_have_no_finding() {
         "is_mark_variant",
         "in_lava",
         "has_memory",
+        // 1.26.70
+        "speed",
+        "horizontal_speed",
+        "vertical_speed",
     ] {
         let f = Filter::Test(FilterTest::new(name));
         assert!(

@@ -30,13 +30,13 @@ fn the_queue_order_follows_the_listing_pack_s_command_version() {
 }
 
 #[test]
-fn a_tick_list_of_a_pack_without_a_min_engine_version_is_command_version_46() {
+fn a_tick_list_of_a_pack_without_a_min_engine_version_is_command_version_57() {
     let tick = tick_list("tick_without_min_engine_version", "p0");
     assert_eq!(
         tick.values,
         [TickFunction {
             function: FunctionPath::parse("a"),
-            command_version: 46,
+            command_version: 57,
         }]
     );
     assert_eq!(tick.values[0].queue_order(), QueueOrder::AfterCaller);

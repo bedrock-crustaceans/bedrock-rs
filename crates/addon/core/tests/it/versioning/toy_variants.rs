@@ -1,7 +1,7 @@
 //! Families that differ from the toy in one envelope or reading rule; they share its structs.
 
 use bedrock_addon_core::diagnostic::{Severity, codes};
-use bedrock_addon_core::load::{DocumentSource, LoadContext};
+use bedrock_addon_core::load::{DocumentSource, Experiment, LoadContext};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{
     BetaPermission, ComponentTable, Envelope, EnvelopeCheck, Family, InputKind, MissingVersion,
@@ -89,6 +89,13 @@ toy_variant!(StrictTexted, strict_texted, {
 });
 toy_variant!(Open, open, {
     const BETA_PERMISSION: BetaPermission = BetaPermission::Always;
+});
+toy_variant!(Declaring, declaring, {
+    // The beta block schema's shape: a member bound behind an experiment declares it.
+    const BETA_EXPERIMENTS: &'static [Experiment] = &[
+        Experiment::UpcomingCreatorFeatures,
+        Experiment::TestExperiment,
+    ];
 });
 toy_variant!(ToggleOnly, toggle_only, {
     const BETA_PERMISSION: BetaPermission = BetaPermission::BetaApis;

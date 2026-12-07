@@ -7,12 +7,12 @@ use bedrock_addon_core::version::FormatVersion;
 use super::common::*;
 
 #[test]
-fn a_version_other_than_1_26_60_has_no_parser() {
+fn a_version_outside_1_26_60_to_the_engine_has_no_parser() {
     for (version, shown) in [
         ("\"1.26.40\"", "1.26.40"),
         ("\"1.26.50\"", "1.26.50"),
         ("[1, 26, 50]", "1.26.50"),
-        ("\"1.26.61\"", "1.26.61"),
+        ("\"1.26.71\"", "1.26.71"),
         ("\"9999.9999.9999\"", "9999.9999.9999"),
     ] {
         let text = format!(

@@ -191,7 +191,7 @@ fn each_version_selects_the_preset_struct_whose_range_holds_it() {
         selects::<PresetFamily>(&ENGINE_VERSION.to_string()),
         Selection::Struct(1)
     );
-    assert_eq!(selects::<PresetFamily>("1.26.61"), Selection::Unsupported);
+    assert_eq!(selects::<PresetFamily>("1.26.71"), Selection::Unsupported);
 }
 
 #[test]
@@ -210,7 +210,7 @@ fn each_version_selects_the_categories_struct_whose_range_holds_it() {
         Selection::Struct(0)
     );
     assert_eq!(
-        selects::<CategoriesFamily>("1.26.61"),
+        selects::<CategoriesFamily>("1.26.71"),
         Selection::Unsupported
     );
 }

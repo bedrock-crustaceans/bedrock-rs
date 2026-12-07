@@ -666,16 +666,14 @@ pub fn check_fields_released(
     passed
 }
 
-/// The experiment-gated fields of a beta struct (the game refuses such a member with result
-/// code `0x40` while its experiment is off): every member of `fields`
-/// that `present` finds while its experiment is off is a `MissingToggles` error naming the
-/// experiment (`To use field '<owner>.<member>', turn on the '<experiment>' toggle in
-/// settings`) at the member below `at` (a dotted name continues the path). `false` when one
-/// was found: the document is not loaded.
+/// The experiment-gated fields of a beta struct (the game's
+/// `DisabledExperimentalFieldConstraint` while the experiment is off): every member of `fields`
+/// that `present` finds while its experiment is off is an `ExperimentalFieldDisabled` error
+/// naming the experiment at the member below `at` (a dotted name continues the path). `false`
+/// when one was found: the document is not loaded.
 pub fn check_experimental_fields(
     fields: &[ExperimentalField],
     present: impl Fn(&str) -> bool,
-    owner: &str,
     at: &JsonPath,
     cx: &LoadContext,
     d: &mut Diagnostics,
@@ -691,11 +689,8 @@ pub fn check_experimental_fields(
             path.push(part);
         }
         d.push(Diagnostic::new(
-            core_codes::TURN_ON_TOGGLE.with([
-                "field".to_owned(),
-                format!("{owner}.{}", field.name),
-                field.experiment.save_name().unwrap_or_default().to_owned(),
-            ]),
+            core_codes::EXPERIMENTAL_FIELD_DISABLED
+                .with([field.experiment.save_name().unwrap_or_default()]),
             Severity::Error,
             Phase::Parse,
             Location::new(None, None, path, None),

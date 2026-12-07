@@ -84,8 +84,75 @@ fn modules_of_a_behavior_and_a_resource_kind_are_refused() {
     )));
 }
 
+// No `min_engine_version` in the header: like every pack type but behaviour and resource packs,
+// a music pack gets the "manifest property ignored" warning for one (what the game does for a
+// music pack is not known).
 #[test]
-fn the_module_type_table_has_sixteen_names() {
+fn music_module_reads_as_a_music_pack() {
+    let document = loads(
+        r#"{"format_version":2,"header":{"name":"m","uuid":"d0fea28d-f732-444b-b94c-16bf45255478","version":[1,0,0]},"modules":[{"type":"music","uuid":"6b7c1a4e-0000-4000-8000-000000000001","version":[1,0,0]}]}"#,
+    );
+    assert!(
+        document.diagnostics().is_empty(),
+        "{:?}",
+        document.diagnostics()
+    );
+    assert_eq!(document.modules[0].module_type, ModuleType::Music);
+    assert_eq!(document.pack_type(), PackType::Music);
+}
+
+/// `test/resource_packs/test_agent/manifest.json` of the 1.26.70 client, verbatim: the one
+/// pack of the game with an `app_script` module, which makes it a resource pack.
+const TEST_AGENT: &str = r#"{
+    "format_version": 3,
+    "header": {
+        "description": "App-scoped helper scripts for the TestAgent's Game_ExecuteAppScript JSON-RPC method",
+        "name": "Test Agent",
+        "uuid": "6f50fb1a-8252-4e01-9094-b8b151c6a8ca",
+        "version": "1.0.0",
+        "min_engine_version": "1.26.0"
+    },
+    "modules": [
+        {
+            "description": "Test agent app script helpers",
+            "type": "app_script",
+            "uuid": "93246f76-5a69-440a-a4e3-70ad3f50e019",
+            "version": "1.0.0",
+            "language": "javascript",
+            "entry": "app_scripts/index.js"
+        },
+        {
+            "description": "Test agent resources",
+            "type": "resources",
+            "uuid": "61fd8489-c00f-40a8-abdf-36cfbb871b21",
+            "version": "1.0.0"
+        }
+    ],
+    "dependencies": [
+        {
+            "module_name": "@minecraft/app-multiplayer-game",
+            "version": "1.0.0-beta"
+        }
+    ]
+}"#;
+
+#[test]
+fn an_app_script_module_declares_a_resource_pack() {
+    let document = loads(TEST_AGENT);
+    assert_eq!(document.modules[0].module_type, ModuleType::AppScript);
+    assert_eq!(document.pack_type(), PackType::Resource);
+    assert!(
+        !document
+            .diagnostics()
+            .iter()
+            .any(|d| d.severity >= Severity::Warning),
+        "{:?}",
+        document.diagnostics()
+    );
+}
+
+#[test]
+fn the_module_type_table_names_each_type_and_its_pack_type() {
     let table = [
         ("invalid", PackType::Invalid),
         ("addon", PackType::Addon),
@@ -103,8 +170,14 @@ fn the_module_type_table_has_sixteen_names() {
         ("skin_pack", PackType::Skins),
         ("skinpack", PackType::Skins),
         ("persona_piece", PackType::PersonaPiece),
+        ("app_script", PackType::Resource),
+        ("music", PackType::Music),
     ];
-    assert_eq!(ModuleType::ALL.len(), 16);
+    assert_eq!(
+        table.len(),
+        ModuleType::ALL.len(),
+        "a row for every module type"
+    );
     for (name, pack_type) in table {
         let ty = ModuleType::from_name(name).unwrap();
         assert_eq!(ty.name(), name);

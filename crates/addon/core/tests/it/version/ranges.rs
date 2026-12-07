@@ -25,8 +25,8 @@ fn a_closed_range_includes_both_ends() {
     let range = VersionRange::closed(fv(1, 21, 60), ENGINE_VERSION);
     assert!(range.contains(fv(1, 21, 60)));
     assert!(range.contains(ENGINE_VERSION));
-    assert!(!range.contains(fv(1, 26, 61)));
-    assert!(range.contains_input(&input("1.26.60-beta.1")));
+    assert!(!range.contains(fv(1, 26, 71)));
+    assert!(range.contains_input(&input("1.26.70-beta.1")));
     assert!(
         !range.contains_input(&input("1.21.60-beta.1")),
         "FLOOR-beta.n is uncovered"

@@ -85,9 +85,11 @@ pub struct LoadContext {
     /// load from `Reading::components_fatal`; `false` outside it, for `JsonCpp` slices and for a family's hand-written slices.
     pub strict_components: bool,
     /// The format version the document being read is written at, for a part read apart from
-    /// its document (a component, `versioning::read_component`): set by
-    /// `versioning::read_component_map_by` from the read's versions, so a member of a component
-    /// `since_format` a later version is an unknown one; `None` outside it.
+    /// its document (a component, `versioning::read_component`): set by the reader of such a
+    /// part (`versioning::read_component_map_by`, and the family readers that read components
+    /// themselves, the server entity's and the client biome's) from the read's versions, so a
+    /// member of a component `since_format` a later version is an unknown one; `None` outside
+    /// them.
     pub document_format: Option<FormatVersion>,
     /// What the document's bytes were before the loader read them: JSON text, or a
     /// binary `\x7FMCB` document the stack turned into text. The game reads an MCB as a

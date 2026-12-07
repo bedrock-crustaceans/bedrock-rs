@@ -109,6 +109,8 @@ pub enum ActorType {
     Fox = 0x1379,
     /// `minecraft:frog`.
     Frog = 0x1384,
+    /// `minecraft:frostbite`.
+    Frostbite = 0x3_0b9b,
     /// `minecraft:ghast`.
     Ghast = 0xb29,
     /// `minecraft:glow_squid`.
@@ -127,6 +129,8 @@ pub enum ActorType {
     Horse = 0x20_5317,
     /// `minecraft:husk`.
     Husk = 0x3_0b2f,
+    /// `minecraft:ice_ball`.
+    IceBall = 0x40_009c,
     /// `minecraft:iron_golem`.
     IronGolem = 0x314,
     /// `minecraft:lightning_bolt`.
@@ -330,6 +334,7 @@ impl ActorType {
             "fishing_hook" => Some(Self::FishingHook),
             "fox" => Some(Self::Fox),
             "frog" => Some(Self::Frog),
+            "frostbite" => Some(Self::Frostbite),
             "ghast" => Some(Self::Ghast),
             "glow_squid" => Some(Self::GlowSquid),
             "goat" => Some(Self::Goat),
@@ -339,6 +344,7 @@ impl ActorType {
             "hopper_minecart" => Some(Self::HopperMinecart),
             "horse" => Some(Self::Horse),
             "husk" => Some(Self::Husk),
+            "ice_ball" => Some(Self::IceBall),
             "iron_golem" => Some(Self::IronGolem),
             "lightning_bolt" => Some(Self::LightningBolt),
             "lingering_potion" => Some(Self::LingeringPotion),
@@ -466,6 +472,7 @@ impl ActorType {
             Self::FishingHook => Some("minecraft:fishing_hook"),
             Self::Fox => Some("minecraft:fox"),
             Self::Frog => Some("minecraft:frog"),
+            Self::Frostbite => Some("minecraft:frostbite"),
             Self::Ghast => Some("minecraft:ghast"),
             Self::GlowSquid => Some("minecraft:glow_squid"),
             Self::Goat => Some("minecraft:goat"),
@@ -475,6 +482,7 @@ impl ActorType {
             Self::HopperMinecart => Some("minecraft:hopper_minecart"),
             Self::Horse => Some("minecraft:horse"),
             Self::Husk => Some("minecraft:husk"),
+            Self::IceBall => Some("minecraft:ice_ball"),
             Self::IronGolem => Some("minecraft:iron_golem"),
             Self::LightningBolt => Some("minecraft:lightning_bolt"),
             Self::LingeringPotion => Some("minecraft:lingering_potion"),

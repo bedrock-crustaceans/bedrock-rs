@@ -39,12 +39,11 @@
 // `tests::lookups::every_legacy_item_name_is_one_a_vanilla_file_writes`,
 // and the link tests of `bedrock_addon` (`tests/it/link/content/corpus.rs`) hold the list
 // against the game's files.
-pub const LEGACY_ITEM_NAMES: [&str; 71] = [
+pub const LEGACY_ITEM_NAMES: [&str; 70] = [
     "minecraft:appleenchanted",
     "minecraft:carpet",
     "minecraft:carrotonastick",
     "minecraft:chain",
-    "minecraft:chest_boat",
     "minecraft:chorus_fruit_popped",
     "minecraft:clownfish",
     "minecraft:concrete_powder",
@@ -453,7 +452,7 @@ pub fn is_crafting_station_tag(tag: &str) -> bool {
 /// reference is defined nowhere (`minecraft:sulfur_spring_trail_to_surface_system_feature`)
 /// and is not listed: the game's own file names a feature that does not exist. Core's
 /// `features` list is the game's structure features, not these.
-pub const CODE_FEATURES: [&str; 87] = [
+pub const CODE_FEATURES: [&str; 89] = [
     "minecraft:_basalt_pillar_feature",
     "minecraft:_huge_crimson_fungus_feature",
     "minecraft:_huge_warped_fungus_feature",
@@ -481,8 +480,10 @@ pub const CODE_FEATURES: [&str; 87] = [
     "minecraft:huge_mushroom_feature",
     "minecraft:ice_patch_feature",
     "minecraft:ice_spike_feature",
+    "minecraft:icicle_cluster_feature",
     "minecraft:kelp_feature",
     "minecraft:large_dripstone_feature",
+    "minecraft:large_icicle_feature",
     "minecraft:leaf_litter_feature",
     "minecraft:legacy:bamboo_jungle_tree_feature",
     "minecraft:legacy:birch_forest_mutated_tree_feature",

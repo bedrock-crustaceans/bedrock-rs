@@ -39,8 +39,9 @@ fn closed_to_engine_ranges_run_to_the_engine_version() {
     assert_eq!(pick(m, "1.2.0"), Selection::Struct(2));
     assert_eq!(pick(m, "1.26.55"), Selection::Struct(2));
     assert_eq!(pick(m, "1.26.60"), Selection::Struct(2));
+    assert_eq!(pick(m, "1.26.70"), Selection::Struct(2));
     assert_eq!(
-        pick(m, "1.26.61"),
+        pick(m, "1.26.71"),
         Selection::Unsupported,
         "above the engine"
     );
@@ -121,10 +122,10 @@ fn half_open_to_engine_rejects_the_engine_version_itself() {
         VersionRange::right_open(V120, ENGINE_VERSION)
     );
     let m = RangeModel::HalfOpenToEngine;
-    assert_eq!(pick(m, "1.26.59"), Selection::Struct(2));
-    assert_eq!(pick(m, "1.26.60"), Selection::Unsupported);
+    assert_eq!(pick(m, "1.26.69"), Selection::Struct(2));
+    assert_eq!(pick(m, "1.26.70"), Selection::Unsupported);
     assert_eq!(
-        pick(m, "1.26.60-beta.1"),
+        pick(m, "1.26.70-beta.1"),
         Selection::Struct(2),
         "below the engine"
     );

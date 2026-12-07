@@ -607,3 +607,29 @@ fn a_particle_body_at_a_version_vanilla_does_not_bake_is_unsupported() {
         assert_unsupported(to_json_text(&document("particle_effect", version, &body.0)));
     }
 }
+
+/// From 1.26.70 the game bakes a particle at the version of its newest slice, where it baked
+/// the source's `format_version` (1.26.10 for `arrowspell`) before: the body is the same, and
+/// only the header says another version.
+#[test]
+fn a_1_26_70_bake_reads_as_its_1_26_10_header_did() {
+    let at_1_26_70 = fixture("mcb/arrowspell_1_26_70.json");
+    let mut at_1_26_10 = at_1_26_70.clone();
+    at_1_26_10[8] = 0x0a;
+    let text = to_json_text(&at_1_26_70).unwrap();
+    assert_eq!(
+        text,
+        to_json_text(&at_1_26_10).unwrap().replacen(
+            r#""format_version":"1.26.10""#,
+            r#""format_version":"1.26.70""#,
+            1
+        )
+    );
+    assert!(
+        text.starts_with(concat!(
+            r#"{"format_version":"1.26.70","particle_effect":{"description":{"#,
+            r#""identifier":"minecraft:arrow_spell_emitter","#
+        )),
+        "{text}"
+    );
+}

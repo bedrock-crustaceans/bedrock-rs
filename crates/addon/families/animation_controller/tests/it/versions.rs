@@ -76,14 +76,16 @@ fn a_format_version_below_1_8_0_is_refused() {
 
 #[test]
 fn a_format_version_above_the_engine_is_refused() {
-    for version in ["99.0.0", "1.26.61"] {
+    // The engine version itself loads; the patch above it does not.
+    loaded(controller(&ctrl("1.26.70", "{}"), &bp(1, 16, 0)));
+    for version in ["99.0.0", "1.26.71"] {
         let d = rejected(controller(&ctrl(version, "{}"), &rp(1, 16, 0)));
         expect(
             &d,
             "animation_controller/exceeds_game",
             Severity::Error,
             &format!(
-                "Error: animation controller file format version: {version} exceeds game version: 1.26.60.  Skipping."
+                "Error: animation controller file format version: {version} exceeds game version: 1.26.70.  Skipping."
             ),
         );
     }

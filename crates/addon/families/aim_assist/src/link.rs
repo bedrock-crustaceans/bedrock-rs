@@ -220,9 +220,10 @@ fn link_preset(
 
 /// The aim-assist preset a camera preset turns on (`aim_assist.preset`) must be an
 /// aim-assist preset of the stack or one the game defines outside it; a miss is an
-/// `UnresolvedReference` information at the member (the crate's own check; neither folder
-/// checks it). Names are compared lower-cased, as vanilla registers every identifier and
-/// reference.
+/// `UnresolvedReference` information at the member. Neither folder checks it at load: the
+/// client logs "Camera preset references unknown aim-assist preset ID" (an error) only when
+/// the camera preset is activated, so the finding stays an information. Names are compared
+/// lower-cased, as vanilla registers every identifier and reference.
 ///
 /// `references` is one entry per camera preset that names an aim-assist preset: the preset's
 /// document, whose origin locates the finding, and the name it gives.

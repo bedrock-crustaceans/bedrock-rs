@@ -5,7 +5,7 @@ use std::fmt;
 use bedrock_addon_core::pack_identity::PackType;
 
 /// A module's `type` (`data`, `resources`, `script`, `client_script`, `skin_pack`, …): one of
-/// the sixteen names vanilla's module-type table knows, kept as written.
+/// the names vanilla's module-type table knows, kept as written.
 ///
 /// Every name maps to a [`PackType`] ([`ModuleType::pack_type`]); the last module of a manifest
 /// decides the pack's type. Names are matched exactly: `javascript`, `Data` or any other name
@@ -46,11 +46,15 @@ pub enum ModuleType {
     Skinpack,
     /// `persona_piece`.
     PersonaPiece,
+    /// `app_script`: a resource pack's script module of the app (the test agent pack's).
+    AppScript,
+    /// `music`: a music-track pack.
+    Music,
 }
 
 impl ModuleType {
     /// Every module type, in the order of vanilla's table.
-    pub const ALL: [ModuleType; 16] = [
+    pub const ALL: [ModuleType; 18] = [
         Self::Invalid,
         Self::Addon,
         Self::Data,
@@ -67,6 +71,8 @@ impl ModuleType {
         Self::SkinPack,
         Self::Skinpack,
         Self::PersonaPiece,
+        Self::AppScript,
+        Self::Music,
     ];
 
     /// The module type spelled `name`, matched exactly; `None` for a name outside the table.
@@ -93,6 +99,8 @@ impl ModuleType {
             Self::SkinPack => "skin_pack",
             Self::Skinpack => "skinpack",
             Self::PersonaPiece => "persona_piece",
+            Self::AppScript => "app_script",
+            Self::Music => "music",
         }
     }
 
@@ -108,15 +116,18 @@ impl ModuleType {
             | Self::Interface
             | Self::BehaviorPack
             | Self::Script => PackType::Behavior,
-            Self::ResourcePack | Self::Resources | Self::ClientScript => PackType::Resource,
+            Self::ResourcePack | Self::Resources | Self::ClientScript | Self::AppScript => {
+                PackType::Resource
+            }
             Self::WorldTemplate | Self::Worldtemplate => PackType::WorldTemplate,
             Self::SkinPack | Self::Skinpack => PackType::Skins,
             Self::PersonaPiece => PackType::PersonaPiece,
+            Self::Music => PackType::Music,
         }
     }
 
     /// The module type a new manifest of `pack_type` gets: `data`, `resources`, `skin_pack`,
-    /// `world_template`, `persona_piece`, `addon`, else `invalid`.
+    /// `world_template`, `persona_piece`, `music`, `addon`, else `invalid`.
     pub fn for_pack_type(pack_type: PackType) -> ModuleType {
         match pack_type {
             PackType::Behavior => Self::Data,
@@ -124,6 +135,7 @@ impl ModuleType {
             PackType::Skins => Self::SkinPack,
             PackType::WorldTemplate => Self::WorldTemplate,
             PackType::PersonaPiece => Self::PersonaPiece,
+            PackType::Music => Self::Music,
             PackType::Addon => Self::Addon,
             _ => Self::Invalid,
         }

@@ -13,6 +13,17 @@ fn item(body: Body) -> Result<String, bedrock_addon_storage::StorageError> {
     to_json_text(&document("minecraft:item", VERSION, &body.0))
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "a test hands over what it built"
+)]
+fn item_at(
+    version: (u16, u16, u32),
+    body: Body,
+) -> Result<String, bedrock_addon_storage::StorageError> {
+    to_json_text(&document("minecraft:item", version, &body.0))
+}
+
 /// The description: identifier, menu category, the two pinned bytes.
 fn description(identifier: &str, category: &str) -> Body {
     Body::default()
@@ -154,6 +165,31 @@ fn a_component_count_past_the_body_is_unsupported() {
     assert_unsupported(item(body));
 }
 
+/// A body of one `projectile` component, `minimum_critical_power` then the entity.
+fn projectile(power: f32) -> Body {
+    description("demo:snowball", "items")
+        .u32(1)
+        .component("minecraft:projectile")
+        .f32(power)
+        .string("demo:thrown_snowball")
+}
+
+/// Before 1.26.70 a projectile's `minimum_critical_power` is the one byte value 0.0 in every
+/// bake; from 1.26.70 it is a float, left out of the text at the slice's default -1.0.
+#[test]
+fn the_critical_power_of_a_projectile_is_read_from_1_26_70_on() {
+    assert_unsupported(item_at((1, 26, 30), projectile(-1.0)));
+    assert_eq!(
+        item_at((1, 26, 70), projectile(2.5)).unwrap(),
+        concat!(
+            r#"{"format_version":"1.26.70","minecraft:item":{"description":{"#,
+            r#""identifier":"demo:snowball","menu_category":{"category":"items"}},"#,
+            r#""components":{"minecraft:projectile":{"minimum_critical_power":2.5,"#,
+            r#""projectile_entity":"demo:thrown_snowball"}}}}"#
+        )
+    );
+}
+
 /// The item bodies the game bakes at 1.26.50 (`red_shrub`, `shelf_mushroom` and the Drop 4
 /// `ice_ball`) and at 1.26.40 (the Drop 4 `ice_crystal` and `icicle`): the layout of 1.26.30.
 /// `red_shrub` and `shelf_mushroom` read as their published JSON twins read (members in name
@@ -232,5 +268,45 @@ mod baked_after_1_26_30 {
                 )
             );
         }
+    }
+
+    /// `ice_ball` is baked at 1.26.70 with the slice's default critical power, -1.0, which its
+    /// twin leaves out.
+    #[test]
+    fn a_1_26_70_projectile_at_its_default_critical_power_is_left_out() {
+        assert_eq!(
+            decoded("ice_ball_1_26_70"),
+            decoded("ice_ball_1_26_50").replacen("1.26.50", "1.26.70", 1)
+        );
+    }
+
+    /// `wind_charge` is a 1.26.30 document upgraded: it keeps the old default 0.0, which is
+    /// off the new one and so written.
+    #[test]
+    fn a_1_26_70_projectile_off_its_default_critical_power_is_written() {
+        assert_eq!(
+            decoded("wind_charge_1_26_70"),
+            concat!(
+                r#"{"format_version":"1.26.70","minecraft:item":{"description":{"#,
+                r#""identifier":"minecraft:wind_charge","menu_category":{"category":"items"}},"#,
+                r#""components":{"minecraft:cooldown":{"category":"wind_charge","duration":0.5},"#,
+                r#""minecraft:display_name":{"value":"item.wind_charge.name"},"#,
+                r#""minecraft:icon":{"textures":{"default":"wind_charge"}},"#,
+                r#""minecraft:projectile":{"minimum_critical_power":0.0,"#,
+                r#""projectile_entity":"wind_charge_projectile"},"#,
+                r#""minecraft:throwable":{"do_swing_animation":true,"launch_power_scale":1.5,"#,
+                r#""max_launch_power":1.5}}}}"#
+            )
+        );
+    }
+
+    /// From 1.26.70 the game bakes an item at the version of its newest slice, where it baked
+    /// the source's `format_version` before: `ice_crystal` is the body it had at 1.26.40.
+    #[test]
+    fn the_1_26_70_vanilla_items_decode() {
+        assert_eq!(
+            decoded("ice_crystal_1_26_70"),
+            decoded("ice_crystal_1_26_40").replacen("1.26.40", "1.26.70", 1)
+        );
     }
 }

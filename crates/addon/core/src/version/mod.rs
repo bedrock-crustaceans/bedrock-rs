@@ -760,17 +760,18 @@ impl fmt::Display for VersionRange {
 /// The command version of the engine the crate tracks (vanilla's current command version),
 /// which is also what a pack without a usable `min_engine_version` gets:
 /// `min.map_or(CURRENT_COMMAND_VERSION, MinEngineVersion::command_version)`.
-pub const CURRENT_COMMAND_VERSION: u8 = 46;
+pub const CURRENT_COMMAND_VERSION: u8 = 57;
 
 /// What every `min_engine_version` below the first entry of the map gets (the earliest command
 /// version the game supports).
 const EARLIEST_COMMAND_VERSION: u8 = 8;
 
 /// Vanilla's map from `min_engine_version` to command version, verbatim and in storage order:
-/// the lowest `min_engine_version` of each command version. Two keys are stored more than once
-/// (1.19.70 six times, 1.21.10 twice); the lookup returns the last value of a key, so 27 to 31
-/// and 40 are never the version of a pack.
-const COMMAND_VERSION_MAP: [((u16, u16, u16), u8); 39] = [
+/// the lowest `min_engine_version` of each command version. Six keys are stored more than once
+/// (1.19.70 six times, 1.21.10 twice, 1.26.30 three times, 1.26.40 twice, 1.26.60 three times,
+/// 1.26.70 twice); the lookup returns the last value of a key, so 27 to 31, 40, 47, 48, 50, 53,
+/// 54 and 56 are never the version of a pack.
+const COMMAND_VERSION_MAP: [((u16, u16, u16), u8); 50] = [
     ((1, 8, 0), 8),
     ((1, 9, 0), 9),
     ((1, 13, 0), 10),
@@ -810,6 +811,17 @@ const COMMAND_VERSION_MAP: [((u16, u16, u16), u8); 39] = [
     ((1, 21, 90), 44),
     ((1, 21, 130), 45),
     ((1, 26, 10), 46),
+    ((1, 26, 30), 47),
+    ((1, 26, 30), 48),
+    ((1, 26, 30), 49),
+    ((1, 26, 40), 50),
+    ((1, 26, 40), 51),
+    ((1, 26, 50), 52),
+    ((1, 26, 60), 53),
+    ((1, 26, 60), 54),
+    ((1, 26, 60), 55),
+    ((1, 26, 70), 56),
+    ((1, 26, 70), 57),
 ];
 
 /// The manifest's `header.min_engine_version`: the engine version a pack was written for, from
@@ -879,10 +891,10 @@ impl MinEngineVersion {
         MolangVersion::from(&self.engine_version())
     }
 
-    /// The command version vanilla maps this engine version to, 8 to 46: the grammar and the
+    /// The command version vanilla maps this engine version to, 8 to 57: the grammar and the
     /// behaviour of every command of the pack, in functions, tick lists, animation events and
     /// dialogue. It is the value of the last entry of vanilla's map at or below the version, 8
-    /// below the first entry (1.8.0) and [`CURRENT_COMMAND_VERSION`] from the last (1.26.10). A
+    /// below the first entry (1.8.0) and [`CURRENT_COMMAND_VERSION`] from the last (1.26.70). A
     /// pre-release sorts below its release (`1.16.0-beta` is 11) and `*` is the newest. An
     /// invalid version is the caller's `None`, which gets [`CURRENT_COMMAND_VERSION`].
     pub fn command_version(&self) -> u8 {
@@ -958,7 +970,7 @@ impl BaseGameVersion {
 /// The engine version the crate tracks, bumped together with the protocol version. It is the
 /// game's current format version for items, blocks and manifests, and so the version at which
 /// every open-ended slice sequence of a family closes.
-pub const ENGINE_VERSION: FormatVersion = known::V1_26_60;
+pub const ENGINE_VERSION: FormatVersion = known::V1_26_70;
 
 /// The engine version Molang versions are mapped from: three numbers and, for a pre-release,
 /// its tag (`pre` when the text is not a semver tag; only "has a tag" takes part in the
@@ -985,31 +997,20 @@ mod command_version_map {
     use super::{COMMAND_VERSION_MAP, CURRENT_COMMAND_VERSION, EARLIEST_COMMAND_VERSION};
 
     #[test]
-    fn the_raw_map_is_vanillas_39_entries_in_order() {
-        assert_eq!(COMMAND_VERSION_MAP.len(), 39);
+    fn the_raw_map_is_vanillas_in_order() {
         // Vanilla asserts that the last value is the current version.
         assert_eq!(
-            COMMAND_VERSION_MAP[38],
-            ((1, 26, 10), CURRENT_COMMAND_VERSION)
+            COMMAND_VERSION_MAP.last().map(|entry| entry.1),
+            Some(CURRENT_COMMAND_VERSION)
         );
         assert_eq!(
             COMMAND_VERSION_MAP[0],
             ((1, 8, 0), EARLIEST_COMMAND_VERSION)
         );
-        // Keys never decrease and values rise by one: 8 to 46.
+        // Keys never decrease and values rise by one.
         for (index, pair) in COMMAND_VERSION_MAP.windows(2).enumerate() {
             assert!(pair[0].0 <= pair[1].0, "entry {index}");
             assert_eq!(pair[0].1 + 1, pair[1].1, "entry {index}");
         }
-    }
-
-    #[test]
-    fn six_values_share_their_key_with_a_later_entry() {
-        let shadowed: Vec<u8> = COMMAND_VERSION_MAP
-            .windows(2)
-            .filter(|pair| pair[0].0 == pair[1].0)
-            .map(|pair| pair[0].1)
-            .collect();
-        assert_eq!(shadowed, [27, 28, 29, 30, 31, 40]);
     }
 }

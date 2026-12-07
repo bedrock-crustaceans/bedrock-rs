@@ -36,7 +36,7 @@ impl EventString {
     }
 }
 
-/// The pack's command version, from its `min_engine_version`: 46 without a version.
+/// The pack's command version, from its `min_engine_version`: 57 without a version.
 pub fn command_version(min_engine_version: Option<&MinEngineVersion>) -> u8 {
     min_engine_version.map_or(CURRENT_COMMAND_VERSION, MinEngineVersion::command_version)
 }
@@ -51,8 +51,8 @@ mod tests {
         assert_eq!(at(1, 0, 0), 8);
         assert_eq!(at(1, 8, 0), 8);
         assert_eq!(at(1, 8, 1), 8);
-        assert_eq!(at(100, 0, 1), 46);
-        assert_eq!(command_version(None), 46);
+        assert_eq!(at(100, 0, 1), 57);
+        assert_eq!(command_version(None), 57);
         assert_eq!(at(1, 18, 30), 19);
         assert_eq!(at(1, 16, 0), 12);
         assert_eq!(at(1, 21, 0), 39);

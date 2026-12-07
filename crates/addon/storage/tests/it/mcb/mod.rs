@@ -55,6 +55,25 @@ mod header {
         assert_eq!(&bytes[header.body_offset..], b"\x0bdemo:ruby\x00");
     }
 
+    /// The game's header: the version is three u16s and two strings (pre-release and build
+    /// metadata), then the category, which is the payload key.
+    #[test]
+    fn a_header_reads_the_version_as_the_game_binds_it() {
+        let mut bytes = b"\x7fMCB\x01\x00\x1a\x00\x46\x00\x00\x00\x0fparticle_effect".to_vec();
+        let header = McbHeader::parse(&bytes).unwrap();
+        assert_eq!((header.major, header.minor, header.patch), (1, 26, 70));
+        assert_eq!(header.payload_key, "particle_effect");
+        assert_eq!(header.body_offset, 28);
+        // a pre-release `a` is a version no vanilla file has and no decoder is written for
+        bytes.splice(10..11, [1, b'a']);
+        assert!(matches!(
+            McbHeader::parse(&bytes),
+            Err(StorageError::Mcb {
+                fault: McbFault::Header
+            })
+        ));
+    }
+
     #[test]
     fn a_cut_header_is_refused() {
         let bytes = entry(&mcb_archive(), "ruby.json");

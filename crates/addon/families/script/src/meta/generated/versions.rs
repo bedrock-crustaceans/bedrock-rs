@@ -4,7 +4,7 @@
 use crate::meta::{Channel, ModuleEntry, ModuleShape, ModuleVersion, PeerReq};
 
 /// The release tag of the metadata the table was generated from.
-pub(in crate::meta) const SAMPLES_TAG: &str = "v1.26.50.4";
+pub(in crate::meta) const SAMPLES_TAG: &str = "v1.26.70.26-preview";
 
 const P_COMMON_1_0_0: PeerReq = PeerReq {
     module: "@minecraft/common",
@@ -24,9 +24,9 @@ const P_SERVER_1_17_0_2_0_0: PeerReq = PeerReq {
     types_only: false,
     wrapper_name: None,
 };
-const P_SERVER_1_17_0_2_0_0_2_11_0_BETA: PeerReq = PeerReq {
+const P_SERVER_1_17_0_2_0_0_2_13_0_BETA: PeerReq = PeerReq {
     module: "@minecraft/server",
-    versions: &["1.17.0", "2.0.0", "2.11.0-beta"],
+    versions: &["1.17.0", "2.0.0", "2.13.0-beta"],
     types_only: false,
     wrapper_name: None,
 };
@@ -54,9 +54,9 @@ const P_SERVER_2_0_0: PeerReq = PeerReq {
     types_only: false,
     wrapper_name: None,
 };
-const P_SERVER_2_0_0_2_11_0_BETA: PeerReq = PeerReq {
+const P_SERVER_2_0_0_2_13_0_BETA: PeerReq = PeerReq {
     module: "@minecraft/server",
-    versions: &["2.0.0", "2.11.0-beta"],
+    versions: &["2.0.0", "2.13.0-beta"],
     types_only: false,
     wrapper_name: None,
 };
@@ -146,7 +146,7 @@ pub(in crate::meta) static MODULES: &[ModuleEntry] = &[
             channel: Channel::Beta,
             wrapper: None,
             parent_version: None,
-            peers: &[P_COMMON_1_0_0, P_SERVER_1_17_0_2_0_0_2_11_0_BETA],
+            peers: &[P_COMMON_1_0_0, P_SERVER_1_17_0_2_0_0_2_13_0_BETA],
         }],
     },
     ModuleEntry {
@@ -485,10 +485,30 @@ pub(in crate::meta) static MODULES: &[ModuleEntry] = &[
                 major: 2,
                 minor: 11,
                 patch: 0,
+                pre: None,
+                channel: Channel::Stable,
+                wrapper: Some("@minecraft/server-bindings-v2-wrapper"),
+                parent_version: Some(31),
+                peers: &[P_COMMON_1_2_0, P_VANILLA_DATA_1_20_70],
+            },
+            ModuleVersion {
+                major: 2,
+                minor: 12,
+                patch: 0,
+                pre: None,
+                channel: Channel::Stable,
+                wrapper: Some("@minecraft/server-bindings-v2-wrapper"),
+                parent_version: Some(32),
+                peers: &[P_COMMON_1_2_0, P_VANILLA_DATA_1_20_70],
+            },
+            ModuleVersion {
+                major: 2,
+                minor: 13,
+                patch: 0,
                 pre: Some("beta"),
                 channel: Channel::Beta,
                 wrapper: Some("@minecraft/server-bindings-wrapper"),
-                parent_version: Some(31),
+                parent_version: Some(33),
                 peers: &[P_COMMON_1_2_0, P_VANILLA_DATA_1_20_70],
             },
         ],
@@ -827,6 +847,26 @@ pub(in crate::meta) static MODULES: &[ModuleEntry] = &[
                 major: 2,
                 minor: 11,
                 patch: 0,
+                pre: None,
+                channel: Channel::Stable,
+                wrapper: None,
+                parent_version: None,
+                peers: &[P_COMMON_1_2_0, P_VANILLA_DATA_1_20_70],
+            },
+            ModuleVersion {
+                major: 2,
+                minor: 12,
+                patch: 0,
+                pre: None,
+                channel: Channel::Stable,
+                wrapper: None,
+                parent_version: None,
+                peers: &[P_COMMON_1_2_0, P_VANILLA_DATA_1_20_70],
+            },
+            ModuleVersion {
+                major: 2,
+                minor: 13,
+                patch: 0,
                 pre: Some("beta"),
                 channel: Channel::Beta,
                 wrapper: None,
@@ -847,7 +887,7 @@ pub(in crate::meta) static MODULES: &[ModuleEntry] = &[
             channel: Channel::Beta,
             wrapper: None,
             parent_version: None,
-            peers: &[P_COMMON_1_0_0, P_SERVER_1_17_0_2_0_0_2_11_0_BETA],
+            peers: &[P_COMMON_1_0_0, P_SERVER_1_17_0_2_0_0_2_13_0_BETA],
         }],
     },
     ModuleEntry {
@@ -873,7 +913,7 @@ pub(in crate::meta) static MODULES: &[ModuleEntry] = &[
                 channel: Channel::Beta,
                 wrapper: None,
                 parent_version: None,
-                peers: &[P_COMMON_1_0_0, P_SERVER_1_17_0_2_0_0_2_11_0_BETA],
+                peers: &[P_COMMON_1_0_0, P_SERVER_1_17_0_2_0_0_2_13_0_BETA],
             },
         ],
     },
@@ -977,10 +1017,30 @@ pub(in crate::meta) static MODULES: &[ModuleEntry] = &[
                 major: 2,
                 minor: 3,
                 patch: 0,
+                pre: None,
+                channel: Channel::Stable,
+                wrapper: Some("@minecraft/server-ui-bindings-v2-wrapper"),
+                parent_version: Some(7),
+                peers: &[P_COMMON_1_0_0, P_SERVER_2_0_0_WRAPPED],
+            },
+            ModuleVersion {
+                major: 2,
+                minor: 4,
+                patch: 0,
+                pre: None,
+                channel: Channel::Stable,
+                wrapper: Some("@minecraft/server-ui-bindings-v2-wrapper"),
+                parent_version: Some(8),
+                peers: &[P_COMMON_1_0_0, P_SERVER_2_0_0_WRAPPED],
+            },
+            ModuleVersion {
+                major: 2,
+                minor: 5,
+                patch: 0,
                 pre: Some("beta"),
                 channel: Channel::Beta,
                 wrapper: Some("@minecraft/server-ui-bindings-wrapper"),
-                parent_version: Some(7),
+                parent_version: Some(9),
                 peers: &[P_COMMON_1_0_0, P_SERVER_2_0_0_WRAPPED],
             },
         ],
@@ -1064,11 +1124,31 @@ pub(in crate::meta) static MODULES: &[ModuleEntry] = &[
                 major: 2,
                 minor: 3,
                 patch: 0,
+                pre: None,
+                channel: Channel::Stable,
+                wrapper: None,
+                parent_version: None,
+                peers: &[P_COMMON_1_0_0, P_SERVER_2_0_0],
+            },
+            ModuleVersion {
+                major: 2,
+                minor: 4,
+                patch: 0,
+                pre: None,
+                channel: Channel::Stable,
+                wrapper: None,
+                parent_version: None,
+                peers: &[P_COMMON_1_0_0, P_SERVER_2_0_0],
+            },
+            ModuleVersion {
+                major: 2,
+                minor: 5,
+                patch: 0,
                 pre: Some("beta"),
                 channel: Channel::Beta,
                 wrapper: None,
                 parent_version: None,
-                peers: &[P_COMMON_1_0_0, P_SERVER_2_0_0_2_11_0_BETA],
+                peers: &[P_COMMON_1_0_0, P_SERVER_2_0_0_2_13_0_BETA],
             },
         ],
     },
@@ -1078,6 +1158,6 @@ pub(in crate::meta) static MODULES: &[ModuleEntry] = &[
 /// never selectable by packs.
 pub(in crate::meta) static ENGINE_ONLY: &[(&str, &str)] = &[
     ("@minecraft/server", "3.0.0-alpha"),
-    ("@minecraft/server", "2.11.0-internal"),
+    ("@minecraft/server", "2.13.0-internal"),
     ("@minecraft/server-editor-bindings", "0.1.0-beta"),
 ];

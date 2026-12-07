@@ -56,6 +56,7 @@
 "minecraft:fishing_hook" = 0x4d # FishingHook = 77
 "minecraft:fox" = 0x1379 # Fox = 4985
 "minecraft:frog" = 0x1384 # Frog = 4996
+"minecraft:frostbite" = 0x30b9b # Frostbite = 199579
 "minecraft:ghast" = 0xb29 # Ghast = 2857
 "minecraft:glow_squid" = 0x2381 # GlowSquid = 9089
 "minecraft:goat" = 0x1380 # Goat = 4992
@@ -65,6 +66,7 @@
 "minecraft:hopper_minecart" = 0x80060 # MinecartHopper = 524384 (paired by hand)
 "minecraft:horse" = 0x205317 # Horse = 2118423
 "minecraft:husk" = 0x30b2f # Husk = 199471
+"minecraft:ice_ball" = 0x40009c # IceBall = 4194460
 "minecraft:iron_golem" = 0x314 # IronGolem = 788
 "minecraft:lightning_bolt" = 0x5d # LightningBolt = 93
 "minecraft:lingering_potion" = 0x400065 # LingeringPotion = 4194405

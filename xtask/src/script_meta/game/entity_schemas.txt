@@ -1,5 +1,8 @@
 # The schemas of the game's entity components, goals and event responses: one `owner` line each,
-# then one indented line per schema member. `cargo xtask entity-schemas` renders them. Do not edit.
+# then one indented line per schema member. `cargo xtask entity-schemas` renders the entity
+# family's table (`game_schema/table.rs`) from this file, which is its input: nothing in this
+# repository extracts it from the game. It is kept by hand, one edit per change of the game's
+# schema readers, followed by `cargo xtask entity-schemas`.
 owner minecraft:addrider kind=component typed_since=1.21.130
   entity_type : string value [string]
   spawn_event : string value [string]
@@ -896,6 +899,7 @@ owner minecraft:behavior.timer_flag_1 kind=component typed_since=1.26.0
   duration_range : float_range value [int,uint,real,bool,array,object]
   on_start : actor_definition_trigger value [object]
   on_end : actor_definition_trigger value [object]
+  trigger_on_end_when_interrupted : bool value [bool]
 owner minecraft:behavior.timer_flag_2 kind=component typed_since=1.26.0
   priority : int value [int,uint,real]
   control_flags : array array [array]
@@ -904,6 +908,7 @@ owner minecraft:behavior.timer_flag_2 kind=component typed_since=1.26.0
   duration_range : float_range value [int,uint,real,bool,array,object]
   on_start : actor_definition_trigger value [object]
   on_end : actor_definition_trigger value [object]
+  trigger_on_end_when_interrupted : bool value [bool]
 owner minecraft:behavior.timer_flag_3 kind=component typed_since=1.26.0
   priority : int value [int,uint,real]
   control_flags : array array [array]
@@ -912,6 +917,7 @@ owner minecraft:behavior.timer_flag_3 kind=component typed_since=1.26.0
   duration_range : float_range value [int,uint,real,bool,array,object]
   on_start : actor_definition_trigger value [object]
   on_end : actor_definition_trigger value [object]
+  trigger_on_end_when_interrupted : bool value [bool]
 owner minecraft:behavior.trade_with_player kind=component typed_since=1.26.10
   priority : int value [int,uint,real]
   control_flags : array array [array]
@@ -1929,6 +1935,19 @@ owner emit_vibration kind=event_response typed_since=-
   vibration ! : string value [string]
 owner execute_event_on_home_block kind=event_response typed_since=-
   event ! : string value [string]
+owner place_feature kind=event_response typed_since=-
+  feature ! : string value [string]
+  target : enumerated_value value [string]
+    = self
+    = other
+    = player
+    = target
+    = parent
+    = baby
+    = block
+    = damager
+    = holder
+    = item
 owner play_sound kind=event_response typed_since=-
   sound ! : string value [string]
 owner queue_command kind=event_response typed_since=-

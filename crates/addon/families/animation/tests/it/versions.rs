@@ -7,6 +7,7 @@ use bedrock_addon_family_animation::{EventString, OneOrMany};
 
 use crate::common::{
     TYPE_ERROR, animation, bp, expect, expect_at, expect_prefix, file, loaded, rejected, rp, the,
+    with_code,
 };
 
 /// The command version of the `timeline` event `/say hi` of `animation.x` in `cx`.
@@ -97,10 +98,13 @@ fn an_animation_reads_the_same_at_1_8_0_and_1_10_0() {
     assert_eq!(old.animations, new.animations);
 }
 
-/// Vanilla makes no check: an animation file above the engine loads with a finding of ours.
+/// Vanilla makes no check: an animation file above the engine loads with a finding of ours; the
+/// engine version itself loads without it.
 #[test]
 fn an_animation_above_the_engine_loads_with_an_unsupported_version_info_in_a_behavior_pack() {
-    let text = r#"{"format_version": "1.26.61", "animations": {"animation.x": {}}}"#;
+    let engine = loaded(animation(&file("1.26.70", "{}"), &bp(1, 16, 0)));
+    assert!(with_code(engine.diagnostics(), "core/unsupported_version").is_empty());
+    let text = r#"{"format_version": "1.26.71", "animations": {"animation.x": {}}}"#;
     let document = loaded(animation(text, &bp(1, 16, 0)));
     expect_at(
         document.diagnostics(),
@@ -110,11 +114,15 @@ fn an_animation_above_the_engine_loads_with_an_unsupported_version_info_in_a_beh
     );
 }
 
-/// Vanilla makes no check: an animation file above the engine loads with a finding of ours.
+/// Vanilla makes no check: an animation file above the engine loads with a finding of ours; the
+/// engine version itself loads without it.
 #[test]
 fn an_animation_above_the_engine_loads_with_a_format_version_above_engine_info_in_a_resource_pack()
 {
     let engine = bedrock_addon_core::version::ENGINE_VERSION;
+    let itself = format!("{}.{}.{}", engine.major, engine.minor, engine.patch);
+    let document = loaded(animation(&file(&itself, "{}"), &rp(1, 21, 0)));
+    assert!(with_code(document.diagnostics(), "core/format_version_above_engine").is_empty());
     let above = format!("{}.{}.{}", engine.major, engine.minor, engine.patch + 1);
     let document = loaded(animation(&file(&above, "{}"), &rp(1, 21, 0)));
     expect_at(

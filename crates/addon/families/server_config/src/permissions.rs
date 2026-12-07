@@ -12,15 +12,20 @@ use bedrock_addon_family_script::meta;
 use bedrock_addon_json::UnknownMembers;
 use bedrock_addon_json::Value;
 
+use super::net::EntryRejection;
 use super::read::{Sink, folder_read, note, with_root};
 use super::{
-    CommandPermissionLevel, PackPermissions, SERVER_NET_MODULE, ServerNet, WILDCARD_MODULE, net,
+    CommandPermissionLevel, DEFAULT_DIR, PackPermissions, SERVER_MODULE, SERVER_NET_MODULE,
+    ServerNet, WILDCARD_MODULE, net, server,
 };
 
 /// What one `permissions.json` gave.
 #[derive(Default)]
 pub(super) struct Outcome {
     pub permissions: PackPermissions,
+    /// The errors of the module entries of the `default` folder that failed to load: the
+    /// server names the pack that asks for the entry, which a folder read does not know.
+    pub default_rejections: Vec<EntryRejection>,
     /// The file was read and has no `allowed_modules` member (of any type).
     pub lacks_allowed_modules: bool,
 }
@@ -45,13 +50,17 @@ struct File {
 struct Modules {
     settings: IndexMap<String, IndexMap<String, Value>>,
     server_net: ServerNet,
+    max_player_command_permission_level: Option<CommandPermissionLevel>,
+    /// The entries that failed to load, in the file's order.
+    #[schema(skip)]
+    rejections: Vec<EntryRejection>,
 }
 
 bedrock_addon_core::impl_schema_leaf!(Modules);
 bedrock_addon_core::impl_no_molang!(Modules);
 
-/// Reads one `permissions.json`. A file that is refused gives nothing.
-pub(super) fn read(bytes: &[u8], sink: &mut Sink<'_>) -> Outcome {
+/// Reads one `permissions.json` of the folder `folder`. A file that is refused gives nothing.
+pub(super) fn read(bytes: &[u8], folder: &str, sink: &mut Sink<'_>) -> Outcome {
     let mut file = File::default();
     let parsed = with_root(
         bytes,
@@ -61,10 +70,21 @@ pub(super) fn read(bytes: &[u8], sink: &mut Sink<'_>) -> Outcome {
             let mut read = folder_read(found);
             // A root that is no object: silent on the server, every member absent.
             file = read_document(root, &mut read).unwrap_or_default();
+            // A folder named after a module is that module's pack; `default` serves the packs
+            // that ask for it, so its errors wait for them.
+            if folder != DEFAULT_DIR {
+                let modules = file.module_permissions.iter().flat_map(|m| &m.rejections);
+                found.extend(modules.map(|rejection| rejection.told_for(folder)));
+            }
         },
     );
     let modules = file.module_permissions.unwrap_or_default();
     Outcome {
+        default_rejections: if folder == DEFAULT_DIR {
+            modules.rejections
+        } else {
+            Vec::new()
+        },
         lacks_allowed_modules: parsed && file.allowed_modules.is_none(),
         permissions: PackPermissions {
             allowed_modules_written: file.allowed_modules.is_some(),
@@ -72,6 +92,7 @@ pub(super) fn read(bytes: &[u8], sink: &mut Sink<'_>) -> Outcome {
             module_permissions: modules.settings,
             commands_permission_level: file.commands_permission_level,
             server_net: modules.server_net,
+            max_player_command_permission_level: modules.max_player_command_permission_level,
             extra: file.extra,
         },
     }
@@ -132,14 +153,24 @@ fn module_permissions(node: &Node<'_>, read: &mut Read<'_>) -> Option<Modules> {
     };
     for (module, entry) in members.iter() {
         let is_net = module == SERVER_NET_MODULE;
+        let is_server = module == SERVER_MODULE;
         let Some(settings) = read.object(&entry) else {
             if is_net {
                 modules.server_net = ServerNet::Denied;
             }
             continue;
         };
-        let settings = if is_net {
-            modules.server_net = net::load(&entry, read);
+        let settings = if is_net || is_server {
+            let rejection = if is_net {
+                let (server_net, rejection) = net::load(&entry, read);
+                modules.server_net = server_net;
+                rejection
+            } else {
+                let (maximum, rejection) = server::load(&entry, read);
+                modules.max_player_command_permission_level = maximum;
+                rejection
+            };
+            modules.rejections.extend(rejection);
             // The load has said what there is to say about its numbers.
             settings
                 .iter()

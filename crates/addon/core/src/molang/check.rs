@@ -6,6 +6,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use molang::catalog::AllowListError;
+use molang::ops::ExpressionOp;
 use molang::stdlib;
 
 use super::fields::{MolangFieldMut, at, visit_fields};
@@ -106,6 +107,7 @@ impl MolangCheck {
             OpsRule::All => OpSet::all(),
             OpsRule::NoAssignments => OpSet::all().without_assignments(),
             OpsRule::NoAssignmentsOrRandom => OpSet::all().without_assignments_or_random(),
+            OpsRule::NoRandom => without_random_or_die_rolls(OpSet::all()),
         };
         CompileOptions::from_raw_version(catalog.clone(), cx.pack)
             .with_admission(admission)
@@ -442,6 +444,17 @@ const SLOT_AND_TAG_QUERIES: [&str; 2] = [
     "query.equipped_item_any_tag",
     "query.equipped_item_all_tags",
 ];
+
+/// `ops` without anything random or die-rolled (`OpsRule::NoRandom`): `math.random`,
+/// `math.random_integer`, `math.die_roll`, `math.die_roll_integer` and a host's volatile math
+/// function. Assignments stay.
+fn without_random_or_die_rolls(ops: OpSet) -> OpSet {
+    ops.without(ExpressionOp::Random)
+        .without(ExpressionOp::RandomInt)
+        .without(ExpressionOp::DieRoll)
+        .without(ExpressionOp::DieRollInt)
+        .without(ExpressionOp::HostMathVolatile)
+}
 
 /// Whether `diagnostic` is molang's argument-count lint about one of
 /// [`SLOT_AND_TAG_QUERIES`] called with two arguments.

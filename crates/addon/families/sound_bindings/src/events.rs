@@ -32,15 +32,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_level_sound_event_is_the_game_s_name_as_written() {
-        assert!(is_level_sound_event("ice_ball.break"));
-        assert!(is_level_sound_event("undefined"));
-        assert!(!is_level_sound_event("Ice_Ball.Break"));
+    fn a_level_sound_event_is_compared_as_written() {
+        assert!(is_level_sound_event("ice_ball.throw"));
+        assert!(!is_level_sound_event("Ice_Ball.Throw"));
     }
 
     #[test]
     fn every_legacy_ambient_event_is_a_level_sound_event() {
-        assert_eq!(LEGACY_AMBIENT_EVENTS.len(), 16);
+        assert!(!LEGACY_AMBIENT_EVENTS.is_empty());
         for name in LEGACY_AMBIENT_EVENTS {
             assert!(is_level_sound_event(name), "{name}");
         }

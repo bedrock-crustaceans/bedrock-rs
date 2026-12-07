@@ -14,11 +14,13 @@ use bedrock_addon_core::pack_identity::PackPath;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_json::JsonPath;
 
-use super::net::MAX_WEBSOCKET_PAYLOAD_SIZE;
+use super::net::{ALLOW_ALL_URIS, MAX_WEBSOCKET_PAYLOAD_SIZE};
 use super::read::is_lookup_key;
+use super::server::MEMBER as MAXIMUM_MEMBER;
 use super::{
-    CONFIG_DIR, DEFAULT_DIR, PAYLOAD_SIZE_SINCE, PERMISSIONS_FILE, PackScriptConfig,
-    SERVER_NET_MODULE, ScriptConfig, ServerNet, WILDCARD_MODULE,
+    CONFIG_DIR, DEFAULT_DIR, PAYLOAD_SIZE_SINCE, PERMISSIONS_FILE, PackScriptConfig, SERVER_MODULE,
+    SERVER_MODULE_SINCE, SERVER_NET_MODULE, ScriptConfig, ServerNet, WILDCARD_MODULE,
+    WILDCARD_URI_SINCE,
 };
 use crate::codes;
 use bedrock_addon_family_script::{ScriptContext, ScriptModuleRef, ScriptPlugin};
@@ -229,35 +231,87 @@ impl ScriptConfig {
         findings
     }
 
+    /// The errors of the `module_permissions` entries of `config/default/permissions.json` that
+    /// failed to load, one set for each of `modules` that has no folder of its own and so reads
+    /// `default`, in the order of `modules`.
+    ///
+    /// The server loads an entry when a script module asks for it and names the asking pack in
+    /// the error, so `default` is told once per pack that uses it and not at all when none does:
+    /// [`diagnostics`](Self::diagnostics) leaves these out. The entries of any other folder are
+    /// told there, for the folder's pack. Each finding is of the link phase, at the entry.
+    /// `modules` are the script modules of the stack, as for
+    /// [`unmatched_folders_of_modules`](Self::unmatched_folders_of_modules).
+    pub fn default_rejections(
+        &self,
+        modules: impl IntoIterator<Item = ScriptModuleRef>,
+    ) -> Diagnostics {
+        let mut findings = Diagnostics::default();
+        let file = permissions_path(&self.default);
+        for module in modules {
+            if self.for_module(module.module_uuid).source == super::ConfigSource::Default {
+                let pack = module.module_uuid.hyphenated().to_string();
+                for rejection in &self.default_rejections {
+                    let mut finding = rejection.told_for(&pack);
+                    finding.phase = Phase::Link;
+                    finding.location.path.clone_from(&file);
+                    findings.push(finding);
+                }
+            }
+        }
+        findings
+    }
+
     /// The members an engine of version `target` does not know yet, one information each, in
     /// folder order with `default` first: the crate's prediction of an older engine, which no
     /// game version logs, so each is an information.
     ///
     /// A server-net entry with `max_websocket_payload_size` is refused as a whole by an
     /// engine before [`PAYLOAD_SIZE_SINCE`], which then leaves the pack's requests
-    /// unrestricted.
+    /// unrestricted. An `allowed_uris` element `*` admits nothing before [`WILDCARD_URI_SINCE`], and
+    /// the `@minecraft/server` entry is read from [`SERVER_MODULE_SINCE`] on, so an entry that
+    /// holds no maximum (or failed to load) is told as a whole.
     pub fn engine_findings(&self, target: FormatVersion) -> Diagnostics {
         let mut findings = Diagnostics::default();
-        if target >= PAYLOAD_SIZE_SINCE {
-            return findings;
-        }
         for config in std::iter::once(&self.default).chain(self.packs.values()) {
-            let ServerNet::Configured(net) = &config.permissions.server_net else {
-                continue;
+            let modules = JsonPath::new().child("module_permissions");
+            let mut since = |at: JsonPath, version: FormatVersion| {
+                findings.push(Diagnostic::new(
+                    core_codes::FIELD_SINCE_ENGINE.with([version.to_string()]),
+                    Severity::Info,
+                    Phase::Validate,
+                    Location::new(None, permissions_path(config), at, None),
+                ));
             };
-            if net.max_websocket_payload_size.is_none() {
-                continue;
+            if let ServerNet::Configured(net) = &config.permissions.server_net {
+                let entry = modules.child(SERVER_NET_MODULE);
+                if target < PAYLOAD_SIZE_SINCE && net.max_websocket_payload_size.is_some() {
+                    since(entry.child(MAX_WEBSOCKET_PAYLOAD_SIZE), PAYLOAD_SIZE_SINCE);
+                }
+                if target < WILDCARD_URI_SINCE {
+                    let uris = net.allowed_uris.iter().flatten();
+                    for (index, _) in uris.enumerate().filter(|(_, uri)| *uri == ALLOW_ALL_URIS) {
+                        since(entry.child("allowed_uris").index(index), WILDCARD_URI_SINCE);
+                    }
+                }
             }
-            let at = JsonPath::new()
-                .child("module_permissions")
-                .child(SERVER_NET_MODULE)
-                .child(MAX_WEBSOCKET_PAYLOAD_SIZE);
-            findings.push(Diagnostic::new(
-                core_codes::FIELD_SINCE_ENGINE.with([PAYLOAD_SIZE_SINCE.to_string()]),
-                Severity::Info,
-                Phase::Validate,
-                Location::new(None, permissions_path(config), at, None),
-            ));
+            if target < SERVER_MODULE_SINCE {
+                let entry = modules.child(SERVER_MODULE);
+                if config
+                    .permissions
+                    .max_player_command_permission_level
+                    .is_some()
+                {
+                    since(entry.child(MAXIMUM_MEMBER), SERVER_MODULE_SINCE);
+                } else if config
+                    .permissions
+                    .module_permissions
+                    .contains_key(SERVER_MODULE)
+                {
+                    // An entry that failed to load here, or holds no maximum: the older engine
+                    // does not read it at all.
+                    since(entry, SERVER_MODULE_SINCE);
+                }
+            }
         }
         findings
     }

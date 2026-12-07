@@ -5,9 +5,12 @@ use bedrock_addon_vanilla as vanilla;
 
 #[test]
 fn the_blocks_the_file_leaves_out_follow_its_own() {
-    let ids = vanilla::ids();
-    assert_eq!(ids.blocks[1462], "minecraft:zombie_head");
-    assert_eq!(ids.blocks[1463], "minecraft:chalkboard");
+    let blocks = vanilla::ids().blocks;
+    let last_of_the_file = blocks
+        .iter()
+        .position(|name| *name == "minecraft:zombie_head")
+        .expect("the file's last block is listed");
+    assert_eq!(blocks[last_of_the_file + 1], "minecraft:chalkboard");
 }
 
 #[test]

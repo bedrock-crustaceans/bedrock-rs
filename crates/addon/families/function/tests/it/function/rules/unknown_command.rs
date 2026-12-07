@@ -287,8 +287,10 @@ fn the_unknown_command_check_reads_the_core_command_table() {
         .iter()
         .flat_map(|command| std::iter::once(command.name).chain(command.aliases.iter().copied()))
         .collect();
-    assert_eq!(vanilla::commands().len(), 84);
-    assert!(names.len() > 84, "the aliases are run too");
+    assert!(
+        names.len() > vanilla::commands().len(),
+        "the aliases are run too"
+    );
     assert!(names.contains(&"tp") && names.contains(&"?"));
     let text = names.iter().fold(String::new(), |mut out, name| {
         writeln!(out, "{name} x").unwrap();

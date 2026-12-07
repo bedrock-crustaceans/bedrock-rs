@@ -235,3 +235,18 @@ fn skin_packs_have_no_min_engine_version_and_no_finding() {
     assert_eq!(document.header.min_engine_version, None);
     assert!(document.diagnostics().is_empty());
 }
+
+/// `behavior_packs/vanilla_1.26.70/manifest.json` of the 1.26.70 client, verbatim: its
+/// `min_engine_version` is the engine's own.
+const VANILLA_1_26_70_BEHAVIOR_PACK: &str = r#"{"format_version":2,"header":{"description":"resourcePack.vanilla_server.description","name":"resourcePack.vanilla_server.name","uuid":"fe9f8597-5454-481a-8730-8d070a8e2e58","version":[1,26,70],"min_engine_version":[1,26,70],"pack_optimization_version":"0.1.0"},"modules":[{"description":"resourcePack.vanilla_server.description","type":"data","uuid":"79fccc3b-7bad-4f4f-aa97-d98108e6aa33","version":[0,0,1]}]}"#;
+
+#[test]
+fn the_1_26_70_vanilla_behavior_pack_manifest_loads() {
+    let document = parse(VANILLA_1_26_70_BEHAVIOR_PACK.as_bytes()).expect("a manifest");
+    assert_eq!(document.pack_type(), PackType::Behavior);
+    assert_eq!(document.header.version, SemVersion::new(1, 26, 70));
+    assert_eq!(
+        document.header.min_engine_version,
+        Some(MinEngineVersion::new(1, 26, 70))
+    );
+}

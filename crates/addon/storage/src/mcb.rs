@@ -6,7 +6,7 @@
 //! gets a fraction or an exponent and an integer never does, so the int/float tag survives the
 //! parse.
 //!
-//! The header is read (magic, format version, payload key). The body is typed per payload: it
+//! The header is read (magic, the version of the body's layout, payload key). The body is typed per payload: it
 //! has no type tags, its fields are in the order of the payload's schema, and a component is
 //! keyed by the FNV-1a 32 hash of its name. Each layout is that of the game's own
 //! documents, checked against their JSON twins (the loose file of the same path, which each
@@ -14,7 +14,7 @@
 //! where those pairs show what every byte is; any other body is `UnsupportedBody`, which the pack layer turns into
 //! `unsupported_file_format`.
 //!
-//! The decoder is picked by the table `ROWS`: payload key, the versions vanilla bakes it at,
+//! The decoder is picked by the table `ROWS`: payload key, the header versions vanilla bakes it at,
 //! decoder. It is not a per-family hook (`Family::MCB`, as the rework plan had it), on purpose:
 //! a document is decoded before it is routed, by its own header key (the stack's read path
 //! has no collection at hand, the writer's copy of a pack has no family at all), a decoder
@@ -39,19 +39,28 @@ use bedrock_addon_json::{Object, Writing, write_text};
 use super::magic::MCB_MAGIC;
 use super::{McbFault, StorageError};
 
-/// The header of an MCB document: `\x7FMCB`, u16 major, u16 minor, u32 patch (the document's
-/// `format_version`), then the payload key with a one-byte length.
-// The layout is the same in every MCB document the game ships (565 of them); `1.26.30` with
-// `minecraft:item` is the form its item files carry. The payload key's length is one
-// byte.
+/// The header of an MCB document: `\x7FMCB`, u16 major, u16 minor, u16 patch, the empty
+/// pre-release and build-metadata strings (a zero byte each), then the payload key with a
+/// one-byte length.
+///
+/// The version names the slice whose layout the body has, and the game loads the body at
+/// exactly that version. Up to 1.26.60 the game wrote the source document's `format_version`
+/// there (`1.26.10` for a particle); from 1.26.70 it writes the `VERSION` of the newest slice
+/// the body was saved as (`1.26.70` for a particle, `1.21.30` for a trade table, `0.0.0` for a
+/// camera).
+// The layout is the same in every MCB document the game ships (1,055 in the two installs
+// 1.26.60 and 1.26.70); `1.26.30` with `minecraft:item` is the form its item files carry. The
+// payload key's length is one byte.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct McbHeader<'a> {
-    /// `format_version` major.
+    /// Major of the version of the body's layout.
     pub major: u16,
-    /// `format_version` minor.
+    /// Minor of the version of the body's layout.
     pub minor: u16,
-    /// `format_version` patch.
-    pub patch: u32,
+    /// Patch of the version of the body's layout. The file stores a `u16`, as it does for the
+    /// major and the minor, and `FormatVersion` holds one: nothing a caller does with the header
+    /// needs more.
+    pub patch: u16,
     /// The document's payload key (`minecraft:item`, `particle_effect`, …).
     pub payload_key: &'a str,
     /// Where the body starts.
@@ -59,8 +68,9 @@ pub struct McbHeader<'a> {
 }
 
 impl<'a> McbHeader<'a> {
-    /// Reads the header of `bytes`; `Mcb { Header }` when the magic is missing or the header is
-    /// cut short or its key is not UTF-8.
+    /// Reads the header of `bytes`; `Mcb { Header }` when the magic is missing, the header is
+    /// cut short, its key is not UTF-8, or the pre-release or build-metadata string of its
+    /// version is not empty.
     pub fn parse(bytes: &'a [u8]) -> Result<McbHeader<'a>, StorageError> {
         const HEADER: StorageError = StorageError::Mcb {
             fault: McbFault::Header,
@@ -71,7 +81,13 @@ impl<'a> McbHeader<'a> {
         let fixed = bytes.get(4..13).ok_or(HEADER)?;
         let major = u16::from_le_bytes([fixed[0], fixed[1]]);
         let minor = u16::from_le_bytes([fixed[2], fixed[3]]);
-        let patch = u32::from_le_bytes([fixed[4], fixed[5], fixed[6], fixed[7]]);
+        let patch = u16::from_le_bytes([fixed[4], fixed[5]]);
+        // The pre-release and build-metadata strings of the version: empty in every file the
+        // game ships. A longer one is read as a malformed header, as the layout after it is
+        // not known.
+        if fixed[6] != 0 || fixed[7] != 0 {
+            return Err(HEADER);
+        }
         let key_len = usize::from(fixed[8]);
         let key = bytes.get(13..13 + key_len).ok_or(HEADER)?;
         let payload_key = std::str::from_utf8(key).map_err(|_| HEADER)?;
@@ -84,7 +100,9 @@ impl<'a> McbHeader<'a> {
         })
     }
 
-    /// The `format_version` text, `major.minor.patch`.
+    /// The version text, `major.minor.patch`, which `to_json_text` writes as the document's
+    /// `format_version`: the game reads the body at exactly that version, so the text then reads
+    /// at the right slice.
     pub fn format_version(&self) -> String {
         format!("{}.{}.{}", self.major, self.minor, self.patch)
     }
@@ -137,11 +155,11 @@ pub fn to_json_text(bytes: &[u8]) -> Result<String, StorageError> {
 /// A body decoder: the bytes after the header to the value of the payload key.
 type Decoder = fn(&[u8]) -> Result<McbValue, StorageError>;
 
-/// One payload the game bakes: its key, the format versions vanilla bakes it at (one layout
+/// One payload the game bakes: its key, the header versions vanilla bakes it at (one layout
 /// for all of them), and the decoder of that layout.
 struct McbRow {
     payload_key: &'static str,
-    versions: &'static [(u16, u16, u32)],
+    versions: &'static [(u16, u16, u16)],
     decode: Decoder,
 }
 
@@ -154,7 +172,7 @@ const ROWS: &[McbRow] = &[
     },
     McbRow {
         payload_key: "tiers",
-        versions: &[(1, 26, 10)],
+        versions: &[(1, 21, 30), (1, 26, 10)],
         decode: trade::decode,
     },
     // Items are baked at 1.26.30, 1.26.40 and 1.26.50 with one layout.
@@ -163,15 +181,28 @@ const ROWS: &[McbRow] = &[
         versions: &[(1, 26, 30), (1, 26, 40), (1, 26, 50)],
         decode: item::decode,
     },
+    // At 1.26.70 only the projectile's `minimum_critical_power` differs.
+    McbRow {
+        payload_key: "minecraft:item",
+        versions: &[(1, 26, 70)],
+        decode: item::decode_1_26_70,
+    },
     McbRow {
         payload_key: "minecraft:camera_entity",
-        versions: &[(1, 26, 10)],
+        versions: &[(0, 0, 0), (1, 26, 10)],
         decode: camera::decode,
     },
-    // The Drop 4 experiment's freezing effects are baked at 1.26.50 under the one effect document.
+    // The Drop 4 experiment's freezing effects are baked at 1.26.50 under the one effect
+    // document; the 1.26.70 game bakes every effect at 1.26.70.
     McbRow {
         payload_key: "particle_effect",
-        versions: &[(1, 20, 80), (1, 26, 10), (1, 26, 30), (1, 26, 50)],
+        versions: &[
+            (1, 20, 80),
+            (1, 26, 10),
+            (1, 26, 30),
+            (1, 26, 50),
+            (1, 26, 70),
+        ],
         decode: particle::decode,
     },
     // POI documents are baked at 1.26.40.
@@ -202,7 +233,7 @@ const ROWS: &[McbRow] = &[
 ];
 
 /// The decoder of `payload_key` at `version`, if vanilla bakes it there.
-fn decoder_for(payload_key: &str, version: (u16, u16, u32)) -> Option<Decoder> {
+fn decoder_for(payload_key: &str, version: (u16, u16, u16)) -> Option<Decoder> {
     ROWS.iter()
         .find(|row| row.payload_key == payload_key && row.versions.contains(&version))
         .map(|row| row.decode)
@@ -210,9 +241,9 @@ fn decoder_for(payload_key: &str, version: (u16, u16, u32)) -> Option<Decoder> {
 
 /// The body of a document with `header`: the value of its payload key.
 ///
-/// A layout is known for a payload at the format versions vanilla bakes it at (the header's
-/// version is the document's `format_version`, and a body does not say which layout it is
-/// in), so any other payload or version is unsupported.
+/// A layout is known for a payload at the header versions vanilla bakes it at (the header's
+/// version names the slice whose layout the body has, and a body does not say which layout it
+/// is in), so any other payload or version is unsupported.
 fn decode_body(header: &McbHeader<'_>, body: &[u8]) -> Result<McbValue, StorageError> {
     let decode = decoder_for(
         header.payload_key,
@@ -298,13 +329,14 @@ mod tests {
     use super::*;
 
     /// The dispatch as it was written before the table: the oracle the table is held to.
-    fn by_match(payload_key: &str, version: (u16, u16, u32)) -> Option<Decoder> {
+    fn by_match(payload_key: &str, version: (u16, u16, u16)) -> Option<Decoder> {
         match (payload_key, version) {
             ("minecraft:voxel_shape", (1, 21, 110)) => Some(voxel::decode),
-            ("tiers", (1, 26, 10)) => Some(trade::decode),
+            ("tiers", (1, 21, 30) | (1, 26, 10)) => Some(trade::decode),
             ("minecraft:item", (1, 26, 30 | 40 | 50)) => Some(item::decode),
-            ("minecraft:camera_entity", (1, 26, 10)) => Some(camera::decode),
-            ("particle_effect", (1, 20, 80) | (1, 26, 10 | 30 | 50)) => Some(particle::decode),
+            ("minecraft:item", (1, 26, 70)) => Some(item::decode_1_26_70),
+            ("minecraft:camera_entity", (0, 0, 0) | (1, 26, 10)) => Some(camera::decode),
+            ("particle_effect", (1, 20, 80) | (1, 26, 10 | 30 | 50 | 70)) => Some(particle::decode),
             ("minecraft:poi_block", (1, 26, 40)) => Some(poi::decode_type),
             ("minecraft:poi_tag", (1, 26, 40)) => Some(poi::decode_tag),
             (
@@ -331,7 +363,9 @@ mod tests {
             "minecraft:block",
         ];
         let versions = [
+            (0, 0, 0),
             (1, 20, 80),
+            (1, 21, 30),
             (1, 21, 60),
             (1, 21, 70),
             (1, 21, 110),
@@ -341,6 +375,7 @@ mod tests {
             (1, 26, 40),
             (1, 26, 50),
             (1, 26, 60),
+            (1, 26, 70),
         ];
         let mut named = 0;
         for key in keys {
@@ -362,7 +397,7 @@ mod tests {
                 }
             }
         }
-        // 1 + 1 + 3 + 1 + 4 + 1 + 1 + 7 pairs.
-        assert_eq!(named, 19);
+        // 1 + 2 + 4 + 2 + 5 + 1 + 1 + 7 pairs.
+        assert_eq!(named, 23);
     }
 }

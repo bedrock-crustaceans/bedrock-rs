@@ -5,14 +5,17 @@ use bedrock_addon_json::Object;
 use indexmap::IndexMap;
 
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::read::Node;
+use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::{write_value, write_value_with};
 use bedrock_addon_json::JsonPath;
 use bedrock_addon_json::{EncodeError, MAX_JSON_DEPTH, Value, WriteStyle, write_text};
 use bedrock_addon_json::{Unknowns, Writing};
 
 use super::read::folder_read;
-use super::{CommandsConfig, PackPermissions, PackScriptConfig, SERVER_NET_MODULE, ServerNet, net};
+use super::{
+    CommandsConfig, PackPermissions, PackScriptConfig, SERVER_MODULE, SERVER_NET_MODULE, ServerNet,
+    net, server,
+};
 
 /// `value` as JSON text in the default style. Core's writer refuses a value nested past
 /// the depth a reader takes (`Unrepresentable::TooDeep`, at the place that is too deep), so
@@ -28,9 +31,12 @@ fn text(value: &Value) -> Result<String, EncodeError> {
 /// and `module_permissions`.
 const LEVELS_ABOVE_AN_ENTRY: usize = 2;
 
-/// What the server-net entry `entry` means when it is loaded; `None` when no file loads
-/// with it: it nests deeper than a file may below the two levels above it.
-fn meaning(entry: &Value) -> Result<Option<ServerNet>, EncodeError> {
+/// What the module entry `entry` means when `load` loads it; `None` when no file loads with
+/// it: it nests deeper than a file may below the two levels above it.
+fn meaning<T>(
+    entry: &Value,
+    load: impl FnOnce(&Node<'_>, &mut Read<'_>) -> T,
+) -> Result<Option<T>, EncodeError> {
     let text = text(entry)?;
     // The depth bound before the parse, as for a file (F6). The entry may be hand-built.
     if bedrock_addon_json::check_depth(text.as_bytes(), MAX_JSON_DEPTH - LEVELS_ABOVE_AN_ENTRY)
@@ -45,10 +51,7 @@ fn meaning(entry: &Value) -> Result<Option<ServerNet>, EncodeError> {
     // What the load has to say was said when the file was read.
     let mut unused = Diagnostics::default();
     let mut read = folder_read(&mut unused);
-    Ok(Some(net::load(
-        &Node::new(&entry, JsonPath::new()),
-        &mut read,
-    )))
+    Ok(Some(load(&Node::new(&entry, JsonPath::new()), &mut read)))
 }
 
 impl PackPermissions {
@@ -56,11 +59,12 @@ impl PackPermissions {
     /// not empty, `module_permissions` when it is not empty, `commands_permission_level`
     /// when set, then the unknown members.
     ///
-    /// `module_permissions` is written as it is held, but for the entry of
-    /// `@minecraft/server-net`, where [`server_net`](Self::server_net) decides: while the
-    /// entry held still loads to it, the entry is written as its author wrote it; once the
-    /// two differ (an edit of either), or without an entry, `server_net` is written as the
-    /// entry, and `ServerNet::Unrestricted` as none. A held entry nested so deep that no
+    /// `module_permissions` is written as it is held, but for the entries of
+    /// `@minecraft/server-net` and `@minecraft/server`, where [`server_net`](Self::server_net)
+    /// and [`max_player_command_permission_level`](Self::max_player_command_permission_level)
+    /// decide: while the entry held still loads to it, the entry is written as its author wrote
+    /// it; once the two differ (an edit of either), or without an entry, the value is written as
+    /// the entry, and `ServerNet::Unrestricted` or no maximum as none. A held entry nested so deep that no
     /// file loads with it counts as differing. `ServerNet::Denied` over no entry, or
     /// over one that loads, has no JSON form and is refused, as is an unknown member named
     /// like a known one, and a setting of another module or an unknown member nested so
@@ -84,7 +88,9 @@ impl PackPermissions {
         let authored = match self.module_permissions.get(SERVER_NET_MODULE) {
             Some(settings) => {
                 let entry = write_value(settings)?;
-                (meaning(&entry)?.as_ref() == Some(&self.server_net)).then_some(entry)
+                (meaning(&entry, |node, read| net::load(node, read).0)?.as_ref()
+                    == Some(&self.server_net))
+                .then_some(entry)
             }
             None => None,
         };
@@ -98,19 +104,50 @@ impl PackPermissions {
                 ));
             }
         };
+        // The server entry as held, when it still means the maximum.
+        let authored = match self.module_permissions.get(SERVER_MODULE) {
+            Some(settings) => {
+                let entry = write_value(settings)?;
+                let meant = meaning(&entry, |node, read| server::load(node, read).0)?;
+                (meant == Some(self.max_player_command_permission_level)).then_some(entry)
+            }
+            None => None,
+        };
+        let server = match (authored, self.max_player_command_permission_level) {
+            (Some(entry), _) => Some(entry),
+            (None, None) => None,
+            (None, Some(level)) => {
+                let at = JsonPath::new()
+                    .child(KNOWN[1])
+                    .child(SERVER_MODULE)
+                    .child(server::MEMBER);
+                let name = server::name_of(level).ok_or(EncodeError::unsupported(at))?;
+                let mut entry = Object::new();
+                entry.insert(server::MEMBER, Value::from(name));
+                Some(Value::from(entry))
+            }
+        };
         let mut modules = Object::new();
         for (module, settings) in &self.module_permissions {
-            if module != SERVER_NET_MODULE {
-                modules.insert(module.as_str(), write_value(settings)?);
-            } else if let Some(entry) = &net {
+            let entry = match module.as_str() {
                 // In the place its author gave it.
-                modules.insert(SERVER_NET_MODULE, entry.clone());
+                SERVER_NET_MODULE => net.as_ref(),
+                SERVER_MODULE => server.as_ref(),
+                _ => {
+                    modules.insert(module.as_str(), write_value(settings)?);
+                    continue;
+                }
+            };
+            if let Some(entry) = entry {
+                modules.insert(module.as_str(), entry.clone());
             }
         }
-        if let Some(entry) = net
-            && !self.module_permissions.contains_key(SERVER_NET_MODULE)
-        {
-            modules.insert(SERVER_NET_MODULE, entry);
+        for (module, entry) in [(SERVER_NET_MODULE, net), (SERVER_MODULE, server)] {
+            if let Some(entry) = entry
+                && !self.module_permissions.contains_key(module)
+            {
+                modules.insert(module, entry);
+            }
         }
         if !modules.is_empty() {
             root.insert(KNOWN[1], Value::from(modules));

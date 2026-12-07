@@ -5,7 +5,7 @@ use bedrock_addon_core::diagnostic::codes::NET_CONFIG_REJECTED;
 use bedrock_addon_family_server_config::ScriptConfig;
 use bedrock_addon_json::Span;
 
-use crate::script_config::common::{configured, net, net_findings, one, permissions};
+use crate::script_config::common::{MODULE, configured, net, net_findings, one, permissions};
 
 /// The member lines of the error that rejects the entry of `config`.
 fn rejected_members(config: &ScriptConfig) -> String {
@@ -15,9 +15,25 @@ fn rejected_members(config: &ScriptConfig) -> String {
         .find_map(|d| {
             d.code
                 .args_of(&NET_CONFIG_REJECTED)
-                .map(|args| args[1].clone())
+                .map(|args| args[2].clone())
         })
         .unwrap()
+}
+
+#[test]
+fn a_rejected_net_entry_names_the_pack_of_its_folder() {
+    // 1.26.70: "Failed to load config for {} (pack '{}') due to error(s):", the pack being
+    // the module the folder is named after.
+    let config = permissions(
+        MODULE,
+        r#"{"module_permissions": {"@minecraft/server-net": {"bogus_key": 1}}}"#,
+    );
+    let args: Vec<String> = config
+        .diagnostics()
+        .iter()
+        .find_map(|d| d.code.args_of(&NET_CONFIG_REJECTED).map(<[String]>::to_vec))
+        .unwrap();
+    assert_eq!(args[..2], ["@minecraft/server-net", MODULE]);
 }
 
 #[test]
@@ -45,7 +61,7 @@ fn an_allowed_uri_that_is_no_absolute_uri_is_an_information() {
         ("example.com/api", 1),
         ("ftp://example.com/", 1),
         ("https://", 1),
-        ("*", 2),
+        ("*", 0),
         ("https://example.com/", 0),
         ("ws://example.com/", 0),
         ("wss://example.com/", 0),

@@ -14,6 +14,7 @@ use super::{
 };
 use bedrock_addon_core::diagnostic::{Diagnostics, Kind};
 use bedrock_addon_core::test_cost::{assert_each_linear_at, assert_linear_at};
+use bedrock_addon_family_script::ScriptModuleRef;
 use bedrock_addon_json::{EncodeError, Value};
 
 #[test]
@@ -180,7 +181,13 @@ fn a_held_server_net_entry_is_written_as_held_only_while_its_file_stays_within_t
         });
         assert_eq!(again.default.permissions, at_the_limit);
         let codes: Vec<&str> = again.diagnostics().iter().map(|f| f.code.id()).collect();
-        assert_eq!(codes, ["core/invalid_type", "core/net_config_rejected"]);
+        assert_eq!(codes, ["core/invalid_type"]);
+        // The entry's error waits for the packs that read `default`.
+        let module = ScriptModuleRef {
+            pack_uuid: Uuid::nil(),
+            module_uuid: Uuid::from_u128(1),
+        };
+        assert_eq!(again.default_rejections([module]).len(), 1);
         // 129 levels: the file would be refused whole, so the entry is not read as what
         // denies, and a denied server-net without such an entry has no JSON form.
         let past_it = permissions_with_a_deep_net_entry(126, ServerNet::Denied);

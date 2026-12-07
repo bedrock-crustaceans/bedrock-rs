@@ -64,7 +64,7 @@ fn a_vanilla_function_round_trips_byte_for_byte() {
     let capture = b"scriptevent demo:tickjson message from tick.json";
     let function = parse("scriptevent/tick", capture);
     assert_eq!(function.name, FunctionPath::parse("scriptevent/tick"));
-    assert_eq!(function.command_version, Some(46));
+    assert_eq!(function.command_version, Some(57));
     assert_eq!(function.commands.len(), 1);
     assert_eq!(function.commands[0].name(), "scriptevent");
     let style = WriteStyle {
@@ -148,7 +148,7 @@ fn a_function_without_commands_is_an_empty_file_whatever_the_style() {
 #[test]
 fn a_function_built_in_code_reads_back_as_built() {
     let mut function = Function::new(FunctionPath::parse("a/b"));
-    assert_eq!(function.command_version, Some(46));
+    assert_eq!(function.command_version, Some(57));
     assert_eq!(function.state(), FunctionState::Valid);
     function.commands.push(FunctionLine::new("say a"));
     assert_eq!(function.commands[0].line, 0);

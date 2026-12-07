@@ -1,1 +1,1 @@
-{"allowed_modules": ["@minecraft/server"], "module_permissions": {"@minecraft/server": {"a": 1}}}
+{"allowed_modules": ["@minecraft/server-ui"], "module_permissions": {"@minecraft/server-ui": {"a": 1}}}

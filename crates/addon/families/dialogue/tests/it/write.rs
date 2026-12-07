@@ -238,7 +238,7 @@ fn a_file_built_by_hand_writes_and_loads_back_equal() {
         "{:#?}",
         loaded.diagnostics()
     );
-    // `StoredCommand::new` is at the current command version, as the 1.26.20 test pack's is.
+    // `StoredCommand::new` is at the current command version, as the 1.26.70 test pack's is.
     assert_eq!(loaded.value(), &file);
 }
 

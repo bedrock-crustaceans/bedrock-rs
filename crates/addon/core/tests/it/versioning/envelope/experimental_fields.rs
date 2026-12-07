@@ -52,8 +52,7 @@ impl VersionStruct for GatedBeta {
             }
             value.is_some()
         };
-        check_experimental_fields(GATED, present, "minecraft:toy", &cx.at, cx.load, d)
-            .then_some(parsed)
+        check_experimental_fields(GATED, present, &cx.at, cx.load, d).then_some(parsed)
     }
     fn write(&self) -> Result<Value, EncodeError> {
         write_payload(self)
@@ -107,11 +106,7 @@ fn an_experimental_beta_field_without_its_experiment_is_refused_naming_it() {
     let code = the_only_error(&refused);
     assert_eq!(
         code,
-        core_codes::TURN_ON_TOGGLE.with([
-            "field",
-            "minecraft:toy.components.puv_beta_load_tests:test_component.experimental_flag",
-            "test_experiment",
-        ]),
+        core_codes::EXPERIMENTAL_FIELD_DISABLED.with(["test_experiment"]),
         "the entry names the experiment"
     );
     let error = refused.diagnostics.first_error().expect("the error");

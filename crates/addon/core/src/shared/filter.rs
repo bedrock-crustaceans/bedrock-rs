@@ -160,8 +160,9 @@ const NUMBERED_OPERATORS: [&str; 2] = ["==", "!="];
 
 /// The filter tests vanilla registers, as far as they are recorded: the registered names, the
 /// ones built from inline strings that are known (`is_biome`, `has_tag`, `is_owner`), 1.26.30's
-/// `redstone_strength_at_position`, and the names vanilla's own packs use.
-const VANILLA_TESTS: [&str; 107] = [
+/// `redstone_strength_at_position`, 1.26.70's `speed`, `horizontal_speed` and `vertical_speed`, and
+/// the names vanilla's own packs use.
+const VANILLA_TESTS: [&str; 110] = [
     "actor_has_item_with_enchantment_in_slot",
     "actor_health",
     "all_slots_empty",
@@ -191,6 +192,7 @@ const VANILLA_TESTS: [&str; 107] = [
     "has_target",
     "has_trade_supply",
     "home_distance",
+    "horizontal_speed",
     "hourly_clock_time",
     "in_block",
     "in_caravan",
@@ -261,10 +263,12 @@ const VANILLA_TESTS: [&str; 107] = [
     "random_chance",
     "redstone_strength_at_position",
     "rider_count",
+    "speed",
     "surface_mob",
     "taking_fire_damage",
     "target_distance",
     "trusts",
+    "vertical_speed",
     "was_last_hurt_by",
     "weather",
     "weather_at_position",

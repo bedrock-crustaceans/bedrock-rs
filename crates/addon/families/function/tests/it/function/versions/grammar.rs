@@ -60,11 +60,11 @@ fn a_range_holds_both_its_ends() {
     assert!(legacy.contains(1));
     assert!(legacy.contains(24));
     assert!(!legacy.contains(25));
-    // The sub-command chain: 25 to 46.
+    // The sub-command chain: 25 to 57.
     assert!(!chain.contains(24));
     assert!(chain.contains(25));
-    assert!(chain.contains(46));
-    assert!(!chain.contains(47));
+    assert!(chain.contains(57));
+    assert!(!chain.contains(58));
     assert!(retired.contains(28));
     assert!(!retired.contains(29));
     // No upper bound: `summon` with a rotation, from 31.

@@ -47,6 +47,8 @@ pub struct QueryMeta {
     pub return_type: String,
     /// `version_ranges`: the Molang versions it exists in, and its query sets.
     pub version_ranges: Vec<QueryVersionRange>,
+    /// `experiments`: the experiments that gate the query (`gametest`); absent when none does.
+    pub experiments: Option<Vec<String>>,
 }
 
 /// One entry of `version_ranges`.

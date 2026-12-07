@@ -130,17 +130,26 @@ pub fn commands(text: &str) -> ScriptConfig {
     })
 }
 
-/// A `config/` with a `default` folder whose server-net entry is `entry`.
+/// A `config/` with the folder of `MODULE` whose server-net entry is `entry`.
 pub fn net(entry: &str) -> ScriptConfig {
     permissions(
-        "default",
+        MODULE,
         &format!(r#"{{"module_permissions": {{"@minecraft/server-net": {entry}}}}}"#),
     )
 }
 
-/// The server-net configuration of the `default` folder of `config`, which must have loaded.
+/// What `@minecraft/server-net` may reach for the script module `MODULE`: the folder of that
+/// name, else `default`.
+pub fn server_net(config: &ScriptConfig) -> &ServerNet {
+    &config
+        .for_module(MODULE.parse().unwrap())
+        .permissions
+        .server_net
+}
+
+/// The server-net configuration of the script module `MODULE`, which must have loaded.
 pub fn configured(config: &ScriptConfig) -> &NetModuleConfig {
-    match &config.default.permissions.server_net {
+    match server_net(config) {
         ServerNet::Configured(net) => net,
         other => panic!("{other:?}"),
     }

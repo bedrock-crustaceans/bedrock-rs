@@ -1050,7 +1050,7 @@ core/malformed_property_version | Error | Parse | `header/min_engine_version` ["
 rejected
 
 ## legacy min_engine too high
-core/version_too_high ["9.0.0", "1.26.60"] | Error | Parse | `header/min_engine_version` ["header", "min_engine_version"]
+core/version_too_high ["9.0.0", "1.26.70"] | Error | Parse | `header/min_engine_version` ["header", "min_engine_version"]
 rejected
 
 ## legacy min_engine too low
@@ -3116,7 +3116,7 @@ settings []
 
 
 ## v3 min_engine too high
-core/version_too_high ["9.0.0", "1.26.60"] | Error | Parse | `header/min_engine_version` ["header", "min_engine_version"]
+core/version_too_high ["9.0.0", "1.26.70"] | Error | Parse | `header/min_engine_version` ["header", "min_engine_version"]
 rejected
 
 ## v3 min_engine too low

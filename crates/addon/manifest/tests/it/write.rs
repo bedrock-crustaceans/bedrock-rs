@@ -34,7 +34,7 @@ fn with_ids_writes_a_deterministic_format_2_manifest() {
     "min_engine_version": [
       1,
       26,
-      60
+      70
     ]
   },
   "modules": [
@@ -70,7 +70,7 @@ fn new_gives_fresh_uuids_and_the_engine_version() {
     assert_eq!(first.header.version, SemVersion::new(1, 0, 0));
     assert_eq!(
         first.header.min_engine_version,
-        Some(MinEngineVersion::new(1, 26, 60))
+        Some(MinEngineVersion::new(1, 26, 70))
     );
     assert!(parse_str(&first.to_json().unwrap()).is_ok());
 }

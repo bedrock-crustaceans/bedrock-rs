@@ -6,7 +6,7 @@ use bedrock_addon_core::version::{MinEngineVersion, SemVersion};
 
 /// The effective version table: the lowest `min_engine_version` of
 /// each command version, duplicate keys collapsed to the value the lookup returns.
-const EFFECTIVE: [((u16, u16, u16), u8); 33] = [
+const EFFECTIVE: [((u16, u16, u16), u8); 38] = [
     ((1, 8, 0), 8),
     ((1, 9, 0), 9),
     ((1, 13, 0), 10),
@@ -40,6 +40,11 @@ const EFFECTIVE: [((u16, u16, u16), u8); 33] = [
     ((1, 21, 90), 44),
     ((1, 21, 130), 45),
     ((1, 26, 10), 46),
+    ((1, 26, 30), 49),
+    ((1, 26, 40), 51),
+    ((1, 26, 50), 52),
+    ((1, 26, 60), 55),
+    ((1, 26, 70), 57),
 ];
 
 fn at(major: u16, minor: u16, patch: u16) -> u8 {
@@ -79,7 +84,7 @@ fn the_versions_of_the_game_s_own_unit_test_map_as_the_game_maps_them() {
     assert_eq!(at(1, 0, 0), 8);
     assert_eq!(at(1, 8, 0), 8);
     assert_eq!(at(1, 8, 1), 8);
-    assert_eq!(at(100, 0, 1), 46);
+    assert_eq!(at(100, 0, 1), 57);
     assert_eq!(at(1, 18, 0), 17);
     assert_eq!(at(1, 18, 30), 19);
 }
@@ -90,6 +95,8 @@ fn a_version_between_two_keys_takes_the_command_version_of_the_lower_key() {
     assert_eq!(at(1, 21, 15), 41);
     assert_eq!(at(1, 7, 0), 8);
     assert_eq!(at(1, 26, 20), 46);
+    assert_eq!(at(1, 26, 35), 49);
+    assert_eq!(at(1, 26, 65), 55);
 }
 
 #[test]
@@ -105,21 +112,27 @@ fn the_any_version_is_the_current_command_version() {
     let any = MinEngineVersion {
         version: SemVersion::ANY,
     };
-    assert_eq!(any.command_version(), 46);
+    assert_eq!(any.command_version(), 57);
 }
 
 #[test]
 fn a_duplicate_key_gives_its_last_value() {
-    // 27 to 31 share 1.19.70 with 32, and 40 shares 1.21.10 with 41: no version maps to them.
+    // 27 to 31 share 1.19.70 with 32, 40 shares 1.21.10 with 41, 47 and 48 share 1.26.30 with 49,
+    // 50 shares 1.26.40 with 51, 53 and 54 share 1.26.60 with 55, and 56 shares 1.26.70 with 57:
+    // no version maps to them.
     assert_eq!(at(1, 19, 70), 32);
     assert_eq!(at(1, 21, 10), 41);
+    assert_eq!(at(1, 26, 30), 49);
+    assert_eq!(at(1, 26, 40), 51);
+    assert_eq!(at(1, 26, 60), 55);
+    assert_eq!(at(1, 26, 70), 57);
     for (key, _) in EFFECTIVE {
         for version in [below(key), key, (key.0, key.1, key.2 + 1)] {
             let (major, minor, patch) = version;
             let value = at(major, minor, patch);
             assert!(
-                ![27, 28, 29, 30, 31, 40].contains(&value),
-                "{major}.{minor}.{patch} maps to {value}"
+                EFFECTIVE.iter().any(|(_, effective)| *effective == value),
+                "{major}.{minor}.{patch} maps to {value}, which no key holds last"
             );
         }
     }
@@ -134,7 +147,7 @@ fn the_command_version_never_decreases_with_the_engine_version() {
         ] {
             let version = at(1, minor, patch);
             assert!(version >= previous, "1.{minor}.{patch}");
-            assert!((8..=46).contains(&version), "1.{minor}.{patch}");
+            assert!((8..=57).contains(&version), "1.{minor}.{patch}");
             previous = version;
         }
     }

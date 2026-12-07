@@ -1859,15 +1859,16 @@ pub static UNMATCHED_CONFIG_FOLDER_EXPECTED: CodeDef<2> = CodeDef::new(
     "config folder '{}' is never used; the script module's folder is '{}'",
 );
 
-/// `NetConfigRejected`: the `@minecraft/server-net` entry of `module_permissions` failed to load.
-/// This definition: the arguments are the module and the errors.
-pub static NET_CONFIG_REJECTED: CodeDef<2> = CodeDef::new(
+/// `NetConfigRejected`: a module's entry of `module_permissions` (`@minecraft/server-net`, and
+/// from 1.26.70 `@minecraft/server`) failed to load. This definition: the arguments are the
+/// module, the pack (the configuration folder's name) and the errors.
+pub static NET_CONFIG_REJECTED: CodeDef<3> = CodeDef::new(
     "core/net_config_rejected",
     Kind::Config,
     Class::Error,
-    "Failed to load config for {} due to error(s): {}",
+    "Failed to load config for {} (pack '{}') due to error(s): {}",
 )
-.game("Failed to load config for {} due to error(s): {}");
+.game("Failed to load config for {} (pack '{}') due to error(s): {}");
 
 /// `InvalidProperty` without the game's sentence: a manifest property with an invalid value.
 pub static INVALID_PROPERTY: CodeDef<0> = CodeDef::new(
@@ -2242,6 +2243,16 @@ pub static TURN_ON_TOGGLE: CodeDef<3> = CodeDef::new(
 )
 .game("To use {} '{}', turn on the '{}' toggle in settings");
 
+/// A member of a beta struct bound behind an experiment that is off (the game's
+/// `DisabledExperimentalFieldConstraint`). The argument is the experiment's save name.
+pub static EXPERIMENTAL_FIELD_DISABLED: CodeDef<1> = CodeDef::new(
+    "core/experimental_field_disabled",
+    Kind::Toggle,
+    Class::Error,
+    "field needs the '{}' experiment",
+)
+.game("This field requires the '{}' experimental toggle to be active.");
+
 /// A component behind an experiment below the version that releases it. The arguments are what is
 /// gated, its name, the releasing version, and the toggle.
 pub static TURN_ON_TOGGLE_BEFORE: CodeDef<4> = CodeDef::new(
@@ -2261,15 +2272,26 @@ pub static BETA_DOCUMENTS: CodeDef<0> = CodeDef::new(
 )
 .game("Turn on the Beta APIs toggle in settings to allow beta documents.");
 
-/// A beta `format_version` outside a base pack and without the Beta APIs toggle: the check of the
-/// versioned cereal loaders.
+/// A beta `format_version` outside a base pack and without the Beta APIs toggle, of a beta schema
+/// that declares no experiment: the check of the versioned cereal loaders.
 pub static BETA_FORMAT_VERSION: CodeDef<0> = CodeDef::new(
     "core/beta_format_version",
     Kind::Toggle,
     Class::Error,
     "beta document without the Beta APIs toggle",
 )
-.game("Using a beta format_version is only allowed for base packs or when the BetaApis toggle is enabled.");
+.game("Using a beta format_version is only allowed for base packs, when the BetaApis toggle is enabled, or when an experiment declared by the beta schema is enabled.");
+
+/// [`BETA_FORMAT_VERSION`] of a beta schema that declares experiments, none of them on. The
+/// argument is the declared experiments' save names, each in single quotes, sorted, joined by
+/// `", "`.
+pub static BETA_FORMAT_VERSION_EXPERIMENTS: CodeDef<1> = CodeDef::new(
+    "core/beta_format_version_experiments",
+    Kind::Toggle,
+    Class::Error,
+    "beta document without the Beta APIs toggle or one of the experiments {}",
+)
+.game("Using a beta format_version is only allowed for base packs, when the BetaApis toggle is enabled, or when one of the following experiments declared by the beta schema is enabled: {}.");
 
 /// A counted envelope whose root has other than two members. The member count rides as
 /// `DiagnosticDetail::Syntax`.
@@ -2967,8 +2989,10 @@ pub static ALL: &[&CodeMeta] = &[
     TOGGLE_USE_FORMAT_VERSION.meta(),
     TURN_ON_TOGGLE.meta(),
     TURN_ON_TOGGLE_BEFORE.meta(),
+    EXPERIMENTAL_FIELD_DISABLED.meta(),
     BETA_DOCUMENTS.meta(),
     BETA_FORMAT_VERSION.meta(),
+    BETA_FORMAT_VERSION_EXPERIMENTS.meta(),
     DOCUMENT_MEMBER_COUNT.meta(),
     DOCUMENT_TOO_LARGE.meta(),
     DOCUMENT_NEARLY_TOO_LARGE.meta(),

@@ -12,7 +12,7 @@
       "severity": "error",
       "path": "worldgen/structures/ruin.json",
       "json_path": "format_version",
-      "text": "unsupported version: no parser available for version 1.26.61"
+      "text": "unsupported version: no parser available for version 1.26.71"
     },
     {
       "code": "jigsaw/structure_failed",

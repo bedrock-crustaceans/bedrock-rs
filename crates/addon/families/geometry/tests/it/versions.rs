@@ -165,17 +165,17 @@ fn a_file_newer_than_the_game_is_refused() {
         "geometry/exceeds_game_version",
         Severity::Error,
         "format_version",
-        "Error: geometry file format version: 9.0.0 exceeds game version: 1.26.60. Skipping.",
+        "Error: geometry file format version: 9.0.0 exceeds game version: 1.26.70. Skipping.",
     );
     assert_eq!(d.len(), 1, "nothing else is read");
     // The engine version itself loads; the patch above it does not.
-    loaded(load(&geometry("1.26.60", "geometry.x", "")));
+    loaded(load(&geometry("1.26.70", "geometry.x", "")));
     expect_at(
-        &rejected(load(&geometry("1.26.61", "geometry.x", ""))),
+        &rejected(load(&geometry("1.26.71", "geometry.x", ""))),
         "geometry/exceeds_game_version",
         Severity::Error,
         "format_version",
-        "Error: geometry file format version: 1.26.61 exceeds game version: 1.26.60. Skipping.",
+        "Error: geometry file format version: 1.26.71 exceeds game version: 1.26.70. Skipping.",
     );
     let d = rejected(load_at(
         "models/entity/x.json",

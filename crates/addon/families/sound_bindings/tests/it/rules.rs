@@ -37,3 +37,24 @@ fn a_single_copy_inherits_from_a_base_it_defines_and_not_from_one_it_cannot_see(
     );
     assert!(document.block_sound("copper_chest", "hit").is_none());
 }
+
+/// The five bindings of vanilla 1.26.70's `sounds.json` that name level sound events 1.26.70
+/// added, each at its own path.
+const VANILLA_1_26_70: &str = r#"{"individual_event_sounds": {"events": {"convert_to_frostbite": {"sound": "mob.zombie.converted_to_frostbite"}, "record.flurry": {"sound": "record.flurry"}}}, "block_sounds": {"brittle_ice": {"events": {"crack": {"sound": "block.brittle_ice.crack"}}}}, "entity_sounds": {"entities": {"drowned": {"events": {"convert_to_zombie": {"sound": "mob.drowned.converted_to_zombie"}}}, "parrot": {"events": {"imitate.frostbite": {"sound": "mob.imitate.frostbite"}}}}}}"#;
+
+#[test]
+fn the_events_vanilla_1_26_70_binds_are_level_sound_events() {
+    let document = SoundBindings::parse(
+        &PackPath::new("sounds.json").unwrap(),
+        VANILLA_1_26_70.as_bytes(),
+        &LoadContext::detached(),
+    )
+    .expect("the file loads");
+    let unknown: Vec<String> = document
+        .diagnostics()
+        .iter()
+        .filter(|d| d.code.id() == "sound_bindings/not_an_event")
+        .map(|d| d.location.json_path.to_string())
+        .collect();
+    assert_eq!(unknown, [] as [&str; 0]);
+}

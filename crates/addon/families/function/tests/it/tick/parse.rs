@@ -19,7 +19,7 @@ fn a_vanilla_tick_list_equals_the_hand_built_one() {
         ..TickList::default()
     };
     assert_eq!(parsed, built);
-    assert_eq!(parsed.values[0].command_version, 46);
+    assert_eq!(parsed.values[0].command_version, 57);
 }
 
 #[test]

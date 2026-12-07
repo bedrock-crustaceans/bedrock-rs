@@ -180,7 +180,7 @@ pub fn run(samples: &Path) -> io::Result<()> {
 /// The metadata files of one samples tag, as bytes.
 #[derive(Debug, Default)]
 pub struct Samples {
-    /// The tag the checkout is at (`v1.26.50.4`).
+    /// The tag the checkout is at (`v1.26.70.26-preview`).
     pub tag: String,
     /// `script_modules/@minecraft/*.json`: file name and bytes, sorted by name.
     pub script_modules: Vec<(String, Vec<u8>)>,

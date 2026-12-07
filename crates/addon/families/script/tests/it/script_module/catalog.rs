@@ -271,11 +271,11 @@ fn the_shipped_catalog_adds_what_the_engine_serves_beyond_the_metadata() {
     // The dedicated server lists 0.1.0 and the alpha; neither has a metadata file.
     assert_eq!(listed.first().map(String::as_str), Some("0.1.0"));
     assert_eq!(listed.last().map(String::as_str), Some("3.0.0-alpha"));
-    assert!(listed.contains(&"2.11.0-beta".to_owned()));
+    assert!(listed.contains(&"2.13.0-beta".to_owned()));
     // The internal version resolves and is not listed.
     assert_eq!(
         versions(&catalog, "@minecraft/server", true),
-        ["2.11.0-internal"]
+        ["2.13.0-internal"]
     );
     for (module, version) in meta::engine_only() {
         if let Some(entry) = catalog.module(module) {
@@ -310,8 +310,8 @@ fn a_shipped_version_requires_what_its_bindings_peers_say() {
     // A stub takes its bindings module's peers, where the beta names the server beta
     // as the dedicated server does: several accepted versions in one major are the newest of them.
     assert_eq!(
-        requires(&catalog, "@minecraft/server-ui", "2.3.0-beta"),
-        ["@minecraft/common 1.0.0", "@minecraft/server 2.11.0-beta"]
+        requires(&catalog, "@minecraft/server-ui", "2.5.0-beta"),
+        ["@minecraft/common 1.0.0", "@minecraft/server 2.13.0-beta"]
     );
     // Accepted versions in several majors bind to none, as on the dedicated server.
     assert_eq!(
@@ -386,7 +386,7 @@ fn on_the_shipped_catalog_a_release_is_served_by_the_newest_of_its_major() {
         &dependency("@minecraft/server", "2.0.0"),
         &ScriptContext::default(),
     );
-    assert_eq!(resolved(&found), ["@minecraft/server 2.10.0"]);
+    assert_eq!(resolved(&found), ["@minecraft/server 2.12.0"]);
     assert!(found.diagnostics().is_empty());
     let found = discover(
         &catalog,
@@ -413,7 +413,7 @@ fn on_the_shipped_catalog_a_release_is_served_by_the_newest_of_its_major() {
 fn on_the_shipped_catalog_the_beta_selector_is_served_by_the_newest_beta() {
     let catalog = ModuleCatalog::shipped();
     let beta = discover(&catalog, &dependency("@minecraft/server", "beta"), &BETA);
-    assert_eq!(resolved(&beta), ["@minecraft/server 2.11.0-beta"]);
+    assert_eq!(resolved(&beta), ["@minecraft/server 2.13.0-beta"]);
 }
 
 #[test]
@@ -534,7 +534,7 @@ fn on_the_shipped_catalog_vanillas_editor_packs_resolve_in_an_editor_world() {
         resolved(&found),
         [
             "@minecraft/server-editor 0.1.0-beta",
-            "@minecraft/server 2.11.0-beta"
+            "@minecraft/server 2.13.0-beta"
         ]
     );
 }
@@ -602,7 +602,7 @@ fn in_an_editor_world_a_pack_not_bundled_meets_the_beta_apis_gate() {
         resolved(&discover(&catalog, &editor_pack_dependencies(), &beta)),
         [
             "@minecraft/server-editor 0.1.0-beta",
-            "@minecraft/server 2.11.0-beta"
+            "@minecraft/server 2.13.0-beta"
         ]
     );
 }
@@ -612,7 +612,7 @@ fn outside_an_editor_world_the_editor_dependency_of_a_vanilla_pack_is_dropped() 
     let catalog = ModuleCatalog::shipped();
     let outside = discover(&catalog, &editor_pack_dependencies(), &BETA);
     assert_eq!(codes(&outside), ["script/plugin_not_editor_world"]);
-    assert_eq!(resolved(&outside), ["@minecraft/server 2.11.0-beta"]);
+    assert_eq!(resolved(&outside), ["@minecraft/server 2.13.0-beta"]);
 }
 
 /// Discovery of a pack that depends on the modules `a` and `b` (`(name, version)`) against the
@@ -651,7 +651,7 @@ fn on_the_shipped_catalog_a_transitive_beta_request_conflicts_with_a_release() {
     assert_eq!(
         texts,
         [
-            "Plugin [p] - version conflict for module [@minecraft/server].\n [1.19.0] requested by [p - 3.2.1],\n [2.11.0-beta] requested by [@minecraft/server-ui-bindings - 2.3.0-beta]"
+            "Plugin [p] - version conflict for module [@minecraft/server].\n [1.19.0] requested by [p - 3.2.1],\n [2.13.0-beta] requested by [@minecraft/server-ui-bindings - 2.5.0-beta]"
         ]
     );
 }
@@ -666,7 +666,7 @@ fn on_the_shipped_catalog_the_gametest_beta_runs_beside_a_server_release() {
     assert_eq!(
         resolved(&found),
         [
-            "@minecraft/server 2.10.0",
+            "@minecraft/server 2.12.0",
             "@minecraft/server-gametest 1.0.0-beta"
         ]
     );
@@ -677,14 +677,14 @@ fn on_the_shipped_catalog_the_gametest_beta_runs_beside_a_server_release() {
 #[test]
 fn on_the_shipped_catalog_a_server_beta_serves_a_server_ui_release() {
     let found = both_on_the_shipped_catalog(
-        ("@minecraft/server", "2.11.0-beta"),
+        ("@minecraft/server", "2.13.0-beta"),
         ("@minecraft/server-ui", "2.0.0"),
     );
     assert_eq!(
         resolved(&found),
         [
-            "@minecraft/server 2.11.0-beta",
-            "@minecraft/server-ui 2.2.0"
+            "@minecraft/server 2.13.0-beta",
+            "@minecraft/server-ui 2.4.0"
         ]
     );
 }

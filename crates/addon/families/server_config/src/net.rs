@@ -5,11 +5,11 @@
 use indexmap::IndexMap;
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostics, Severity};
+use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity};
 use bedrock_addon_core::read::{Node, Read};
 use bedrock_addon_core::schema::{self, Json, Schema, read_document};
 use bedrock_addon_core::versioning::{NullHandling, Reading};
-use bedrock_addon_json::Value;
+use bedrock_addon_json::{JsonPath, Span, Value};
 
 use super::SERVER_NET_MODULE;
 use super::read::note;
@@ -57,7 +57,9 @@ impl ServerNet {
 #[doc(alias = "script_net_module_config")]
 pub struct NetModuleConfig {
     /// The URIs a request may go to (JSON `allowed_uris`): each a plain prefix of the request
-    /// URI, scheme included, without wildcards. `None` allows every URI; an empty list none.
+    /// URI, scheme included, except the element [`ALLOW_ALL_URIS`], which admits every URI
+    /// (from [`WILDCARD_URI_SINCE`](super::WILDCARD_URI_SINCE); an older engine takes it as a
+    /// prefix no request has). `None` allows every URI; an empty list none.
     pub allowed_uris: Option<Vec<String>>,
     /// JSON `force_tls`. Whenever the member is there, `true` or `false`, the server refuses
     /// `http://` and `ws://`: see [`requires_tls`](Self::requires_tls).
@@ -85,8 +87,8 @@ impl NetModuleConfig {
         self.force_tls.is_some()
     }
 
-    /// Whether a request to `uri` passes `allowed_uris`: some entry is a prefix of it. The
-    /// request's scheme compares in lower case.
+    /// Whether a request to `uri` passes `allowed_uris`: some entry is [`ALLOW_ALL_URIS`] or a
+    /// prefix of it. The request's scheme compares in lower case.
     pub fn allows_uri(&self, uri: &str) -> bool {
         let Some(allowed) = &self.allowed_uris else {
             return true;
@@ -101,23 +103,27 @@ impl NetModuleConfig {
         };
         allowed
             .iter()
-            .any(|prefix| uri.starts_with(prefix.as_str()))
+            .any(|prefix| prefix == ALLOW_ALL_URIS || uri.starts_with(prefix.as_str()))
     }
 }
+
+/// The `allowed_uris` element that admits every URI.
+pub const ALLOW_ALL_URIS: &str = "*";
 
 const FORCE_TLS: &str = "force_tls";
 const FORCE_HTTPS: &str = "force_https";
 pub(super) const MAX_WEBSOCKET_PAYLOAD_SIZE: &str = "max_websocket_payload_size";
 
 /// cereal's text for a member the schema lacks.
-const UNKNOWN_MEMBER: &str = bedrock_addon_core::diagnostic::cereal::MEMBER_NOT_IN_SCHEMA_TEXT;
+pub(super) const UNKNOWN_MEMBER: &str =
+    bedrock_addon_core::diagnostic::cereal::MEMBER_NOT_IN_SCHEMA_TEXT;
 /// cereal's text for a wrong type and for a number out of range.
 const INVALID_NUMERIC: &str = bedrock_addon_core::diagnostic::cereal::INVALID_NUMERIC_VALUE_TEXT;
 
 /// The server's load of an entry: cereal's, strict, every failure an error and every member
 /// told where the file has it; an unknown member is told (and then made a line of the
 /// entry's error, [`load`]).
-const LOAD: Reading = Reading::OWN
+pub(super) const LOAD: Reading = Reading::OWN
     .strict()
     .with_null(NullHandling::Rejected)
     .with_unknown(Severity::Error);
@@ -209,14 +215,17 @@ fn uris(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<String>> {
             failed = true;
             continue;
         };
-        if uri.contains('*') {
-            // A literal prefix, not a wildcard.
-            note(read, &element, &core_codes::INVALID_VALUE);
-        }
-        if !is_absolute(uri) {
-            // Not checked by the server at load; such an entry admits no request (one
-            // with a capital in its scheme included).
-            note(read, &element, &core_codes::INVALID_VALUE);
+        // The lone star is the wildcard: neither a prefix to note nor a URI to check.
+        if uri != ALLOW_ALL_URIS {
+            if uri.contains('*') {
+                // A literal prefix, not a wildcard.
+                note(read, &element, &core_codes::INVALID_VALUE);
+            }
+            if !is_absolute(uri) {
+                // Not checked by the server at load; such an entry admits no request (one
+                // with a capital in its scheme included).
+                note(read, &element, &core_codes::INVALID_VALUE);
+            }
         }
         uris.push(uri.to_owned());
     }
@@ -236,10 +245,58 @@ fn is_absolute(uri: &str) -> bool {
     })
 }
 
-/// Loads the entry `entry`, an object, telling to `outer` what the load says: each failure at
-/// its member, then, when anything failed, the server's one error at the entry, a line per
-/// failure (` -> <member>:  <message>`, the member as the server names it after the rename).
-pub(super) fn load(entry: &Node<'_>, outer: &mut Read<'_>) -> ServerNet {
+/// The member of `entry` the finding `finding` is about, as the file has it; empty for a
+/// finding about the entry itself.
+pub(super) fn member_of(entry: &Node<'_>, finding: &Diagnostic) -> String {
+    finding
+        .location
+        .json_path
+        .strip_prefix(entry.path())
+        .and_then(|below| below.prefix(1).last_key().map(str::to_owned))
+        .unwrap_or_default()
+}
+
+/// The server's one error for the entry of `module` that failed to load: "Failed to load
+/// config for %s (pack '%s') due to error(s): %s", a line per failure. The server loads an
+/// entry when a pack asks for it and names that pack, so the error is told for a pack by
+/// [`told_for`](Self::told_for), by whoever knows the pack.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct EntryRejection {
+    module: &'static str,
+    errors: Vec<String>,
+    at: JsonPath,
+    span: Option<Span>,
+}
+
+impl EntryRejection {
+    /// The rejection of `entry` of `module` for the failures `errors`, a line each.
+    pub(super) fn new(entry: &Node<'_>, module: &'static str, errors: Vec<String>) -> Self {
+        Self {
+            module,
+            errors,
+            at: entry.path().clone(),
+            span: entry.span(),
+        }
+    }
+
+    /// The error as the server prints it for `pack`, at the entry; without a file.
+    pub(super) fn told_for(&self, pack: &str) -> Diagnostic {
+        let code = core_codes::NET_CONFIG_REJECTED.with([
+            self.module.to_owned(),
+            pack.to_owned(),
+            self.errors.join("\n"),
+        ]);
+        let mut finding = Diagnostic::error(code).at(self.at.clone());
+        finding.location.span = self.span;
+        finding
+    }
+}
+
+/// Loads the entry `entry`, an object, telling to `outer` what the load says at each failing
+/// member. When anything failed, the server's one error at the entry comes back beside
+/// [`ServerNet::Denied`], a line per failure (` -> <member>:  <message>`, the member as the
+/// server names it after the rename).
+pub(super) fn load(entry: &Node<'_>, outer: &mut Read<'_>) -> (ServerNet, Option<EntryRejection>) {
     let legacy = entry
         .value()
         .as_object()
@@ -261,12 +318,7 @@ pub(super) fn load(entry: &Node<'_>, outer: &mut Read<'_>) -> ServerNet {
     };
     let mut errors = Vec::new();
     for finding in &found {
-        let member = finding
-            .location
-            .json_path
-            .strip_prefix(entry.path())
-            .and_then(|below| below.prefix(1).last_key().map(str::to_owned))
-            .unwrap_or_default();
+        let member = member_of(entry, finding);
         let member = if member == FORCE_HTTPS {
             FORCE_TLS.to_owned()
         } else {
@@ -283,19 +335,12 @@ pub(super) fn load(entry: &Node<'_>, outer: &mut Read<'_>) -> ServerNet {
         outer.push(finding.clone());
     }
     if !errors.is_empty() {
-        // "Failed to load config for %s due to error(s): %s". The server warns
-        // and leaves requests unrestricted; the crate denies them.
-        let errors = errors.join("\n");
-        let mut finding = bedrock_addon_core::diagnostic::Diagnostic::error(
-            core_codes::NET_CONFIG_REJECTED.with([SERVER_NET_MODULE.to_owned(), errors]),
-        )
-        .at(entry.path().clone());
-        finding.location.span = entry.span();
-        outer.push(finding);
-        return ServerNet::Denied;
+        // The server warns and leaves requests unrestricted; the crate denies them.
+        let rejection = EntryRejection::new(entry, SERVER_NET_MODULE, errors);
+        return (ServerNet::Denied, Some(rejection));
     }
     let Some(config) = config else {
-        return ServerNet::Denied;
+        return (ServerNet::Denied, None);
     };
     if config.force_tls == Some(false) {
         // TLS is required whenever the member is present.
@@ -304,5 +349,5 @@ pub(super) fn load(entry: &Node<'_>, outer: &mut Read<'_>) -> ServerNet {
             note(outer, &member, &core_codes::NO_EFFECT);
         }
     }
-    ServerNet::Configured(config)
+    (ServerNet::Configured(config), None)
 }

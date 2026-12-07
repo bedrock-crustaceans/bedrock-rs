@@ -190,7 +190,11 @@ pub enum OpsRule {
     /// No assignment (`math.random` stays allowed): entity property defaults.
     NoAssignments,
     /// No assignment and nothing random: block permutation conditions and `bone_visibility`.
+    /// Die rolls stay allowed; [`NoRandom`](Self::NoRandom) refuses them.
     NoAssignmentsOrRandom,
+    /// Assignments allowed, nothing random or die-rolled: the `initialize` and `pre_animation`
+    /// of an atomic client entity.
+    NoRandom,
 }
 
 /// What an empty text does.

@@ -66,7 +66,7 @@ fn each_version_selects_the_struct_whose_range_holds_it() {
     // vanilla's own 1.26.50 files parse as 1.26.30, up to the engine.
     assert_eq!(selects("1.26.50"), Selection::Struct(3));
     assert_eq!(selects(&ENGINE_VERSION.to_string()), Selection::Struct(3));
-    assert_eq!(selects("1.26.61"), Selection::Unsupported);
+    assert_eq!(selects("1.26.71"), Selection::Unsupported);
     assert_eq!(selects("1.21.100"), Selection::BelowFloor);
     // A pre-release of the floor is below it.
     assert_eq!(selects("1.21.110-beta.1"), Selection::BelowFloor);
@@ -74,12 +74,12 @@ fn each_version_selects_the_struct_whose_range_holds_it() {
 
 #[test]
 fn above_the_engine_there_is_no_parser() {
-    let found = rejected(&biome("1.26.61", "test:x", ""), &context());
+    let found = rejected(&biome("1.26.71", "test:x", ""), &context());
     assert!(has(
         &found,
         |c| c.is(&codes::NO_PARSER_FOR_VERSION),
         Severity::Error,
-        "unsupported version: no parser available for version 1.26.61"
+        "unsupported version: no parser available for version 1.26.71"
     ));
 }
 
@@ -393,7 +393,7 @@ fn the_beta_format_version_needs_a_base_game_pack_or_beta_apis() {
         &found.diagnostics,
         |c| matches!(c.id(), "core/beta_format_version"),
         Severity::Error,
-        "Using a beta format_version is only allowed for base packs or when the BetaApis toggle is enabled."
+        "Using a beta format_version is only allowed for base packs, when the BetaApis toggle is enabled, or when an experiment declared by the beta schema is enabled."
     ));
     assert_eq!(found.diagnostics.len(), 1);
 }
@@ -435,7 +435,7 @@ fn the_retail_beta_overrides_are_refused_outside_a_base_game_pack() {
                 &refused.diagnostics,
                 |c| matches!(c.id(), "core/beta_format_version"),
                 Severity::Error,
-                "Using a beta format_version is only allowed for base packs or when the BetaApis toggle is enabled."
+                "Using a beta format_version is only allowed for base packs, when the BetaApis toggle is enabled, or when an experiment declared by the beta schema is enabled."
             ),
             "{name}"
         );

@@ -10,7 +10,7 @@ use bedrock_addon_core::document::{Content, Document, Registry, Rejected};
 use bedrock_addon_core::id::DialogueSceneTag;
 use bedrock_addon_core::load::{LoadContext, LoadOptions, StackCx, WalkFile};
 use bedrock_addon_core::pack_identity::{PackPath, PackSide, PackType};
-use bedrock_addon_core::version::MinEngineVersion;
+use bedrock_addon_core::version::{CURRENT_COMMAND_VERSION, MinEngineVersion};
 use bedrock_addon_family_dialogue::{
     Button, DialogueFile, DialogueScene, DialogueText, LOADER, StoredCommand,
 };
@@ -92,9 +92,9 @@ pub fn scene<'r>(registry: &'r Registry<DialogueScene>, tag: &str) -> &'r Docume
         .unwrap_or_else(|| panic!("no scene {tag}"))
 }
 
-/// A behaviour-pack context with `min_engine_version` 1.26.20, no toggles.
+/// A behaviour-pack context with `min_engine_version` 1.26.70, no toggles.
 pub fn context() -> LoadContext {
-    context_at(Some(MinEngineVersion::new(1, 26, 20)))
+    context_at(Some(MinEngineVersion::new(1, 26, 70)))
 }
 
 /// A behaviour-pack context with this `min_engine_version`.
@@ -149,10 +149,10 @@ pub fn plain(text: &str) -> DialogueText {
     DialogueText::Plain(text.to_owned())
 }
 
-/// A command at the command version of `min_engine_version` 1.26.20 (46).
+/// A command at the current command version, the one a pack at the engine version gets.
 pub fn command(raw: &str) -> StoredCommand {
     StoredCommand {
-        version: 46,
+        version: CURRENT_COMMAND_VERSION,
         raw: raw.to_owned(),
     }
 }

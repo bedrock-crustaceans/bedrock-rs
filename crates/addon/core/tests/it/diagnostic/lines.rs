@@ -209,8 +209,8 @@ fn core_definitions() -> Vec<(Code, &'static str, Option<&'static str>)> {
             Some("a game line {}"),
         ),
         (
-            codes::FORMAT_VERSION_ABOVE_ENGINE.with(["1.99.0", "1.26.60"]),
-            "format_version 1.99.0 is above the engine version 1.26.60; parsed as the newest schema",
+            codes::FORMAT_VERSION_ABOVE_ENGINE.with(["1.99.0", "1.26.70"]),
+            "format_version 1.99.0 is above the engine version 1.26.70; parsed as the newest schema",
             None,
         ),
         (
@@ -1038,9 +1038,11 @@ fn core_definitions() -> Vec<(Code, &'static str, Option<&'static str>)> {
             None,
         ),
         (
-            codes::NET_CONFIG_REJECTED.with(["@minecraft/server-net", "bad"]),
-            "Failed to load config for @minecraft/server-net due to error(s): bad",
-            Some("Failed to load config for @minecraft/server-net due to error(s): bad"),
+            codes::NET_CONFIG_REJECTED.with(["@minecraft/server-net", "default", "bad"]),
+            "Failed to load config for @minecraft/server-net (pack 'default') due to error(s): bad",
+            Some(
+                "Failed to load config for @minecraft/server-net (pack 'default') due to error(s): bad",
+            ),
         ),
         (
             Code::from(&codes::INVALID_PROPERTY),
@@ -1251,15 +1253,30 @@ fn core_definitions() -> Vec<(Code, &'static str, Option<&'static str>)> {
             ),
         ),
         (
+            codes::EXPERIMENTAL_FIELD_DISABLED.with(["upcoming_creator_features"]),
+            "This field requires the 'upcoming_creator_features' experimental toggle to be active.",
+            Some(
+                "This field requires the 'upcoming_creator_features' experimental toggle to be active.",
+            ),
+        ),
+        (
             Code::from(&codes::BETA_DOCUMENTS),
             "Turn on the Beta APIs toggle in settings to allow beta documents.",
             Some("Turn on the Beta APIs toggle in settings to allow beta documents."),
         ),
         (
             Code::from(&codes::BETA_FORMAT_VERSION),
-            "Using a beta format_version is only allowed for base packs or when the BetaApis toggle is enabled.",
+            "Using a beta format_version is only allowed for base packs, when the BetaApis toggle is enabled, or when an experiment declared by the beta schema is enabled.",
             Some(
-                "Using a beta format_version is only allowed for base packs or when the BetaApis toggle is enabled.",
+                "Using a beta format_version is only allowed for base packs, when the BetaApis toggle is enabled, or when an experiment declared by the beta schema is enabled.",
+            ),
+        ),
+        (
+            codes::BETA_FORMAT_VERSION_EXPERIMENTS
+                .with(["'test_experiment', 'upcoming_creator_features'"]),
+            "Using a beta format_version is only allowed for base packs, when the BetaApis toggle is enabled, or when one of the following experiments declared by the beta schema is enabled: 'test_experiment', 'upcoming_creator_features'.",
+            Some(
+                "Using a beta format_version is only allowed for base packs, when the BetaApis toggle is enabled, or when one of the following experiments declared by the beta schema is enabled: 'test_experiment', 'upcoming_creator_features'.",
             ),
         ),
         (

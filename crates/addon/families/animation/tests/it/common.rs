@@ -15,7 +15,7 @@ use bedrock_addon_family_animation::{Animation, AnimationFile};
 use uuid::Uuid;
 
 #[allow(unused_imports, reason = "each test file uses part of the helpers")]
-pub use bedrock_addon_test_support::{clean, lines, loaded, rejected, round_trip};
+pub use bedrock_addon_test_support::{clean, lines, loaded, rejected, round_trip, with_code};
 
 /// The text of a wrong JSON type, before the types the schema allows.
 pub const TYPE_ERROR: &str = "unknown child schema option type.  Allowed types: ";

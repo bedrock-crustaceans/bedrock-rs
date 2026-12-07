@@ -45,11 +45,14 @@ pub enum Experiment {
     VillagerTradesRebalance = 12,
     /// `vanilla_block_geometry` (internal).
     VanillaBlockGeometry = 13,
-    /// `simplified_spawn_rules` (internal).
+    /// `simplified_spawn_rules` (internal; not one of the 1.26.70 toggles. No reader consults
+    /// it: the game picks the spawn rules parser by `format_version` alone. Only the base
+    /// stack's table of experimental packs names it.)
     SimplifiedSpawnRules = 14,
     /// `voxel_shapes`.
     VoxelShapes = 15,
-    /// `poi` (internal).
+    /// `poi` (internal; a deprecated name from 1.26.70, when the Poi pack moved into
+    /// `vanilla_1.26.70`).
     Poi = 16,
     /// `brain_prototype` (internal).
     BrainPrototype = 17,
@@ -65,16 +68,20 @@ pub enum Experiment {
     GameplayUi = 22,
     /// `game_event_system_refactor` (internal).
     GameEventSystemRefactor = 23,
-    /// `offhand_parity` (internal).
+    /// `offhand_parity` (internal until 1.26.70, then a world-creation toggle).
     OffhandParity = 24,
-    /// `y_2026_drop_3`.
+    /// `y_2026_drop_3` (a deprecated name since 1.26.60).
     Y2026Drop3 = 25,
     /// `mao` (internal).
     Mao = 26,
-    /// `creator_world_clocks` (internal).
+    /// `creator_world_clocks` (internal; a deprecated name since 1.26.60).
     CreatorWorldClocks = 27,
-    /// `y_2026_drop_4`: the experiment of the vanilla pack `experimental_y_2026_drop_4`.
+    /// `y_2026_drop_4` (a deprecated name from 1.26.70, when the pack `experimental_y_2026_drop_4`
+    /// moved into `vanilla_1.26.70`).
     Y2026Drop4 = 28,
+    /// `nether_spawning_balance`: the toggle of the vanilla pack `experimental_nether_spawning`
+    /// (1.26.70).
+    NetherSpawningBalance = 29,
 }
 
 impl Experiment {
@@ -109,6 +116,7 @@ impl Experiment {
         Self::Mao,
         Self::CreatorWorldClocks,
         Self::Y2026Drop4,
+        Self::NetherSpawningBalance,
     ];
 
     /// Names vanilla recognises in a world's experiments and never treats as toggles: the
@@ -137,13 +145,17 @@ impl Experiment {
         "furnace_recipe_book",
         "custom_projectiles",
         "y_2026_drop_2",
+        "y_2026_drop_3",
+        "creator_world_clocks",
+        "poi",
+        "y_2026_drop_4",
     ];
 
     /// The save name: the key in a world's `experiments` and in the game's experiment lists
     /// (`gametest` for [`BetaApis`](Self::BetaApis)); `None` for
     /// [`DisabledExperiment`](Self::DisabledExperiment).
-    // The names of `GameplayUi`, `GameEventSystemRefactor`, `OffhandParity`, `Mao` and
-    // `CreatorWorldClocks` are the snake case of the enum name.
+    // The names of `GameplayUi`, `GameEventSystemRefactor`, `OffhandParity`, `Mao`,
+    // `CreatorWorldClocks` and `NetherSpawningBalance` are the snake case of the enum name.
     pub const fn save_name(self) -> Option<&'static str> {
         Some(match self {
             Self::TestExperiment => "test_experiment",
@@ -177,6 +189,7 @@ impl Experiment {
             Self::Mao => "mao",
             Self::CreatorWorldClocks => "creator_world_clocks",
             Self::Y2026Drop4 => "y_2026_drop_4",
+            Self::NetherSpawningBalance => "nether_spawning_balance",
         })
     }
 
