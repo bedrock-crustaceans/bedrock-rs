@@ -1,0 +1,19 @@
+{
+  "format_version": "1.26.20",
+  "minecraft:shifts": {
+    "collections": [
+      {
+        "collection": "determinism:seasons",
+        "steps": ["summer", "fall", "winter", "spring"]
+      },
+      {
+        "collection": "determinism:school",
+        "steps": ["freshman", "sophomore"]
+      },
+      {
+        "collection": "determinism:seasons",
+        "steps": ["dry", "wet"]
+      }
+    ]
+  }
+}
