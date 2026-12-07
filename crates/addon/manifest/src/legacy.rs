@@ -30,7 +30,8 @@ use super::read::{
 };
 use super::{
     Capability, Dependency, Header, Manifest, ManifestFormat, ManifestPlaces, MemoryTier, Metadata,
-    Module, ModuleType, NativeModuleVersion, RelaxedSemVersion, Setting, Subpack, ids,
+    Module, ModuleType, NativeModuleVersion, RelaxedSemVersion, Setting, Subpack, enforces_engine,
+    ids,
 };
 
 /// What vanilla shows for a manifest without a name (the `manifestvalidation.noname` key).
@@ -701,7 +702,7 @@ fn min_engine_version(
     pack_type: PackType,
     read: &mut Read<'_>,
 ) -> Option<MinEngineVersion> {
-    let enforced = matches!(pack_type, PackType::Behavior | PackType::Resource);
+    let enforced = enforces_engine(pack_type);
     let format_2 = format(read) >= 2;
     let Some(node) = written(members, "min_engine_version") else {
         return match (format_2, enforced) {

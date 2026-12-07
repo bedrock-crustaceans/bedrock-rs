@@ -28,7 +28,8 @@ use super::read::{
 };
 use super::{
     Capability, Dependency, Header, Manifest, ManifestFormat, ManifestPlaces, MemoryTier, Metadata,
-    Module, ModuleType, NativeModuleVersion, RelaxedSemVersion, Setting, Subpack, ids, legacy,
+    Module, ModuleType, NativeModuleVersion, RelaxedSemVersion, Setting, Subpack, enforces_engine,
+    ids, legacy,
 };
 
 /// The document, its members in the game's order: the modules decide the pack type the
@@ -366,13 +367,8 @@ fn name(node: &Node<'_>, read: &mut Read<'_>) -> Option<String> {
     Some(name)
 }
 
-/// Whether the pack type enforces a `min_engine_version`: behaviour and resource packs.
-fn enforces_engine(read: &Read<'_>) -> bool {
-    matches!(pack_type(read), PackType::Behavior | PackType::Resource)
-}
-
 fn min_engine_version_absent(object: &Node<'_>, read: &mut Read<'_>) -> Option<MinEngineVersion> {
-    if enforces_engine(read) {
+    if enforces_engine(pack_type(read)) {
         read.push(lacking(
             object,
             "min_engine_version",
@@ -384,7 +380,7 @@ fn min_engine_version_absent(object: &Node<'_>, read: &mut Read<'_>) -> Option<M
 
 fn min_engine_version(node: &Node<'_>, read: &mut Read<'_>) -> Option<MinEngineVersion> {
     let text = String::from_json(node, read)?;
-    if !enforces_engine(read) {
+    if !enforces_engine(pack_type(read)) {
         // A `min_engine_version` on a pack that does not enforce one (the legacy reader
         // reports it too) is a pack-report warning, which counts as the level-2 class. The
         // report does not identify the member.

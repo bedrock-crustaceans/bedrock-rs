@@ -59,6 +59,22 @@ fn with_ids_writes_a_deterministic_format_2_manifest() {
     assert_eq!(parse_str(expected).unwrap().into_value(), manifest);
 }
 
+// A `min_engine_version` is enforced for behaviour and resource packs alone; the reader warns of
+// one on any other.
+#[test]
+fn a_new_manifest_of_a_pack_that_ignores_min_engine_version_has_none() {
+    for pack_type in [PackType::Music, PackType::Skins, PackType::PersonaPiece] {
+        let manifest = Manifest::with_ids("Ruby", pack_type, HEADER, MODULE);
+        let read = parse_str(&manifest.to_json().unwrap()).unwrap();
+        assert!(
+            read.diagnostics().is_empty(),
+            "{pack_type:?}: {:?}",
+            read.diagnostics()
+        );
+        assert_eq!(read.into_value(), manifest, "{pack_type:?}");
+    }
+}
+
 #[test]
 fn new_gives_fresh_uuids_and_the_engine_version() {
     let first = Manifest::new("Ruby", PackType::Resource);

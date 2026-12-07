@@ -298,6 +298,11 @@ pub struct Metadata {
     pub generated_with: Option<IndexMap<String, Vec<RelaxedSemVersion>>>,
 }
 
+/// Whether a pack of `pack_type` enforces a `min_engine_version`: behaviour and resource packs.
+fn enforces_engine(pack_type: PackType) -> bool {
+    matches!(pack_type, PackType::Behavior | PackType::Resource)
+}
+
 impl Manifest {
     /// Parses a manifest: format detection, upgrade to the comprehensive model, validation.
     ///
@@ -323,7 +328,8 @@ impl Manifest {
     }
 
     /// A format-2 manifest with fresh random UUIDs for the header and one module of
-    /// `pack_type`, version 1.0.0 and `min_engine_version` = `ENGINE_VERSION`.
+    /// `pack_type`, version 1.0.0 and, for a behaviour or resource pack, `min_engine_version` =
+    /// `ENGINE_VERSION`; the other pack types ignore the member.
     pub fn new(name: &str, pack_type: PackType) -> Manifest {
         Self::with_ids(name, pack_type, Uuid::new_v4(), Uuid::new_v4())
     }
@@ -339,7 +345,7 @@ impl Manifest {
                 description: None,
                 uuid: header,
                 version: version.clone(),
-                min_engine_version: Some(MinEngineVersion {
+                min_engine_version: enforces_engine(pack_type).then(|| MinEngineVersion {
                     version: SemVersion::from(ENGINE_VERSION),
                 }),
                 base_game_version: None,
