@@ -18,7 +18,7 @@
       6  I core/missing_dependency @ -
       1  I core/missing_format_version @ models
       2  I core/missing_identifier @ entities
-      9  I core/pack_not_found @ -
+      7  I core/pack_not_found @ -
       2  I core/shadowed_definition @ blocks.json
      94  I core/shadowed_definition @ definitions
      64  I core/shadowed_definition @ feature_rules

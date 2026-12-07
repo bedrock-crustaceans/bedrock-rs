@@ -18,16 +18,15 @@ fn a_built_effect_writes_text_that_loads_back_equal() {
     let again = loaded(&text);
     assert_eq!(again.value(), &effect);
     assert_eq!(findings(again.diagnostics()), [] as [&str; 0]);
-    assert!(text.contains(r#""format_version": "1.20.80""#), "{text}");
+    assert!(text.contains(r#""format_version": "1.26.70""#), "{text}");
 }
 
-/// The same value read from both eras writes the same 1.20.80 members where the upgrade adds
-/// none.
+/// A document of an older format is written as the newest format, whose members it shares.
 #[test]
-fn a_legacy_document_is_written_as_a_1_20_80_document() {
+fn an_older_document_is_written_as_a_1_26_70_document() {
     let legacy = loaded(&effect(LEGACY, ""));
     let text = legacy.to_json().unwrap();
-    assert!(text.contains(r#""format_version": "1.20.80""#));
+    assert!(text.contains(r#""format_version": "1.26.70""#));
     let again = loaded(&text);
     assert_eq!(again.value(), legacy.value());
     assert!(!again.version().upgraded);
@@ -152,11 +151,11 @@ fn a_legacy_effect_the_parser_stopped_in_is_written_whole_at_its_defaults() {
     // The written document of an effect that has only its description.
     let bare = |material: &str, texture: &str| {
         format!(
-            r#"{{"format_version": "1.20.80", "particle_effect": {{"description": {{"identifier": "demo:x", "basic_render_parameters": {{"material": "{material}", "texture": "{texture}"}}}}, "components": {{}}}}}}"#
+            r#"{{"format_version": "1.26.70", "particle_effect": {{"description": {{"identifier": "demo:x", "basic_render_parameters": {{"material": "{material}", "texture": "{texture}"}}}}, "components": {{}}}}}}"#
         )
     };
     // The curves and the event as the upgrade writes them (`expression: 0`).
-    let read_before_components = r#"{"format_version": "1.20.80", "particle_effect": {"description": {"identifier": "demo:x", "basic_render_parameters": {"material": "m", "texture": "t"}}, "components": {}, "curves": {"variable.c": {"type": "linear", "input": 0, "nodes": [0]}}, "events": {"e": {"expression": 0, "log": "x"}}}}"#;
+    let read_before_components = r#"{"format_version": "1.26.70", "particle_effect": {"description": {"identifier": "demo:x", "basic_render_parameters": {"material": "m", "texture": "t"}}, "components": {}, "curves": {"variable.c": {"type": "linear", "input": 0, "nodes": [0]}}, "events": {"e": {"expression": 0, "log": "x"}}}}"#;
     for (stop, text, line, expected) in [
         (
             "no basic_render_parameters",

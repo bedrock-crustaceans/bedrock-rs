@@ -362,7 +362,10 @@ fn client_install_a_uses_no_filter_test_the_table_lacks() {
         // Two creaking documents carry a root member beside the version and the payload
         // (`use_beta_features`); the game passes it over, so they load and their filters
         // count. The enderman uses of the 1.26.50 upgrade step are in the numbers as above.
-        [75, 1166, 137, 421, 111, 20412, 86]
+        // The 75 spawn rules of `experimental_spawn_rules` (format 1.21.60 and up, simplified)
+        // load with no experiment, for the game picks the spawn rules reader by
+        // `format_version` alone: 137 + 75 rules, and their 149 filter test uses.
+        [75, 1166, 212, 421, 111, 20561, 86]
     );
 }
 

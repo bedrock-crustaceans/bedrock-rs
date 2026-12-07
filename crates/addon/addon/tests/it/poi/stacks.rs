@@ -8,7 +8,7 @@ use bedrock_addon::pack::{Behavior, OpenOptions, Pack, PackOrigin, PackStack};
 use bedrock_addon::storage::PackPath;
 use uuid::Uuid;
 
-use super::common::{fixture_dir, poi_options};
+use super::common::fixture_dir;
 
 /// A format-2 behaviour-pack manifest.
 pub fn manifest(uuid: u128, name: &str) -> String {
@@ -103,12 +103,12 @@ pub fn stack_with(packs: Vec<Pack>, options: LoadOptions) -> PackStack<Behavior>
     PackStack::<Behavior>::of(packs, options).expect("a behaviour stack")
 }
 
-/// A behaviour stack of `packs`, top first, with the `poi` experiment on.
+/// A behaviour stack of `packs`, top first, with the default options.
 pub fn stack(packs: Vec<Pack>) -> PackStack<Behavior> {
-    stack_with(packs, poi_options())
+    stack_with(packs, LoadOptions::default())
 }
 
-/// The stack of a fixture, with the `poi` experiment on.
+/// The stack of a fixture, with the default options.
 pub fn fixture_stack(name: &str) -> PackStack<Behavior> {
     stack(fixture_packs(name))
 }

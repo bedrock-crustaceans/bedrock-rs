@@ -24,7 +24,7 @@
 //! its own crate, move its line into the hand block above the markers and rerun the generator;
 //! then write its group here. Removing one is the mirror: delete its lines from the generated
 //! blocks by hand first, then the crate, then rerun. The `accessors!` muncher behind the
-//! accessor lines takes about two recursion levels per line and the 58 lines stand near the
+//! accessor lines takes about two recursion levels per line and the 59 lines stand near the
 //! compiler's default limit of 128 (`pack/stack/accessors.rs` says how near): a few more lines
 //! bring back `#![recursion_limit]` on the crate.
 //!
@@ -365,6 +365,12 @@ macro_rules! with_families {
                 /// (`sounds/sound_definitions.json`, beta), by sound event name; the lowest pack's
                 /// definition of a name is the one kept.
                 sound_definitions_server: Registry<sound_definitions_server::SoundMetadata> = sound_definitions_server::LOADER, collection = SoundDefinitionsServer, side = Behavior;
+            }
+            "shifts" shifts = bedrock_addon_family_shifts {
+                /// The shift collections the behaviour packs declare (`shifts.json` at the pack's
+                /// root, 1.26.70), by collection name; the highest pack's collection of a name
+                /// replaces the lower ones whole.
+                shifts: Registry<shifts::ShiftCollection> = shifts::LOADER, collection = Shifts, side = Behavior;
             }
             "deferred_settings" deferred_settings = bedrock_addon_family_deferred_settings {
                 /// The deferred renderer's settings of the resource packs (`lighting/`,

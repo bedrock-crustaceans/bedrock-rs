@@ -2,7 +2,7 @@
 //! nothing written that the client's strict parse refuses (the same rules `read.rs` reads by,
 //! here over the value).
 
-use super::{Binding, Catalogue, ChildSet, Control, Layout, UiComposition, UiRoot};
+use super::{Binding, Catalogue, ChildSet, Control, UiComposition, UiRoot};
 use bedrock_addon_core::id::syntax::has_namespace;
 use bedrock_addon_core::schema::write_value;
 use bedrock_addon_json::JsonPath;
@@ -11,8 +11,8 @@ use bedrock_addon_json::{EncodeError, MAX_JSON_DEPTH, Value};
 const ROOT_KEY: &str = "minecraft:ui-root";
 const COMPOSITION_KEY: &str = "minecraft:ui-composition";
 
-/// The nesting of the envelope, the payload, `layout` and `markup` above the first control.
-const ABOVE_MARKUP: usize = 3;
+/// The nesting of the envelope, the payload and `layout` above the first control.
+const ABOVE_LAYOUT: usize = 2;
 
 /// The refusal of the member at `members` below `key`.
 fn refusal(key: &str, members: &[&str]) -> EncodeError {
@@ -55,7 +55,7 @@ struct Frame<'a> {
 
 /// The path below the payload key of `member` of the control the walk is at.
 fn member_path(frames: &[Frame<'_>], member: &str) -> JsonPath {
-    let mut at = JsonPath::of_keys(["layout", "markup"]);
+    let mut at = JsonPath::of_keys(["layout"]);
     for (index, frame) in frames.iter().enumerate() {
         if index > 0 {
             at.push("children");
@@ -91,6 +91,14 @@ fn refused_member(
     if !bound || !fits {
         return Err("attribs");
     }
+    // Each typed top-level member is one the type binds.
+    if let Some(member) = control
+        .mc
+        .written()
+        .find(|member| !catalogue.binds_member(control.component, member))
+    {
+        return Err(member);
+    }
     // A type with a child set writes `children`, no other type does; the array is one level
     // below the control's object.
     let written = control.children.is_some();
@@ -100,16 +108,16 @@ fn refused_member(
     Ok(rule.children)
 }
 
-/// The first member of the tree below `markup` that `catalogue` refuses or that nests past the
+/// The first member of the tree below `layout` that `catalogue` refuses or that nests past the
 /// reader's depth limit, as its path below the payload key; `None` when the tree is one the
 /// reader takes. Walks the tree on a list, in document order.
 fn first_refused<'a>(
-    markup: &'a [Control],
+    layout: &'a [Control],
     set: ChildSet,
     catalogue: Catalogue,
 ) -> Option<JsonPath> {
     let mut frames: Vec<Frame<'a>> = vec![Frame {
-        controls: markup,
+        controls: layout,
         next: 0,
         set,
     }];
@@ -123,7 +131,7 @@ fn first_refused<'a>(
         };
         frame.next += 1;
         // The control's object is at this depth.
-        let depth = ABOVE_MARKUP + 2 * level;
+        let depth = ABOVE_LAYOUT + 2 * level;
         match refused_member(control, frame.set, depth, catalogue) {
             Err(member) => return Some(member_path(&frames, member)),
             Ok(None) => {}
@@ -136,26 +144,23 @@ fn first_refused<'a>(
     }
 }
 
-/// The catalogue that takes the whole tree, the newest first; the refusal of the newest when
-/// none does. The writer has no engine to ask: a document some supported engine loads is
-/// written, a document none loads is not.
-fn check_tree(key: &str, layout: &Layout, set: ChildSet) -> Result<(), EncodeError> {
-    if layout.markup.is_empty() {
-        // `markup` must hold at least one control.
-        return Err(refusal(key, &["layout", "markup"]));
+/// Checks the tree against the newest catalogue. The writer has no engine to ask and writes
+/// the newest shape (`layout` as the array of controls, the 1.26.70 names), which no earlier
+/// engine reads: a tree that engine's catalogue refuses is refused, with the path of the first
+/// member it refuses.
+fn check_tree(key: &str, layout: &[Control], set: ChildSet) -> Result<(), EncodeError> {
+    if layout.is_empty() {
+        // `layout` must hold at least one control.
+        return Err(refusal(key, &["layout"]));
     }
-    let mut newest = None;
-    for catalogue in Catalogue::ALL.into_iter().rev() {
-        match first_refused(&layout.markup, set, catalogue) {
-            None => return Ok(()),
-            Some(at) => newest = newest.or(Some(at)),
+    match first_refused(layout, set, Catalogue::LATEST) {
+        None => Ok(()),
+        Some(below) => {
+            let mut at = JsonPath::of_keys([key]);
+            at.append(&below);
+            Err(EncodeError::unsupported(at))
         }
     }
-    let mut at = JsonPath::of_keys([key]);
-    if let Some(below) = newest {
-        at.append(&below);
-    }
-    Err(EncodeError::unsupported(at))
 }
 
 /// The payload of a root.
@@ -167,7 +172,7 @@ pub(crate) fn root_payload(root: &UiRoot) -> Result<Value, EncodeError> {
         // `root_point` must not be empty.
         return Err(refusal(ROOT_KEY, &["attribs", "root_point"]));
     }
-    check_tree(ROOT_KEY, &root.layout, ChildSet::RootControl)?;
+    check_tree(ROOT_KEY, &root.layout, ChildSet::RootLayout)?;
     write_value(root)
 }
 

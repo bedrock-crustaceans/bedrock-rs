@@ -2,12 +2,9 @@
 //! trees, and the behaviour pack's animations and animation controllers.
 
 use bedrock_addon::id::{AnimationRef, BehaviorTreeId, DialogueSceneTag, Id, PoiTypeId};
-use bedrock_addon::load::{Experiment, Experiments, LoadOptions};
-use bedrock_addon::pack::{Behavior, PackStack};
 
 use super::common::{
-    behavior, behavior_copies, behavior_copies_with, effective, errors_at, from_pack, refused,
-    rejected_packs, source,
+    behavior, behavior_copies, effective, errors_at, from_pack, refused, rejected_packs, source,
 };
 
 // ---- entities -----------------------------------------------------------------------------
@@ -132,24 +129,13 @@ const POI: &str = r#"{"format_version": "1.26.40", "minecraft:poi_block": {"desc
 /// No `blocks`: the document names `test:forge` and is refused.
 const POI_REFUSED: &str = r#"{"format_version": "1.26.40", "minecraft:poi_block": {"description": {"identifier": "test:forge"}}}"#;
 
-/// The stack with the `poi` experiment on (without it no POI file is read).
-fn poi_stack(texts: &[&str]) -> PackStack<Behavior> {
-    let mut experiments = Experiments::new();
-    experiments.insert(Experiment::Poi);
-    let options = LoadOptions {
-        experiments,
-        ..LoadOptions::default()
-    };
-    behavior_copies_with(POI_PATH, texts, options)
-}
-
 fn forge() -> PoiTypeId {
     PoiTypeId::parse("test:forge")
 }
 
 #[test]
 fn poi_two_packs_a_refused_top_type_leaves_the_lower_type_effective() {
-    let stack = poi_stack(&[POI_REFUSED, POI]);
+    let stack = behavior_copies(POI_PATH, &[POI_REFUSED, POI]);
     let poi = stack.poi();
     assert_eq!(effective(&poi.types, &forge()), Some("low"));
     assert_eq!(rejected_packs(poi.types.rejected()), ["top"]);
@@ -162,7 +148,7 @@ fn poi_two_packs_a_refused_top_type_leaves_the_lower_type_effective() {
 
 #[test]
 fn poi_three_packs_a_refused_top_type_leaves_the_middle_type_effective() {
-    let stack = poi_stack(&[POI_REFUSED, POI, POI]);
+    let stack = behavior_copies(POI_PATH, &[POI_REFUSED, POI, POI]);
     let poi = stack.poi();
     assert_eq!(effective(&poi.types, &forge()), Some("middle"));
     assert_eq!(rejected_packs(poi.types.rejected()), ["top"]);

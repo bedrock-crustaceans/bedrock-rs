@@ -6,7 +6,7 @@ use bedrock_addon_family_ddui::{Binding, Catalogue, ChildSet, Component};
 use Component as C;
 
 /// Every control type with the text the client's files write for it.
-const NAMES: [(Component, &str); 28] = [
+const NAMES: [(Component, &str); 51] = [
     (C::ExtensionPoint, "ExtensionPoint"),
     (C::Panel, "Panel"),
     (C::PanelText, "Panel.Text"),
@@ -35,6 +35,32 @@ const NAMES: [(Component, &str); 28] = [
     (C::FormText, "Form.Text"),
     (C::FormSpacing, "Form.Spacing"),
     (C::FormCloseButton, "Form.CloseButton"),
+    (C::MinecraftExtensionPoint, "minecraft:extension_point"),
+    (C::MinecraftContext, "minecraft:context"),
+    (C::MinecraftContextList, "minecraft:context_list"),
+    (C::MinecraftVisibility, "minecraft:visibility"),
+    (C::MinecraftFormButton, "minecraft:form_button"),
+    (C::MinecraftFormDivider, "minecraft:form_divider"),
+    (C::MinecraftFormDropdown, "minecraft:form_dropdown"),
+    (C::MinecraftFormImage, "minecraft:form_image"),
+    (C::MinecraftFormScrollView, "minecraft:form_scroll_view"),
+    (C::MinecraftFormSlider, "minecraft:form_slider"),
+    (C::MinecraftFormSwitch, "minecraft:form_switch"),
+    (C::MinecraftFormTextField, "minecraft:form_textfield"),
+    (
+        C::MinecraftFormHorizontalStack,
+        "minecraft:form_horizontal_stack",
+    ),
+    (C::MinecraftFormPanel, "minecraft:form_panel"),
+    (C::MinecraftFormText, "minecraft:form_text"),
+    (C::MinecraftFormSpacing, "minecraft:form_spacing"),
+    (C::MinecraftFormCloseButton, "minecraft:form_close_button"),
+    (C::McFormCheckbox, "minecraft:primitive_checkbox"),
+    (C::McFormPanel, "minecraft:form.panel"),
+    (C::McFormText, "minecraft:form.text"),
+    (C::McFormSpacing, "minecraft:form.spacing"),
+    (C::McFormCloseButton, "minecraft:form.close_button"),
+    (C::McFormTextField, "minecraft:form.textfield"),
 ];
 
 /// The read and the write of a name share one table: each side is held to the literal text.
@@ -102,7 +128,6 @@ fn the_engine_selects_the_1_26_60_catalogue_from_1_26_60() {
     let of = |major, minor, patch| Catalogue::for_engine(FormatVersion::new(major, minor, patch));
     assert_eq!(of(1, 26, 59), Catalogue::V1_26_45);
     assert_eq!(of(1, 26, 60), Catalogue::V1_26_60);
-    assert_eq!(of(1, 27, 0), Catalogue::V1_26_60);
     assert_eq!(Catalogue::V1_26_60.engine(), FormatVersion::new(1, 26, 60));
 }
 
@@ -113,9 +138,20 @@ fn the_catalogues_stand_in_engine_order() {
         [
             Catalogue::V1_26_20,
             Catalogue::V1_26_45,
-            Catalogue::V1_26_60
+            Catalogue::V1_26_60,
+            Catalogue::V1_26_70
         ]
     );
+}
+
+/// The catalogue of 1.26.70 from engine 1.26.70 on.
+#[test]
+fn the_engine_selects_the_1_26_70_catalogue_from_1_26_70() {
+    let of = |major, minor, patch| Catalogue::for_engine(FormatVersion::new(major, minor, patch));
+    assert_eq!(of(1, 26, 69), Catalogue::V1_26_60);
+    assert_eq!(of(1, 26, 70), Catalogue::V1_26_70);
+    assert_eq!(of(1, 27, 0), Catalogue::V1_26_70);
+    assert_eq!(Catalogue::V1_26_70.engine(), FormatVersion::new(1, 26, 70));
 }
 
 /// 27 control types: the 22 of 1.26.45 and five more.
@@ -442,12 +478,134 @@ fn the_child_sets_of_1_26_60_hold_their_types() {
     );
 }
 
+/// 1.26.70: the renamed types stand where the old ones stood; the `McForm` panel joins the top
+/// of a root's layout only and its children are the five `McForm` leaves.
+#[test]
+fn the_child_sets_of_1_26_70_hold_their_types() {
+    let (c, before) = (Catalogue::V1_26_70, Catalogue::V1_26_60);
+    for set in [
+        ChildSet::RootControl,
+        ChildSet::PanelContent,
+        ChildSet::ListContent,
+        ChildSet::GridContent,
+    ] {
+        let old = names(before, set);
+        let now = names(c, set);
+        // A type 1.26.70 still has stays; each type it renamed stands again under a
+        // `minecraft:` name, and no old name is left.
+        let kept: Vec<&str> = old
+            .iter()
+            .copied()
+            .filter(|name| Component::from_name(name).is_some_and(|c70| c.has(c70)))
+            .collect();
+        let added: Vec<&str> = now
+            .iter()
+            .copied()
+            .filter(|name| !kept.contains(name))
+            .collect();
+        assert!(kept.iter().all(|name| now.contains(name)), "{set:?}");
+        assert!(
+            added.iter().all(|name| name.starts_with("minecraft:")),
+            "{set:?}: {added:?}"
+        );
+        assert_eq!(kept.len() + added.len(), old.len(), "{set:?}");
+    }
+    assert_eq!(
+        names(c, ChildSet::RootLayout),
+        sorted(vec![
+            "Container.Layout",
+            "Panel",
+            "minecraft:context",
+            "minecraft:form.panel",
+            "minecraft:form_panel"
+        ])
+    );
+    assert_eq!(
+        names(c, ChildSet::McFormContent),
+        sorted(vec![
+            "minecraft:form.close_button",
+            "minecraft:form.spacing",
+            "minecraft:form.text",
+            "minecraft:form.textfield",
+            "minecraft:primitive_checkbox"
+        ])
+    );
+    // Before 1.26.70 the layout is the root controls and there is no `McForm`.
+    for earlier in [Catalogue::V1_26_20, Catalogue::V1_26_45, before] {
+        assert_eq!(
+            names(earlier, ChildSet::RootLayout),
+            names(earlier, ChildSet::RootControl)
+        );
+        assert!(names(earlier, ChildSet::McFormContent).is_empty());
+        assert!(!earlier.has(C::McFormPanel));
+    }
+}
+
+/// The typed members the `McForm` types bind, and no other type binds one.
+#[test]
+fn each_mc_form_type_binds_its_own_members_and_no_attribs() {
+    let rows: [(Component, &[&str]); 6] = [
+        (C::McFormCheckbox, &["checked"]),
+        (C::McFormPanel, &["style_id"]),
+        (C::McFormText, &["text"]),
+        (C::McFormSpacing, &[]),
+        (C::McFormCloseButton, &[]),
+        (C::McFormTextField, &["value", "label", "max_length"]),
+    ];
+    let members = [
+        "style_id",
+        "text",
+        "checked",
+        "value",
+        "label",
+        "max_length",
+    ];
+    for (component, bound) in rows {
+        let rule = Catalogue::V1_26_70
+            .rule(component)
+            .expect("in the catalogue");
+        assert_eq!(rule.attribs, Binding::Unbound, "{component}");
+        assert_eq!(
+            rule.children.is_some(),
+            component == C::McFormPanel,
+            "{component}"
+        );
+        for member in members {
+            assert_eq!(
+                Catalogue::V1_26_70.binds_member(component, member),
+                bound.contains(&member),
+                "{component} {member}"
+            );
+        }
+    }
+    for component in Component::ALL {
+        if !matches!(
+            component,
+            C::McFormCheckbox
+                | C::McFormPanel
+                | C::McFormText
+                | C::McFormSpacing
+                | C::McFormCloseButton
+                | C::McFormTextField
+        ) {
+            assert!(
+                !members
+                    .iter()
+                    .any(|member| Catalogue::V1_26_70.binds_member(component, member)),
+                "{component}"
+            );
+        }
+    }
+}
+
 /// `allows` and `members` are one set read two ways.
 #[test]
 fn allows_agrees_with_members_for_every_set_and_type() {
     for catalogue in Catalogue::ALL {
         for set in [
             ChildSet::RootControl,
+            ChildSet::RootLayout,
+            ChildSet::McFormContent,
             ChildSet::PanelContent,
             ChildSet::ListContent,
             ChildSet::GridContent,

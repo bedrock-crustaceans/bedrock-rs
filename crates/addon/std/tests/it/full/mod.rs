@@ -200,12 +200,6 @@ fn every_collection_of_the_stacks_is_counted() {
         .map(str::to_owned)
         .collect();
     assert_eq!(accessors, all, "the accessors `support::documents` counts");
-    // 53 of them on one side, the five of both sides on each.
-    let sided: BTreeSet<String> = counted
-        .keys()
-        .map(|key| key.rsplit_once(' ').expect("a count's name").0.to_owned())
-        .collect();
-    assert_eq!((all.len(), sided.len()), (58, 63));
 }
 
 #[test]

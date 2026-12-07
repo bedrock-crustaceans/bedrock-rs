@@ -3,11 +3,9 @@
   "minecraft:ui-composition": {
     "description": { "identifier": "determinism:extra" },
     "attribs": {},
-    "layout": {
-      "markup": [
-        { "component": "Form.Divider" },
-        { "component": "Form.Button", "attribs": { "label": "determinism" } }
-      ]
-    }
+    "layout": [
+      { "component": "minecraft:form_divider" },
+      { "component": "minecraft:form_button", "attribs": { "label": "determinism" } }
+    ]
   }
 }

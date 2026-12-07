@@ -1,5 +1,5 @@
 //! The generated round trip: a few thousand documents over every member's forms (right,
-//! wrong-typed, missing, unknown, misplaced), on both catalogues and both pack kinds. Each
+//! wrong-typed, missing, unknown, misplaced), on the newest catalogue (the writer's) and both pack kinds. Each
 //! one that loads writes text that equals its input as JSON values, member for member, and
 //! loads again to an equal value; each one that does not load is refused with an error (a
 //! number of an `attribs` that no double holds among the causes).
@@ -139,14 +139,14 @@ fn is_leaf(name: &str) -> bool {
             | "Panel.Decoration"
             | "Panel.Spacing"
             | "Panel.CloseButton"
-            | "ExtensionPoint"
-            | "Form.Button"
-            | "Form.Divider"
-            | "Form.Dropdown"
-            | "Form.Slider"
-            | "Form.Switch"
-            | "Form.TextField"
-            | "Form.Image"
+            | "minecraft:extension_point"
+            | "minecraft:form_button"
+            | "minecraft:form_divider"
+            | "minecraft:form_dropdown"
+            | "minecraft:form_slider"
+            | "minecraft:form_switch"
+            | "minecraft:form_textfield"
+            | "minecraft:form_image"
             | "Container.Item"
             | "Container.Slot"
             | "Container.TextField"
@@ -156,29 +156,33 @@ fn is_leaf(name: &str) -> bool {
 /// The names a child of `name` is mostly drawn from.
 fn controls_below(name: &str) -> &'static [&'static str] {
     match name {
-        "Context" | "Container.Layout" => &["Panel", "Context", "Container.Layout"],
-        "Context.List" | "ScrollableGridLayout" => &[
+        "minecraft:context" | "Container.Layout" => {
+            &["Panel", "minecraft:context", "Container.Layout"]
+        }
+        "minecraft:context_list" | "ScrollableGridLayout" => &[
             "Container.Item",
             "Container.Slot",
-            "Form.Button",
+            "minecraft:form_button",
             "Panel.Text",
-            "Context.List",
-            "Visibility",
-            "Form.Image",
+            "minecraft:context_list",
+            "minecraft:visibility",
+            "minecraft:form_image",
         ],
-        "Container.FixedGridLayout" => &["Container.Item", "Container.Slot", "Context.List"],
+        "Container.FixedGridLayout" => {
+            &["Container.Item", "Container.Slot", "minecraft:context_list"]
+        }
         _ => &[
-            "Form.Button",
-            "Form.Divider",
+            "minecraft:form_button",
+            "minecraft:form_divider",
             "Panel.Text",
             "Panel.Spacing",
-            "ExtensionPoint",
-            "Visibility",
-            "Form.ScrollView",
-            "Context.List",
+            "minecraft:extension_point",
+            "minecraft:visibility",
+            "minecraft:form_scroll_view",
+            "minecraft:context_list",
             "Container.FixedGridLayout",
             "ScrollableGridLayout",
-            "Form.Image",
+            "minecraft:form_image",
             "Panel.CloseButton",
         ],
     }
@@ -218,7 +222,7 @@ fn control(rng: &mut Rng, likely: &[&str], depth: usize) -> String {
     let leaf = is_leaf(name);
     let no_attribs = matches!(
         name,
-        "Panel.Decoration" | "Panel.Spacing" | "Form.Divider" | "Container.Layout"
+        "Panel.Decoration" | "Panel.Spacing" | "minecraft:form_divider" | "Container.Layout"
     );
     let attribs = if name == "Panel.Text" {
         !rng.one_in(15)
@@ -258,26 +262,22 @@ fn control(rng: &mut Rng, likely: &[&str], depth: usize) -> String {
 fn document(rng: &mut Rng) -> (String, bool) {
     let root = !rng.one_in(3);
     let top: &[&str] = if root {
-        &["Panel", "Context", "Container.Layout"]
+        &["Panel", "minecraft:context", "Container.Layout"]
     } else {
         &[
-            "Form.Button",
-            "Form.Divider",
-            "Visibility",
-            "ExtensionPoint",
-            "Context.List",
+            "minecraft:form_button",
+            "minecraft:form_divider",
+            "minecraft:visibility",
+            "minecraft:extension_point",
+            "minecraft:context_list",
         ]
     };
     let count = if rng.one_in(25) { 0 } else { 1 + rng.below(3) };
-    let markup: Vec<String> = (0..count).map(|_| control(rng, top, 0)).collect();
+    let layout: Vec<String> = (0..count).map(|_| control(rng, top, 0)).collect();
     let layout = if rng.one_in(60) {
         rng.pick(&VALUES).to_owned()
     } else {
-        object(
-            vec![("markup".to_owned(), format!("[{}]", markup.join(", ")))],
-            60,
-            rng,
-        )
+        format!("[{}]", layout.join(", "))
     };
     let identifier = match (rng.one_in(6), rng.builtin) {
         (true, _) => rng.pick(&IDENTIFIERS),
@@ -403,12 +403,12 @@ fn every_generated_document_that_loads_writes_back_as_authored() {
     use bedrock_addon_family_ddui::{UiComposition, UiRoot};
     let mut rng = Rng {
         state: 0x00dd_0001,
-        catalogue: Catalogue::V1_26_20,
+        catalogue: Catalogue::V1_26_70,
         builtin: false,
     };
     let (mut loaded, mut refused, mut for_a_number) = (0, 0, 0_usize);
     for round in 0..3000 {
-        let engine = if round % 2 == 0 { E20 } else { E45 };
+        let engine = E70;
         rng.catalogue = Catalogue::for_engine(engine);
         rng.builtin = round % 3 == 0;
         let (text, root) = document(&mut rng);
@@ -443,13 +443,13 @@ fn every_generated_document_that_loads_writes_back_as_authored() {
 #[test]
 fn every_number_form_in_attribs_writes_back_as_its_value() {
     for value in VALUES {
-        let text = panel(&format!(
-            r#"{{ "component": "Form.Slider", "attribs": {{ "value": {value}, "list": [{value}, {value}] }} }}"#
+        let text = panel70(&format!(
+            r#"{{ "component": "minecraft:form_slider", "attribs": {{ "value": {value}, "list": [{value}, {value}] }} }}"#
         ));
         assert_eq!(
             check::<bedrock_addon_family_ddui::UiRoot>(
                 &text,
-                &cx(E20, false),
+                &cx(E70, false),
                 "ddui/root/number.json"
             ),
             Outcome::Loaded,

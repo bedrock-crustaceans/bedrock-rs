@@ -152,6 +152,19 @@ fn a_1_20_80_collision_event_keeps_its_min_speed() {
     assert_eq!(findings(cereal.diagnostics()), [] as [&str; 0]);
 }
 
+/// One collision event object in place of the list is one event (the game's
+/// `particle.v1_26_70.collision_events.single` alias).
+#[test]
+fn a_collision_event_object_in_place_of_the_list_is_one_event() {
+    let collision = r#""minecraft:particle_motion_collision": {"collision_radius": 0.1, "events": {"event": "spawn", "min_speed": 3}}"#;
+    let effect = loaded(&effect("1.26.70", collision));
+    let collision = effect.components.get::<ParticleMotionCollision>().unwrap();
+    let events = collision.events.as_ref().unwrap().as_slice();
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].event, "spawn");
+    assert_eq!(events[0].min_speed, Some(3.0));
+}
+
 /// The tint colour of `color`, a 1.20.80 document's `color` member.
 fn tinting(color: &str) -> String {
     effect(

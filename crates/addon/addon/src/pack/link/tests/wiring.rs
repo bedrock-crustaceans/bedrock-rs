@@ -53,16 +53,6 @@ fn said(set: &StackSet) -> String {
     format!("the loaded collections reported: {all:#?}")
 }
 
-/// The options of a world with `experiment` on.
-fn with_experiment(experiment: Experiment) -> LoadOptions {
-    let mut experiments = Experiments::new();
-    experiments.insert(experiment);
-    LoadOptions {
-        experiments,
-        ..LoadOptions::default()
-    }
-}
-
 // ---- blocks ----------------------------------------------------------------------------------
 
 #[cfg(all(feature = "block_server", feature = "block_client"))]
@@ -673,7 +663,7 @@ const POI: [(&str, &str); 2] = [
 #[cfg(feature = "poi")]
 #[test]
 fn a_poi_type_is_found_by_its_identifier() {
-    let set = set_with(&POI, &[], &with_experiment(Experiment::Poi));
+    let set = set(&POI, &[]);
     let cx = LinkCx::new(&set, ALL);
     let found = cx.poi_type(&id("demo:forge"));
     assert_eq!(
@@ -689,7 +679,7 @@ fn a_poi_type_is_found_by_its_identifier() {
 #[cfg(feature = "poi")]
 #[test]
 fn a_poi_tag_is_found_when_it_has_a_tag_document() {
-    let set = set_with(&POI, &[], &with_experiment(Experiment::Poi));
+    let set = set(&POI, &[]);
     let cx = LinkCx::new(&set, ALL);
     let found = cx.poi_tag(&id("demo:craft"));
     assert_eq!(
@@ -702,15 +692,6 @@ fn a_poi_tag_is_found_when_it_has_a_tag_document() {
     assert_eq!(cx.poi_tag(&id("demo:smithy")), MISSING);
     assert_eq!(cx.poi_tag(&id("demo:forge")), MISSING);
     assert_eq!(cx.poi_tag(&id("demo:Craft")), case("demo:craft"));
-}
-
-#[cfg(feature = "poi")]
-#[test]
-fn without_the_poi_experiment_no_poi_document_is_defined() {
-    let set = set(&POI, &[]);
-    let cx = LinkCx::new(&set, ALL);
-    assert_eq!(cx.poi_type(&id("demo:forge")), MISSING);
-    assert_eq!(cx.poi_tag(&id("demo:craft")), MISSING);
 }
 
 #[cfg(feature = "behavior_tree")]

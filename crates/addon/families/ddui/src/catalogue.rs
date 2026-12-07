@@ -4,7 +4,7 @@
 //! from its descriptor; which types a child set holds on each engine is this file's table.
 
 use super::Component;
-use super::component::Bound;
+use super::component::{Bound, RENAMED};
 use bedrock_addon_core::schema::Facts;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::version::known;
@@ -27,12 +27,19 @@ pub enum Catalogue {
     /// `Form.Spacing` and `Form.CloseButton` are new; `Form.Panel` is a root control, and
     /// `ExtensionPoint` may stand below `Context.List` and `ScrollableGridLayout`.
     V1_26_60,
+    /// Engine 1.26.70: 33 control types. The root and composition `layout` is the array of
+    /// controls itself (the `{"markup": [...]}` wrapper is gone, without an alias), and 17 control
+    /// types are renamed to `minecraft:` snake-case names, the old names bound nowhere; six `McForm`
+    /// controls are new, with typed members at the top of the control.
+    V1_26_70,
 }
 
 /// The engine version of [`Catalogue::V1_26_45`].
 const V1_26_45: FormatVersion = FormatVersion::new(1, 26, 45);
 /// The engine version of [`Catalogue::V1_26_60`].
 const V1_26_60: FormatVersion = known::V1_26_60;
+/// The engine version of [`Catalogue::V1_26_70`].
+const V1_26_70: FormatVersion = known::V1_26_70;
 
 /// Whether a control type binds a member, and whether it must be written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -62,10 +69,16 @@ pub struct ControlRule {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum ChildSet {
-    /// A root's `layout.markup`, and the children of `Context` and `Container.Layout`.
+    /// The children of `Context` and `Container.Layout`, and a root's `layout.markup` before
+    /// engine 1.26.70 (see [`ChildSet::RootLayout`]).
     RootControl,
+    /// A root's top-level `layout`: [`ChildSet::RootControl`] and, from engine 1.26.70, the
+    /// `McForm` panel (`minecraft:form.panel`), which stands nowhere else.
+    RootLayout,
+    /// The children of `minecraft:form.panel` (engine 1.26.70): the five `McForm` leaves.
+    McFormContent,
     /// The children of `Panel`, `Form.ScrollView`, `Visibility`, `Form.Panel` and
-    /// `Form.HorizontalStack`, and a composition's `layout.markup`.
+    /// `Form.HorizontalStack`, and a composition's `layout` (`layout.markup` before engine 1.26.70).
     PanelContent,
     /// The children of `Context.List` and `ScrollableGridLayout`.
     ListContent,
@@ -76,7 +89,9 @@ pub enum ChildSet {
 impl ChildSet {
     /// The set whose `children` type the reader reads `shape` as.
     fn of(descriptor: &Descriptor) -> Option<Self> {
-        use super::component::{GridContent, ListContent, PanelContent, RootControl};
+        use super::component::{
+            GridContent, ListContent, McFormContent, PanelContent, RootControl,
+        };
         if descriptor.is::<RootControl>() {
             Some(Self::RootControl)
         } else if descriptor.is::<PanelContent>() {
@@ -85,6 +100,8 @@ impl ChildSet {
             Some(Self::ListContent)
         } else if descriptor.is::<GridContent>() {
             Some(Self::GridContent)
+        } else if descriptor.is::<McFormContent>() {
+            Some(Self::McFormContent)
         } else {
             None
         }
@@ -94,7 +111,7 @@ impl ChildSet {
 use Component as C;
 
 /// The bits of `components`.
-const fn bits(components: &[Component]) -> u32 {
+const fn bits(components: &[Component]) -> u64 {
     let mut set = 0;
     let mut index = 0;
     while index < components.len() {
@@ -105,13 +122,13 @@ const fn bits(components: &[Component]) -> u32 {
 }
 
 /// The root controls up to 1.26.45.
-const ROOT_CONTROL_1_26_20: u32 = bits(&[C::ContainerLayout, C::Context, C::Panel]);
+const ROOT_CONTROL_1_26_20: u64 = bits(&[C::ContainerLayout, C::Context, C::Panel]);
 
-/// 4: `Form.Panel` joins the three, as an alternative of `Layout.markup`.
-const ROOT_CONTROL_1_26_60: u32 = ROOT_CONTROL_1_26_20 | C::FormPanel.bit();
+/// 4: `Form.Panel` joins the three, as an alternative of `layout.markup`.
+const ROOT_CONTROL_1_26_60: u64 = ROOT_CONTROL_1_26_20 | C::FormPanel.bit();
 
 /// The 15 alternatives of 1.26.20 below a panel.
-const PANEL_CONTENT_1_26_20: u32 = bits(&[
+const PANEL_CONTENT_1_26_20: u64 = bits(&[
     C::ContainerFixedGridLayout,
     C::ExtensionPoint,
     C::FormButton,
@@ -130,7 +147,7 @@ const PANEL_CONTENT_1_26_20: u32 = bits(&[
 ]);
 
 /// The 14 alternatives of 1.26.20 below a list.
-const LIST_CONTENT_1_26_20: u32 = bits(&[
+const LIST_CONTENT_1_26_20: u64 = bits(&[
     C::ContainerItem,
     C::ContainerFixedGridLayout,
     C::FormButton,
@@ -147,14 +164,14 @@ const LIST_CONTENT_1_26_20: u32 = bits(&[
     C::Visibility,
 ]);
 
-const GRID_CONTENT_1_26_20: u32 = bits(&[C::ContainerItem, C::ContextList]);
+const GRID_CONTENT_1_26_20: u64 = bits(&[C::ContainerItem, C::ContextList]);
 
 /// 18: the 15 of 1.26.20 and the three new types.
-const PANEL_CONTENT_1_26_45: u32 =
+const PANEL_CONTENT_1_26_45: u64 =
     PANEL_CONTENT_1_26_20 | bits(&[C::ContainerTextField, C::FormImage, C::ScrollableGridLayout]);
 
 /// 17: `Container.Slot` for `Container.Item`, and the three new types.
-const LIST_CONTENT_1_26_45: u32 = (LIST_CONTENT_1_26_20 & !C::ContainerItem.bit())
+const LIST_CONTENT_1_26_45: u64 = (LIST_CONTENT_1_26_20 & !C::ContainerItem.bit())
     | bits(&[
         C::ContainerSlot,
         C::ContainerTextField,
@@ -164,10 +181,10 @@ const LIST_CONTENT_1_26_45: u32 = (LIST_CONTENT_1_26_20 & !C::ContainerItem.bit(
 
 /// The alternatives below `Container.FixedGridLayout` from 1.26.45: `Container.Item` is replaced
 /// by `Container.Slot`.
-const GRID_CONTENT_1_26_45: u32 = bits(&[C::ContainerSlot, C::ContextList]);
+const GRID_CONTENT_1_26_45: u64 = bits(&[C::ContainerSlot, C::ContextList]);
 
 /// The four types of 1.26.60 that stand in panels and lists (not `Form.Panel`).
-const FORM_CONTENT_1_26_60: u32 = bits(&[
+const FORM_CONTENT_1_26_60: u64 = bits(&[
     C::FormCloseButton,
     C::FormSpacing,
     C::FormText,
@@ -175,22 +192,64 @@ const FORM_CONTENT_1_26_60: u32 = bits(&[
 ]);
 
 /// 22: the 18 of 1.26.45 and four of the five new types.
-const PANEL_CONTENT_1_26_60: u32 = PANEL_CONTENT_1_26_45 | FORM_CONTENT_1_26_60;
+const PANEL_CONTENT_1_26_60: u64 = PANEL_CONTENT_1_26_45 | FORM_CONTENT_1_26_60;
 
 /// 22: the 17 of 1.26.45, the same four and `ExtensionPoint`, which from 1.26.60 may stand
 /// below `Context.List` and `ScrollableGridLayout`.
-const LIST_CONTENT_1_26_60: u32 =
+const LIST_CONTENT_1_26_60: u64 =
     LIST_CONTENT_1_26_45 | FORM_CONTENT_1_26_60 | C::ExtensionPoint.bit();
+
+/// `set` with each renamed control type replaced by its 1.26.70 name.
+const fn renamed(set: u64) -> u64 {
+    let mut renamed = set;
+    let mut index = 0;
+    while index < RENAMED.len() {
+        let (old, new) = RENAMED[index];
+        if set & old.bit() != 0 {
+            renamed = (renamed & !old.bit()) | new.bit();
+        }
+        index += 1;
+    }
+    renamed
+}
+
+/// The 1.26.60 sets under the names of 1.26.70.
+const ROOT_CONTROL_1_26_70: u64 = renamed(ROOT_CONTROL_1_26_60);
+const PANEL_CONTENT_1_26_70: u64 = renamed(PANEL_CONTENT_1_26_60);
+const LIST_CONTENT_1_26_70: u64 = renamed(LIST_CONTENT_1_26_60);
+const GRID_CONTENT_1_26_70: u64 = renamed(GRID_CONTENT_1_26_45);
+
+/// The root's top-level `layout` of 1.26.70: the root controls and the `McForm` panel.
+const ROOT_LAYOUT_1_26_70: u64 = ROOT_CONTROL_1_26_70 | C::McFormPanel.bit();
+
+/// The children of `minecraft:form.panel`.
+const MC_FORM_CONTENT_1_26_70: u64 = bits(&[
+    C::McFormCheckbox,
+    C::McFormText,
+    C::McFormSpacing,
+    C::McFormCloseButton,
+    C::McFormTextField,
+]);
 
 impl Catalogue {
     /// Every catalogue, oldest first.
-    pub const ALL: [Catalogue; 3] = [Self::V1_26_20, Self::V1_26_45, Self::V1_26_60];
+    pub const ALL: [Catalogue; 4] = [
+        Self::V1_26_20,
+        Self::V1_26_45,
+        Self::V1_26_60,
+        Self::V1_26_70,
+    ];
 
-    /// The catalogue an engine of version `engine` reads documents with: 1.26.60's from
-    /// 1.26.60, 1.26.45's from 1.26.45, 1.26.20's below it (the versions between at which the
-    /// catalogue changed are not known).
+    /// The newest catalogue: the one the writer writes for.
+    pub const LATEST: Catalogue = Self::V1_26_70;
+
+    /// The catalogue an engine of version `engine` reads documents with: 1.26.70's from
+    /// 1.26.70, 1.26.60's from 1.26.60, 1.26.45's from 1.26.45, 1.26.20's below it (the
+    /// versions between at which the catalogue changed are not known).
     pub fn for_engine(engine: FormatVersion) -> Self {
-        if engine >= V1_26_60 {
+        if engine >= V1_26_70 {
+            Self::V1_26_70
+        } else if engine >= V1_26_60 {
             Self::V1_26_60
         } else if engine >= V1_26_45 {
             Self::V1_26_45
@@ -205,6 +264,7 @@ impl Catalogue {
             Self::V1_26_20 => known::V1_26_20,
             Self::V1_26_45 => V1_26_45,
             Self::V1_26_60 => V1_26_60,
+            Self::V1_26_70 => V1_26_70,
         }
     }
 
@@ -242,24 +302,56 @@ impl Catalogue {
         Some(ControlRule { attribs, children })
     }
 
+    /// Whether a control of type `component` binds the typed top-level member `member`
+    /// ([`McMembers`](crate::McMembers)) on this engine; `false` when the catalogue lacks the
+    /// control type.
+    pub fn binds_member(self, component: Component, member: &str) -> bool {
+        let Some(variant) = Bound::variant(component) else {
+            return false;
+        };
+        let engine = self.engine();
+        if !Facts::of(variant.ext).engines.holds(Some(engine)) {
+            return false;
+        }
+        let Some(payload) = variant
+            .fields
+            .first()
+            .map(bedrock_addon_json::descriptor::Field::descriptor)
+        else {
+            return false;
+        };
+        payload.fields().iter().any(|field| {
+            field.rust_name == member && Facts::of(field.ext).engines.holds(Some(engine))
+        })
+    }
+
     /// Whether the catalogue has the control type.
     pub fn has(self, component: Component) -> bool {
         self.rule(component).is_some()
     }
 
     /// The control types of `set`, as bits.
-    const fn set(self, set: ChildSet) -> u32 {
+    const fn set(self, set: ChildSet) -> u64 {
         match (self, set) {
+            (Self::V1_26_70, ChildSet::RootLayout) => ROOT_LAYOUT_1_26_70,
+            (Self::V1_26_70, ChildSet::McFormContent) => MC_FORM_CONTENT_1_26_70,
+            // Before 1.26.70 the top-level layout is the root controls, and there is no `McForm`.
+            (_, ChildSet::McFormContent) => 0,
+            (_, ChildSet::RootLayout) => self.set(ChildSet::RootControl),
             (Self::V1_26_20 | Self::V1_26_45, ChildSet::RootControl) => ROOT_CONTROL_1_26_20,
             (Self::V1_26_60, ChildSet::RootControl) => ROOT_CONTROL_1_26_60,
+            (Self::V1_26_70, ChildSet::RootControl) => ROOT_CONTROL_1_26_70,
             (Self::V1_26_20, ChildSet::PanelContent) => PANEL_CONTENT_1_26_20,
             (Self::V1_26_20, ChildSet::ListContent) => LIST_CONTENT_1_26_20,
             (Self::V1_26_20, ChildSet::GridContent) => GRID_CONTENT_1_26_20,
             (Self::V1_26_45, ChildSet::PanelContent) => PANEL_CONTENT_1_26_45,
             (Self::V1_26_45, ChildSet::ListContent) => LIST_CONTENT_1_26_45,
             (Self::V1_26_45 | Self::V1_26_60, ChildSet::GridContent) => GRID_CONTENT_1_26_45,
+            (Self::V1_26_70, ChildSet::GridContent) => GRID_CONTENT_1_26_70,
             (Self::V1_26_60, ChildSet::PanelContent) => PANEL_CONTENT_1_26_60,
+            (Self::V1_26_70, ChildSet::PanelContent) => PANEL_CONTENT_1_26_70,
             (Self::V1_26_60, ChildSet::ListContent) => LIST_CONTENT_1_26_60,
+            (Self::V1_26_70, ChildSet::ListContent) => LIST_CONTENT_1_26_70,
         }
     }
 

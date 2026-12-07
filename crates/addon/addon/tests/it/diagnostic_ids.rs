@@ -35,6 +35,8 @@ fn tables() -> Vec<(&'static str, &'static [&'static CodeMeta])> {
             "sound_definitions_server",
             bedrock_addon::families::sound_definitions_server::codes::ALL,
         ),
+        #[cfg(feature = "shifts")]
+        ("shifts", bedrock_addon::families::shifts::codes::ALL),
         #[cfg(feature = "flipbooks")]
         ("flipbooks", bedrock_addon::families::flipbooks::codes::ALL),
         #[cfg(feature = "texture_list")]
@@ -249,7 +251,7 @@ fn every_id_names_its_owner_first() {
 
 /// `Diagnostic::syntax_message` claims a reader's message for every `Kind::Syntax` definition
 /// but those of `SYNTAX_WITHOUT_MESSAGE`. Each listed id is a definition of that kind, and the
-/// definitions left are the 51 that are a reader's message: a new `Kind::Syntax` definition
+/// definitions left are the 52 that are a reader's message: a new `Kind::Syntax` definition
 /// turns this red until it is counted here or listed there.
 #[cfg(feature = "full")]
 #[test]
@@ -274,5 +276,5 @@ fn the_syntax_kind_without_a_message_is_the_listed_ten() {
         .into_iter()
         .filter(|id| !SYNTAX_WITHOUT_MESSAGE.contains(id))
         .collect();
-    assert_eq!(messages.len(), 51, "{messages:#?}");
+    assert_eq!(messages.len(), 52, "{messages:#?}");
 }

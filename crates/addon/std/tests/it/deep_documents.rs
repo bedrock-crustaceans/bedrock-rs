@@ -342,7 +342,7 @@ const RESOURCE_FILES: &[File] = &[
         text: |levels| {
             nested(
                 levels,
-                r#"{"format_version": "1.21.130", "minecraft:ui-root": {"description": {"identifier": "demo:deep"}, "attribs": {"root_point": "minecraft:screen"}, "layout": {"markup": ["#,
+                r#"{"format_version": "1.21.130", "minecraft:ui-root": {"description": {"identifier": "demo:deep"}, "attribs": {"root_point": "minecraft:screen"}, "layout": ["#,
                 r#"{"component": "Panel", "children": ["#,
                 r#"{"component": "Panel.Text", "attribs": {"text": "x", "zz": 0"#,
             )

@@ -7,7 +7,7 @@
 
 #![allow(dead_code, reason = "each audit uses its part")]
 
-use bedrock_addon::load::{Experiment, Experiments, LoadContext, LoadOptions};
+use bedrock_addon::load::{LoadContext, LoadOptions};
 use bedrock_addon::pack::PackType;
 use bedrock_addon::version::MinEngineVersion;
 
@@ -37,16 +37,10 @@ pub fn client(min_engine_version: (u16, u16, u16)) -> LoadContext {
     cx
 }
 
-/// A behaviour pack of a world with the POI experiment.
+/// A behaviour pack at 1.26.40, which the POI documents are read in.
 pub fn poi() -> LoadContext {
-    let mut experiments = Experiments::new();
-    experiments.insert(Experiment::Poi);
-    let options = LoadOptions {
-        experiments,
-        ..LoadOptions::default()
-    };
     LoadContext::for_pack(
-        &options,
+        &LoadOptions::default(),
         uuid::Uuid::from_u128(7),
         PackType::Behavior,
         Some(MinEngineVersion::new(1, 26, 40)),
@@ -133,6 +127,8 @@ macro_rules! document_types {
             r#"{"format_version": "1.26.40", "minecraft:poi_tag": {"description": {"identifier": "test:civic"}}}"#;
         sound_definitions_server: bedrock_addon::families::sound_definitions_server::SoundMetadataFile, "sounds/sound_definitions.json" in beta(PackType::Behavior, (1, 26, 40)),
             r#"{"format_version": "1.26.60", "minecraft:server_sound_definitions": [{"sound_event_name": "demo:click"}]}"#;
+        shifts: bedrock_addon::families::shifts::ShiftsFile, "shifts.json",
+            r#"{"format_version": "1.26.20", "minecraft:shifts": {"collections": [{"collection": "test:seasons", "steps": ["summer", "fall", "winter", "spring"]}]}}"#;
         manifest: bedrock_addon::manifest::Manifest, "manifest.json",
             r#"{"format_version": 2, "header": {"name": "x", "uuid": "00000000-0000-0000-0000-000000000001", "version": [1, 0, 0], "min_engine_version": [1, 21, 0]}, "modules": [{"type": "data", "uuid": "00000000-0000-0000-0000-000000000002", "version": [1, 0, 0]}], "metadata": {"authors": ["a"]}}"#;
 
@@ -235,9 +231,9 @@ macro_rules! document_types {
             r#"[{"name": "a", "code": "0xE000"}]"#,
             [("an element of the list", r#"[{"name": "a", "code": "0xE000"}, @]"#, "1")];
         ddui_root: bedrock_addon::families::ddui::UiRoot, "ddui/root/test.json" in ddui(),
-            r#"{"format_version": "1.21.130", "minecraft:ui-root": {"description": {"identifier": "demo:screen"}, "attribs": {"root_point": "minecraft:screen"}, "layout": {"markup": [{"component": "Panel", "children": [{"component": "Panel.Text", "attribs": {"text": "hi"}}]}]}}}"#;
+            r#"{"format_version": "1.21.130", "minecraft:ui-root": {"description": {"identifier": "demo:screen"}, "attribs": {"root_point": "minecraft:screen"}, "layout": [{"component": "Panel", "children": [{"component": "Panel.Text", "attribs": {"text": "hi"}}]}]}}"#;
         ddui_composition: bedrock_addon::families::ddui::UiComposition, "ddui/composition/test.json" in ddui(),
-            r#"{"format_version": "1.21.130", "minecraft:ui-composition": {"description": {"identifier": "demo:c"}, "attribs": {}, "layout": {"markup": [{"component": "ExtensionPoint", "attribs": {"name": 5}}]}}}"#;
+            r#"{"format_version": "1.21.130", "minecraft:ui-composition": {"description": {"identifier": "demo:c"}, "attribs": {}, "layout": [{"component": "minecraft:extension_point", "attribs": {"name": 5}}]}}"#;
         ddui_style: bedrock_addon::families::ddui::UiStyle, "ddui/styling/test.json" in ddui(),
             r#"{"format_version": "beta", "minecraft:ui-style": {"description": {"identifier": "demo:style"}, "components": {"minecraft:form_panel": {"padding": [1, 2]}, "minecraft:form_label": {"color": [1, 2, 3, 4], "shadow": true}}}}"#;
         splashes: bedrock_addon::families::splashes::Splashes, "splashes.json",

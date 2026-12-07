@@ -536,7 +536,7 @@ fn legacy_defaults(component: &mut ParticleComponent) {
 }
 
 impl Upgrade for ParticleEffect {
-    type Next = crate::ParticleEffect;
+    type Next = super::v1_20_80::ParticleEffect;
 
     /// The game's own conversion of a legacy document: a typed conversion in which every
     /// member keeps its key and place.
@@ -577,6 +577,7 @@ impl Upgrade for ParticleEffect {
             curves: self.curves.take(),
             events,
             extra: std::mem::take(&mut self.extra),
+            slice: std::marker::PhantomData,
         }
     }
 }

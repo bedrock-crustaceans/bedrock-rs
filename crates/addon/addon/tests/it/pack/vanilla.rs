@@ -1,7 +1,9 @@
 //! `pack::VANILLA_EXPERIMENTAL_PACKS` against the shipped pack folders: every row is the header
 //! UUID of an experimental pack of its type in the 1.26.20 dev or the 1.26.45 retail build, or
-//! (the Drop 4 rows) in the 1.26.60 install. Needs `BEDROCK_ADDON_CORPUS`;
-//! skipped with a message without it; the 1.26.60 rows need `BEDROCK_ADDON_VANILLA_1_26_60`.
+//! (the Drop 4 rows) in the 1.26.60 install, or (the offhand parity and nether spawning rows)
+//! in the 1.26.70 install. Needs `BEDROCK_ADDON_CORPUS`; skipped with a message without it; the
+//! 1.26.60 rows need `BEDROCK_ADDON_VANILLA_1_26_60` and the 1.26.70 rows
+//! `BEDROCK_ADDON_VANILLA_1_26_70`.
 
 use std::collections::HashMap;
 use std::fs;
@@ -64,6 +66,9 @@ fn the_behavior_packs_are_in_the_order_the_server_pushes_them() {
             Experiment::VillagerTradesRebalance,
             Experiment::SimplifiedSpawnRules,
             Experiment::VoxelShapes,
+            // pushed after the voxel shapes pack in 1.26.70, where POI and Drop 4 are gone
+            Experiment::OffhandParity,
+            Experiment::NetherSpawningBalance,
             Experiment::Poi,
             // right after POI, as `initializeBehaviorStack` tests them
             Experiment::Y2026Drop4,
@@ -95,8 +100,12 @@ fn shipped(corpus: &Path) -> (HashMap<(Uuid, PackType), PathBuf>, Vec<&'static s
             scan(entries, pack_type, &mut found);
         }
     }
-    // The 1.26.60 install's own folders (the Drop 4 rows).
-    if let Some(install) = std::env::var_os("BEDROCK_ADDON_VANILLA_1_26_60").map(PathBuf::from) {
+    // The installs' own folders (the Drop 4 rows ship in 1.26.60, the offhand parity and nether
+    // spawning rows in 1.26.70).
+    for variable in [corpus::VANILLA_1_26_60, corpus::VANILLA_1_26_70] {
+        let Some(install) = std::env::var_os(variable).map(PathBuf::from) else {
+            continue;
+        };
         for (folder, pack_type) in [
             ("behavior_packs", PackType::Behavior),
             ("resource_packs", PackType::Resource),
@@ -149,15 +158,30 @@ fn every_row_names_a_shipped_experimental_pack() {
         );
         return;
     }
-    // The Drop 4 pair ships only in 1.26.60: looked up there when the install is
-    // given, else left out with a message.
-    let install = std::env::var_os("BEDROCK_ADDON_VANILLA_1_26_60").is_some();
-    if !install {
+    // The Drop 4 pair ships only in 1.26.60 and the offhand parity and nether spawning packs
+    // only in 1.26.70: each is looked up in its install when that is given, else left out with
+    // a message.
+    let installed = |variable| std::env::var_os(variable).is_some();
+    let (drop_4, offhand_and_nether) = (
+        installed(corpus::VANILLA_1_26_60),
+        installed(corpus::VANILLA_1_26_70),
+    );
+    if !drop_4 {
         corpus::skipped("the Drop 4 rows", corpus::not_set(corpus::VANILLA_1_26_60));
+    }
+    if !offhand_and_nether {
+        corpus::skipped(
+            "the offhand parity and nether spawning rows",
+            corpus::not_set(corpus::VANILLA_1_26_70),
+        );
     }
     let missing: Vec<_> = VANILLA_EXPERIMENTAL_PACKS
         .iter()
-        .filter(|(_, _, experiment)| install || *experiment != Experiment::Y2026Drop4)
+        .filter(|(_, _, experiment)| match experiment {
+            Experiment::Y2026Drop4 => drop_4,
+            Experiment::OffhandParity | Experiment::NetherSpawningBalance => offhand_and_nether,
+            _ => true,
+        })
         .filter(|(uuid, pack_type, _)| !shipped.contains_key(&(*uuid, *pack_type)))
         .collect();
     if absent.is_empty() {

@@ -19,7 +19,8 @@ use super::derived::{
     STRICT, entries, kept, kit_read, legacy, line, object, refuse, string, walk_in,
 };
 use super::event::EventNode;
-use super::{BasicRenderParameters, Description, ParticleEffect, codes};
+use super::slice::Slice;
+use super::{BasicRenderParameters, Description, ModernParticle, codes};
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Class, Code, CodeDef, Diagnostic, Diagnostics, builders};
 use bedrock_addon_core::document::ComponentMap;
@@ -241,11 +242,11 @@ fn components(node: &Node<'_>, read: &mut Read<'_>) -> Option<Components> {
     Some(Components(components))
 }
 
-impl Versioned for ParticleEffect {
-    const VERSION: FormatVersion = CEREAL;
+impl<S: Slice> Versioned for ModernParticle<S> {
+    const VERSION: FormatVersion = S::VERSION;
 }
 
-impl VersionStruct for ParticleEffect {
+impl<S: Slice> VersionStruct for ModernParticle<S> {
     /// Reads the payload (from 1.20.80 the envelope is checked, so the slice is the value of
     /// `particle_effect`).
     fn parse(payload: JsonSlice<'_>, cx: &ParseCx<'_>, d: &mut Diagnostics) -> Option<Self> {
@@ -259,6 +260,7 @@ impl VersionStruct for ParticleEffect {
             curves: payload.curves,
             events: payload.events,
             extra: UnknownMembers::default(),
+            slice: std::marker::PhantomData,
         })
     }
 
@@ -268,7 +270,7 @@ impl VersionStruct for ParticleEffect {
     }
 }
 
-impl MolangFields for ParticleEffect {
+impl<S: Slice> MolangFields for ModernParticle<S> {
     fn visit_molang(&mut self, v: &mut MolangVisitor<'_>) {
         v.nested("components", &mut self.components);
         walk_named(&mut self.curves, &mut self.events, false, v);

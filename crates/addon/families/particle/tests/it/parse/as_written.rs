@@ -28,7 +28,9 @@ fn parsing_as_written_gives_the_struct_the_version_selects() {
                 };
                 assert_eq!(point.direction, None);
             }
-            ParticleHistory::V1_20_80(_) => assert!(!legacy, "{version}"),
+            ParticleHistory::V1_20_80(_) | ParticleHistory::V1_26_70(_) => {
+                assert!(!legacy, "{version}");
+            }
         }
     }
 }

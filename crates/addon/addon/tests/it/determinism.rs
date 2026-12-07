@@ -20,8 +20,8 @@
 //!
 //! Two passes: the default options, where a gated family contributes what its closed
 //! gate leaves and the app data is absent; and every experiment and toggle on with the app-data
-//! fragments, where the gated documents (POI, simplified spawn rules, a loot function behind
-//! Upcoming Creator Features) and the app-data ones (spawn groups, features, feature rules) load.
+//! fragments, where the gated documents (a loot function behind Upcoming Creator Features) and
+//! the app-data ones (spawn groups, features, feature rules) load.
 
 use crate::common::fragments;
 use crate::common::responder;
@@ -36,8 +36,8 @@ mod unprinted {
 use std::path::PathBuf;
 
 use bedrock_addon::load::{
-    AppData, CollectionSet, Experiment, Experiments, LoadOptions, RepositoryLoader, Residency,
-    RootId, Source, StackLoader, StackOptions,
+    AppData, CollectionSet, LoadOptions, RepositoryLoader, Residency, RootId, Source, StackLoader,
+    StackOptions,
 };
 use bedrock_addon::pack::{OpenOptions, PackOrigin, StackSet, WorldPacks};
 use bedrock_addon::storage::PackPath;
@@ -183,13 +183,7 @@ fn rewritten_fixture(rewrite: Rewrite<'_>) -> (Responder, LoadOptions) {
 /// The options of the second pass: every experiment a world can turn on, the two toggles, and
 /// the app-data fragments.
 fn everything_on() -> LoadOptions {
-    let mut experiments = Experiments::new();
-    for experiment in Experiment::ALL {
-        // An experiment without a save name is one vanilla never turns on.
-        if experiment.save_name().is_some() {
-            experiments.insert(*experiment);
-        }
-    }
+    let experiments = bedrock_addon_test_support::experiments::every_toggle();
     LoadOptions {
         experiments,
         beta_apis: true,
@@ -345,12 +339,9 @@ fn every_completion_order_gives_the_same_report_and_collections() {
 
 /// What the second pass loads that the default pass cannot, each as the collection it is in
 /// and a text only the loaded document has in that collection's `Debug`: the registry entry of
-/// a document behind an experiment (the POI fragment) and of the app-data documents
-/// (spawn groups; features and feature rules), the simplified spawn rules that
-/// the Simplified Spawn Rules experiment routes (the type, since the classic parser loads the
-/// same file without it), a loot function behind Upcoming Creator Features (its variant, since
-/// without the toggle it is dropped and the table loads), and a name of the game's own
-/// credits, which only the app data has.
+/// the app-data documents (spawn groups; features and feature rules), a loot function behind
+/// Upcoming Creator Features (its variant, since without the toggle it is dropped and the table
+/// loads), and a name of the game's own credits, which only the app data has.
 ///
 /// An identifier alone is no proof: a file that is refused names its identifier in the
 /// finding's text. `document` asks for the registry entry, `<identifier>: Document {`.
@@ -367,16 +358,8 @@ fn gated() -> Vec<(&'static str, String)> {
     }
     #[allow(unused_mut, reason = "every entry is behind its family's feature")]
     let mut gated: Vec<(&'static str, String)> = Vec::new();
-    #[cfg(feature = "poi")]
-    gated.push(("Poi", document("determinism:forge")));
     #[cfg(all(feature = "spawn_rules", feature = "spawn_groups"))]
-    gated.extend([
-        ("SpawnGroups", document("determinism:raiders")),
-        (
-            "SpawnRules",
-            String::from("Simplified(SimplifiedSpawnRules {"),
-        ),
-    ]);
+    gated.push(("SpawnGroups", document("determinism:raiders")));
     #[cfg(feature = "loot")]
     gated.push(("LootTables", String::from("CarryOverBlockEntityData {")));
     #[cfg(all(feature = "feature", feature = "feature_rules"))]
@@ -1937,7 +1920,7 @@ fn every_registry_and_path_map_gives_its_unprinted_part() {
     assert_eq!(given, shown);
     assert_eq!(
         shown.len(),
-        71,
+        72,
         "the registries and path maps of the two stacks"
     );
     // At any depth: a collection's `Debug` has as many registries and path maps in it as

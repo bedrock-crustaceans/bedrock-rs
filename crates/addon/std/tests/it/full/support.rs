@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 use bedrock_addon::diagnostic::{Diagnostic, DiagnosticDetail, Diagnostics, Severity};
 use bedrock_addon::id::Kind;
 use bedrock_addon::load::{
-    BuiltIns, Experiment, Experiments, LoadOptions, RECOMMENDED_JOB_STACK, Residency, StackOptions,
+    BuiltIns, Experiments, LoadOptions, RECOMMENDED_JOB_STACK, Residency, StackOptions,
 };
 use bedrock_addon::pack::{LinkOptions, PackOrigin, PackStack, StackSet};
 use bedrock_addon_std::{DirSource, Driver, Options, Strategy, read_app_data};
@@ -165,13 +165,11 @@ impl Run {
 
 /// Every experiment a world can turn on, and the two toggles.
 pub fn everything_on() -> (Experiments, bool, bool) {
-    let mut experiments = Experiments::new();
-    for experiment in Experiment::ALL {
-        if experiment.save_name().is_some() {
-            experiments.insert(*experiment);
-        }
-    }
-    (experiments, true, true)
+    (
+        bedrock_addon_test_support::experiments::every_toggle(),
+        true,
+        true,
+    )
 }
 
 /// A host for the link pass that answers for the game's own content where the crate has no
@@ -652,6 +650,7 @@ pub fn documents(set: &StackSet) -> Counts {
         merged resource music;
         group resource sound_files;
         entries behavior sound_definitions_server;
+        entries behavior shifts;
         group resource deferred_settings;
         merged resource ui;
         entries resource blocks_client;

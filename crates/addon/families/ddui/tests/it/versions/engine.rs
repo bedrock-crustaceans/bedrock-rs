@@ -25,7 +25,7 @@ fn hinted(d: &Diagnostics, code: &CodeDef<1>) -> Vec<String> {
 fn the_1_26_45_catalogue_reads_the_types_it_adds() {
     let text = root_json("demo:screen", C12);
     let document = loads(root_in(&text, &cx(E45, false)));
-    let panel = &document.layout.markup[0];
+    let panel = &document.layout[0];
     assert_eq!(
         panel.children()[0].component,
         Component::ScrollableGridLayout
@@ -43,8 +43,11 @@ fn the_1_26_45_catalogue_reads_the_types_it_adds() {
 /// The engine the crate tracks is past 1.26.45.
 #[test]
 fn the_tracked_engine_reads_the_1_26_45_types() {
+    let renamed = C12
+        .replace("\"Visibility\"", "\"minecraft:visibility\"")
+        .replace("\"Form.Image\"", "\"minecraft:form_image\"");
     loads(root_in(
-        &root_json("demo:screen", C12),
+        &root_json70("demo:screen", &renamed),
         &LoadContext::detached(),
     ));
 }
@@ -184,7 +187,7 @@ fn a_scrollable_grid_takes_list_content() {
               { "component": "ScrollableGridLayout", "children": [] } ] }"#,
     );
     let document = loads(root_in(&text, &cx(E45, false)));
-    assert_eq!(document.layout.markup[0].children()[0].children().len(), 5);
+    assert_eq!(document.layout[0].children()[0].children().len(), 5);
 }
 
 /// On 1.26.45 neither an `ExtensionPoint` nor a `Panel.CloseButton` is list content.
@@ -344,4 +347,126 @@ fn the_1_26_20_vanilla_roots_load_on_1_26_20_without_a_finding() {
         assert!(document.extension_points().is_empty(), "{name}");
         assert_eq!(document.attribs.root_point, "minecraft:screen", "{name}");
     }
+}
+
+/// The root of Mojang's `DocumentLayoutCerealUnitTests`, up to its `layout`.
+const LAYOUT_ROOT: &str = r#"{ "format_version": "1.21.130", "minecraft:ui-root": { "description": { "identifier": "demo:layout" }, "attribs": { "root_point": "minecraft:screen" }"#;
+
+#[test]
+fn the_layout_is_an_array_from_1_26_70() {
+    let text =
+        format!(r#"{LAYOUT_ROOT}, "layout": [ {{ "component": "Panel", "children": [] }} ] }} }}"#);
+    let document = loads(root_in(&text, &cx(E70, false)));
+    assert!(document.diagnostics().is_empty());
+}
+
+/// Mojang removed the `markup` wrapper in place, under the same `format_version`.
+#[test]
+fn the_markup_wrapper_is_refused_from_1_26_70() {
+    let text = format!(
+        r#"{LAYOUT_ROOT}, "layout": {{ "markup": [ {{ "component": "Panel", "children": [] }} ] }} }} }}"#
+    );
+    assert_eq!(
+        refused_on(&text, E70),
+        [error_at("core/invalid_type", "minecraft:ui-root/layout")]
+    );
+}
+
+#[test]
+fn the_layout_array_is_refused_before_1_26_70() {
+    let text =
+        format!(r#"{LAYOUT_ROOT}, "layout": [ {{ "component": "Panel", "children": [] }} ] }} }}"#);
+    assert_eq!(
+        refused_on(&text, E60),
+        [error_at("core/invalid_type", "minecraft:ui-root/layout")]
+    );
+}
+
+/// The files of each engine's vanilla and test packs, read by their own engine's catalogue:
+/// the writer writes the newest shape only, so these older documents are read and not written
+/// back.
+// Sources: GDK Dev-1.26.2004 `data/resource_packs/vanilla_1.21.130/ddui/root/` and
+// `data/test/assets/OreUIDataDrivenScreenTests/TestRP/ddui/root/`, GDK Retail-1.26.4501
+// `data/resource_packs/vanilla_1.21.130/ddui/root/`, 1.26.60 `resource_packs/script_ui/ddui/root/`.
+#[test]
+fn the_vanilla_roots_of_each_older_engine_read_with_its_catalogue() {
+    for (dir, engine, count) in [
+        ("vanilla_1_26_20/root", E20, 8),
+        ("vanilla_1_26_45/root", E45, 8),
+        ("script_ui_1_26_60/root", E60, 2),
+        ("test_pack/root", E20, 1),
+    ] {
+        let files = fixture_files(dir);
+        assert_eq!(files.len(), count, "{dir}");
+        for (name, text) in &files {
+            let document = loads(root_in(text, &cx(engine, true)));
+            assert!(document.diagnostics().is_empty(), "{dir}/{name}");
+        }
+    }
+}
+
+/// Mojang's `FormPanelWithFormChildren_Load_ChildrenAreParsed` in a `minecraft:context`: the
+/// control names of 1.26.70.
+const RENAMED_LAYOUT: &str = r#"{ "component": "minecraft:context", "children": [ { "component": "minecraft:form_panel", "attribs": { "colorMode": "modalForm", "stacked": false }, "children": [ { "component": "minecraft:form_text", "attribs": { "type": "header", "text": "Title" } }, { "component": "minecraft:form_spacing" }, { "component": "minecraft:form_close_button", "attribs": { "onClick": {} } } ] } ] }"#;
+
+#[test]
+fn the_renamed_controls_read_from_1_26_70() {
+    let document = loads(root70(&root_json70("demo:screen", RENAMED_LAYOUT)));
+    assert!(document.diagnostics().is_empty());
+}
+
+#[test]
+fn the_old_control_names_are_refused_from_1_26_70_naming_the_last_engine_that_had_them() {
+    let text = root_json70(
+        "demo:screen",
+        &RENAMED_LAYOUT.replacen("minecraft:context", "Context", 1),
+    );
+    let at = format!("{ROOT_KEY}/layout/0/component");
+    assert_eq!(
+        refused_on(&text, E70),
+        [
+            error_at("core/invalid_value", &at),
+            (Severity::Info, "core/field_until_engine", at)
+        ]
+    );
+    assert_eq!(
+        hinted(&rejects(root70(&text)), &codes::FIELD_UNTIL_ENGINE),
+        [E60.to_string()]
+    );
+}
+
+#[test]
+fn the_new_control_names_are_refused_before_1_26_70_naming_the_engine_that_has_them() {
+    let text = root_json("demo:screen", RENAMED_LAYOUT);
+    let at = format!("{ROOT_KEY}/layout/markup/0/component");
+    assert_eq!(
+        refused_on(&text, E60),
+        [
+            error_at("core/invalid_value", &at),
+            (Severity::Info, "core/field_since_engine", at)
+        ]
+    );
+    assert_eq!(
+        hinted(
+            &rejects(root_in(&text, &cx(E60, false))),
+            &codes::FIELD_SINCE_ENGINE
+        ),
+        [E70.to_string()]
+    );
+}
+
+#[test]
+fn the_mc_controls_are_refused_before_1_26_70_naming_the_engine_that_has_them() {
+    let text = root_json(
+        "demo:screen",
+        r#"{ "component": "minecraft:form.panel", "children": [] }"#,
+    );
+    let at = format!("{ROOT_KEY}/layout/markup/0/component");
+    assert_eq!(
+        refused_on(&text, E60),
+        [
+            error_at("core/invalid_value", &at),
+            (Severity::Info, "core/field_since_engine", at)
+        ]
+    );
 }

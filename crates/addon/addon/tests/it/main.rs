@@ -126,6 +126,8 @@ mod render_controller;
 mod script_bundle;
 #[cfg(all(feature = "script", feature = "server_config"))]
 mod script_module;
+#[cfg(feature = "shifts")]
+mod shifts;
 #[cfg(feature = "skin")]
 mod skin;
 #[cfg(feature = "sound_bindings")]

@@ -169,6 +169,13 @@ const PLATFORMS: [uuid::Uuid; 5] = [
 /// order. Then the client's base-game resource stack: the
 /// experiment packs in the order of vanilla's table, `vanilla_music`, the platform packs,
 /// `vanilla_trial`, the resource slices, `oreui`, `vanilla`, `vanilla_base`, `persona`.
+///
+/// Two packs the client pushes are left in group 0 on purpose. The editor annotations pack
+/// (`editor-annotations`) is pushed right after the offhand parity pack, but only in an editor
+/// world, which nothing in `LoadOptions` names; and the script UI pack (`script_ui`) sits
+/// between `oreui` and `vanilla` in the game (a gap older than 1.26.70). Nothing reads either
+/// from its place. The test agent pack the client pushes lives under `test/`, which this world
+/// never reads.
 fn resource_layer_rank(id: &PackIdVersion) -> (u8, usize) {
     let in_package = id.version.major == 0 && id.version.minor == 0 && id.version.patch == 1;
     let experiment = bedrock_addon::pack::VANILLA_EXPERIMENTAL_PACKS

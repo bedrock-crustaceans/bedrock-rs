@@ -306,7 +306,8 @@ fn a_camera_presets_aim_assist_preset_resolves_against_the_aim_assist_presets() 
         "cameras/presets/c.json",
         r#"{"format_version": "1.21.60", "minecraft:camera_preset": {"identifier": "test:c", "inherit_from": "minecraft:free", "aim_assist": {"preset": "test:no_such_preset"}}}"#.to_owned(),
     )]);
-    // Neither folder checks it; the information is ours.
+    // Neither folder checks it at load (the client logs it when the camera preset is
+    // activated): the information is ours.
     let told: Vec<String> = d
         .iter()
         .filter(|f| f.code.kind() == Kind::UnresolvedReference && f.severity == Severity::Info)

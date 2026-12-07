@@ -1,7 +1,6 @@
 //! Spawn smoke over the game's own files: the vanilla spawn rules of the sample packs'
 //! `behavior_pack/` and of the server install's behaviour packs load through `Driver` into
-//! `bp.spawn_rules()` with zero error-level diagnostics, with the Simplified Spawn Rules
-//! experiment off and on; the raid spawn groups of the client and server app data
+//! `bp.spawn_rules()` with zero error-level diagnostics; the raid spawn groups of the client and server app data
 //! (`definitions/spawn_groups`, read with `read_app_data`) load into `bp.spawn_groups()`, all
 //! seven, without a finding. MCB documents (baked documents the loaders do not decode) are
 //! counted apart.
@@ -18,7 +17,7 @@ use std::path::Path;
 use bedrock_addon::diagnostic::Severity;
 use bedrock_addon::families::spawn_rules::SpawnRules;
 use bedrock_addon::id::SpawnGroupId;
-use bedrock_addon::load::{Experiment, Experiments, LoadOptions, StackOptions};
+use bedrock_addon::load::{LoadOptions, StackOptions};
 use bedrock_addon::pack::{PackOrigin, StackSet};
 use bedrock_addon_std::{DirSource, Driver, Options, Strategy, read_app_data};
 
@@ -37,14 +36,9 @@ fn spawn_mcb(dirs: &[&Path]) -> usize {
     .total()
 }
 
-/// The world options: the experiment on or off, the app data when given.
-fn options(experiment: bool, app_data: Option<&Path>) -> LoadOptions {
-    let mut experiments = Experiments::new();
-    if experiment {
-        experiments.insert(Experiment::SimplifiedSpawnRules);
-    }
+/// The world options: the app data when given.
+fn options(app_data: Option<&Path>) -> LoadOptions {
     LoadOptions {
-        experiments,
         app_data: app_data.map(|dir| read_app_data(dir).expect("the app data reads")),
         ..LoadOptions::default()
     }
@@ -68,53 +62,50 @@ fn stacks(dirs: &[&Path], world_behavior: &[u8], options: LoadOptions) -> StackS
         .unwrap()
 }
 
-/// Loads the spawn rules of `dirs` with the experiment off and on: how many loaded and in which
-/// shape, warnings by code, and no error but MCB documents.
+/// Loads the spawn rules of `dirs`: how many loaded and in which shape, warnings by code, and no
+/// error but MCB documents.
 fn check_rules(source: &str, dirs: &[&Path], world_behavior: &[u8]) {
     let on_disk = spawn_mcb(dirs);
-    for experiment in [false, true] {
-        let set = stacks(dirs, world_behavior, options(experiment, None));
-        let rules = set.behavior.spawn_rules();
-        let mut mcb = 0;
-        let mut errors = Vec::new();
-        let mut warnings: BTreeMap<&str, usize> = BTreeMap::new();
-        for finding in rules.diagnostics() {
-            if finding.severity == Severity::Warning {
-                *warnings.entry(finding.code.id()).or_default() += 1;
-            }
-            if finding.severity < Severity::Error {
-                continue;
-            }
-            if finding.is(&core_codes::UNSUPPORTED_FILE_FORMAT) && mcb < on_disk {
-                mcb += 1;
-                continue;
-            }
-            errors.push(finding.to_string());
+    let set = stacks(dirs, world_behavior, options(None));
+    let rules = set.behavior.spawn_rules();
+    let mut mcb = 0;
+    let mut errors = Vec::new();
+    let mut warnings: BTreeMap<&str, usize> = BTreeMap::new();
+    for finding in rules.diagnostics() {
+        if finding.severity == Severity::Warning {
+            *warnings.entry(finding.code.id()).or_default() += 1;
         }
-        let simplified = rules
-            .iter()
-            .filter(|(_, d)| matches!(d.value(), SpawnRules::Simplified(_)))
-            .count();
-        eprintln!(
-            "{source} (experiment {}): {} spawn rules ({simplified} simplified) over {} packs, {} rejected files, {mcb} MCB documents ({on_disk} on disk), {} errors, warnings {warnings:?}",
-            if experiment { "on" } else { "off" },
-            rules.len(),
-            set.behavior.packs().len(),
-            rules.rejected().len(),
-            errors.len(),
-        );
-        for error in &errors {
-            eprintln!("{source}: {error}");
+        if finding.severity < Severity::Error {
+            continue;
         }
-        assert!(errors.is_empty(), "{source}: {} errors", errors.len());
-        // Neither tree has a spawn rule warning, with the experiment off or on: the pin is exact.
-        game_files::assert_warnings(source, &warnings, &[]);
-        assert_eq!(
-            rules.rejected().len(),
-            mcb,
-            "{source}: only MCB documents are rejected"
-        );
+        if finding.is(&core_codes::UNSUPPORTED_FILE_FORMAT) && mcb < on_disk {
+            mcb += 1;
+            continue;
+        }
+        errors.push(finding.to_string());
     }
+    let simplified = rules
+        .iter()
+        .filter(|(_, d)| matches!(d.value(), SpawnRules::Simplified(_)))
+        .count();
+    eprintln!(
+        "{source}: {} spawn rules ({simplified} simplified) over {} packs, {} rejected files, {mcb} MCB documents ({on_disk} on disk), {} errors, warnings {warnings:?}",
+        rules.len(),
+        set.behavior.packs().len(),
+        rules.rejected().len(),
+        errors.len(),
+    );
+    for error in &errors {
+        eprintln!("{source}: {error}");
+    }
+    assert!(errors.is_empty(), "{source}: {} errors", errors.len());
+    // Neither tree has a spawn rule warning: the pin is exact.
+    game_files::assert_warnings(source, &warnings, &[]);
+    assert_eq!(
+        rules.rejected().len(),
+        mcb,
+        "{source}: only MCB documents are rejected"
+    );
 }
 
 #[test]
@@ -134,7 +125,7 @@ fn server_install_spawn_rules_load_without_errors() {
 /// Loads the app data at `root` (the directory holding `definitions/`) under an empty
 /// behaviour stack and checks the seven raid groups.
 fn check_groups(source: &str, root: &Path, packs: &Path) {
-    let set = stacks(&[packs], b"[]", options(false, Some(root)));
+    let set = stacks(&[packs], b"[]", options(Some(root)));
     let groups = set.behavior.spawn_groups();
     let findings: Vec<String> = groups.diagnostics().map(ToString::to_string).collect();
     eprintln!(

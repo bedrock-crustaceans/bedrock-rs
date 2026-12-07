@@ -34,7 +34,7 @@
 //!
 //! The list is expanded one line at a time (a recursive macro), and each line costs two levels
 //! of the crate's recursion limit (`@munch` takes the line to `@line`, which hands the rest back
-//! to `@munch`). The 58 lines of the family list take some 120 levels, and the list's own
+//! to `@munch`). The 59 lines of the family list take some 122 levels, and the list's own
 //! wrappers add about 2, so the default limit of 128 holds with a few levels to spare; a crate
 //! attribute `recursion_limit` is needed again only when the list outgrows it (a few more
 //! lines).

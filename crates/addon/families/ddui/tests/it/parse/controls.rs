@@ -1,7 +1,7 @@
 //! The controls of a markup on the 1.26.20 catalogue: `component`, `attribs` and `children`,
 //! and which control may stand where. Every finding is an error and the file is not loaded.
 
-use bedrock_addon_family_ddui::Component;
+use bedrock_addon_family_ddui::{Component, McMembers};
 
 use crate::common::*;
 
@@ -12,7 +12,7 @@ fn attribs_are_held_opaque() {
     );
     let document = loads(root(&text));
     assert!(document.diagnostics().is_empty());
-    let button = &document.layout.markup[0].children()[0];
+    let button = &document.layout[0].children()[0];
     assert_eq!(button.component, Component::FormButton);
     let attribs = button.attribs.as_ref().unwrap().as_object().unwrap();
     assert_eq!(attribs.len(), 3);
@@ -29,7 +29,7 @@ fn attribs_of_any_json_type_load() {
         ));
         let document = loads(root(&text));
         assert!(
-            document.layout.markup[0].children()[0].attribs.is_some(),
+            document.layout[0].children()[0].attribs.is_some(),
             "{attribs}"
         );
     }
@@ -156,7 +156,7 @@ fn empty_children_load() {
         "demo:screen",
         r#"{ "component": "Panel", "children": [] }"#,
     )));
-    assert_eq!(document.layout.markup[0].children, Some(Vec::new()));
+    assert_eq!(document.layout[0].children, Some(Vec::new()));
 }
 
 #[test]
@@ -337,7 +337,7 @@ fn a_grid_takes_items_and_lists() {
               { "component": "Container.Item", "attribs": { "item": 1 } } ] }"#,
     );
     let document = loads(root(&text));
-    let grid = &document.layout.markup[0].children()[0];
+    let grid = &document.layout[0].children()[0];
     assert_eq!(grid.component, Component::ContainerFixedGridLayout);
     assert_eq!(grid.children().len(), 2);
     assert_eq!(
@@ -369,7 +369,7 @@ fn contexts_and_layouts_nest() {
              { "component": "Context", "attribs": { "data": { "$path": "$.x" } }, "children": [ { "component": "Panel", "children": [] } ] } ] } ] }"#,
     );
     let document = loads(root(&text));
-    let mut control = &document.layout.markup[0];
+    let mut control = &document.layout[0];
     let mut seen = vec![control.component];
     while let Some(next) = control.children().first() {
         seen.push(next.component);
@@ -423,7 +423,105 @@ fn a_finding_after_a_member_written_twice_keeps_its_place_in_the_file() {
 fn of_a_component_written_twice_the_last_stands() {
     let text = panel(r#"{ "component": "Nope", "component": "Form.Divider" }"#);
     assert_eq!(
-        loads(root(&text)).layout.markup[0].children()[0].component,
+        loads(root(&text)).layout[0].children()[0].component,
         Component::FormDivider
     );
+}
+
+/// Mojang's `FormControls_Load_AllNewFormControlNames`: the four controls that bind `attribs`
+/// only, in a `minecraft:form_panel`.
+#[test]
+fn the_form_controls_of_1_26_70_keep_their_attribs() {
+    let text = root_json70(
+        "demo:screen",
+        r#"{ "component": "minecraft:form_panel", "children": [
+            { "component": "minecraft:form_dropdown", "attribs": { "options": [] } },
+            { "component": "minecraft:form_slider", "attribs": {} },
+            { "component": "minecraft:form_switch", "attribs": {} },
+            { "component": "minecraft:form_textfield", "attribs": {} } ] }"#,
+    );
+    let document = loads(root70(&text));
+    let panel = &document.layout[0];
+    let kept: Vec<(Component, bool)> = panel
+        .children()
+        .iter()
+        .map(|control| (control.component, control.attribs.is_some()))
+        .collect();
+    assert_eq!(
+        kept,
+        [
+            (Component::MinecraftFormDropdown, true),
+            (Component::MinecraftFormSlider, true),
+            (Component::MinecraftFormSwitch, true),
+            (Component::MinecraftFormTextField, true),
+        ]
+    );
+}
+
+/// An `McForm` control has no `attribs`: its members are at the top of the control.
+#[test]
+fn an_mc_form_text_refuses_attribs() {
+    let text = root_json70(
+        "demo:screen",
+        r#"{ "component": "minecraft:form.panel", "children": [ { "component": "minecraft:form.text", "attribs": {} } ] }"#,
+    );
+    assert_eq!(
+        refused_on(&text, E70),
+        [error_at(
+            "core/unrecognized_field",
+            &format!("{ROOT_KEY}/layout/0/children/0/attribs")
+        )]
+    );
+}
+
+/// Mojang's `McComponents_LoadWithoutProperties_TypedAttributesRemainAbsent`: a member that is
+/// not written is absent, not defaulted.
+#[test]
+fn mc_controls_without_members_read_absent() {
+    let text = root_json70(
+        "demo:screen",
+        r#"{ "component": "minecraft:form.panel", "children": [
+            { "component": "minecraft:form.text" },
+            { "component": "minecraft:primitive_checkbox" },
+            { "component": "minecraft:form.textfield" } ] }"#,
+    );
+    let document = loads(root70(&text));
+    let panel = &document.layout[0];
+    assert_eq!(panel.mc, McMembers::default());
+    let below: Vec<(Component, &McMembers)> = panel
+        .children()
+        .iter()
+        .map(|control| (control.component, &control.mc))
+        .collect();
+    assert_eq!(
+        below,
+        [
+            (Component::McFormText, &McMembers::default()),
+            (Component::McFormCheckbox, &McMembers::default()),
+            (Component::McFormTextField, &McMembers::default()),
+        ]
+    );
+}
+
+/// The vanilla `mc_custom_form.json`: an explicit `false` and an empty string are present.
+// Source: 1.26.70 `resource_packs/script_ui/ddui/root/mc_custom_form.json`.
+#[test]
+fn an_mc_form_panel_keeps_false_and_empty_members() {
+    let files = fixture_files("script_ui_1_26_70/root");
+    let document = loads(root_in(
+        fixture_text(&files, "mc_custom_form.json"),
+        &cx(E70, true),
+    ));
+    let panel = &document.layout[0];
+    assert_eq!(panel.mc.style_id.as_deref(), Some("modalForm"));
+    let below = panel.children();
+    assert_eq!(below[4].mc.checked, Some(true));
+    assert_eq!(below[6].mc.checked, Some(false));
+    let field = &below[8];
+    assert_eq!(field.component, Component::McFormTextField);
+    assert_eq!(field.mc.value.as_deref(), Some(""));
+    assert_eq!(field.mc.label.as_deref(), Some("Enter text"));
+    assert_eq!(field.mc.max_length, Some(32));
+    assert_eq!(below[3].mc.text.as_deref(), Some("Checkbox 1"));
+    assert_eq!(below[3].attribs, None);
 }

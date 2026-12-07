@@ -1,13 +1,11 @@
-//! The determinism rule for the POI group with the experiment on: the stack
-//! loader's result is the same for every order in which reads and jobs complete. The
-//! crate-wide `tests/it/determinism.rs` loads without experiments, where the POI fragment only
-//! contributes the gate's finding, so the fragment and a pack with every
-//! cross-document finding are driven here through the same test responder.
+//! The determinism rule for the POI group: the stack loader's result is the same for every
+//! order in which reads and jobs complete. The crate-wide `tests/it/determinism.rs` drives the
+//! POI fragment too; a pack with every cross-document finding is driven here through the same
+//! test responder.
 
 use bedrock_addon::diagnostic::Severity;
 use bedrock_addon::load::{
-    Experiment, Experiments, LoadOptions, RepositoryLoader, Residency, RootId, Source, StackLoader,
-    StackOptions,
+    LoadOptions, RepositoryLoader, Residency, RootId, Source, StackLoader, StackOptions,
 };
 use bedrock_addon::pack::{OpenOptions, PackOrigin, WorldPacks};
 
@@ -93,13 +91,7 @@ fn load(template: &Responder, order: Order, residency: Residency) -> (String, Ve
         OpenOptions::default(),
     );
     let repository = responder.drive(&mut repository);
-    let mut experiments = Experiments::new();
-    experiments.insert(Experiment::Poi);
-    let options = LoadOptions {
-        experiments,
-        ..LoadOptions::default()
-    };
-    let set = repository.stacks(&world(), options);
+    let set = repository.stacks(&world(), LoadOptions::default());
     let stack_options = StackOptions {
         behavior: residency,
         resource: residency,

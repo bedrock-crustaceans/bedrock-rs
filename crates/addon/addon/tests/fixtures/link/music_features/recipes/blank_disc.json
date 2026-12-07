@@ -1,0 +1,1 @@
+{"format_version":"1.26.50","minecraft:recipe_shaped":{"description":{"identifier":"minecraft:blank_disc"},"tags":["crafting_table"],"pattern":[" G ","GPG"," G "],"key":{"G":{"item":"minecraft:glass_pane"},"P":{"item":"minecraft:paper"}},"unlock":[{"item":"minecraft:glass_pane"},{"item":"minecraft:paper"}],"result":{"item":"minecraft:blank_disc","count":1}}}

@@ -1,6 +1,10 @@
 //! The game's own documents.
 
-use bedrock_addon_family_particle::component::{EmitterLocalSpace, EmitterShapeCustom};
+use bedrock_addon_core::molang::Molang;
+use bedrock_addon_family_particle::component::{
+    EmitterLocalSpace, EmitterShapeCustom, ParticleAppearanceLighting, ParticleInitialSpeed,
+    ParticleMotionCollision, ParticleMotionParametric,
+};
 
 use crate::common::{assert_lacks, findings, fixture, loaded, loads, object, pack_context, texts};
 
@@ -19,15 +23,15 @@ fn the_vanilla_arrow_spell_emitter_reads_without_a_finding() {
     assert_eq!(direction[0], object("Math.random(-1, 1)", 0));
 }
 
-/// A hand-written vanilla file at 1.26.30 is read by the 1.20.80 struct, and its local space
-/// is held as the game holds it. The one finding is ours: the file's `velocity: true` beside
+/// A hand-written vanilla file at 1.26.30 is read by the 1.20.80 struct and upgraded, and its
+/// local space is held as the game holds it. The one finding is ours: the file's `velocity: true` beside
 /// `position: true` counts for nothing.
 #[test]
 fn the_vanilla_geyser_reads_with_a_note_on_its_velocity() {
     let text = fixture("vanilla/geyser_plume.particle.json");
     let effect = loads(&text, &pack_context(1, 26, 30));
     assert_eq!(effect.version().parsed_as.to_string(), "1.20.80");
-    assert!(!effect.version().upgraded);
+    assert!(effect.version().upgraded);
     assert_eq!(
         findings(effect.diagnostics()),
         [
@@ -39,6 +43,36 @@ fn the_vanilla_geyser_reads_with_a_note_on_its_velocity() {
         (space.position, space.rotation, space.velocity),
         (Some(true), Some(false), Some(false))
     );
+}
+
+/// The first vanilla file of the 1.26.70 slice loads as that slice, without a finding: the
+/// lighting marker, the scalar initial speed, an empty collision event list and a rotation in
+/// Molang.
+#[test]
+fn the_vanilla_freezing_ambient_reads_as_the_1_26_70_slice() {
+    let text = fixture("vanilla/freezing_ambient.json");
+    let effect = loads(&text, &pack_context(1, 26, 70));
+    assert_eq!(effect.version().parsed_as.to_string(), "1.26.70");
+    assert!(!effect.version().upgraded);
+    assert_eq!(findings(effect.diagnostics()), [] as [&str; 0]);
+    assert!(
+        effect
+            .components
+            .get::<ParticleAppearanceLighting>()
+            .is_some()
+    );
+    let speed = effect.components.get::<ParticleInitialSpeed>().unwrap();
+    assert!(matches!(speed, ParticleInitialSpeed::Uniform(_)));
+    let collision = effect.components.get::<ParticleMotionCollision>().unwrap();
+    assert_eq!(
+        collision
+            .events
+            .as_ref()
+            .map(|events| events.as_slice().len()),
+        Some(0)
+    );
+    let parametric = effect.components.get::<ParticleMotionParametric>().unwrap();
+    assert!(matches!(parametric.rotation, Some(Molang::Expr(_))));
 }
 
 /// The engine's embedded 1.10.0 documents and the vanilla 1.26.50 poplar leaves (a box with

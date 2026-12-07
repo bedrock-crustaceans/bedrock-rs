@@ -11,9 +11,12 @@ use bedrock_addon_json::Value;
 /// A data-driven UI root (`minecraft:ui-root`): a named screen, a tree of controls.
 ///
 /// JSON: `{"format_version": "1.21.130", "minecraft:ui-root": {"description": {"identifier":
-/// "demo:screen"}, "attribs": {"root_point": "minecraft:screen"}, "layout": {"markup":
-/// [{"component": "Panel", "children": []}]}}}`. Every member is required; a member the client
-/// does not bind fails the file.
+/// "demo:screen"}, "attribs": {"root_point": "minecraft:screen"}, "layout":
+/// [{"component": "Panel", "children": []}]}}`. Every member is required; a member the client
+/// does not bind fails the file. The `layout` is the array of controls from engine 1.26.70; an
+/// earlier engine reads it as `{"markup": [...]}`, and the writer, which has no engine to ask,
+/// writes the array (and the 1.26.70 control names), so a written root does not load in a game
+/// older than 1.26.70.
 #[derive(Clone, Debug, PartialEq, Schema)]
 #[doc(alias = "minecraft:ui-root")]
 #[doc(alias = "UIRoot")]
@@ -22,9 +25,11 @@ pub struct UiRoot {
     pub description: RootDescription,
     /// JSON `attribs`.
     pub attribs: RootAttribs,
-    /// JSON `layout`. The top-level controls of a root are of
-    /// [`ChildSet::RootControl`](crate::ChildSet::RootControl).
-    pub layout: Layout,
+    /// JSON `layout`: the top-level controls, at least one, of
+    /// [`ChildSet::RootLayout`](crate::ChildSet::RootLayout) (of
+    /// [`ChildSet::RootControl`](crate::ChildSet::RootControl) before engine 1.26.70).
+    #[schema(read_with = read::layout)]
+    pub layout: Vec<Control>,
 }
 
 /// The `description` of a root.
@@ -46,20 +51,13 @@ pub struct RootAttribs {
     pub root_point: String,
 }
 
-/// The `layout` of a root or a composition.
-#[derive(Clone, Debug, Default, PartialEq, Schema)]
-pub struct Layout {
-    /// The top-level controls (JSON `markup`), at least one.
-    #[schema(read_with = read::markup)]
-    pub markup: Vec<Control>,
-}
-
 /// A data-driven UI composition (`minecraft:ui-composition`): a named list of controls that
-/// can be spliced into a root at one of its `ExtensionPoint` controls.
+/// can be spliced into a root at one of its extension point controls.
 ///
 /// JSON: `{"format_version": "1.21.130", "minecraft:ui-composition": {"description":
-/// {"identifier": "demo:extra"}, "attribs": {}, "layout": {"markup": [{"component":
-/// "Form.Divider"}]}}}`. `attribs` is required even when it is empty.
+/// {"identifier": "demo:extra"}, "attribs": {}, "layout": [{"component":
+/// "minecraft:form_divider"}]}}`. `attribs` is required even when it is empty. The `layout` is
+/// read and written as a root's is.
 #[derive(Clone, Debug, PartialEq, Schema)]
 #[doc(alias = "minecraft:ui-composition")]
 #[doc(alias = "UIComposition")]
@@ -68,9 +66,10 @@ pub struct UiComposition {
     pub description: CompositionDescription,
     /// JSON `attribs`.
     pub attribs: CompositionAttribs,
-    /// JSON `layout`. The top-level controls of a composition are of
+    /// JSON `layout`: the top-level controls, at least one, of
     /// [`ChildSet::PanelContent`](crate::ChildSet::PanelContent).
-    pub layout: Layout,
+    #[schema(read_with = read::layout)]
+    pub layout: Vec<Control>,
 }
 
 /// The `description` of a composition.
@@ -91,7 +90,9 @@ pub struct CompositionAttribs {
     pub extension_point: Option<String>,
 }
 
-/// One control: `{"component": "Form.Button", "attribs": {…}, "children": […]}`.
+/// One control: `{"component": "minecraft:form_button", "attribs": {…}, "children": […]}`, or,
+/// for the `McForm` types of engine 1.26.70, `{"component": "minecraft:form.text", "text": …}`:
+/// their members stand at the top of the control, beside `component`, and are in [`McMembers`].
 ///
 /// Which of `attribs` and `children` a control may or must write, and which control types may
 /// stand below it, is the [`Catalogue`](crate::Catalogue)'s of the engine that reads the file.
@@ -111,6 +112,50 @@ pub struct Control {
     /// The controls below (JSON `children`); `None` when the control writes none, which a
     /// control type with a child set may not.
     pub children: Option<Vec<Control>>,
+    /// The typed members at the top of an `McForm` control (engine 1.26.70); all absent for any
+    /// other control.
+    #[schema(flatten)]
+    pub mc: McMembers,
+}
+
+/// Declares [`McMembers`], each member once: its name is its JSON key, and the members that are
+/// written are told from the same list ([`McMembers::written`]).
+macro_rules! mc_members {
+    ($($(#[$doc:meta])* $member:ident: $ty:ty,)*) => {
+        /// The typed members of the `McForm` controls (engine 1.26.70), written at the top of the
+        /// control. Which of them a control type binds is the [`Catalogue`](crate::Catalogue)'s
+        /// ([`Catalogue::binds_member`](crate::Catalogue::binds_member)). None has a default: an absent
+        /// member stays absent, and `checked: false` and `value: ""` stay written.
+        #[derive(Clone, Debug, Default, PartialEq, Json)]
+        pub struct McMembers {$(
+            $(#[$doc])*
+            pub $member: Option<$ty>,
+        )*}
+
+        impl McMembers {
+            /// The JSON names of the members that are written.
+            pub(crate) fn written(&self) -> impl Iterator<Item = &'static str> {
+                [$((stringify!($member), self.$member.is_some())),*]
+                    .into_iter()
+                    .filter_map(|(name, written)| written.then_some(name))
+            }
+        }
+    };
+}
+
+mc_members! {
+    /// JSON `style_id` of `minecraft:form.panel`.
+    style_id: String,
+    /// JSON `text` of `minecraft:form.text`.
+    text: String,
+    /// JSON `checked` of `minecraft:primitive_checkbox`.
+    checked: bool,
+    /// JSON `value` of `minecraft:form.textfield`.
+    value: String,
+    /// JSON `label` of `minecraft:form.textfield`.
+    label: String,
+    /// JSON `max_length` of `minecraft:form.textfield`.
+    max_length: i32,
 }
 
 impl Control {
@@ -122,7 +167,7 @@ impl Control {
     /// The name an `ExtensionPoint` control declares: its `attribs.name`, when that is a
     /// string. `None` for every other control.
     pub fn extension_point_name(&self) -> Option<&str> {
-        if self.component != Component::ExtensionPoint {
+        if !self.component.is_extension_point() {
             return None;
         }
         let name = self.attribs.as_ref()?.as_object()?.get("name")?;
@@ -145,10 +190,10 @@ impl Drop for Control {
     }
 }
 
-/// Every control of `markup` and below, each before the controls below it, in document
+/// Every control of `layout` and below, each before the controls below it, in document
 /// order; no recursion.
-pub(crate) fn controls(markup: &[Control]) -> impl Iterator<Item = &Control> {
-    let mut pending: Vec<&Control> = markup.iter().rev().collect();
+pub(crate) fn controls(layout: &[Control]) -> impl Iterator<Item = &Control> {
+    let mut pending: Vec<&Control> = layout.iter().rev().collect();
     std::iter::from_fn(move || {
         let control = pending.pop()?;
         pending.extend(control.children().iter().rev());
@@ -162,7 +207,7 @@ impl UiRoot {
     /// without a string `attribs.name` declares nothing.
     pub fn extension_points(&self) -> Vec<&str> {
         let mut seen = HashSet::new();
-        controls(&self.layout.markup)
+        controls(&self.layout)
             .filter_map(Control::extension_point_name)
             .filter(|name| seen.insert(*name))
             .collect()
@@ -173,27 +218,27 @@ impl UiRoot {
     /// The root point every vanilla root is attached at.
     pub const SCREEN: &'static str = "minecraft:screen";
 
-    /// A root named `identifier`, attached at `minecraft:screen`, with `markup` as its
+    /// A root named `identifier`, attached at `minecraft:screen`, with `layout` as its
     /// top-level controls.
-    pub fn new(identifier: UiRootId, markup: Vec<Control>) -> Self {
+    pub fn new(identifier: UiRootId, layout: Vec<Control>) -> Self {
         Self {
             description: RootDescription { identifier },
             attribs: RootAttribs {
                 root_point: Self::SCREEN.to_owned(),
             },
-            layout: Layout { markup },
+            layout,
         }
     }
 }
 
 impl UiComposition {
-    /// A composition named `identifier` with `markup` as its controls and no extension
+    /// A composition named `identifier` with `layout` as its controls and no extension
     /// point.
-    pub fn new(identifier: UiCompositionId, markup: Vec<Control>) -> Self {
+    pub fn new(identifier: UiCompositionId, layout: Vec<Control>) -> Self {
         Self {
             description: CompositionDescription { identifier },
             attribs: CompositionAttribs::default(),
-            layout: Layout { markup },
+            layout,
         }
     }
 }
@@ -205,6 +250,7 @@ impl Control {
             component,
             attribs: None,
             children: None,
+            mc: McMembers::default(),
         }
     }
 
@@ -214,6 +260,7 @@ impl Control {
             component,
             attribs: None,
             children: Some(children),
+            mc: McMembers::default(),
         }
     }
 }

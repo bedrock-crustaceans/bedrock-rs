@@ -1,15 +1,13 @@
 //! What the pack stack decides for the POI group: which pack's definition wins, which type
-//! takes a block, how the documents of one tag in different packs are merged, and the
-//! experiment gate per pack.
+//! takes a block, and how the documents of one tag in different packs are merged.
 
 use bedrock_addon::diagnostic::{Diagnostic, DiagnosticDetail, Severity};
 use bedrock_addon::families::poi::Poi;
 use bedrock_addon::id::{BlockId, PoiTagId, PoiTypeId};
-use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::{Behavior, PackStack};
 
-use super::common::{block_of, describe, tag_of};
-use super::stacks::{fixture_stack, pack, stack, stack_with};
+use super::common::{block_of, describe};
+use super::stacks::{fixture_stack, pack, stack};
 
 /// A type identifier.
 fn ty(text: &str) -> PoiTypeId {
@@ -71,56 +69,9 @@ fn referenced(finding: &Diagnostic) -> Option<(&'static str, &str)> {
     }
 }
 
-/// A stack of one user pack of `files`, the experiment on.
+/// A stack of one user pack of `files`.
 fn one_pack(files: &[(&str, &str)]) -> PackStack<Behavior> {
     stack(vec![pack(10, files)])
-}
-
-#[test]
-fn the_gate_reports_once_per_pack_at_its_first_file() {
-    let forge = block_of("test:forge", "", r#"["minecraft:anvil"]"#);
-    let civic = tag_of("test:civic", "");
-    let top = pack(
-        10,
-        &[
-            ("poi/blocks/b.json", &forge),
-            ("poi/tags/a.json", &civic),
-            ("poi/blocks/sub/c.json", &forge),
-        ],
-    );
-    let low = pack(20, &[("poi/tags/z.json", &civic)]);
-    let bare = pack(30, &[("blocks/x.json", "{}")]);
-    let stack = stack_with(vec![top, low, bare], LoadOptions::default());
-    let poi = stack.poi();
-    let infos = found(poi, "core/missing_toggles");
-    assert_eq!(
-        poi.diagnostics().count(),
-        2,
-        "{}",
-        describe(poi.diagnostics())
-    );
-    let mut places: Vec<(Option<usize>, Option<&str>)> = infos
-        .iter()
-        .map(|d| {
-            (
-                d.location
-                    .pack
-                    .as_ref()
-                    .and_then(bedrock_addon::pack::PackRef::index),
-                file(d),
-            )
-        })
-        .collect();
-    places.sort();
-    assert_eq!(
-        places,
-        [
-            (Some(0), Some("poi/blocks/b.json")),
-            (Some(1), Some("poi/tags/z.json"))
-        ],
-        "one per pack with POI files, at the first in walk order"
-    );
-    assert!(infos.iter().all(|d| d.severity == Severity::Info));
 }
 
 #[test]

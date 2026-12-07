@@ -325,7 +325,7 @@ fn a_material_map_that_is_an_array_is_a_type_error() {
     );
 }
 
-// The data-driven UI documents keep their markup as JSON; their reader takes every object
+// The data-driven UI documents keep their controls as JSON; their reader takes every object
 // level as raw members after looking at the first token itself, so an array at each of them is
 // the same type error.
 #[cfg(feature = "ddui")]
@@ -339,29 +339,28 @@ fn data_driven_ui_object_levels_that_are_an_array_are_a_type_error() {
     };
     let description = r#"{"identifier": "demo:screen"}"#;
     let attribs = r#"{"root_point": "minecraft:screen"}"#;
-    let layout = r#"{"markup": [{"component": "Panel", "children": []}]}"#;
+    let layout = r#"[{"component": "Panel", "children": []}]"#;
     for (text, at) in [
         (root("[]", attribs, layout), "minecraft:ui-root/description"),
         (root(description, "[]", layout), "minecraft:ui-root/attribs"),
-        (root(description, attribs, "[]"), "minecraft:ui-root/layout"),
         (
-            root(description, attribs, r#"{"markup": [[]]}"#),
-            "minecraft:ui-root/layout/markup/0",
+            root(description, attribs, "[[]]"),
+            "minecraft:ui-root/layout/0",
         ),
         (
             root(
                 description,
                 attribs,
-                r#"{"markup": [{"component": "Panel", "children": [[]]}]}"#,
+                r#"[{"component": "Panel", "children": [[]]}]"#,
             ),
-            "minecraft:ui-root/layout/markup/0/children/0",
+            "minecraft:ui-root/layout/0/children/0",
         ),
     ] {
         refuses::<UiRoot>("ddui/root/x.json", &text, at);
     }
     refuses::<UiComposition>(
         "ddui/composition/x.json",
-        r#"{"format_version": "1.21.130", "minecraft:ui-composition": {"description": {"identifier": "demo:part"}, "attribs": [], "layout": {"markup": [{"component": "Form.Divider"}]}}}"#,
+        r#"{"format_version": "1.21.130", "minecraft:ui-composition": {"description": {"identifier": "demo:part"}, "attribs": [], "layout": [{"component": "minecraft:form_divider"}]}}"#,
         "minecraft:ui-composition/attribs",
     );
 }

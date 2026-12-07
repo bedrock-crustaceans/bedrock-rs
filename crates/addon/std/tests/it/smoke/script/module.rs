@@ -3,7 +3,9 @@
 //! findings. The packs are those of the world the other smokes load (`common::world`): the
 //! install as a repository of `Package`-origin packs, every behaviour pack on the stack, top
 //! first, which is the order discovery wants. Being bundled, their `beta` dependencies pass
-//! the Beta APIs gate. Outside an editor world their `@minecraft/server-editor` dependencies
+//! the Beta APIs gate; `beta` names the beta the catalog lists, which the engine the crate tracks
+//! serves (`@minecraft/server` `2.13.0-beta` in the 1.26.70 tables), not the one the install
+//! was built with. Outside an editor world their `@minecraft/server-editor` dependencies
 //! are dropped with an info; in one they resolve to the editor module the engine serves.
 //!
 //! One pack cannot run by vanilla's own rules: the `experimental_spawn_rules` pack of client
@@ -290,7 +292,7 @@ fn server_install_script_packs_resolve() {
     assert_eq!(outcome.libraries, ["server_editor_library"]);
     assert_eq!(
         outcome.resolved(),
-        ["editor: @minecraft/server 2.11.0-beta"]
+        ["editor: @minecraft/server 2.13.0-beta"]
     );
     assert_eq!(
         outcome.by_code(),
@@ -330,7 +332,7 @@ fn client_install_b_script_packs_resolve() {
     assert_eq!(outcome.libraries, ["server_editor_library"]);
     assert_eq!(
         outcome.resolved(),
-        ["editor: @minecraft/server 2.11.0-beta"]
+        ["editor: @minecraft/server 2.13.0-beta"]
     );
     assert_eq!(
         outcome.by_code(),
@@ -370,9 +372,9 @@ fn client_install_a_script_packs_resolve() {
     assert_eq!(
         outcome.resolved(),
         [
-            "editor: @minecraft/server 2.11.0-beta",
-            "editor-internal: @minecraft/server 2.11.0-beta",
-            "editor-samples: @minecraft/server 2.11.0-beta",
+            "editor: @minecraft/server 2.13.0-beta",
+            "editor-internal: @minecraft/server 2.13.0-beta",
+            "editor-samples: @minecraft/server 2.13.0-beta",
         ]
     );
     assert_eq!(
@@ -410,7 +412,7 @@ fn in_an_editor_world_the_editor_packs_get_the_editor_module() {
             6,
             vec![
                 "editor: @minecraft/server-editor 0.1.0-beta",
-                "editor: @minecraft/server 2.11.0-beta",
+                "editor: @minecraft/server 2.13.0-beta",
             ],
         ),
         (
@@ -419,7 +421,7 @@ fn in_an_editor_world_the_editor_packs_get_the_editor_module() {
             7,
             vec![
                 "editor: @minecraft/server-editor 0.1.0-beta",
-                "editor: @minecraft/server 2.11.0-beta",
+                "editor: @minecraft/server 2.13.0-beta",
             ],
         ),
         (
@@ -428,11 +430,11 @@ fn in_an_editor_world_the_editor_packs_get_the_editor_module() {
             6,
             vec![
                 "editor: @minecraft/server-editor 0.1.0-beta",
-                "editor: @minecraft/server 2.11.0-beta",
+                "editor: @minecraft/server 2.13.0-beta",
                 "editor-internal: @minecraft/server-editor 0.1.0-internal",
-                "editor-internal: @minecraft/server 2.11.0-beta",
+                "editor-internal: @minecraft/server 2.13.0-beta",
                 "editor-samples: @minecraft/server-editor 0.1.0-beta",
-                "editor-samples: @minecraft/server 2.11.0-beta",
+                "editor-samples: @minecraft/server 2.13.0-beta",
             ],
         ),
     ] {
@@ -529,14 +531,14 @@ fn the_dev_spawn_rules_pack_has_two_faults() {
     assert_eq!(texts.len(), 1, "{texts:?}");
     assert!(
         texts[0].starts_with(
-            "Plugin [behaviorPack.spawn_rules.name] - module [behaviorPack.spawn_rules.name - 0.0.1] requested invalid version [2.2.0-internal] of [@minecraft/server].\nCurrent [internal] version is [2.11.0-internal].\nAvailable versions:\n0.1.0\n1.0.0\n"
+            "Plugin [behaviorPack.spawn_rules.name] - module [behaviorPack.spawn_rules.name - 0.0.1] requested invalid version [2.2.0-internal] of [@minecraft/server].\nCurrent [internal] version is [2.13.0-internal].\nAvailable versions:\n0.1.0\n1.0.0\n"
         ),
         "{texts:?}"
     );
     // The internal version is resolvable and not listed.
     assert!(!texts[0].contains("-internal\n") && !texts[0].ends_with("-internal"));
     assert!(
-        texts[0].ends_with("\n2.11.0-beta\n3.0.0-alpha"),
+        texts[0].ends_with("\n2.12.0\n2.13.0-beta\n3.0.0-alpha"),
         "{texts:?}"
     );
 }

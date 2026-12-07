@@ -62,6 +62,9 @@ pub const E45: FormatVersion = FormatVersion::new(1, 26, 45);
 /// Engine 1.26.60: the catalogue of the five `Form.*` types.
 pub const E60: FormatVersion = FormatVersion::new(1, 26, 60);
 
+/// Engine 1.26.70: the catalogue with the layout as an array and the renamed controls.
+pub const E70: FormatVersion = FormatVersion::new(1, 26, 70);
+
 /// The load context of a pack read by an engine of version `engine`; `builtin` is a pack the
 /// game ships.
 pub fn cx(engine: FormatVersion, builtin: bool) -> LoadContext {
@@ -273,9 +276,38 @@ pub fn root_json(identifier: &str, markup: &str) -> String {
     )
 }
 
+/// A root document named `identifier` whose `layout` is `layout` (the elements of the JSON
+/// array), the shape engine 1.26.70 reads and the writer writes.
+pub fn root_json70(identifier: &str, layout: &str) -> String {
+    format!(
+        r#"{{ "format_version": "1.21.130", "minecraft:ui-root": {{
+  "description": {{ "identifier": "{identifier}" }},
+  "attribs": {{ "root_point": "minecraft:screen" }},
+  "layout": [ {layout} ] }} }}"#
+    )
+}
+
 /// The root `demo:screen`: a panel holding a text.
 pub fn demo_screen() -> String {
     root_json("demo:screen", TEXT_PANEL)
+}
+
+/// The root `demo:screen` as engine 1.26.70 reads it.
+pub fn demo_screen70() -> String {
+    root_json70("demo:screen", TEXT_PANEL)
+}
+
+/// `demo_screen70()` with `children` as the children of its panel.
+pub fn panel70(children: &str) -> String {
+    root_json70(
+        "demo:screen",
+        &format!(r#"{{ "component": "Panel", "children": [ {children} ] }}"#),
+    )
+}
+
+/// The path of the `index`th child of the panel of `demo_screen70()`.
+pub fn child70(index: usize) -> String {
+    format!("{ROOT_KEY}/layout/0/children/{index}")
 }
 
 /// `demo_screen()` with `version` (a JSON value) as its `format_version`.
@@ -317,11 +349,39 @@ pub fn composition_json(identifier: &str, attribs: &str, markup: &str) -> String
     )
 }
 
+/// A composition document as engine 1.26.70 reads it: `layout` is `layout` (the elements of the
+/// JSON array).
+pub fn composition_json70(identifier: &str, attribs: &str, layout: &str) -> String {
+    format!(
+        r#"{{ "format_version": "1.21.130", "minecraft:ui-composition": {{
+  "description": {{ "identifier": "{identifier}" }},
+  "attribs": {{ {attribs} }},
+  "layout": [ {layout} ] }} }}"#
+    )
+}
+
+/// Loads `json` as a root file of an add-on pack on engine 1.26.70.
+pub fn root70(json: &str) -> Result<Document<UiRoot>, Rejected> {
+    root_in(json, &cx(E70, false))
+}
+
+/// Loads `json` as a composition file of an add-on pack on engine 1.26.70.
+pub fn composition70(json: &str) -> Result<Document<UiComposition>, Rejected> {
+    composition_in(json, &cx(E70, false))
+}
+
 /// A slider whose `attribs` hold `value` once at the top, once inside an array below an
 /// object, with a number a double holds and a member after it.
 pub fn slider(value: &str) -> String {
     panel(&format!(
         r#"{{ "component": "Form.Slider", "attribs": {{ "value": {value}, "deep": {{ "list": [1, {value}] }}, "half": 0.5, "after": true }} }}"#
+    ))
+}
+
+/// `slider(value)` as engine 1.26.70 reads it.
+pub fn slider70(value: &str) -> String {
+    panel70(&format!(
+        r#"{{ "component": "minecraft:form_slider", "attribs": {{ "value": {value}, "deep": {{ "list": [1, {value}] }}, "half": 0.5, "after": true }} }}"#
     ))
 }
 

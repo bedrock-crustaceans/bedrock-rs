@@ -237,26 +237,29 @@ fn a_null_member_refuses_a_1_20_80_document() {
     );
 }
 
-/// An unknown member refuses a 1.20.80 document, in a component and at the top of the payload.
+/// An unknown member refuses a 1.20.80 or 1.26.70 document, in a component and at the top of
+/// the payload.
 #[test]
 fn an_unknown_member_refuses_a_1_20_80_document() {
-    let sphere = r#""minecraft:emitter_shape_sphere": {"radius": 1, "radious": 2}"#;
-    let refused = rejected(&effect(CEREAL, sphere));
-    assert!(
-        findings(&refused).contains(&format!(
-            "Error {COMPONENTS}/minecraft:emitter_shape_sphere/radious core/unrecognized_field: unrecognized field"
-        )),
-        "{:?}",
-        findings(&refused)
-    );
-    let refused = rejected(&effect_with(CEREAL, r#""zz": 1"#));
-    assert!(
-        findings(&refused).contains(
-            &"Error particle_effect/zz core/unrecognized_field: unrecognized field".to_owned()
-        ),
-        "{:?}",
-        findings(&refused)
-    );
+    for version in [CEREAL, "1.26.70"] {
+        let sphere = r#""minecraft:emitter_shape_sphere": {"radius": 1, "radious": 2}"#;
+        let refused = rejected(&effect(version, sphere));
+        assert!(
+            findings(&refused).contains(&format!(
+                "Error {COMPONENTS}/minecraft:emitter_shape_sphere/radious core/unrecognized_field: unrecognized field"
+            )),
+            "{version}: {:?}",
+            findings(&refused)
+        );
+        let refused = rejected(&effect_with(version, r#""zz": 1"#));
+        assert!(
+            findings(&refused).contains(
+                &"Error particle_effect/zz core/unrecognized_field: unrecognized field".to_owned()
+            ),
+            "{version}: {:?}",
+            findings(&refused)
+        );
+    }
 }
 
 #[test]

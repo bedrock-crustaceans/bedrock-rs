@@ -7,19 +7,19 @@
      31  behavior behavior_trees documents
       0  behavior behavior_trees rejected
      87  behavior biomes_server documents
-      1  behavior biomes_server rejected
+      0  behavior biomes_server rejected
       0  behavior blocks_server documents
       0  behavior blocks_server rejected
       7  behavior cameras documents
-      3  behavior crafting_catalog layers
+      2  behavior crafting_catalog layers
       0  behavior dialogue documents
       0  behavior dialogue rejected
       0  behavior dimensions documents
       0  behavior dimensions rejected
-    131  behavior entities_server documents
-      7  behavior entities_server rejected
-    237  behavior feature_rules documents
-    182  behavior features documents
+    136  behavior entities_server documents
+      3  behavior entities_server rejected
+    234  behavior feature_rules documents
+    164  behavior features documents
       0  behavior features rejected
       0  behavior functions documents
       0  behavior functions rejected
@@ -30,16 +30,18 @@
     207  behavior loot_tables documents
       0  behavior loot_tables rejected
       0  behavior poi documents
-   1877  behavior recipes documents
+   1806  behavior recipes documents
       7  behavior scripts bundles
       3  behavior scripts plugins
+      0  behavior shifts documents
+      0  behavior shifts rejected
       0  behavior sound_definitions_server documents
       0  behavior sound_definitions_server rejected
       0  behavior spawn_groups documents
       0  behavior spawn_groups rejected
-     81  behavior spawn_rules documents
+     80  behavior spawn_rules documents
       0  behavior spawn_rules rejected
-     15  behavior structures documents
+      5  behavior structures documents
       0  behavior structures rejected
       0  behavior tick_functions layers
      27  behavior trade_tables documents

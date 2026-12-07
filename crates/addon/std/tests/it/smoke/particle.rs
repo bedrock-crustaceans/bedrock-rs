@@ -52,7 +52,8 @@ struct Outcome {
     /// The pack folders whose stack is empty: a dependency of the pack is not in the
     /// repository of that one pack, which hides it (on the stack, never loaded).
     hidden: Vec<String>,
-    /// The loose pass: documents by the struct that parsed them.
+    /// The loose pass: documents by the struct that parsed them, the 1.10.0 one (the game's
+    /// legacy parser) or one of the Cereal slices (1.20.80 and 1.26.70).
     legacy: usize,
     cereal: usize,
     rejected: Vec<String>,
@@ -192,7 +193,11 @@ fn load_pack(driver: &mut Driver, root: &Path, outcome: &mut Outcome) {
         let at = PackPath::new(&relative.replace('\\', "/")).unwrap();
         let diagnostics = match ParticleEffect::parse(&at, &bytes, &cx) {
             Ok(document) => {
-                if document.version().upgraded {
+                // Which struct the `format_version` selects, before any upgrade step: every
+                // document below the newest slice is upgraded, whichever parser read it.
+                let written = ParticleEffect::parse_as_written(&at, &bytes, &cx)
+                    .expect("a document that loads parses as written");
+                if matches!(written.value(), ParticleHistory::V1_10_0(_)) {
                     outcome.legacy += 1;
                 } else {
                     outcome.cereal += 1;
@@ -242,8 +247,8 @@ fn load_each(driver: &mut Driver, dir: &Path) -> Outcome {
 fn report(source: &str, outcome: &Outcome) {
     eprintln!(
         "{source}: {} packs with particles/; as stacks: {} effects, MCB {:?} ({} refused as \
-         unsupported); file by file: {} .json files, {} read by the 1.10.0 struct, {} by the \
-         1.20.80 one, {} rejected; {} errors, {} warnings, {} Molang findings; hidden by a \
+         unsupported); file by file: {} .json files, {} read by the 1.10.0 struct, {} by a \
+         Cereal one, {} rejected; {} errors, {} warnings, {} Molang findings; hidden by a \
          missing dependency: {:?}",
         outcome.packs,
         outcome.effects,
@@ -431,6 +436,10 @@ fn molang_pairs_particle_molang_loads_with_its_text_and_version() {
                 effect.curves
             }
             ParticleHistory::V1_20_80(mut effect) => {
+                self::members(&mut effect, &payload, &mut members);
+                effect.curves
+            }
+            ParticleHistory::V1_26_70(mut effect) => {
                 self::members(&mut effect, &payload, &mut members);
                 effect.curves
             }

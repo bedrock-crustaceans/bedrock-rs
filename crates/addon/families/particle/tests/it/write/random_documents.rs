@@ -4,6 +4,7 @@
 use std::fmt::Write as _;
 
 use bedrock_addon_core::diagnostic::Diagnostics;
+use bedrock_addon_core::version::known;
 use bedrock_addon_family_particle::{Curve, ParticleEffect};
 use bedrock_addon_json::{EncodeError, Value};
 
@@ -583,7 +584,9 @@ fn event_members(rng: &mut Rng, depth: u32) -> Vec<String> {
 /// One generated document.
 fn generated(rng: &mut Rng) -> String {
     rng.clean = !rng.chance(3);
-    let version = rng.pick(&["1.10.0", "1.20.79", "1.20.80", "1.26.10", "1.26.30"]);
+    let version = rng.pick(&[
+        "1.10.0", "1.20.79", "1.20.80", "1.26.10", "1.26.30", "1.26.70",
+    ]);
     let mut components: Vec<String> = Vec::new();
     if !rng.chance(6) {
         components.push(r#""minecraft:emitter_lifetime_once": {"active_time": 1}"#.to_owned());
@@ -694,9 +697,9 @@ struct Rewrites {
     compared: usize,
     /// Of them, written exactly as authored but for `format_version`.
     as_authored: usize,
-    /// `format_version` written as the newest, 1.20.80.
+    /// `format_version` written as the newest, 1.26.70.
     format_version: usize,
-    /// Documents authored at 1.20.80, whose `format_version` is written as it is.
+    /// Documents authored at 1.26.70, whose `format_version` is written as it is.
     already_newest: usize,
     /// A number written as its nearest `f32`, without a finding (`16777217` as `16777216`).
     nearest_f32: usize,
@@ -778,7 +781,7 @@ fn compare_as_authored(
         record(rewrites, path, difference, &input, &what);
     }
     rewrites.compared += 1;
-    rewrites.already_newest += usize::from(authored.contains(r#""format_version": "1.20.80""#));
+    rewrites.already_newest += usize::from(authored.contains(r#""format_version": "1.26.70""#));
     rewrites.as_authored += usize::from(found.iter().all(|(path, _)| path == "/format_version"));
     // A rewrite with a finding is never silent.
     let with_finding = (
@@ -847,11 +850,13 @@ fn every_generated_document_that_loads_writes_text_that_loads_back_equal() {
             continue;
         };
         loaded_count += 1;
-        legacy += usize::from(document.version().upgraded);
+        // A 1.10.0 document is written upgraded; the later slices read what they write.
+        let from_legacy = document.version().parsed_as == known::V1_10_0;
+        legacy += usize::from(from_legacy);
         warned += usize::from(!findings(document.diagnostics()).is_empty());
         match document.to_json() {
             Ok(rewritten) => {
-                if !document.version().upgraded {
+                if !from_legacy {
                     let warnings = findings(document.diagnostics()).len();
                     compare_as_authored(&mut rewrites, &plain, &document, &rewritten, warnings);
                 }

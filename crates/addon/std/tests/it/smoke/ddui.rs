@@ -9,11 +9,11 @@
 //! that may use `minecraft` in an identifier), the world's lists built by
 //! `common::world::base_game_world`.
 //!
-//! The control catalogue is the engine's, not the file's (every file says 1.21.130). The
-//! stack reads with the engine the crate tracks, whose catalogue is 1.26.45's: the files of
-//! client install B (1.26.45) load without a finding, and the files of client install A
-//! (1.26.20) that use `Container.Item` are refused, as a 1.26.45 client refuses them. Read with
-//! a 1.26.20 engine, every file of install A loads.
+//! The control catalogue and the shape of `layout` are the engine's, not the file's (every file
+//! says 1.21.130). The stack reads with the engine the crate tracks, 1.26.70, whose `layout` is
+//! a plain array of controls: the files of client install A (1.26.20), which wrap theirs in
+//! `markup`, are refused, as a 1.26.70 client refuses them. Read with a 1.26.20 engine, every
+//! file of install A loads.
 //!
 //! Run with `BEDROCK_ADDON_CORPUS=<corpus> cargo nextest run -p bedrock_addon_std smoke::ddui::`;
 //! without the variable every test skips.
@@ -178,11 +178,13 @@ fn client_install_b_roots_load_without_a_finding() {
     assert_eq!(tally.composition_files, 0);
 }
 
-/// Client install A (1.26.20) on the engine the crate tracks (catalogue 1.26.45): the six
-/// container screens use `Container.Item`, which that catalogue does not have, and are
-/// refused; the two forms load. Nothing else is reported.
+/// Client install A (1.26.20) on the engine the crate tracks (1.26.70): every root states its
+/// `layout` as the `{"markup": [...]}` object, which engine 1.26.70 replaced with a plain array
+/// of controls and reads no other way (the format version stayed 1.21.130 and there is no
+/// upgrade step). All eight are refused at `layout`, as a 1.26.70 client refuses them, and
+/// nothing else is reported.
 #[test]
-fn client_install_a_roots_that_use_container_item_are_refused_by_the_later_catalogue() {
+fn client_install_a_roots_in_the_markup_layout_are_refused_by_the_1_26_70_engine() {
     let client = skip!(game_files::CLIENT_INSTALL_A);
     let tally = load(&client, "client install A resource_packs");
     assert_eq!(
@@ -192,7 +194,7 @@ fn client_install_a_roots_that_use_container_item_are_refused_by_the_later_catal
             tally.roots,
             tally.compositions
         ),
-        (1, 8, 2, 0)
+        (1, 8, 0, 0)
     );
     assert_eq!(
         tally.rejected,
@@ -200,29 +202,25 @@ fn client_install_a_roots_that_use_container_item_are_refused_by_the_later_catal
             "barrel_screen.json",
             "chest_screen.json",
             "copper_chest_screen.json",
+            "custom_form.json",
             "default_chest_screen.json",
             "ender_chest_screen.json",
+            "message_box.json",
             "shulker_box_screen.json"
         ]
     );
     assert!(tally.warnings.is_empty(), "{:?}", tally.warnings);
-    // Each refused root has the hint that an earlier engine had the type (`FieldUntilEngine`).
-    let infos: Vec<(&str, usize)> = tally
-        .infos
-        .iter()
-        .map(|(code, count)| (&**code, *count))
-        .collect();
-    assert_eq!(infos, [("core/field_until_engine", 6)]);
+    assert!(tally.infos.is_empty(), "{:?}", tally.infos);
     assert!(
         tally
             .errors
             .iter()
-            .all(|error| error.starts_with("core/invalid_value: ")),
+            .all(|error| error.starts_with("core/invalid_type: ")),
         "{:#?}",
         tally.errors
     );
-    // `component` that names `Container.Item`, beside the six hints.
-    assert_eq!(tally.errors.len(), 6, "{:#?}", tally.errors);
+    // One `layout` of the wrong type per root.
+    assert_eq!(tally.errors.len(), 8, "{:#?}", tally.errors);
 }
 
 /// The same files of client install A read by the engine they ship with: all eight load without a finding.

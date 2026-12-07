@@ -1,7 +1,7 @@
 //! The vanilla gate: the game's own packs load and link with no error and no warning, every
 //! experiment on, apart from the lines the game itself logs for its own files.
 //!
-//! `BEDROCK_ADDON_VANILLA_1_26_60` names the install root: the folder holding
+//! `BEDROCK_ADDON_VANILLA_1_26_70` names the install root: the folder holding
 //! `behavior_packs/`, `resource_packs/`, `definitions/` and `test/`, every pack with its
 //! `manifest.json` and its `__brarchive` folders as shipped. Without the variable every test
 //! prints `SKIPPED (not a pass):` and passes, which is no pass of the gate. A root whose packs carry no
@@ -23,10 +23,10 @@
 //!   game's own test assets, many of them built to fail), each alone on its stack with the same
 //!   options but no app data; reported, never asserted.
 //!
-//! With `BEDROCK_ADDON_VANILLA_1_26_60_DUMP` naming a folder, every finding is also written
+//! With `BEDROCK_ADDON_VANILLA_1_26_70_DUMP` naming a folder, every finding is also written
 //! there as tab-separated lines (`vanilla.tsv`, `vanilla_test_packs.tsv`).
 //!
-//! Run: `BEDROCK_ADDON_VANILLA_1_26_60=<root> cargo nextest run -p bedrock_addon_std --test
+//! Run: `BEDROCK_ADDON_VANILLA_1_26_70=<root> cargo nextest run -p bedrock_addon_std --test
 //! vanilla_gate --no-capture`.
 
 use crate::common;
@@ -48,10 +48,10 @@ use bedrock_addon_test_support::corpus;
 use common::world::base_game_world;
 
 /// The environment variable naming the install root.
-const VARIABLE: &str = "BEDROCK_ADDON_VANILLA_1_26_60";
+const VARIABLE: &str = "BEDROCK_ADDON_VANILLA_1_26_70";
 
 /// The environment variable naming a folder the findings are written into.
-const DUMP: &str = "BEDROCK_ADDON_VANILLA_1_26_60_DUMP";
+const DUMP: &str = "BEDROCK_ADDON_VANILLA_1_26_70_DUMP";
 
 /// The install root, or `None` after printing why the test is skipped.
 fn install_root() -> Option<PathBuf> {
@@ -341,6 +341,8 @@ struct GateRun {
     /// identity): their files are not read.
     off_stack: Vec<String>,
     packs: (usize, usize),
+    /// The POI types and tags the behaviour stack read.
+    poi: (usize, usize),
     wall: (Duration, Duration, Duration),
 }
 
@@ -422,6 +424,10 @@ fn run_gate(root: &Path) -> GateRun {
         invalid,
         off_stack,
         packs: (set.behavior.packs().count(), set.resource.packs().count()),
+        poi: (
+            set.behavior.poi().types.len(),
+            set.behavior.poi().tags.len(),
+        ),
         wall: (composed, loaded, link_wall),
     }
 }
@@ -529,7 +535,7 @@ const EXPECTED: &[Expected] = &[
         pack: "behavior_packs/vanilla",
         pass: Pass::Load,
         path: "loot_tables/entities/armor_stand.json",
-        code: "json_ui/type_not_specified",
+        code: "loot/entries_missing",
         severity: Severity::Error,
         text: "There must be an \"entries\" array inside the loot table pool.",
         count: 1,
@@ -538,60 +544,84 @@ const EXPECTED: &[Expected] = &[
         pack: "behavior_packs/vanilla",
         pass: Pass::Load,
         path: "loot_tables/entities/boat.json",
-        code: "json_ui/type_not_specified",
+        code: "loot/entries_missing",
         severity: Severity::Error,
         text: "There must be an \"entries\" array inside the loot table pool.",
+        count: 1,
+    },
+    // The spawn loader picks its parser by the file's `format_version` alone, in every world:
+    // its simplified parser reads versions from 1.21.60 up to, not including, the game's own,
+    // and vanilla's `stray.json` declares exactly 1.26.70, so the loader has no parser for it
+    // and drops the file. The loader is the same in 1.26.60 and 1.26.70; that the game logs
+    // these two lines for its own file follows from the loader's code, not from a captured
+    // log.
+    Expected {
+        pack: "behavior_packs/vanilla_1.26.70",
+        pass: Pass::Load,
+        path: "spawn_rules/stray.json",
+        code: "core/no_parser_for_version",
+        severity: Severity::Error,
+        text: "unsupported version: no parser available for version 1.26.70",
+        count: 1,
+    },
+    Expected {
+        pack: "behavior_packs/vanilla_1.26.70",
+        pass: Pass::Load,
+        path: "spawn_rules/stray.json",
+        code: "spawn_rules/failed_rules",
+        severity: Severity::Error,
+        text: "Failed to load spawn rules",
         count: 1,
     },
     // The texture-set loader's content-log warning for a `description.textures`
     // value no pack of the install has under any resolution rule.
     texture_not_found(
-        "resource_packs/experimental_y_2026_drop_4",
+        "resource_packs/vanilla_1.26.70",
         "entity/lingering_potion.entity.json",
         "Failed to find either texture set or image file of name (textures/items/potion_bottle_lingering_digSlowdown)",
     ),
     texture_not_found(
-        "resource_packs/experimental_y_2026_drop_4",
+        "resource_packs/vanilla_1.26.70",
         "entity/lingering_potion.entity.json",
         "Failed to find either texture set or image file of name (textures/items/potion_bottle_lingering_digSpeed)",
     ),
     texture_not_found(
-        "resource_packs/experimental_y_2026_drop_4",
+        "resource_packs/vanilla_1.26.70",
         "entity/lingering_potion.entity.json",
         "Failed to find either texture set or image file of name (textures/items/potion_bottle_lingering_confusion)",
     ),
     texture_not_found(
-        "resource_packs/experimental_y_2026_drop_4",
+        "resource_packs/vanilla_1.26.70",
         "entity/lingering_potion.entity.json",
         "Failed to find either texture set or image file of name (textures/items/potion_bottle_lingering_resistance)",
     ),
     texture_not_found(
-        "resource_packs/experimental_y_2026_drop_4",
+        "resource_packs/vanilla_1.26.70",
         "entity/lingering_potion.entity.json",
         "Failed to find either texture set or image file of name (textures/items/potion_bottle_lingering_blindness)",
     ),
     texture_not_found(
-        "resource_packs/experimental_y_2026_drop_4",
+        "resource_packs/vanilla_1.26.70",
         "entity/lingering_potion.entity.json",
         "Failed to find either texture set or image file of name (textures/items/potion_bottle_lingering_hunger)",
     ),
     texture_not_found(
-        "resource_packs/experimental_y_2026_drop_4",
+        "resource_packs/vanilla_1.26.70",
         "entity/lingering_potion.entity.json",
         "Failed to find either texture set or image file of name (textures/items/potion_bottle_lingering_healthBoost)",
     ),
     texture_not_found(
-        "resource_packs/experimental_y_2026_drop_4",
+        "resource_packs/vanilla_1.26.70",
         "entity/lingering_potion.entity.json",
         "Failed to find either texture set or image file of name (textures/items/potion_bottle_lingering_absorption)",
     ),
     texture_not_found(
-        "resource_packs/experimental_y_2026_drop_4",
+        "resource_packs/vanilla_1.26.70",
         "entity/lingering_potion.entity.json",
         "Failed to find either texture set or image file of name (textures/items/potion_bottle_lingering_saturation)",
     ),
     texture_not_found(
-        "resource_packs/experimental_y_2026_drop_4",
+        "resource_packs/vanilla_1.26.70",
         "entity/lingering_potion.entity.json",
         "Failed to find either texture set or image file of name (textures/items/potion_bottle_lingering_levitation)",
     ),
@@ -615,7 +645,7 @@ const fn texture_not_found(pack: &'static str, path: &'static str, text: &'stati
         pack,
         pass: Pass::Link,
         path,
-        code: "core/texture_not_found",
+        code: "core/texture_not_found_worded",
         severity: Severity::Warning,
         text,
         count: 1,
@@ -698,6 +728,13 @@ fn every_vanilla_pack_loads_and_links_with_no_error_and_no_warning() {
         run.off_stack.join(", ")
     );
     eprintln!("summary: {}", summary(&run.found));
+    // The game reads `poi/` of every pack with no experiment (the 1.26.70 install holds 19 types
+    // and the village tag, in `vanilla_1.26.70`): a gate that read none would pass silently.
+    assert_eq!(
+        run.poi,
+        (19, 1),
+        "the POI types and tags of the install the behaviour stack read"
+    );
     assert!(
         run.invalid.is_empty(),
         "packs of the install that do not open:\n{}",
@@ -866,7 +903,7 @@ const FABRICATED: Expected = Expected {
     pack: "behavior_packs/vanilla",
     pass: Pass::Load,
     path: "loot_tables/entities/boat.json",
-    code: "json_ui/type_not_specified",
+    code: "loot/entries_missing",
     severity: Severity::Warning,
     text: "There must be an \"entries\" array inside the loot table pool.",
     count: 1,
@@ -887,13 +924,13 @@ fn an_expected_entry_that_occurs_as_pinned_is_set_apart_and_the_rest_fails() {
     let pinned = found_for_test(
         "behavior_packs/vanilla",
         "loot_tables/entities/boat.json",
-        "json_ui/type_not_specified",
+        "loot/entries_missing",
         "There must be an \"entries\" array inside the loot table pool.",
     );
     let other = found_for_test(
         "behavior_packs/vanilla_1.20.0",
         "loot_tables/entities/boat.json",
-        "json_ui/type_not_specified",
+        "loot/entries_missing",
         "There must be an \"entries\" array inside the loot table pool.",
     );
     let sorted = sort_expected(&[&pinned, &other], &[FABRICATED]);
@@ -908,7 +945,7 @@ fn an_expected_entry_that_occurs_more_often_than_pinned_fails_the_gate() {
     let pinned = found_for_test(
         "behavior_packs/vanilla",
         "loot_tables/entities/boat.json",
-        "json_ui/type_not_specified",
+        "loot/entries_missing",
         "There must be an \"entries\" array inside the loot table pool.",
     );
     let sorted = sort_expected(&[&pinned, &pinned], &[FABRICATED]);
@@ -920,7 +957,7 @@ fn a_pin_matches_the_whole_path_the_whole_text_and_its_pass_only() {
     let finding = found_for_test(
         "behavior_packs/vanilla",
         "loot_tables/entities/boat.json",
-        "json_ui/type_not_specified",
+        "loot/entries_missing",
         "There must be an \"entries\" array inside the loot table pool.",
     );
     assert!(FABRICATED.matches(&finding), "the pin as written matches");

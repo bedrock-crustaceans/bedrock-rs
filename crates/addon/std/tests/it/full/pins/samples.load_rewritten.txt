@@ -1,6 +1,7 @@
 # samples: the findings of the load of the packs whose typed documents were written back through PackWriter::put
      31  D block_client/old_name @ blocks.json
       7  E core/child_not_valid @ entity
+     96  E core/unrecognized_field @ blocks
       2  E loot/entries_missing @ loot_tables
      11  E recipe/duplicate_identifier @ recipes
       1  I core/capability_hint @ manifest.json

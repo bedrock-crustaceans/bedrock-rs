@@ -564,6 +564,18 @@ const EXEMPT: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "feature",
+        "crevasse_feature/carve_depth/zz",
+        "*",
+        "a range ignores a member it does not read",
+    ),
+    (
+        "feature",
+        "crevasse_feature/fill_depth/zz",
+        "*",
+        "a range ignores a member it does not read",
+    ),
+    (
+        "feature",
         "mangrove_roots/y_offset/zz",
         "*",
         "a range ignores a member it does not read",

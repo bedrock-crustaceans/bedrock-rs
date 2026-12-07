@@ -10,7 +10,8 @@ use super::component::{EmitterLifetimeEvents, ParticleMotionCollision, write_com
 use super::curve::Curve;
 use super::event::EventNode;
 use super::read::{MAX_TEXTURE, known};
-use super::{Description, ParticleEffect};
+use super::slice::Slice;
+use super::{Description, ModernParticle};
 use bedrock_addon_core::document::Component as _;
 use bedrock_addon_core::document::ComponentRef;
 use bedrock_addon_core::schema;
@@ -24,8 +25,8 @@ use bedrock_addon_json::{Unknowns, Writing};
 pub(crate) const PAYLOAD_KEY: &str = "particle_effect";
 
 /// The rules a document of the era is written by: a legacy document takes a Molang bool and an
-/// unknown member not named like a member of its struct, a 1.20.80 document neither, since
-/// its strict reader would not read them back.
+/// unknown member not named like a member of its struct, a strict document (1.20.80 and later)
+/// neither, since its reader would not read them back.
 fn writing(legacy: bool) -> Writing {
     if legacy {
         Writing::REAL.unknown(Unknowns::NoneNamedKnown)
@@ -134,10 +135,10 @@ fn too_deep(events: &IndexMap<String, EventNode>, at: &JsonPath) -> Option<JsonP
     None
 }
 
-/// The constraints the 1.20.80 reader refuses a document for and a caller can break: the
+/// The constraints the strict reader (1.20.80 and later) refuses a document for and a caller can break: the
 /// length of `texture`, the range of `collision_radius`, a negative `distance`. The first one
 /// broken is the error, at its path.
-fn constraints(effect: &ParticleEffect, at: &JsonPath) -> Result<(), EncodeError> {
+fn constraints<S: Slice>(effect: &ModernParticle<S>, at: &JsonPath) -> Result<(), EncodeError> {
     let texture = &effect.description.basic_render_parameters.texture;
     if texture.chars().count() > MAX_TEXTURE {
         let at = at.child("description").child("basic_render_parameters");
@@ -175,10 +176,10 @@ pub(crate) fn document(version: &str, payload: Value) -> Value {
     root.into()
 }
 
-/// The payload of the newest struct, as a 1.20.80 document holds it under its key: every
+/// The payload of a strict struct, as a document holds it under its key: every
 /// refusal is at its path in the document, below the key.
 ///
-/// `description` and `components` are always written (the 1.20.80 reader requires them),
+/// `description` and `components` are always written (the strict reader requires them),
 /// every other member only where the value has it. An effect that was read partially from a
 /// file below 1.20.80, because the legacy parser stopped in it, is written whole at its
 /// defaults: `basic_render_parameters` with an empty `material` or `texture` and an empty
@@ -189,9 +190,9 @@ pub(crate) fn document(version: &str, payload: Value) -> Value {
 ///
 /// A value the loader would not read back has no text: a number that is not finite, a
 /// Molang bool, an unknown member or component (only a value built by hand holds one: the
-/// reader keeps none; the 1.20.80 reader refuses them), events nested deeper than a file may
+/// reader keeps none; the strict reader refuses them), events nested deeper than a file may
 /// be.
-pub(crate) fn document_payload(effect: &ParticleEffect) -> Result<Value, EncodeError> {
+pub(crate) fn document_payload<S: Slice>(effect: &ModernParticle<S>) -> Result<Value, EncodeError> {
     let at = JsonPath::new().child(PAYLOAD_KEY);
     constraints(effect, &at)?;
     let at = at.child("components");

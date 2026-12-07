@@ -28,10 +28,11 @@ mod unprinted {
 
 /// The accessor lines the driver crate's tests compile in (its dev-dependency turns every
 /// content feature on): the variants `CollectionSet::ALL` prints.
-const ACCESSORS: usize = 58;
-/// The collections of the two stacks: the 53 one-sided accessors, and the five of
-/// both sides (animations, animation controllers, languages, translations, scripts) on each.
-const COLLECTIONS: usize = 63;
+const ACCESSORS: usize = 59;
+/// The collections of the two stacks: the 54 one-sided accessors (the newest is `shifts`, read
+/// from engine 1.26.70), and the five of both sides (animations, animation controllers,
+/// languages, translations, scripts) on each.
+const COLLECTIONS: usize = 64;
 
 /// One install at a time: a load of a client install and its text are some gigabytes.
 static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());

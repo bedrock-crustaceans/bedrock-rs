@@ -57,3 +57,29 @@ fn a_seed_with_an_unknown_crop_loads() {
     let stack = PackStack::<Behavior>::of([pack], LoadOptions::default()).unwrap();
     assert_eq!(stack.items().len(), 3);
 }
+
+/// With Beta APIs a beta item goes to the registry's beta side, not the stable one; without
+/// them the file is refused.
+#[test]
+fn a_beta_item_goes_to_the_beta_registry_with_beta_apis() {
+    const BETA: &[u8] = br#"{"format_version": "beta", "minecraft:item": {"description": {"identifier": "demo:ruby"}, "components": {"minecraft:max_stack_size": 8}}}"#;
+    let id = ItemId::new("demo:ruby").unwrap();
+    let stack = |beta_apis: bool| {
+        let pack = bp(1).file("items/ruby.json", BETA).open();
+        PackStack::<Behavior>::of(
+            [pack],
+            LoadOptions {
+                beta_apis,
+                ..LoadOptions::default()
+            },
+        )
+        .unwrap()
+    };
+    let with = stack(true);
+    let items = with.items();
+    assert!(items.rejected().is_empty(), "{:#?}", items.rejected());
+    let beta = items.beta().expect("a beta registry with Beta APIs");
+    assert!(beta.contains(&id));
+    assert!(!items.contains(&id));
+    assert_eq!(stack(false).items().rejected().len(), 1);
+}

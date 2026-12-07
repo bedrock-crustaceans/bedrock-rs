@@ -49,6 +49,7 @@ molang = [
     "bedrock_addon_family_biome_server?/molang",
     "bedrock_addon_family_block_server?/molang",
     "bedrock_addon_family_entity_client?/molang",
+    "bedrock_addon_family_entity_client_atomic?/molang",
     "bedrock_addon_family_entity_server?/molang",
     "bedrock_addon_family_feature?/molang",
     "bedrock_addon_family_feature_rules?/molang",
@@ -104,6 +105,7 @@ poi = ["dep:bedrock_addon_family_poi"]
 recipe = ["dep:bedrock_addon_family_recipe"]
 render_controller = ["dep:bedrock_addon_family_render_controller"]
 script = ["dep:bedrock_addon_family_script"]
+shifts = ["dep:bedrock_addon_family_shifts"]
 skin = ["dep:bedrock_addon_family_skin"]
 sound_bindings = ["dep:bedrock_addon_family_sound_bindings"]
 sound_definitions_client = ["dep:bedrock_addon_family_sound_definitions_client"]
@@ -163,6 +165,7 @@ full = [
     "render_controller",
     "script",
     "server_config",
+    "shifts",
     "skin",
     "sound_bindings",
     "sound_definitions_client",
@@ -239,6 +242,7 @@ bedrock_addon_family_recipe = { path = "../families/recipe", optional = true }
 bedrock_addon_family_render_controller = { path = "../families/render_controller", optional = true }
 bedrock_addon_family_script = { path = "../families/script", optional = true }
 bedrock_addon_family_server_config = { path = "../families/server_config", optional = true }
+bedrock_addon_family_shifts = { path = "../families/shifts", optional = true }
 bedrock_addon_family_skin = { path = "../families/skin", optional = true }
 bedrock_addon_family_sound_bindings = { path = "../families/sound_bindings", optional = true }
 bedrock_addon_family_sound_definitions_client = { path = "../families/sound_definitions_client", optional = true }

@@ -11,7 +11,7 @@
 
 use bedrock_addon::diagnostic::{Diagnostics, Kind, Severity, codes};
 use bedrock_addon::document::{Content, Document, Rejected};
-use bedrock_addon::load::{Experiment, Experiments, LoadContext, LoadOptions};
+use bedrock_addon::load::{LoadContext, LoadOptions};
 use bedrock_addon::pack::PackType;
 use bedrock_addon::storage::PackPath;
 use bedrock_addon::version::MinEngineVersion;
@@ -90,14 +90,8 @@ fn told<T>(outcome: &Result<Document<T>, Rejected>) -> String {
 }
 
 fn context() -> LoadContext {
-    let mut experiments = Experiments::new();
-    experiments.insert(Experiment::Poi);
-    let options = LoadOptions {
-        experiments,
-        ..LoadOptions::default()
-    };
     LoadContext::for_pack(
-        &options,
+        &LoadOptions::default(),
         Uuid::from_u128(7),
         PackType::Behavior,
         Some(MinEngineVersion::new(1, 26, 40)),

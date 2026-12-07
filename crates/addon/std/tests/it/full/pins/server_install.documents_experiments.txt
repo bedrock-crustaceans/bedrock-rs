@@ -33,6 +33,8 @@
    1876  behavior recipes documents
       4  behavior scripts bundles
       1  behavior scripts plugins
+      0  behavior shifts documents
+      0  behavior shifts rejected
       0  behavior sound_definitions_server documents
       0  behavior sound_definitions_server rejected
       7  behavior spawn_groups documents

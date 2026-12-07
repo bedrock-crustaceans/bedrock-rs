@@ -4,6 +4,13 @@
 //! together as the `DataDrivenUi` group. One struct per kind: roots and compositions at
 //! `format_version` 1.21.130 exactly, styles at `"beta"` only; the control catalogue is keyed by
 //! the engine version.
+//!
+//! A document is read by the catalogue of the engine it is loaded for, but it is written in the
+//! 1.26.70 shape only: `layout` is the array of controls itself and the renamed control types
+//! have their `minecraft:` names. A written root or composition therefore does not load in a
+//! game older than 1.26.70. A document read for an older engine (with `ExtensionPoint`,
+//! `Form.Button` and the `layout.markup` wrapper) is held as read, and writing it back is
+//! refused with the path of its first member the 1.26.70 catalogue does not have.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
@@ -28,7 +35,7 @@ mod write;
 mod tests;
 
 pub use types::{
-    CompositionAttribs, CompositionDescription, Control, Layout, RootAttribs, RootDescription,
+    CompositionAttribs, CompositionDescription, Control, McMembers, RootAttribs, RootDescription,
     UiComposition, UiRoot,
 };
 
@@ -99,7 +106,7 @@ impl DataDrivenUi {
             .chain(self.styles.diagnostics())
     }
 
-    /// The controls spliced in at the extension point `name`: the markup of every
+    /// The controls spliced in at the extension point `name`: the layout of every
     /// composition whose `attribs.extension_point` is `name`, one composition after the other
     /// in store order, which is the order the client splices them in.
     pub fn extension_point_contents<'a>(
@@ -111,7 +118,7 @@ impl DataDrivenUi {
             .filter(move |(_, composition)| {
                 composition.attribs.extension_point.as_deref() == Some(name)
             })
-            .flat_map(|(_, composition)| composition.layout.markup.iter())
+            .flat_map(|(_, composition)| composition.layout.iter())
     }
 }
 

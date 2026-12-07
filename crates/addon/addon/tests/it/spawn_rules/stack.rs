@@ -1,22 +1,12 @@
 //! `bp.spawn_rules()`: the registry of a behaviour stack through the accessor list: every file
-//! below `spawn_rules/`, the higher pack's rules winning, routed by the world's experiment, and
+//! below `spawn_rules/`, the higher pack's rules winning, routed by the file's version, and
 //! the rules the game does not register left out.
 
 use bedrock_addon::families::spawn_rules::SpawnRules;
 use bedrock_addon::id::{EntityId, SpawnRulesId, kind};
-use bedrock_addon::load::{Experiment, Experiments, LoadOptions};
+use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::{Behavior, OpenOptions, Pack, PackOrigin, PackStack};
 use bedrock_addon::storage::PackPath;
-
-/// The options of a world with the Simplified Spawn Rules experiment on.
-fn simplified_options() -> LoadOptions {
-    let mut experiments = Experiments::new();
-    experiments.insert(Experiment::SimplifiedSpawnRules);
-    LoadOptions {
-        experiments,
-        ..LoadOptions::default()
-    }
-}
 
 /// A behaviour pack `n` with `files` besides its manifest.
 fn pack(n: u128, files: Vec<(&str, String)>) -> Pack {
@@ -116,16 +106,13 @@ fn the_warning_for_a_missing_pool_is_the_registry_s() {
 }
 
 #[test]
-fn the_world_experiment_routes_a_new_shape_file_to_the_simplified_rules() {
-    let on = PackStack::<Behavior>::of([new_shape_pack()], simplified_options()).unwrap();
-    let document = on.spawn_rules().get(&SpawnRulesId::parse("x:new")).unwrap();
+fn the_version_routes_a_new_shape_file_to_the_simplified_rules_in_every_world() {
+    let stack = PackStack::<Behavior>::of([new_shape_pack()], LoadOptions::default()).unwrap();
+    let document = stack
+        .spawn_rules()
+        .get(&SpawnRulesId::parse("x:new"))
+        .unwrap();
     assert!(matches!(document.value(), SpawnRules::Simplified(_)));
-}
-
-#[test]
-fn without_the_experiment_a_new_shape_file_has_no_pool_and_is_not_registered() {
-    let off = PackStack::<Behavior>::of([new_shape_pack()], LoadOptions::default()).unwrap();
-    assert!(!off.spawn_rules().contains(&SpawnRulesId::parse("x:new")));
 }
 
 /// A pack with one 1.21.60 spawn rules file.

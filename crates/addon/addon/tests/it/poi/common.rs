@@ -3,7 +3,8 @@
 //!
 //! A fixture of the family is `tests/fixtures/<name>/` of `bedrock_addon_family_poi`: one
 //! behaviour-pack tree (`poi/…`) or, for a stack, `stack/<n>_<pack>/poi/…` with `0_…` the
-//! highest priority. Unless a test says otherwise the `poi` experiment is on.
+//! highest priority. Every stack reads at the crate's engine, 1.26.70, which loads POI documents with no
+//! experiment.
 
 #![allow(dead_code, reason = "each test module uses part of the helpers")]
 
@@ -11,7 +12,6 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use bedrock_addon_core::diagnostic::{Diagnostic, Severity};
-use bedrock_addon_core::load::{Experiment, Experiments, LoadOptions};
 use bedrock_addon_core::pack_identity::PackPath;
 
 /// The fixture directory `<name>` of the POI family's `tests/fixtures`.
@@ -24,16 +24,6 @@ pub fn fixture_dir(name: &str) -> PathBuf {
 pub fn determinism_fixture(rest: &str) -> String {
     let path = fixture_dir("determinism").join(rest);
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
-}
-
-/// The world options with the `poi` experiment on.
-pub fn poi_options() -> LoadOptions {
-    let mut experiments = Experiments::new();
-    experiments.insert(Experiment::Poi);
-    LoadOptions {
-        experiments,
-        ..LoadOptions::default()
-    }
 }
 
 /// Whether `finding` is the closing error "Failed to load POI Type" every failed file ends

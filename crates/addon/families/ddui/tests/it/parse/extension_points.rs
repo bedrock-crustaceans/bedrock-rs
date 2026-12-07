@@ -52,6 +52,22 @@ fn a_point_below_a_context_list_is_declared_from_1_26_60() {
     assert_eq!(document.extension_points(), ["demo:listed", "demo:grid"]);
 }
 
+/// From 1.26.70 the extension point is `minecraft:extension_point`: declared by its name, and
+/// refused without a string one, as `ExtensionPoint` was.
+#[test]
+fn the_renamed_extension_point_declares_its_name_and_needs_one() {
+    let named =
+        r#"{ "component": "minecraft:extension_point", "attribs": { "name": "demo:slot" } }"#;
+    let document = loads(root70(&panel70(named)));
+    assert_eq!(document.extension_points(), ["demo:slot"]);
+    let nameless = r#"{ "component": "minecraft:extension_point", "attribs": {} }"#;
+    let d = rejects(root70(&panel70(nameless)));
+    assert_eq!(
+        code_paths(&d),
+        [error_at("core/invalid_value", &child70(0))]
+    );
+}
+
 /// The game's collector throws out of its whole load here and loads no composition at all,
 /// with no line. We refuse only the root, with an error at the control: the refusal is one a
 /// player sees, and the rest of the load is still worth reading.
@@ -128,7 +144,7 @@ fn a_nameless_extension_point_in_a_composition_loads() {
     );
     let document = loads(composition(&text));
     assert!(document.diagnostics().is_empty());
-    assert_eq!(document.layout.markup.len(), 3);
+    assert_eq!(document.layout.len(), 3);
 }
 
 /// Only an `ExtensionPoint` declares a name: `attribs.name` of any other control is that
@@ -143,7 +159,7 @@ fn a_control_that_is_no_extension_point_declares_nothing_with_its_name() {
     let document = loads(root(&text));
     assert!(document.diagnostics().is_empty());
     assert_eq!(document.extension_points(), ["demo:slot"]);
-    let named: Vec<(Component, Option<&str>)> = document.layout.markup[0]
+    let named: Vec<(Component, Option<&str>)> = document.layout[0]
         .children()
         .iter()
         .map(|control| (control.component, control.extension_point_name()))
@@ -163,7 +179,11 @@ fn only_an_extension_point_built_by_hand_has_an_extension_point_name() {
         control.attribs.clone_from(&attribs);
         assert_eq!(
             control.extension_point_name(),
-            (component == Component::ExtensionPoint).then_some("demo:built"),
+            matches!(
+                component,
+                Component::ExtensionPoint | Component::MinecraftExtensionPoint
+            )
+            .then_some("demo:built"),
             "{component:?}"
         );
     }

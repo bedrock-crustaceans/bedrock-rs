@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use bedrock_addon::diagnostic::Diagnostics;
-use bedrock_addon::load::{Experiment, LoadOptions};
+use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::{LinkOptions, OpenOptions, Pack};
 use bedrock_addon::storage::PackPath;
 
@@ -120,12 +120,9 @@ fn validator_text(found: &str) -> bool {
 }
 
 /// A host that knows none of the referenced names: every view is whole, so the atlas keys
-/// are judged too (the game's own atlases are loaded). The suites turn experiments on; the
-/// 1.21.60 spawn rules of the packs need Simplified Spawn Rules.
+/// are judged too (the game's own atlases are loaded).
 fn game() -> LoadOptions {
-    let mut options = hosted(&[]);
-    options.experiments.insert(Experiment::SimplifiedSpawnRules);
-    options
+    hosted(&[])
 }
 
 /// The link findings of the missing-references suite: the referencing packs alone.

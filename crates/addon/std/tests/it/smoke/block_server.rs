@@ -1,6 +1,7 @@
 //! Vanilla smoke for blocks: the block documents of the sample packs' `behavior_pack/` and of
 //! the server install's behaviour packs load through the `Driver` with zero error-level
-//! diagnostics; MCB documents (baked documents the loaders do not decode) are counted,
+//! diagnostics, but for the sample wool blocks that carry two members the 1.26.70 build no
+//! longer binds; MCB documents (baked documents the loaders do not decode) are counted,
 //! not failed. The behaviour packs of client install B are loaded too and their findings
 //! printed.
 //!
@@ -28,6 +29,8 @@ struct Outcome {
     rejected: usize,
     mcb: usize,
     errors: Vec<String>,
+    /// Each of `errors` as its file, JSON path and code id, in the same order.
+    error_keys: Vec<(String, String, &'static str)>,
     /// Warnings by path and code, for the report.
     warnings: Vec<String>,
     /// The warnings counted by code name.
@@ -57,6 +60,7 @@ fn load_blocks(driver: &Driver, repository: &PackRepository, roots: &[PathBuf]) 
     let blocks = stacks.behavior.blocks_server();
     let mut mcb = 0;
     let mut errors = Vec::new();
+    let mut error_keys = Vec::new();
     let mut warnings = Vec::new();
     for finding in blocks.diagnostics() {
         if finding.severity == Severity::Warning {
@@ -69,16 +73,21 @@ fn load_blocks(driver: &Driver, repository: &PackRepository, roots: &[PathBuf]) 
             mcb += 1;
             continue;
         }
+        let file = finding
+            .location
+            .path
+            .as_ref()
+            .map_or_default(std::string::ToString::to_string);
         errors.push(format!(
-            "{} {} {} {}",
-            finding
-                .location
-                .path
-                .as_ref()
-                .map_or_default(std::string::ToString::to_string),
+            "{file} {} {} {}",
             finding.location.json_path,
             finding.code,
             format_args!("{:?}", finding.code),
+        ));
+        error_keys.push((
+            file,
+            finding.location.json_path.to_string(),
+            finding.code.id(),
         ));
     }
     Outcome {
@@ -86,6 +95,7 @@ fn load_blocks(driver: &Driver, repository: &PackRepository, roots: &[PathBuf]) 
         rejected: blocks.rejected().len(),
         mcb,
         errors,
+        error_keys,
         warnings,
         warnings_by_code: game_files::warnings_by_code(blocks.diagnostics()),
     }
@@ -134,8 +144,44 @@ fn sample_packs_blocks_load_without_errors() {
     let mut repository = PackRepository::new();
     repository.add_pack(pack, PackOrigin::Package);
     repository.add_pack(resource, PackOrigin::Package);
-    let outcome = load_blocks(&driver, &repository, &[samples.join("behavior_pack")]);
-    assert!(outcome.blocks > 0, "The sample packs have blocks");
+    let mut outcome = load_blocks(&driver, &repository, &[samples.join("behavior_pack")]);
+    // The 48 wool slabs, stairs and double slabs of the samples (1.26.50) state their vibration
+    // behaviour with `can_dampen_vibrations` and `can_occlude_vibrations` of
+    // `internal_vanilla_data`. The 1.26.70 build binds neither (its own copies of these files
+    // use the `vibration_properties` component), so each member is an unknown member of the
+    // strict base-game data and the block is refused. Nothing else is an error.
+    let vibration = |(file, path, code): &(String, String, &str)| {
+        file.starts_with("blocks/")
+            && file.contains("_wool_")
+            && *code == "core/unrecognized_field"
+            && [
+                "minecraft:block/description/internal_vanilla_data/can_dampen_vibrations",
+                "minecraft:block/description/internal_vanilla_data/can_occlude_vibrations",
+            ]
+            .contains(&path.as_str())
+    };
+    let mut wool = BTreeMap::<&str, usize>::new();
+    for key in outcome.error_keys.iter().filter(|key| vibration(key)) {
+        *wool.entry(key.0.as_str()).or_insert(0) += 1;
+    }
+    assert!(wool.values().all(|count| *count == 2), "{wool:#?}");
+    let wool = wool.len();
+    let (keys, errors) = (
+        outcome.error_keys.clone(),
+        std::mem::take(&mut outcome.errors),
+    );
+    outcome.errors = keys
+        .iter()
+        .zip(errors)
+        .filter_map(|(key, error)| (!vibration(key)).then_some(error))
+        .collect();
+    assert_eq!(
+        (wool, outcome.errors.len()),
+        (48, 0),
+        "{:#?}",
+        outcome.errors
+    );
+    assert_eq!((outcome.blocks, outcome.rejected), (50, 48));
     // No `particle_count` warning is raised: the game's gate is the format version alone, and
     // The sample packs are 1.21.90 or newer.
     report("sample packs", &outcome, true, &[]);

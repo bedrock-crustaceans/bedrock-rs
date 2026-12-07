@@ -11,8 +11,9 @@
      89  biome_client written
      87  biome_client written at a newer version than read
       1  biome_client_legacy written
-     98  block written
-     98  block written at a newer version than read
+     48  block rejected, kept as their bytes                                                                                                                                             # the 48 wool slabs, stairs and double slabs of the 1.26.50 samples state `can_dampen_vibrations` and `can_occlude_vibrations` in `internal_vanilla_data`, which the 1.26.70 build no longer binds (its own copies use the `vibration_properties` component): two unknown members of the strict base-game data, and the block is refused
+     50  block written
+     50  block written at a newer version than read
       1  block_client written
      14  color_grading written
       2  entity read back unequal and written as the same text, in {abort_navigation_on_stop}                                                                                            # the fixer that brings older documents to 1.26.50 writes `false` into every older `behavior.follow_mob` and the typed goal keeps it, while the 1.26.50 binding deprecates the name: no newest-format document can hold the value, so the reread holds `None` (parrot, happy_ghast)
@@ -31,7 +32,7 @@
       7  item read back unequal and written as the same text, in {menu_category/category, shared/minecraft:enchantable, shared/minecraft:max_stack_size, shared/minecraft:use_modifiers} # A VALUE CHANGE THE LOAD TELLS: an item read at 1.21.60 to 1.21.109 without a category holds `Undefined`, which has no JSON spelling; it is written `"menu_category": {"category": "none"}` and reads back `ItemCommandOnly`; the upgrade says so with a `ValueRewritten` warning at `description/menu_category`; `legacy.shared` keeps a component as the file wrote it and the writer writes it in full, defaults spelled out
      17  item read back unequal and written as the same text, in {menu_category/category, shared/minecraft:max_stack_size}                                                               # A VALUE CHANGE THE LOAD TELLS: an item read at 1.21.60 to 1.21.109 without a category holds `Undefined`, which has no JSON spelling; it is written `"menu_category": {"category": "none"}` and reads back `ItemCommandOnly`; the upgrade says so with a `ValueRewritten` warning at `description/menu_category`; `legacy.shared` keeps a component as the file wrote it and the writer writes it in full, defaults spelled out
      79  item written
-     77  item written at a newer version than read
+     79  item written at a newer version than read
      29  lang written
       1  language_names written
       1  languages written
@@ -40,7 +41,7 @@
     309  loot_table written
       1  music_definitions written
     192  particle written
-      4  particle written at a newer version than read
+    192  particle written at a newer version than read
    1892  recipe written
     173  render_controller written
       1  sound_definitions written
@@ -48,6 +49,7 @@
      60  spawn_rules written
       2  terrain_texture written
    3130  texture_set written
+   3130  texture_set written at a newer version than read
     383  texture_ui_info written
      27  trade_table written
      18  trade_table written at a newer version than read

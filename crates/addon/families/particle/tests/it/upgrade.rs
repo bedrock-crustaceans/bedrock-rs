@@ -154,25 +154,30 @@ fn a_document_with_every_component_of_1_10_0_is_upgraded_without_a_finding() {
     assert_eq!(started.pre_effect_expression, Some(number(0.0)));
 }
 
-/// The upgraded document with every component is the 1.20.80 document of the fixture.
+/// The upgraded document with every component is the 1.26.70 document of the fixture.
 #[test]
-fn a_document_with_every_component_of_1_10_0_upgrades_to_the_1_20_80_document() {
+fn a_document_with_every_component_of_1_10_0_upgrades_to_the_1_26_70_document() {
     let effect = loaded(&fixture("upgrade_every_component.before.json"));
     let after = json(&fixture("upgrade_every_component.after.json"));
     assert_eq!(written(&effect), after);
 }
 
 /// `history::upgrade` finishes a document parsed as written to what `parse` gives, with the
-/// same findings, marked upgraded when it was a legacy one.
+/// same findings, marked upgraded when a step ran on it.
 #[test]
 fn upgrading_the_document_as_written_gives_what_parse_gives() {
     let cx = context();
-    for (version, legacy, text) in documents_of_each_era() {
+    for (version, _, text) in documents_of_each_era() {
         let written = ParticleEffect::parse_as_written(&path(), text.as_bytes(), &cx).unwrap();
         let upgraded = history::upgrade(written, &cx).unwrap();
         let direct = loaded(&text);
         assert_eq!(upgraded.value(), direct.value(), "{version}");
-        assert_eq!(upgraded.version().upgraded, legacy, "{version}");
+        // Every slice below the newest runs its step; the newest runs none.
+        assert_eq!(
+            upgraded.version().upgraded,
+            version != "1.26.70",
+            "{version}"
+        );
         assert_eq!(
             texts(upgraded.diagnostics()),
             texts(direct.diagnostics()),

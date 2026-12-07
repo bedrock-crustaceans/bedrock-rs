@@ -4,7 +4,7 @@
 #![allow(unused_imports, reason = "which tests compile depends on the features")]
 
 use bedrock_addon::diagnostic::Severity;
-use bedrock_addon::load::{Experiment, Experiments, LoadOptions};
+use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::LinkOptions;
 
 use super::super::common::{hosted, link_with};
@@ -17,14 +17,6 @@ fn forge(blocks: &str) -> String {
     )
 }
 
-/// `options` with the experiment POI documents load under.
-fn with_poi(mut options: LoadOptions) -> LoadOptions {
-    let mut experiments = Experiments::new();
-    experiments.insert(Experiment::Poi);
-    options.experiments = experiments;
-    options
-}
-
 #[cfg(feature = "block_server")]
 #[test]
 fn a_block_of_a_poi_type_a_pack_defines_or_the_game_has_resolves() {
@@ -35,12 +27,7 @@ fn a_block_of_a_poi_type_a_pack_defines_or_the_game_has_resolves() {
         ("poi/blocks/forge.json", forge.as_str()),
     ];
     // Without a host the crate's list of the game's blocks answers for `minecraft:anvil`.
-    let found = link_with(
-        &files,
-        &[],
-        with_poi(LoadOptions::default()),
-        LinkOptions::default(),
-    );
+    let found = link_with(&files, &[], LoadOptions::default(), LinkOptions::default());
     assert_eq!(said(&found, &["block"]), []);
 }
 
@@ -55,7 +42,7 @@ fn a_host_answers_for_a_block_of_a_poi_type() {
             ("poi/blocks/forge.json", forge.as_str()),
         ],
         &[],
-        with_poi(hosted(&[("block", "minecraft:anvil")])),
+        hosted(&[("block", "minecraft:anvil")]),
         LinkOptions::default(),
     );
     assert_eq!(said(&found, &["block"]), []);
@@ -88,7 +75,7 @@ fn a_block_of_a_poi_type_that_nothing_defines_is_an_error_at_its_entry() {
     let found = link_with(
         &[("poi/blocks/forge.json", forge.as_str())],
         &[],
-        with_poi(LoadOptions::default()),
+        LoadOptions::default(),
         LinkOptions::default(),
     );
     assert_eq!(
@@ -113,7 +100,7 @@ fn a_block_of_a_poi_type_that_nothing_defines_is_no_lint() {
     let found = link_with(
         &[("poi/blocks/forge.json", forge.as_str())],
         &[],
-        with_poi(LoadOptions::default()),
+        LoadOptions::default(),
         LinkOptions {
             lints: false,
             ..Default::default()
@@ -133,7 +120,7 @@ fn with_a_host_a_block_of_the_game_the_host_does_not_have_is_missing() {
     let found = link_with(
         &[("poi/blocks/forge.json", forge.as_str())],
         &[],
-        with_poi(hosted(&[("block", "minecraft:anvil")])),
+        hosted(&[("block", "minecraft:anvil")]),
         LinkOptions::default(),
     );
     assert_eq!(
@@ -157,7 +144,7 @@ fn a_type_of_only_unknown_blocks_is_told_its_block_and_not_that_it_has_none() {
     let found = link_with(
         &[("poi/blocks/forge.json", forge.as_str())],
         &[],
-        with_poi(LoadOptions::default()),
+        LoadOptions::default(),
         LinkOptions::default(),
     );
     // Every finding of the pass: no `core/poi_no_blocks` beside the block.
@@ -170,20 +157,6 @@ fn a_type_of_only_unknown_blocks_is_told_its_block_and_not_that_it_has_none() {
     );
 }
 
-/// Without the experiment no POI document loads, so none is linked.
-#[cfg(feature = "block_server")]
-#[test]
-fn without_the_poi_experiment_nothing_is_linked() {
-    let forge = forge(r#"["demo:lamp"]"#);
-    let found = link_with(
-        &[("poi/blocks/forge.json", forge.as_str())],
-        &[],
-        LoadOptions::default(),
-        LinkOptions::default(),
-    );
-    assert_eq!(said(&found, &["block"]), []);
-}
-
 /// Without the `block_server` module the rule is not compiled: nobody knows a pack's blocks.
 #[cfg(not(feature = "block_server"))]
 #[test]
@@ -192,7 +165,7 @@ fn without_the_block_module_no_block_of_a_poi_type_is_told() {
     let found = link_with(
         &[("poi/blocks/forge.json", forge.as_str())],
         &[],
-        with_poi(hosted(&[])),
+        hosted(&[]),
         LinkOptions::default(),
     );
     assert!(found.is_empty(), "{found:?}");

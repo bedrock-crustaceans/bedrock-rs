@@ -72,7 +72,7 @@ fn format_version_1_21_130_loads_not_upgraded() {
     let document = loads(root(&demo_screen()));
     assert_eq!(document.description.identifier.as_str(), "demo:screen");
     assert_eq!(document.attribs.root_point, "minecraft:screen");
-    assert_eq!(document.layout.markup.len(), 1);
+    assert_eq!(document.layout.len(), 1);
     assert_eq!(document.version().written, Some(FORMAT_VERSION));
     assert_eq!(document.version().parsed_as, FORMAT_VERSION);
     assert!(!document.version().upgraded);

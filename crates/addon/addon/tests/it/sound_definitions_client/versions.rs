@@ -99,13 +99,13 @@ fn the_engine_version_is_not_above_the_engine() {
 fn a_version_just_above_the_engine_is_noted() {
     let stack = copies(
         DEFINITIONS,
-        &[r#"{"format_version": "1.26.61", "sound_definitions": {}}"#],
+        &[r#"{"format_version": "1.26.71", "sound_definitions": {}}"#],
     );
     expect_one(
         stack.sound_definitions_client(),
         "core/format_version_above_engine",
         Severity::Info,
-        "1.26.61",
+        "1.26.71",
     );
 }
 

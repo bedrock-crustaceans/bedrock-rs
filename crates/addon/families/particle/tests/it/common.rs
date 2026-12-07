@@ -270,6 +270,7 @@ pub fn documents_of_each_era() -> Vec<(&'static str, bool, String)> {
         ("1.20.79", true),
         ("1.20.80", false),
         (CEREAL, false),
+        ("1.26.70", false),
     ]
     .into_iter()
     .map(|(version, legacy)| {

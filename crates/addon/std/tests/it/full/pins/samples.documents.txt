@@ -8,8 +8,8 @@
       0  behavior behavior_trees rejected
      89  behavior biomes_server documents
       0  behavior biomes_server rejected
-     98  behavior blocks_server documents
-      0  behavior blocks_server rejected
+     50  behavior blocks_server documents
+     48  behavior blocks_server rejected
       0  behavior cameras documents
       0  behavior crafting_catalog layers
       0  behavior dialogue documents
@@ -33,6 +33,8 @@
    1881  behavior recipes documents
       0  behavior scripts bundles
       0  behavior scripts plugins
+      0  behavior shifts documents
+      0  behavior shifts rejected
       0  behavior sound_definitions_server documents
       0  behavior sound_definitions_server rejected
       0  behavior spawn_groups documents

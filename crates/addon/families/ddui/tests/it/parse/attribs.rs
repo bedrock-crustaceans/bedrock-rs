@@ -39,7 +39,7 @@ fn an_integer_beyond_64_bits_in_attribs_is_held_as_the_nearest_double_without_a_
     for (token, held, _) in BEYOND_64_BITS {
         let document = loads(root(&slider(token)));
         assert_eq!(found(document.diagnostics()), [], "{token}");
-        let attribs = document.value().layout.markup[0].children()[0]
+        let attribs = document.value().layout[0].children()[0]
             .attribs
             .as_ref()
             .expect("attribs");

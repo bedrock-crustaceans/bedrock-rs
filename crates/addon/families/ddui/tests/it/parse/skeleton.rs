@@ -145,7 +145,7 @@ fn an_empty_composition_markup_is_refused() {
         )]
     );
     let one = composition_json("demo:c", "", DIVIDER);
-    assert_eq!(loads(composition(&one)).layout.markup.len(), 1);
+    assert_eq!(loads(composition(&one)).layout.len(), 1);
 }
 
 #[test]
@@ -304,4 +304,113 @@ fn a_null_extension_point_is_a_wrong_type() {
     let text = composition_json("demo:c", r#""extension_point": null"#, DIVIDER);
     let d = rejects(composition(&text));
     assert_eq!(code_paths(&d), [error_at("core/invalid_type", POINT_AT)]);
+}
+
+/// Mojang's table of invalid layouts (`DocumentLayoutCerealUnitTests`), each as the suffix of a
+/// root and of a composition: the code and the path below the payload each is refused with.
+#[test]
+fn invalid_layouts_are_refused_for_roots_and_compositions() {
+    let panel = r#"{ "component": "Panel", "children": [] }"#;
+    let cases: [(String, &str, &str); 6] = [
+        (String::new(), "core/missing_required_field", "layout"),
+        (
+            r#", "layout": []"#.to_owned(),
+            "core/invalid_value",
+            "layout",
+        ),
+        (
+            r#", "layout": null"#.to_owned(),
+            "core/invalid_type",
+            "layout",
+        ),
+        (
+            format!(r#", "layout": {{ "markup": [ {panel} ] }}"#),
+            "core/invalid_type",
+            "layout",
+        ),
+        (
+            format!(r#", "layout": {panel}"#),
+            "core/invalid_type",
+            "layout",
+        ),
+        (
+            r#", "layout": [42]"#.to_owned(),
+            "core/invalid_type",
+            "layout/0",
+        ),
+    ];
+    for (suffix, code, below) in cases {
+        let root = format!(
+            r#"{{ "format_version": "1.21.130", "minecraft:ui-root": {{ "description": {{ "identifier": "demo:layout" }}, "attribs": {{ "root_point": "minecraft:screen" }}{suffix} }} }}"#
+        );
+        assert_eq!(
+            refused_on(&root, E70),
+            [error_at(code, &format!("{ROOT_KEY}/{below}"))],
+            "root{suffix}"
+        );
+        let composition_text = format!(
+            r#"{{ "format_version": "1.21.130", "minecraft:ui-composition": {{ "description": {{ "identifier": "demo:layout" }}, "attribs": {{}}{suffix} }} }}"#
+        );
+        let d = rejects(composition_in(&composition_text, &cx(E70, false)));
+        assert_eq!(
+            code_paths(&d),
+            [error_at(code, &format!("{COMPOSITION_KEY}/{below}"))],
+            "composition{suffix}"
+        );
+    }
+}
+
+/// Mojang's `RootWithLayoutArray_LoadAndSave_PreservesPanels`: the `McForm` panel stands at the
+/// top of a root's layout.
+#[test]
+fn an_mc_form_panel_reads_at_the_top_of_a_root_s_layout() {
+    let text = root_json70(
+        "minecraft:layout",
+        r#"{ "component": "minecraft:form.panel", "children": [ { "component": "minecraft:form.text", "text": "Title" } ] }"#,
+    );
+    let document = loads(root_in(&text, &cx(E70, true)));
+    assert!(document.diagnostics().is_empty());
+}
+
+/// Mojang's two mixed rows: the old form controls and the `McForm` ones do not stand below each
+/// other, either way.
+#[test]
+fn the_form_controls_and_the_mc_form_controls_are_not_mixed() {
+    for layout in [
+        r#"{ "component": "minecraft:form.panel", "children": [ { "component": "minecraft:form_text", "attribs": { "type": "header", "text": "Title" } } ] }"#,
+        r#"{ "component": "minecraft:form_panel", "children": [ { "component": "minecraft:form.text", "text": "Title" } ] }"#,
+    ] {
+        assert_eq!(
+            refused_on(&root_json70("demo:layout", layout), E70),
+            [error_at(
+                "core/invalid_value",
+                &format!("{ROOT_KEY}/layout/0/children/0/component")
+            )],
+            "{layout}"
+        );
+    }
+}
+
+/// `minecraft:form.panel` stands only at the top of a root's layout: not in a composition, not
+/// below a `minecraft:context`.
+#[test]
+fn an_mc_form_panel_stands_nowhere_but_the_top_of_a_root_s_layout() {
+    let panel = r#"{ "component": "minecraft:form.panel", "children": [] }"#;
+    let below_context =
+        format!(r#"{{ "component": "minecraft:context", "children": [ {panel} ] }}"#);
+    assert_eq!(
+        refused_on(&root_json70("demo:layout", &below_context), E70),
+        [error_at(
+            "core/invalid_value",
+            &format!("{ROOT_KEY}/layout/0/children/0/component")
+        )]
+    );
+    let d = rejects(composition70(&composition_json70("demo:c", "", panel)));
+    assert_eq!(
+        code_paths(&d),
+        [error_at(
+            "core/invalid_value",
+            &format!("{COMPOSITION_KEY}/layout/0/component")
+        )]
+    );
 }

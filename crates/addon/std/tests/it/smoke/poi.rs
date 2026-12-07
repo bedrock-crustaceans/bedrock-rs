@@ -1,12 +1,13 @@
 //! Vanilla smoke for the POI documents: the POI directories of the sample packs'
 //! `behavior_pack/`, of the server install's behaviour packs and of the behaviour packs of
-//! client install A (which include `experimental_poi`) load through the `Driver` with the `poi`
-//! experiment on and zero error-level diagnostics; MCB documents (baked documents the loaders
-//! do not decode) are counted, not failed.
+//! client install A (which include `experimental_poi`) load through the `Driver` with zero
+//! error-level diagnostics; the game reads POI documents with no experiment from 1.26.70, and
+//! the `poi` experiment only puts the experimental pack of an older install on the stack. MCB
+//! documents (baked documents the loaders do not decode) are counted, not failed.
 //!
-//! No vanilla pack ships a POI document yet (the 1.26.20 `experimental_poi` pack holds a
-//! manifest and `contents.json` only; the sample packs have no POI folder), so today every
-//! source reports zero documents; the tests keep the walk honest for the day one does.
+//! The 1.26.20 `experimental_poi` pack holds a manifest and `contents.json` only and the sample
+//! packs have no POI folder, so those sources report zero documents; the 1.26.70 install's
+//! `vanilla_1.26.70` ships its POI documents, which the vanilla gate requires to be read.
 //!
 //! Run with `BEDROCK_ADDON_CORPUS=<corpus> cargo nextest run -p bedrock_addon_std smoke::poi::`;
 //! without the variable every test skips.
@@ -68,7 +69,8 @@ fn poi_files(roots: &[PathBuf]) -> usize {
         .sum()
 }
 
-/// The world options, with or without the `poi` experiment.
+/// The world options, with or without the `poi` experiment, which only decides whether the
+/// experimental pack of an older install is on the stack.
 fn options(poi: bool) -> LoadOptions {
     let mut experiments = Experiments::new();
     if poi {
@@ -212,14 +214,14 @@ fn the_vanilla_1_26_20_set_loads_from_disk_through_the_driver() {
     repository.add_pack(pack, PackOrigin::Package);
     let roots = [root];
     let outcome = load_poi(&driver, &repository, &roots, true);
-    report("vanilla set on disk (poi on)", &outcome, &roots);
+    report("vanilla set on disk", &outcome, &roots);
     assert_eq!((outcome.types, outcome.tags), (19, 3));
     assert_eq!(outcome.rejected, 0);
     assert!(outcome.findings.is_empty(), "{:?}", outcome.findings);
-    // Without the experiment the same pack loads nothing and says so once.
+    // The game reads it with no experiment: the same pack loads the same set.
     let outcome = load_poi(&driver, &repository, &roots, false);
-    assert_eq!((outcome.types, outcome.tags, outcome.rejected), (0, 0, 0));
-    assert_eq!(outcome.findings, ["info core/missing_toggles"]);
+    assert_eq!((outcome.types, outcome.tags, outcome.rejected), (19, 3, 0));
+    assert!(outcome.findings.is_empty(), "{:?}", outcome.findings);
     assert!(outcome.errors.is_empty());
 }
 
@@ -233,18 +235,8 @@ fn sample_packs_poi_loads_without_errors() {
     let mut repository = PackRepository::new();
     repository.add_pack(pack, PackOrigin::Package);
     let roots = [samples.join("behavior_pack")];
-    for poi in [true, false] {
-        let outcome = load_poi(&driver, &repository, &roots, poi);
-        report(
-            if poi {
-                "sample packs (poi on)"
-            } else {
-                "sample packs (poi off)"
-            },
-            &outcome,
-            &roots,
-        );
-    }
+    let outcome = load_poi(&driver, &repository, &roots, false);
+    report("sample packs", &outcome, &roots);
 }
 
 #[test]
@@ -258,7 +250,7 @@ fn server_install_behavior_packs_poi_loads_without_errors() {
         )])
         .expect("the repository");
     let roots = pack_roots(&server.join("behavior_packs"));
-    let outcome = load_poi(&driver, &repository, &roots, true);
+    let outcome = load_poi(&driver, &repository, &roots, false);
     report("server install", &outcome, &roots);
 }
 
@@ -304,16 +296,6 @@ fn client_install_a_behavior_packs_poi_loads_without_errors() {
         "client install A experimental_poi: {} POI files on disk",
         poi_files(&experimental)
     );
-    for poi in [true, false] {
-        let outcome = load_poi(&driver, &repository, &roots, poi);
-        report(
-            if poi {
-                "client install A (poi on)"
-            } else {
-                "client install A (poi off)"
-            },
-            &outcome,
-            &roots,
-        );
-    }
+    let outcome = load_poi(&driver, &repository, &roots, true);
+    report("client install A (poi pack on the stack)", &outcome, &roots);
 }

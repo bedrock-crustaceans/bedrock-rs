@@ -93,20 +93,14 @@ fn pack_settings(text: &str) -> Outcome {
     ))
 }
 
-/// A POI type is read under its experiment only: a context of a behaviour pack that has it.
+/// A POI type: a context of a behaviour pack.
 #[cfg(feature = "poi")]
 fn poi_type(text: &str) -> Outcome {
-    use bedrock_addon::load::{Experiment, Experiments, LoadOptions};
+    use bedrock_addon::load::LoadOptions;
     use bedrock_addon::pack::PackType;
     use bedrock_addon::version::MinEngineVersion;
-    let mut experiments = Experiments::new();
-    experiments.insert(Experiment::Poi);
-    let options = LoadOptions {
-        experiments,
-        ..LoadOptions::default()
-    };
     let cx = LoadContext::for_pack(
-        &options,
+        &LoadOptions::default(),
         uuid::Uuid::from_u128(7),
         PackType::Behavior,
         Some(MinEngineVersion::new(1, 26, 40)),

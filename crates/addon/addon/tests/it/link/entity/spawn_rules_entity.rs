@@ -1,7 +1,7 @@
 //! The entities spawn rules name, and the entity spawn rules are for.
 
 use bedrock_addon::diagnostic::Severity;
-use bedrock_addon::load::{Experiment, Experiments, LoadOptions};
+use bedrock_addon::load::LoadOptions;
 use bedrock_addon::pack::LinkOptions;
 
 use super::super::common::{hosted, link, link_with};
@@ -68,18 +68,11 @@ fn a_host_answers_for_the_game_s_entity_of_a_single_permutation() {
     );
 }
 
-/// Simplified spawn rules (the experiment on, format 1.21.60) name entities in
-/// `permute_types`.
+/// Simplified spawn rules (format 1.21.60) name entities in `permute_types`.
 #[test]
 fn the_permute_types_of_simplified_spawn_rules_are_checked() {
     let text = r#"{"format_version": "1.21.60", "minecraft:spawn_rules": {"description": {"identifier": "minecraft:pig"}, "conditions": [{"weight": 1, "permute_types": [{"weight": 1, "entity_type": "minecraft:cow"}, {"weight": 1, "entity_type": "demo:none"}]}]}}"#;
-    let mut experiments = Experiments::new();
-    experiments.insert(Experiment::SimplifiedSpawnRules);
-    let options = LoadOptions {
-        experiments,
-        ..LoadOptions::default()
-    };
-    let found = link_with(&[(RULES, text)], &[], options, LinkOptions::default());
+    let found = link(&[(RULES, text)], &[]);
     assert_eq!(
         said_of(&found, "entity"),
         [at(

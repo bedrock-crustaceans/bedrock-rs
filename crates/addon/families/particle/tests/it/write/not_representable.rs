@@ -186,7 +186,9 @@ fn an_unknown_member_of_a_1_10_0_effect_has_text_up_to_the_depth_limit() {
             ParticleEffect::parse_as_written(&path(), legacy.as_bytes(), &context()).unwrap();
         match document.into_value() {
             ParticleHistory::V1_10_0(effect) => effect,
-            other @ ParticleHistory::V1_20_80(_) => panic!("{other:?}"),
+            other @ (ParticleHistory::V1_20_80(_) | ParticleHistory::V1_26_70(_)) => {
+                panic!("{other:?}")
+            }
         }
     };
     let mut old = read();

@@ -5,7 +5,7 @@
 #![allow(unused_imports, reason = "each feature set compiles part of the tests")]
 
 use bedrock_addon::diagnostic::{Diagnostic, DiagnosticDetail, Kind, Phase, Severity};
-use bedrock_addon::load::{AppData, Experiment, Experiments, LoadOptions};
+use bedrock_addon::load::{AppData, LoadOptions};
 use bedrock_addon::storage::PackPath;
 
 use super::super::common::{behavior_pack, link, stacks, stacks_of};
@@ -223,17 +223,11 @@ fn an_unregistered_placement_name_is_the_load_s_warning_and_the_pass_adds_none()
     let rules = r#"{"format_version": "1.21.60", "minecraft:spawn_rules": {"description": {"identifier": "minecraft:pig"},
         "placement": {"type": "demo:registered_by_script", "spawn_predicate": "minecraft:animal", "heightmap": "motion_blocking"},
         "conditions": [{"weight": 1}]}}"#;
-    let mut experiments = Experiments::new();
-    experiments.insert(Experiment::SimplifiedSpawnRules);
-    let options = LoadOptions {
-        experiments,
-        ..LoadOptions::default()
-    };
     let script = "import { system } from '@minecraft/server';\nsystem.beforeEvents.startup.subscribe((e) => { e.registerEntitySpawnCallback('demo:registered_by_script', () => true); });\n";
     let set = stacks(
         &[("spawn_rules/pig.json", rules), ("scripts/main.js", script)],
         &[],
-        options,
+        LoadOptions::default(),
     );
     let registry = set.behavior.spawn_rules();
     let mut load = references(registry.diagnostics());

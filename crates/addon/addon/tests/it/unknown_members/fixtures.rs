@@ -257,6 +257,7 @@ macro_rules! each_kind {
                 f::sound_definitions_server::SoundMetadataFile,
                 |k| k == "sounds/sound_definitions.json"
             ),
+            $m!("shifts", f::shifts::ShiftsFile, |k| k == "shifts.json"),
             $m!("recipe", f::recipe::Recipe, |k| below(
                 k, "recipes", ".json"
             )),

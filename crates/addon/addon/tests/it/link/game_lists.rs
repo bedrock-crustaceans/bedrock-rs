@@ -1,20 +1,28 @@
-//! The names of the game's lists are those 1.26.60 registers. The Drop 4 files of the shipped
+//! The names of the game's lists are those 1.26.70 registers. The freezing files of the shipped
 //! install name a block, a potion, a level sound event and a particle type that older lists
 //! lacked; each resolves. The entity, recipe and feature are the shipped files
-//! (`behavior_packs/experimental_y_2026_drop_4`); the two items are written here in JSON (the
-//! install ships them as MCB) with the block their `block_placer` names.
+//! (`behavior_packs/vanilla_1.26.70`); the two items are written here in JSON (the install
+//! ships them as MCB) with the block their `block_placer` names.
 
 use bedrock_addon::diagnostic::{DiagnosticDetail, Diagnostics};
 
 use super::common::{link, reference};
 
-const ICE_BALL: &str =
-    include_str!("../../fixtures/link/experimental_y_2026_drop_4/entities/ice_ball.json");
-const BREW: &str = include_str!(
-    "../../fixtures/link/experimental_y_2026_drop_4/recipes/brew_awkward_iceball_potion.json"
-);
+const ICE_BALL: &str = include_str!("../../fixtures/link/vanilla_1.26.70/entities/ice_ball.json");
+const BREW: &str =
+    include_str!("../../fixtures/link/vanilla_1.26.70/recipes/brew_awkward_iceball_potion.json");
 const CRYSTAL_FEATURE: &str = include_str!(
-    "../../fixtures/link/experimental_y_2026_drop_4/features/ice_crystal_single_block_feature.json"
+    "../../fixtures/link/vanilla_1.26.70/features/ice_crystal_single_block_feature.json"
+);
+
+const BLANK_DISC: &str = include_str!("../../fixtures/link/music_features/recipes/blank_disc.json");
+const DISC_PRESS: &str = include_str!("../../fixtures/link/music_features/recipes/disc_press.json");
+const IGLOO_CHEST: &str =
+    include_str!("../../fixtures/link/vanilla_1.26.70/loot_tables/chests/igloo_chest.json");
+const CALCITE_DOUBLE_SLAB: &str =
+    include_str!("../../fixtures/link/vanilla_1.26.70/loot_tables/blocks/calcite_double_slab.json");
+const POLISHED_CALCITE_SLAB: &str = include_str!(
+    "../../fixtures/link/vanilla_1.26.70/recipes/stonecutter_polished_calcite_slab_from_polished_calcite.json"
 );
 
 /// An item `minecraft:<name>` at 1.26.50 that places the block `minecraft:<block>`.
@@ -37,7 +45,7 @@ fn named(found: &Diagnostics) -> Vec<String> {
 }
 
 #[test]
-fn the_names_the_drop_4_files_take_from_the_1_26_60_lists_resolve() {
+fn the_names_the_freezing_files_take_from_the_1_26_70_lists_resolve() {
     let crystal = placer("ice_crystal", "ice_crystal");
     let icicle = placer("icicle", "icicle");
     let found = link(
@@ -55,11 +63,46 @@ fn the_names_the_drop_4_files_take_from_the_1_26_60_lists_resolve() {
     );
     let names = named(&found);
     for name in [
-        "ice_ball.break",
+        "land",
         "iceballbreak",
         "minecraft:potion_type:freezing",
         "minecraft:ice_crystal",
         "minecraft:icicle",
+    ] {
+        assert!(
+            !names.iter().any(|said| said.contains(name)),
+            "{name}: {found:#?}"
+        );
+    }
+}
+
+/// The items and blocks 1.26.70 added (the music items, the calcite family and its slabs) are
+/// in the lists, with no block on the stack to define them.
+#[test]
+fn the_names_the_music_and_calcite_files_take_from_the_1_26_70_lists_resolve() {
+    let found = link(
+        &[
+            ("recipes/blank_disc.json", BLANK_DISC),
+            ("recipes/disc_press.json", DISC_PRESS),
+            ("loot_tables/chests/igloo_chest.json", IGLOO_CHEST),
+            (
+                "loot_tables/blocks/calcite_double_slab.json",
+                CALCITE_DOUBLE_SLAB,
+            ),
+            (
+                "recipes/stonecutter_polished_calcite_slab_from_polished_calcite.json",
+                POLISHED_CALCITE_SLAB,
+            ),
+        ],
+        &[],
+    );
+    let names = named(&found);
+    for name in [
+        "minecraft:blank_disc",
+        "minecraft:music_disc_flurry",
+        "minecraft:polished_calcite",
+        "minecraft:polished_calcite_slab",
+        "minecraft:calcite_slab",
     ] {
         assert!(
             !names.iter().any(|said| said.contains(name)),

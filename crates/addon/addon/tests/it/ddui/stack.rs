@@ -1,6 +1,6 @@
 //! What needs the stack (`rp.data_driven_ui()`): which files are read, the extension-point
 //! rules across files, the styles, and how the packs combine. In every stack the first pack is the highest priority; the fixtures' `pack_0` is the last.
-//! The stack reads with the engine the crate tracks, whose catalogue is 1.26.60's.
+//! The stack reads with the engine the crate tracks, whose catalogue is 1.26.70's.
 
 use std::io::ErrorKind;
 
@@ -43,7 +43,9 @@ fn spliced(identifier: &str, name: &str, label: &str) -> String {
     composition_json(
         identifier,
         &format!(r#""extension_point": "{name}""#),
-        &format!(r#"{{ "component": "Form.Button", "attribs": {{ "label": "{label}" }} }}"#),
+        &format!(
+            r#"{{ "component": "minecraft:form_button", "attribs": {{ "label": "{label}" }} }}"#
+        ),
     )
 }
 
@@ -464,7 +466,7 @@ fn a_shipped_composition_at_a_declared_point_is_stored() {
 #[test]
 fn a_point_below_a_context_list_takes_a_shipped_composition() {
     let listed = format!(
-        r#"{{ "component": "Context.List", "children": [ {} ] }}"#,
+        r#"{{ "component": "minecraft:context_list", "children": [ {} ] }}"#,
         point("demo:listed")
     );
     let stack = stack(vec![builtin(
@@ -597,8 +599,8 @@ fn an_add_on_composition_without_an_extension_point_is_stored() {
     let composition = ui.compositions.get(&composition_id("demo:c")).unwrap();
     assert_eq!(composition.attribs.extension_point, None);
     assert_eq!(
-        composition.layout.markup[0].component,
-        Component::FormDivider
+        composition.layout[0].component,
+        Component::MinecraftFormDivider
     );
 }
 
@@ -644,7 +646,7 @@ fn a_nameless_point_refuses_its_root_and_the_compositions_are_still_read() {
                 root_with(
                     "minecraft:r",
                     &format!(
-                        r#"{{ "component": "ExtensionPoint" }}, {}"#,
+                        r#"{{ "component": "minecraft:extension_point" }}, {}"#,
                         point("demo:slot")
                     ),
                 ),
@@ -695,7 +697,7 @@ fn the_contents_of_a_point_are_its_compositions_in_store_order() {
     assert!(
         controls
             .iter()
-            .all(|c| c.component == Component::FormButton)
+            .all(|c| c.component == Component::MinecraftFormButton)
     );
 }
 
@@ -842,10 +844,7 @@ fn the_lowest_pack_s_definition_wins_and_the_replaced_one_is_an_info() {
     let ui = stack.data_driven_ui();
     assert_eq!(stored(ui.roots.iter()), [pair("demo:screen", "pack_0")]);
     let kept = ui.roots.get(&root_id("demo:screen")).unwrap();
-    assert_eq!(
-        kept.layout.markup[0].children()[0].component,
-        Component::PanelText
-    );
+    assert_eq!(kept.layout[0].children()[0].component, Component::PanelText);
     assert_eq!(
         at(ui, "core/shadowed_definition"),
         [pair("pack_1", "ddui/root/s.json")]
@@ -886,7 +885,9 @@ fn of_three_packs_the_lowest_composition_wins() {
         composition_json(
             "demo:c",
             "",
-            &format!(r#"{{ "component": "Form.Button", "attribs": {{ "label": "{label}" }} }}"#),
+            &format!(
+                r#"{{ "component": "minecraft:form_button", "attribs": {{ "label": "{label}" }} }}"#
+            ),
         )
     };
     let stack = self::stack(vec![

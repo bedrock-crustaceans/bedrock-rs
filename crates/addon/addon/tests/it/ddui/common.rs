@@ -52,18 +52,18 @@ pub const OVERRIDEN: &str = "extension_point cannot be overriden at external pac
 /// The path of a composition's extension point.
 pub const POINT_AT: &str = "minecraft:ui-composition/attribs/extension_point";
 /// A control that binds nothing.
-pub const DIVIDER: &str = r#"{ "component": "Form.Divider" }"#;
+pub const DIVIDER: &str = r#"{ "component": "minecraft:form_divider" }"#;
 
-/// `Panel` → `Panel.Text`: the markup of `demo_screen()`.
+/// `Panel` → `Panel.Text`: the layout of `demo_screen()`.
 pub const TEXT_PANEL: &str = r#"{ "component": "Panel", "children": [ { "component": "Panel.Text", "attribs": { "text": "hi" } } ] }"#;
 
-/// A root document named `identifier` with `markup` (the elements of the JSON array).
-pub fn root_json(identifier: &str, markup: &str) -> String {
+/// A root document named `identifier` with `layout` (the elements of the JSON array).
+pub fn root_json(identifier: &str, layout: &str) -> String {
     format!(
         r#"{{ "format_version": "1.21.130", "minecraft:ui-root": {{
   "description": {{ "identifier": "{identifier}" }},
   "attribs": {{ "root_point": "minecraft:screen" }},
-  "layout": {{ "markup": [ {markup} ] }} }} }}"#
+  "layout": [ {layout} ] }} }}"#
     )
 }
 
@@ -74,22 +74,22 @@ pub fn demo_screen() -> String {
 
 /// The path of the `index`th child of the panel of `demo_screen()`.
 pub fn child(index: usize) -> String {
-    format!("{ROOT_KEY}/layout/markup/0/children/{index}")
+    format!("{ROOT_KEY}/layout/0/children/{index}")
 }
 
 /// An `ExtensionPoint` named `name`.
 pub fn point(name: &str) -> String {
-    format!(r#"{{ "component": "ExtensionPoint", "attribs": {{ "name": "{name}" }} }}"#)
+    format!(r#"{{ "component": "minecraft:extension_point", "attribs": {{ "name": "{name}" }} }}"#)
 }
 
 /// A composition document named `identifier` with `attribs` (the members of the JSON object)
-/// and `markup` (the elements of the JSON array).
-pub fn composition_json(identifier: &str, attribs: &str, markup: &str) -> String {
+/// and `layout` (the elements of the JSON array).
+pub fn composition_json(identifier: &str, attribs: &str, layout: &str) -> String {
     format!(
         r#"{{ "format_version": "1.21.130", "minecraft:ui-composition": {{
   "description": {{ "identifier": "{identifier}" }},
   "attribs": {{ {attribs} }},
-  "layout": {{ "markup": [ {markup} ] }} }} }}"#
+  "layout": [ {layout} ] }} }}"#
     )
 }
 

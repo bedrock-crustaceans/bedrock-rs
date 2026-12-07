@@ -241,7 +241,8 @@ fn a_sound_behind_one_the_lenient_conversion_drops_is_at_the_index_of_the_file()
 fn the_game_s_sound_events_resolve_by_the_crate_s_list_or_by_the_host() {
     let components = r#"
         "minecraft:ambient_sound_interval": {"event_name": "ambient", "event_names": [{"event_name": "Ambient.Tame"}]},
-        "minecraft:explode": {"sound_effect": ""}
+        "minecraft:explode": {"sound_effect": ""},
+        "minecraft:transformation": {"into": "minecraft:zombie", "transformation_sound": ["convert_to_zombie"]}
     "#;
     let files = [(FILE, &*pet(components))];
     let found = link(&files, &[]);
@@ -249,7 +250,10 @@ fn the_game_s_sound_events_resolve_by_the_crate_s_list_or_by_the_host() {
     let found = link_with(
         &files,
         &[],
-        hosted(&[("level sound event", "ambient.tame")]),
+        hosted(&[
+            ("level sound event", "ambient.tame"),
+            ("level sound event", "convert_to_zombie"),
+        ]),
         LinkOptions::default(),
     );
     assert_eq!(

@@ -1,9 +1,10 @@
 //! Particles: `ParticleEffect`.
 //!
 //! Particle effects: `particles/**/*.json` of a resource pack (`particle_effect`).
-//! `ParticleEffect` is the newest document (format 1.20.80, which the game reads up to its own
-//! version); a file below 1.20.80 is read by the legacy parser's rules and upgraded when it
-//! loads, and `history` has that older struct.
+//! `ParticleEffect` is the newest document (format 1.26.70, which the game reads up to its own
+//! version); a file of 1.20.80 up to 1.26.69 is read as the 1.20.80 slice and a file below
+//! 1.20.80 by the legacy parser's rules, and both are upgraded when they load: `history` has
+//! the older structs.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
@@ -50,9 +51,47 @@ use history::{ParticleFamily, ParticleHistory};
 use read::CEREAL;
 use write::PAYLOAD_KEY;
 
-/// A particle effect (`particle_effect`), at the newest format version.
+/// The format slices of a strict particle document: the types [`ModernParticle`] is generic over.
+pub mod slice {
+    use bedrock_addon_core::version::FormatVersion;
+
+    mod sealed {
+        pub trait Sealed {}
+    }
+
+    /// A format slice of a strict particle document: the parameter of
+    /// [`ModernParticle`](crate::ModernParticle). The two slices there are, [`V1_20_80`] and
+    /// [`V1_26_70`], are the only ones.
+    pub trait Slice: sealed::Sealed + Clone + std::fmt::Debug + PartialEq + 'static {
+        /// The format version the slice starts at.
+        const VERSION: FormatVersion;
+    }
+
+    /// The slice `[1.20.80, 1.26.70)`: [`history::v1_20_80::ParticleEffect`](crate::history::v1_20_80::ParticleEffect).
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum V1_20_80 {}
+
+    /// The newest slice, from 1.26.70: [`ParticleEffect`](crate::ParticleEffect).
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum V1_26_70 {}
+
+    impl sealed::Sealed for V1_20_80 {}
+    impl sealed::Sealed for V1_26_70 {}
+
+    impl Slice for V1_20_80 {
+        const VERSION: FormatVersion = FormatVersion::new(1, 20, 80);
+    }
+
+    impl Slice for V1_26_70 {
+        const VERSION: FormatVersion = FormatVersion::new(1, 26, 70);
+    }
+}
+
+/// A particle effect of a strict format (1.20.80 and later): the members every such slice
+/// shares, one struct per format slice `S` ([`slice::Slice`]). [`ParticleEffect`] is the
+/// newest, [`history::v1_20_80::ParticleEffect`] the one before it.
 ///
-/// JSON: `{"format_version": "1.20.80", "particle_effect": {"description", "components",
+/// JSON: `{"format_version": "1.26.70", "particle_effect": {"description", "components",
 /// "curves"?, "events"?}}`. The components say how the emitter lives, how many particles it
 /// makes, where they appear, and how each particle moves and looks; curves and events are the
 /// named parts the components and their Molang refer to.
@@ -66,10 +105,10 @@ use write::PAYLOAD_KEY;
 /// warning of the load. The value does not say that it is partial: the members never reached
 /// are at their defaults (an empty `material` or `texture`, no component, no curve or
 /// event), and [`to_json`](bedrock_addon_core::document::Content::to_json) writes the effect whole at
-/// those defaults, as a 1.20.80 document that loads again without that warning.
+/// those defaults, as a document of the newest format (1.26.70) that loads again without that
+/// warning.
 #[derive(Clone, Debug, PartialEq)]
-#[doc(alias = "particle_effect")]
-pub struct ParticleEffect {
+pub struct ModernParticle<S: slice::Slice> {
     /// What the effect is (JSON `description`).
     pub description: Description,
     /// The components (JSON `components`).
@@ -80,9 +119,30 @@ pub struct ParticleEffect {
     pub events: Option<IndexMap<String, EventNode>>,
     /// Unknown members of `particle_effect`.
     pub extra: bedrock_addon_json::UnknownMembers,
+    slice: std::marker::PhantomData<S>,
 }
 
-impl ParticleEffect {
+/// A particle effect (`particle_effect`), at the newest format version (1.26.70); an effect
+/// written in an older format is upgraded to it on load ([`history`] has the older structs).
+/// It is written as a 1.26.70 document, which no game older than 1.26.70 loads. See
+/// [`ModernParticle`] for the members.
+#[doc(alias = "particle_effect")]
+pub type ParticleEffect = ModernParticle<slice::V1_26_70>;
+
+impl<S: slice::Slice> ModernParticle<S> {
+    /// The same members as the struct of another format: a step that moves every member
+    /// unchanged.
+    pub(crate) fn into_format<T: slice::Slice>(self) -> ModernParticle<T> {
+        ModernParticle {
+            description: self.description,
+            components: self.components,
+            curves: self.curves,
+            events: self.events,
+            extra: self.extra,
+            slice: std::marker::PhantomData,
+        }
+    }
+
     /// An effect named `identifier` drawn with `material` and `texture`, without components.
     pub fn new(
         identifier: ParticleId,
@@ -103,6 +163,7 @@ impl ParticleEffect {
             curves: None,
             events: None,
             extra: bedrock_addon_json::UnknownMembers::default(),
+            slice: std::marker::PhantomData,
         }
     }
 }
@@ -300,6 +361,7 @@ pub(crate) fn upgrade_document(
     let identifier = match &value {
         ParticleHistory::V1_10_0(effect) => &effect.description.identifier,
         ParticleHistory::V1_20_80(effect) => &effect.description.identifier,
+        ParticleHistory::V1_26_70(effect) => &effect.description.identifier,
     };
     // What is found on the upgraded value is below the payload key in both cases.
     let at = JsonPath::new().child(PAYLOAD_KEY);
@@ -505,7 +567,7 @@ mod reading_table {
                 below floor: NoParser
                 empty document: Error
                 1.10.0..=1.10.0 (0..=0): json Own/ConvertAndTell/ClampAndTell/Warn/reports/lenient/Refuse, mcb Own/ConvertAndTell/ClampAndTell/Warn/reports/lenient/Refuse
-                1.20.80..=1.20.80 (1..=1): json Rejected/ConvertAndTell/ClampAndTell/Error/reports/fatal/Refuse, mcb Own/ConvertAndTell/ClampAndTell/Error/reports/fatal/Refuse
+                1.20.80..=1.26.70 (1..=2): json Rejected/ConvertAndTell/ClampAndTell/Error/reports/fatal/Refuse, mcb Own/ConvertAndTell/ClampAndTell/Error/reports/fatal/Refuse
             ",
         );
     }

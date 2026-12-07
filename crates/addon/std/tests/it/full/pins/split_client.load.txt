@@ -1,6 +1,6 @@
 # split_client: the findings of a default load by severity, code and folder of the file; also what the world of the packs copied through PackWriter gives
-      6  E core/invalid_value @ ddui
-      6  E ddui/failed_to_load @ ddui
+      8  E core/invalid_type @ ddui
+      8  E ddui/failed_to_load @ ddui
       2  E loot/entries_missing @ loot_tables
     218  I core/animation_controller_shadowed @ animation_controllers
       2  I core/distance_reset_by_legacy_overlay @ sounds
@@ -15,7 +15,6 @@
       6  I core/duplicate_identifier @ textures
       1  I core/duplicate_identifier @ ui
      49  I core/entity_client_shadowed_older @ entity
-      6  I core/field_until_engine @ ddui
     232  I core/identifier_namespaced @ biomes
       1  I core/ignored_file @ manifest_publish.json
       4  I core/ignored_file @ textures

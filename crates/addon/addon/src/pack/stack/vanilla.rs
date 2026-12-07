@@ -15,8 +15,8 @@ use uuid::Uuid;
 /// slices and `vanilla`. A third-party pack with one of these UUIDs is an ordinary pack.
 // The UUIDs are the ones in the packs' own manifests, lower-cased. The behaviour packs follow the
 // order in which the game's server pushes them onto its base-game stack. The `Y2026Drop3`
-// behaviour pack is last: it is pushed after the voxel shapes pack, and no experiment between
-// the two can be switched on.
+// behaviour pack is last. It is a deprecated name from 1.26.60 and can never be on together with
+// the 1.26.70 toggles (`OffhandParity`, `NetherSpawningBalance`) pushed before it.
 pub static VANILLA_EXPERIMENTAL_PACKS: &[(Uuid, PackType, Experiment)] = &[
     (
         Uuid::from_u128(0x47db1a44_55b4_4d4e_aa0f_d5de6206a0fd),
@@ -47,6 +47,19 @@ pub static VANILLA_EXPERIMENTAL_PACKS: &[(Uuid, PackType, Experiment)] = &[
         Uuid::from_u128(0x0ffb286d_6ee3_4243_a640_b46898344a8e),
         PackType::Behavior,
         Experiment::VoxelShapes,
+    ),
+    // The offhand parity and nether spawning packs (1.26.70) are pushed after the voxel shapes
+    // pack; the POI and Drop 4 packs below shipped in 1.26.60 and before, so the two sets never
+    // meet in one build and the union keeps the order of both.
+    (
+        Uuid::from_u128(0xbd1ef221_b1d5_42c2_aea6_da7fd223ec7f),
+        PackType::Behavior,
+        Experiment::OffhandParity,
+    ),
+    (
+        Uuid::from_u128(0x83996717_1610_473f_8452_d99203f4e3c4),
+        PackType::Behavior,
+        Experiment::NetherSpawningBalance,
     ),
     (
         Uuid::from_u128(0x32dd7cc5_e6fb_46f3_ace9_15aa250989a6),
@@ -99,6 +112,13 @@ pub static VANILLA_EXPERIMENTAL_PACKS: &[(Uuid, PackType, Experiment)] = &[
         Uuid::from_u128(0x4c29cbb6_f763_4787_b4f8_abab5e74a050),
         PackType::Resource,
         Experiment::VanillaBlockGeometry,
+    ),
+    // The offhand parity resource pack (1.26.70) is pushed first in 1.26.70, which ships none of
+    // the resource rows above it; no nether spawning resource pack ships.
+    (
+        Uuid::from_u128(0xcd364181_7663_4be7_8977_20a2bf2c7964),
+        PackType::Resource,
+        Experiment::OffhandParity,
     ),
     (
         Uuid::from_u128(0x8a5c56fb_3850_456a_85d5_812f8de9d320),

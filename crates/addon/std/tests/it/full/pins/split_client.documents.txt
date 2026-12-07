@@ -33,6 +33,8 @@
    1806  behavior recipes documents
       6  behavior scripts bundles
       3  behavior scripts plugins
+      0  behavior shifts documents
+      0  behavior shifts rejected
       0  behavior sound_definitions_server documents
       0  behavior sound_definitions_server rejected
       0  behavior spawn_groups documents
@@ -62,7 +64,7 @@
    1329  resource blocks_client documents
       0  resource blocks_client rejected
       0  resource credits layers
-      2  resource data_driven_ui documents
+      0  resource data_driven_ui documents
      49  resource deferred_settings documents
     136  resource entities_client documents
       0  resource entities_client rejected

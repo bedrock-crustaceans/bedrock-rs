@@ -248,11 +248,11 @@ pub fn particle_pet(
     )
 }
 
-/// The load options of the POI fixtures: POI documents and the Brain components.
+/// The load options of the POI fixtures: the Brain components (POI documents are read with no
+/// experiment).
 pub fn poi_options() -> bedrock_addon::load::LoadOptions {
     use bedrock_addon::load::{Experiment, Experiments, LoadOptions};
     let mut experiments = Experiments::new();
-    experiments.insert(Experiment::Poi);
     experiments.insert(Experiment::BrainPrototype);
     LoadOptions {
         experiments,

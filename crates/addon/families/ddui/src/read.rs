@@ -4,7 +4,7 @@
 //! by the derived reader, which goes through the whole file and tells every one of them, each
 //! at its own place; what stays here is the hand code of three shapes: the leaves of their own
 //! syntax (a box size, a colour), the `read_with` fns of members (an identifier, `attribs`,
-//! `markup`, the `children` of each child set) and the rules across members (the control type
+//! `layout`, the `children` of each child set) and the rules across members (the control type
 //! `component` names, at least one style component, a root's extension point names).
 use super::codes;
 use super::component::Bound;
@@ -15,7 +15,7 @@ use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics, Severity, bu
 use bedrock_addon_core::id::syntax::has_namespace;
 use bedrock_addon_core::id::{Id, Kind};
 use bedrock_addon_core::read::{Node, Profile, Read};
-use bedrock_addon_core::schema::{FromJson, read_document, read_each};
+use bedrock_addon_core::schema::{FromJson, Schema, read_document, read_each};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::Reading;
 use bedrock_addon_json::Object;
@@ -232,11 +232,30 @@ pub(crate) fn non_empty(node: &Node<'_>, read: &mut Read<'_>) -> Option<String> 
     Some(text)
 }
 
-/// A `layout`'s `markup` (`read_with`): at least one control, of root controls in a
-/// root and of panel content in a composition.
-pub(crate) fn markup(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<Control>> {
+/// The `layout` of an engine below 1.26.70: the object `{"markup": [...]}`.
+#[derive(Debug, Schema)]
+struct LegacyLayout {
+    /// At least one control.
+    #[schema(read_with = markup)]
+    markup: Vec<Control>,
+}
+
+/// A root's or a composition's `layout` (`read_with`): from engine 1.26.70 the array of
+/// controls itself, before it the `markup` of a `{"markup": [...]}` object.
+pub(crate) fn layout(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<Control>> {
+    let catalogue = Catalogue::for_engine(read.gating_engine().unwrap_or_default());
+    if catalogue >= Catalogue::V1_26_70 {
+        markup(node, read)
+    } else {
+        LegacyLayout::from_json(node, read).map(|layout| layout.markup)
+    }
+}
+
+/// At least one control (`read_with`), of root controls in a root and of panel content in a
+/// composition.
+fn markup(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<Control>> {
     let set = if in_root(node) {
-        ChildSet::RootControl
+        ChildSet::RootLayout
     } else {
         ChildSet::PanelContent
     };
@@ -299,7 +318,7 @@ fn misplaced(element: &Node<'_>, read: &mut Read<'_>, set: ChildSet) -> bool {
 /// The crate tells an error that refuses the root instead, at the control (`after_read`
 /// of [`Bound`]), when the control is otherwise read without one: no member it does not bind.
 pub(crate) fn extension_point(bound: &mut Bound, node: &Node<'_>, read: &mut Read<'_>) {
-    let Bound::ExtensionPoint(point) = bound else {
+    let (Bound::ExtensionPoint(point) | Bound::MinecraftExtensionPoint(point)) = bound else {
         return;
     };
     let bound_only = node.value().as_object().is_some_and(|members| {

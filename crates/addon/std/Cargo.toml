@@ -64,6 +64,7 @@ poi = ["bedrock_addon/poi"]
 recipe = ["bedrock_addon/recipe"]
 render_controller = ["bedrock_addon/render_controller"]
 server_config = ["bedrock_addon/server_config"]
+shifts = ["bedrock_addon/shifts"]
 skin = ["bedrock_addon/skin"]
 sound_bindings = ["bedrock_addon/sound_bindings"]
 sound_definitions_client = ["bedrock_addon/sound_definitions_client"]
@@ -126,6 +127,7 @@ full = [
     "render_controller",
     "script",
     "server_config",
+    "shifts",
     "skin",
     "sound_bindings",
     "sound_definitions_client",

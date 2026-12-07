@@ -33,13 +33,16 @@ fn each_version_selects_the_struct_whose_range_holds_it() {
         ("1.20.81", 1),
         ("1.26.10", 1),
         ("1.26.30", 1),
+        ("1.26.61", 1),
+        ("1.26.69", 1),
+        ("1.26.70", 2),
     ] {
         assert_eq!(selects(version), Selection::Struct(index), "{version}");
     }
     let engine = ENGINE_VERSION.to_string();
-    assert_eq!(selects(&engine), Selection::Struct(1));
+    assert_eq!(selects(&engine), Selection::Struct(2));
     assert!(!matches!(selects("1.9.99"), Selection::Struct(_)));
-    assert!(!matches!(selects("1.26.61"), Selection::Struct(_)));
+    assert!(!matches!(selects("1.26.71"), Selection::Struct(_)));
     assert!(!matches!(selects("beta"), Selection::Struct(_)));
 }
 
@@ -73,13 +76,14 @@ fn a_version_above_the_engine_has_no_parser() {
             "Error format_version core/no_parser_for_version: unsupported version: no parser available for version {above}"
         )]
     );
-    assert!(refusal(&effect("1.26.61", "")).contains("core/no_parser_for_version"));
+    assert!(refusal(&effect("1.26.71", "")).contains("core/no_parser_for_version"));
 }
 
 #[test]
 fn every_version_from_1_10_0_to_the_engine_loads() {
     for version in [
         "1.10.0", "1.10.1", "1.19.0", "1.20.79", "1.20.80", "1.21.0", "1.26.50", "1.26.60",
+        "1.26.61", "1.26.69", "1.26.70",
     ] {
         loaded(&effect(version, ""));
     }
@@ -90,7 +94,7 @@ fn every_version_from_1_10_0_to_the_engine_loads() {
 }
 
 #[test]
-fn up_to_1_20_79_the_legacy_struct_reads_the_document_and_from_1_20_80_the_newest() {
+fn each_slice_of_the_chain_reads_the_documents_of_its_own_range() {
     assert_eq!(
         loaded(&effect("1.20.79", ""))
             .version()
@@ -104,6 +108,20 @@ fn up_to_1_20_79_the_legacy_struct_reads_the_document_and_from_1_20_80_the_newes
             .parsed_as
             .to_string(),
         "1.20.80"
+    );
+    assert_eq!(
+        loaded(&effect("1.26.69", ""))
+            .version()
+            .parsed_as
+            .to_string(),
+        "1.20.80"
+    );
+    assert_eq!(
+        loaded(&effect("1.26.70", ""))
+            .version()
+            .parsed_as
+            .to_string(),
+        "1.26.70"
     );
 }
 

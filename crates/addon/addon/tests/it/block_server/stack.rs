@@ -61,3 +61,41 @@ fn the_folder_packs_load_and_the_block_is_defined() {
         blocks.diagnostics().collect::<Vec<_>>()
     );
 }
+
+/// A beta block (admitted by Beta APIs in a user pack).
+const BETA_BLOCK: &str = r#"{
+  "format_version": "beta",
+  "minecraft:block": {
+    "description": { "identifier": "demo:ladder" },
+    "components": { "minecraft:friction": 0.4 }
+  }
+}"#;
+
+/// With Beta APIs a beta block goes to the registry's beta side, not the stable one; without
+/// them the file is refused.
+#[test]
+fn a_beta_block_goes_to_the_beta_registry_with_beta_apis() {
+    let id = BlockId::from_static("demo:ladder");
+    let stack = |beta_apis: bool| {
+        let bp = pack(vec![
+            ("manifest.json", manifest(1, "data", "beta bp").into_bytes()),
+            ("blocks/ladder.json", BETA_BLOCK.as_bytes().to_vec()),
+        ]);
+        PackStack::<Behavior>::of(
+            [bp],
+            LoadOptions {
+                beta_apis,
+                ..LoadOptions::default()
+            },
+        )
+        .expect("a behaviour pack")
+    };
+    let with = stack(true);
+    let blocks = with.blocks_server();
+    assert!(blocks.rejected().is_empty(), "{:#?}", blocks.rejected());
+    let beta = blocks.beta().expect("a beta registry with Beta APIs");
+    assert!(beta.contains(&id));
+    assert!(!blocks.contains(&id));
+    let without = stack(false);
+    assert_eq!(without.blocks_server().rejected().len(), 1);
+}

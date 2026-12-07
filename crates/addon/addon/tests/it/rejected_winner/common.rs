@@ -81,20 +81,11 @@ pub fn behavior_with(
 
 /// A behaviour stack (engine 1.26.20) of user packs, each holding its text at `path`.
 pub fn behavior_copies(path: &str, texts: &[&str]) -> PackStack<Behavior> {
-    behavior_copies_with(path, texts, LoadOptions::default())
-}
-
-/// [`behavior_copies`] loaded with `options`.
-pub fn behavior_copies_with(
-    path: &str,
-    texts: &[&str],
-    options: LoadOptions,
-) -> PackStack<Behavior> {
     let packs: Vec<(PackOrigin, &str, &str)> = texts
         .iter()
         .map(|text| (PackOrigin::User, path, *text))
         .collect();
-    behavior_with(&packs, options)
+    behavior_with(&packs, LoadOptions::default())
 }
 
 /// A behaviour stack (engine 1.26.40) with the Beta APIs on, of user packs each holding its

@@ -24,13 +24,13 @@ const SINGLE: usize = 25_000;
 const READ: usize = 1_000;
 /// The smaller size of the tests of the combine, whose input is two documents an entry.
 const COMBINE: usize = 5_000;
-const ENGINE: FormatVersion = FormatVersion::new(1, 26, 45);
+const ENGINE: FormatVersion = FormatVersion::new(1, 26, 70);
 
 /// The payload of a root whose panel, `levels` `Visibility` controls down, holds `controls`.
 fn payload(levels: usize, controls: &str) -> String {
     let mut markup = String::from(r#"{ "component": "Panel", "children": ["#);
     for _ in 0..levels {
-        markup.push_str(r#"{ "component": "Visibility", "children": ["#);
+        markup.push_str(r#"{ "component": "minecraft:visibility", "children": ["#);
     }
     markup.push_str(controls);
     for _ in 0..levels {
@@ -38,7 +38,7 @@ fn payload(levels: usize, controls: &str) -> String {
     }
     markup.push_str("] }");
     format!(
-        r#"{{ "description": {{ "identifier": "demo:screen" }}, "attribs": {{ "root_point": "minecraft:screen" }}, "layout": {{ "markup": [ {markup} ] }} }}"#
+        r#"{{ "description": {{ "identifier": "demo:screen" }}, "attribs": {{ "root_point": "minecraft:screen" }}, "layout": [ {markup} ] }}"#
     )
 }
 
@@ -57,7 +57,9 @@ fn read_root(text: &str) -> (Option<UiRoot>, Diagnostics, Duration) {
 }
 
 fn button(i: usize) -> String {
-    format!(r#"{{ "component": "Form.Button", "attribs": {{ "label": "b{i}", "n": [{i}] }} }}"#)
+    format!(
+        r#"{{ "component": "minecraft:form_button", "attribs": {{ "label": "b{i}", "n": [{i}] }} }}"#
+    )
 }
 
 #[test]
@@ -66,7 +68,7 @@ fn reading_a_long_children_array_is_linear() {
         let text = payload(0, &list(count, button));
         let (root, diagnostics, took) = read_root(&text);
         assert!(diagnostics.is_empty());
-        assert_eq!(root.unwrap().layout.markup[0].children().len(), count);
+        assert_eq!(root.unwrap().layout[0].children().len(), count);
         took
     });
 }
@@ -79,15 +81,14 @@ fn reading_a_long_children_array_below_six_levels_is_linear() {
     assert_linear_timed_at("read, six levels down", READ, |count| {
         let text = payload(
             6,
-            &list(count, |_| r#"{ "component": "Form.Divider" }"#.to_owned()),
+            &list(count, |_| {
+                r#"{ "component": "minecraft:form_divider" }"#.to_owned()
+            }),
         );
         let (root, diagnostics, took) = read_root(&text);
         assert!(diagnostics.is_empty());
         let root = root.unwrap();
-        assert_eq!(
-            super::types::controls(&root.layout.markup).count(),
-            count + 7
-        );
+        assert_eq!(super::types::controls(&root.layout).count(), count + 7);
         took
     });
 }
@@ -100,7 +101,7 @@ fn reading_a_file_whose_every_control_is_refused_is_linear() {
             3,
             &list(count, |i| match i % 4 {
                 0 => r#"{ "component": "Nope" }"#.to_owned(),
-                1 => r#"{ "component": "Form.Button", "children": [] }"#.to_owned(),
+                1 => r#"{ "component": "minecraft:form_button", "children": [] }"#.to_owned(),
                 2 => r#"{ "component": "Panel.Text" }"#.to_owned(),
                 _ => r#"{ "component": "Panel", "children": [] }"#.to_owned(),
             }),
@@ -116,7 +117,7 @@ fn reading_a_file_whose_every_control_is_refused_is_linear() {
 fn declaring(identifier: &str, first: usize, count: usize) -> UiRoot {
     let points = (first..first + count)
         .map(|i| {
-            let mut point = Control::new(Component::ExtensionPoint);
+            let mut point = Control::new(Component::MinecraftExtensionPoint);
             point.attribs =
                 bedrock_addon_json::from_str_jsonc(&format!(r#"{{"name": "demo:p{i}"}}"#)).ok();
             point
@@ -166,7 +167,7 @@ fn files(count: usize, point: impl Fn(usize) -> usize, same_identifier: bool) ->
     let cx = shipped();
     let template = UiComposition::parse(
         &PackPath::from_static("ddui/composition/t.json"),
-        br#"{ "format_version": "1.21.130", "minecraft:ui-composition": { "description": { "identifier": "minecraft:t" }, "attribs": { "extension_point": "demo:p0" }, "layout": { "markup": [ { "component": "Form.Divider" } ] } } }"#,
+        br#"{ "format_version": "1.21.130", "minecraft:ui-composition": { "description": { "identifier": "minecraft:t" }, "attribs": { "extension_point": "demo:p0" }, "layout": [ { "component": "minecraft:form_divider" } ] } }"#,
         &cx,
     )
     .expect("the template loads");
@@ -268,7 +269,7 @@ fn reading_attribs_whose_every_number_is_too_big_is_linear() {
             let text = payload(
                 0,
                 &format!(
-                    r#"{{ "component": "Form.Slider", "attribs": {{ "list": [{numbers}] }} }}"#
+                    r#"{{ "component": "minecraft:form_slider", "attribs": {{ "list": [{numbers}] }} }}"#
                 ),
             );
             let (root, diagnostics, took) = read_root(&text);
@@ -281,10 +282,6 @@ fn reading_attribs_whose_every_number_is_too_big_is_linear() {
 
 #[test]
 fn a_control_without_children_has_none() {
-    let control = Control {
-        component: Component::FormPanel,
-        attribs: None,
-        children: None,
-    };
+    let control = Control::new(Component::MinecraftFormPanel);
     assert!(control.children().is_empty());
 }

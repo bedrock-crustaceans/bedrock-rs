@@ -108,16 +108,22 @@ fn an_unknown_event_is_dropped_and_named() {
     let stack = copies(
         BINDINGS,
         &[
-            r#"{"individual_event_sounds": {"events": {"notanevent": "x", "break": "y", "undefined": "z"}}}"#,
+            r#"{"individual_event_sounds": {"events": {"crack": "c", "ice_ball.break": "w", "notanevent": "x", "break": "y", "record.flurry": "v", "undefined": "z"}}}"#,
         ],
     );
     let sounds = stack.sound_bindings();
     // `undefined` names the enum's `Undefined` value, which the binding's lookup refuses with
-    // the same line.
-    assert_eq!(unknown_events(sounds), ["notanevent", "undefined"]);
+    // the same line. `ice_ball.break` is a name 1.26.60 bound and 1.26.70 dropped; `crack` and
+    // `record.flurry` are names 1.26.70 added.
+    assert_eq!(
+        unknown_events(sounds),
+        ["ice_ball.break", "notanevent", "undefined"]
+    );
     let events = &sounds.individual_event_sounds.events;
-    assert_eq!(events.len(), 1);
+    assert_eq!(events.len(), 3);
     assert_eq!(events["break"].sound, "y");
+    assert_eq!(events["crack"].sound, "c");
+    assert_eq!(events["record.flurry"].sound, "v");
 }
 
 /// A member names itself; a type that leads in names the member it enters at.

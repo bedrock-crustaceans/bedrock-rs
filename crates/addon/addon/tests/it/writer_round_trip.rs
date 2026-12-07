@@ -52,9 +52,7 @@ use std::rc::Rc;
 
 use bedrock_addon::diagnostic::Diagnostics;
 use bedrock_addon::document::Content;
-use bedrock_addon::load::{
-    AppData, CollectionSet, Experiment, Experiments, LoadContext, LoadOptions,
-};
+use bedrock_addon::load::{AppData, CollectionSet, LoadContext, LoadOptions};
 use bedrock_addon::manifest::Manifest;
 use bedrock_addon::pack::{
     OpenOptions, Pack, PackOrigin, PackRepository, PackType, PackWriter, StackSet, WorldPacks,
@@ -409,12 +407,7 @@ fn app_data(files: &BTreeMap<String, Vec<u8>>) -> AppData {
 /// The options of the second pass: every experiment a world can turn on and the two toggles
 /// (the app data is the pass's own).
 fn everything_on() -> LoadOptions {
-    let mut experiments = Experiments::new();
-    for experiment in Experiment::ALL {
-        if experiment.save_name().is_some() {
-            experiments.insert(*experiment);
-        }
-    }
+    let experiments = bedrock_addon_test_support::experiments::every_toggle();
     LoadOptions {
         experiments,
         beta_apis: true,
