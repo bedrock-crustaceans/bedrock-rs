@@ -203,7 +203,7 @@ macro_rules! document_types {
             r#"{"format_version": "1.20.20", "sound_definitions": {"x": {"min_distance": 2, "sounds": ["a", {"name": "b", "weight": 3}]}}}"#;
         sounds: bedrock_addon::families::sound_bindings::SoundBindings, "sounds.json",
             r#"{"block_sounds": {"stone": {"events": {"break": {"sound": "dig.stone", "volume": [0.5, 1]}}, "pitch": 1}}, "entity_sounds": {"defaults": {"events": {"ambient": "mob.pig.say"}}}, "interactive_sounds": {"block_sounds": {}}}"#;
-        music_definitions: bedrock_addon::families::music::MusicDefinitions, "sounds/music_definitions.json",
+        music_definitions: bedrock_addon::families::music_definitions::MusicDefinitions, "sounds/music_definitions.json",
             r#"{"game": {"event_name": "music.game", "min_delay": 60, "max_delay": 180.5, "replace": false}, "format_version": "1.0.0"}"#;
         languages: bedrock_addon::families::languages::Languages, "texts/languages.json", r#"["en_US"]"#,
             [

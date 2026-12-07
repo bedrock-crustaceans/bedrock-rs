@@ -647,7 +647,7 @@ pub fn documents(set: &StackSet) -> Counts {
         group behavior aim_assist;
         merged resource sound_definitions_client;
         merged resource sound_bindings;
-        merged resource music;
+        merged resource music_definitions;
         group resource sound_files;
         entries behavior sound_definitions_server;
         entries behavior shifts;

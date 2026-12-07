@@ -106,8 +106,8 @@ mod loot;
 mod material;
 #[cfg(feature = "music")]
 mod music;
-#[cfg(feature = "music_pack")]
-mod music_pack;
+#[cfg(feature = "music_definitions")]
+mod music_definitions;
 mod non_finite;
 #[cfg(feature = "full")]
 mod one_finding_per_number;

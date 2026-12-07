@@ -8,14 +8,14 @@ use bedrock_addon_family_sound_definitions_server::SoundMetadataFile;
 
 use crate::common::{
     AUDIO, AUDIO_FILE, CLIENT_PATH, EVENT, Files, Found, SERVER_PATH, UUID, client, client_reading,
-    definition, event, finding, refused, server, shown, sound, valid_music_pack,
+    definition, event, finding, refused, server, shown, sound, valid_pack,
 };
 
 /// The valid pack with `client` as its client document.
 fn with_client(client: String) -> Files {
     Files {
         client: Some(client),
-        ..valid_music_pack()
+        ..valid_pack()
     }
 }
 
@@ -23,7 +23,7 @@ fn with_client(client: String) -> Files {
 fn with_server(server: String) -> Files {
     Files {
         server: Some(server),
-        ..valid_music_pack()
+        ..valid_pack()
     }
 }
 
@@ -37,7 +37,7 @@ fn refused_after_the_client_reader(client: String, line: Found) {
 
 fn not_music_module() -> Found {
     finding(
-        "music_pack/not_music_module",
+        "music/not_music_module",
         "manifest.json",
         "modules",
         &[UUID],
@@ -46,7 +46,7 @@ fn not_music_module() -> Found {
 
 fn not_one_client_event() -> Found {
     finding(
-        "music_pack/not_one_client_event",
+        "music/not_one_client_event",
         CLIENT_PATH,
         "sound_definitions",
         &[UUID, EVENT],
@@ -55,7 +55,7 @@ fn not_one_client_event() -> Found {
 
 fn not_one_sound() -> Found {
     finding(
-        "music_pack/not_one_sound",
+        "music/not_one_sound",
         CLIENT_PATH,
         &format!("sound_definitions/{EVENT}/sounds"),
         &[EVENT],
@@ -64,7 +64,7 @@ fn not_one_sound() -> Found {
 
 fn not_streamed() -> Found {
     finding(
-        "music_pack/not_streamed",
+        "music/not_streamed",
         CLIENT_PATH,
         &format!("sound_definitions/{EVENT}/sounds/0"),
         &[EVENT, AUDIO],
@@ -72,17 +72,12 @@ fn not_streamed() -> Found {
 }
 
 fn missing_server_definitions() -> Found {
-    finding(
-        "music_pack/missing_server_definitions",
-        SERVER_PATH,
-        "",
-        &[UUID],
-    )
+    finding("music/missing_server_definitions", SERVER_PATH, "", &[UUID])
 }
 
 fn not_one_server_definition() -> Found {
     finding(
-        "music_pack/not_one_server_definition",
+        "music/not_one_server_definition",
         SERVER_PATH,
         "minecraft:server_sound_definitions",
         &[UUID, EVENT],
@@ -93,12 +88,12 @@ fn not_one_server_definition() -> Found {
 fn a_pack_without_client_definitions_is_refused() {
     let files = Files {
         client: None,
-        ..valid_music_pack()
+        ..valid_pack()
     };
     assert_eq!(
         refused(&files),
         [finding(
-            "music_pack/missing_client_definitions",
+            "music/missing_client_definitions",
             CLIENT_PATH,
             "",
             &[UUID]
@@ -112,7 +107,7 @@ fn client_definitions_that_are_no_json_object_are_refused() {
         assert_eq!(
             refused(&with_client(text.to_owned())),
             [finding(
-                "music_pack/malformed_client_definitions",
+                "music/malformed_client_definitions",
                 CLIENT_PATH,
                 "",
                 &[UUID]
@@ -193,7 +188,7 @@ fn findings_about_definitions_without_the_wrapper_are_at_the_member_as_written()
     assert_eq!(
         refused(&files),
         [finding(
-            "music_pack/not_streamed",
+            "music/not_streamed",
             CLIENT_PATH,
             &format!("{EVENT}/sounds/0"),
             &[EVENT, AUDIO]
@@ -250,12 +245,12 @@ fn any_other_number_of_server_definitions_than_one_is_refused() {
 fn a_pack_without_its_audio_file_is_refused() {
     let files = Files {
         paths: vec!["manifest.json", CLIENT_PATH, SERVER_PATH],
-        ..valid_music_pack()
+        ..valid_pack()
     };
     assert_eq!(
         refused(&files),
         [finding(
-            "music_pack/missing_audio",
+            "music/missing_audio",
             AUDIO_FILE,
             "",
             &[UUID, AUDIO_FILE]
@@ -270,7 +265,7 @@ fn a_wrong_module_type_hides_every_other_fault() {
         client: None,
         server: None,
         paths: Vec::new(),
-        ..valid_music_pack()
+        ..valid_pack()
     };
     assert_eq!(refused(&files), [not_music_module()]);
 }
@@ -281,7 +276,7 @@ fn a_client_fault_hides_server_and_audio_faults() {
         client: Some(client(&event("test:wrong_music", &sound(AUDIO, true)))),
         server: Some(server(&definition("test:mismatched_music"))),
         paths: Vec::new(),
-        ..valid_music_pack()
+        ..valid_pack()
     };
     assert_eq!(refused(&files), [not_one_client_event()]);
 }
@@ -291,7 +286,7 @@ fn a_server_fault_hides_the_audio_fault() {
     let files = Files {
         server: None,
         paths: Vec::new(),
-        ..valid_music_pack()
+        ..valid_pack()
     };
     assert_eq!(refused(&files), [missing_server_definitions()]);
 }

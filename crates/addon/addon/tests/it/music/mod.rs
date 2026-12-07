@@ -1,11 +1,5 @@
-//! The music definitions (the resource pack's `sounds/music_definitions.json`) out of a pack
-//! stack: what a stack makes of the copies of the file. The document on its own is tested in the
-//! family's own crate, what the link pass says of the sound events it names in the `link` module.
-
-#![allow(clippy::float_cmp, reason = "the readers give exact values")]
+//! The music family in a pack held in memory: a manifest module of type `music` opens as a
+//! music pack. The checks themselves are `bedrock_addon_family_music`'s tests.
 
 mod common;
-mod parse;
-mod rules;
-use crate::common::sound_packs;
 mod stack;

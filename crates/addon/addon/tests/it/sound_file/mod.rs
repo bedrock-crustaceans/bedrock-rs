@@ -8,12 +8,12 @@ mod stack;
 #[cfg(all(
     feature = "sound_definitions_client",
     feature = "sound_bindings",
-    feature = "music"
+    feature = "music_definitions"
 ))]
 mod requests;
 #[cfg(all(
     feature = "sound_definitions_client",
     feature = "sound_bindings",
-    feature = "music"
+    feature = "music_definitions"
 ))]
 use crate::common::responder;

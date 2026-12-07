@@ -9,7 +9,7 @@ use bedrock_addon_core::document::ComponentRef;
 
 use super::biome_client_biome::{Claim, claims, path};
 use crate::diagnostic::Severity;
-#[cfg(feature = "music")]
+#[cfg(feature = "music_definitions")]
 use crate::families::biome_client::component::BiomeMusic;
 use crate::families::biome_client::component::{AmbientSounds, BiomeClientComponent};
 use crate::pack::link::prelude::*;
@@ -97,8 +97,8 @@ pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
                     synthesized: false,
                     ..
                 } => ambient(cx, out, &claim, sounds),
-                // The music definitions are the `music` family's.
-                #[cfg(feature = "music")]
+                // The music definitions are the `music_definitions` family's.
+                #[cfg(feature = "music_definitions")]
                 ComponentRef::Typed {
                     value: BiomeClientComponent::BiomeMusic(music),
                     synthesized: false,
@@ -114,7 +114,7 @@ pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
 /// `sounds/music_definitions.json` or one of the game's; the game's linked-asset check holds the
 /// reference and logs one it cannot resolve (the biome plays no music of it): an
 /// `UnresolvedReference` error at the member with the check's line.
-#[cfg(feature = "music")]
+#[cfg(feature = "music_definitions")]
 fn music_definition(cx: &LinkCx<'_>, out: &mut Findings, claim: &Claim<'_>, music: &BiomeMusic) {
     let Some(id) = &music.music_definition else {
         return;

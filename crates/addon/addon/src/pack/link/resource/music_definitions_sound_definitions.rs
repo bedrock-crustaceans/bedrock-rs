@@ -17,7 +17,7 @@ pub(super) fn run(cx: &LinkCx<'_>, out: &mut Findings) {
     if definitions.layers().is_empty() {
         return;
     }
-    let music = cx.resource().music();
+    let music = cx.resource().music_definitions();
     for (name, definition) in &music.definitions {
         if definition.event_name.is_empty() {
             continue;

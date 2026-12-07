@@ -88,7 +88,7 @@ fn modules_of_a_behavior_and_a_resource_kind_are_refused() {
 // a music pack gets the "manifest property ignored" warning for one (what the game does for a
 // music pack is not known).
 #[test]
-fn music_module_reads_as_a_music_pack() {
+fn music_module_reads_as_pack_type_music() {
     let document = loads(
         r#"{"format_version":2,"header":{"name":"m","uuid":"d0fea28d-f732-444b-b94c-16bf45255478","version":[1,0,0]},"modules":[{"type":"music","uuid":"6b7c1a4e-0000-4000-8000-000000000001","version":[1,0,0]}]}"#,
     );

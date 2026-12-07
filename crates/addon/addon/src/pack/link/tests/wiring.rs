@@ -1441,7 +1441,7 @@ fn a_texture_file_is_the_image_at_the_path_without_its_extension() {
 
 #[cfg(any(
     feature = "sound_definitions_client",
-    feature = "music",
+    feature = "music_definitions",
     feature = "sound_bindings"
 ))]
 const SOUNDS: [(&str, &str); 3] = [
@@ -1480,7 +1480,7 @@ fn a_sound_definition_is_found_as_written() {
     assert_eq!(cx.sound_definition(&id("Demo.Chime")), MISSING);
 }
 
-#[cfg(feature = "music")]
+#[cfg(feature = "music_definitions")]
 #[test]
 fn a_music_definition_is_found_by_its_name() {
     let set = set(&[], &SOUNDS);

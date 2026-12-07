@@ -6,7 +6,7 @@ use bedrock_addon_core::document::{Content, Document, Rejected};
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::{PackIdVersion, PackPath, PackType};
 use bedrock_addon_core::version::SemVersion;
-use bedrock_addon_family_music_pack::MusicPack;
+use bedrock_addon_family_music::MusicPack;
 use bedrock_addon_family_sound_definitions_client::SoundDefinitions;
 use bedrock_addon_family_sound_definitions_server::SoundMetadataFile;
 use uuid::Uuid;
@@ -48,7 +48,7 @@ impl Files {
 }
 
 /// The pack the game's parser tests build, which loads without a line.
-pub fn valid_music_pack() -> Files {
+pub fn valid_pack() -> Files {
     Files {
         uuid: UUID,
         pack_type: PackType::Music,

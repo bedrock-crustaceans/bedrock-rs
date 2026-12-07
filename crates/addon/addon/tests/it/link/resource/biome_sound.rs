@@ -153,7 +153,7 @@ fn without_a_sounds_json_every_ambient_sound_is_unknown() {
 
 // `biome_music.music_definition` is held by the game's link pass: a name nothing defines is an
 // unresolved reference at the member with the validator's line.
-#[cfg(all(feature = "sound_bindings", feature = "music"))]
+#[cfg(all(feature = "sound_bindings", feature = "music_definitions"))]
 #[test]
 fn a_music_definition_nothing_defines_is_an_error_with_the_validators_line() {
     let file = plains(r#""minecraft:biome_music": {"music_definition": "no.such.music"}"#);

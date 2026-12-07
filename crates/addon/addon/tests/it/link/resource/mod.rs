@@ -71,8 +71,8 @@ mod render_block;
 mod render_texture;
 
 // The effects and the texts.
-#[cfg(all(feature = "music", feature = "sound_definitions_client"))]
-mod music_sound_definitions;
+#[cfg(all(feature = "music_definitions", feature = "sound_definitions_client"))]
+mod music_definitions_sound_definitions;
 #[cfg(feature = "particle")]
 mod particle;
 #[cfg(all(feature = "particle", feature = "block_server"))]

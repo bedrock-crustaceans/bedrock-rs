@@ -37,7 +37,7 @@ pub(crate) mod requests;
 pub(crate) mod resource_stacks;
 pub(crate) mod responder;
 #[cfg(any(
-    feature = "music",
+    feature = "music_definitions",
     feature = "sound_bindings",
     feature = "sound_definitions_client",
     feature = "sound_file"

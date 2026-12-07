@@ -14,8 +14,11 @@ fn tables() -> Vec<(&'static str, &'static [&'static CodeMeta])> {
     let tables: Vec<(&'static str, &'static [&'static CodeMeta])> = vec![
         ("core", bedrock_addon::diagnostic::codes::ALL),
         ("pack_settings", bedrock_addon::pack::settings::codes::ALL),
-        #[cfg(feature = "music")]
-        ("music", bedrock_addon::families::music::codes::ALL),
+        #[cfg(feature = "music_definitions")]
+        (
+            "music_definitions",
+            bedrock_addon::families::music_definitions::codes::ALL,
+        ),
         #[cfg(feature = "texture_ui_info")]
         (
             "texture_ui_info",
@@ -75,11 +78,8 @@ fn tables() -> Vec<(&'static str, &'static [&'static CodeMeta])> {
         ),
         #[cfg(feature = "skin")]
         ("skin", bedrock_addon::families::skin::codes::ALL),
-        #[cfg(feature = "music_pack")]
-        (
-            "music_pack",
-            bedrock_addon::families::music_pack::codes::ALL,
-        ),
+        #[cfg(feature = "music")]
+        ("music", bedrock_addon::families::music::codes::ALL),
         #[cfg(feature = "attachable")]
         (
             "attachable",

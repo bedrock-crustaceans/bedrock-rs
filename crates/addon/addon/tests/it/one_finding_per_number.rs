@@ -146,7 +146,7 @@ told_once! {
     flipbook_ticks_per_frame: bedrock_addon::families::flipbooks::Flipbooks, "textures/flipbook_textures.json",
         r#"[{"flipbook_texture": "textures/blocks/x", "atlas_tile": "x", "ticks_per_frame": 1e999}]"#,
         "0/ticks_per_frame" => "core/invalid_value" Info;
-    music_min_delay: bedrock_addon::families::music::MusicDefinitions, "sounds/music_definitions.json",
+    music_min_delay: bedrock_addon::families::music_definitions::MusicDefinitions, "sounds/music_definitions.json",
         r#"{"game": {"event_name": "music.game", "min_delay": 1e999, "max_delay": 180.5, "replace": false}, "format_version": "1.0.0"}"#,
         "game/min_delay" => "core/invalid_value" Info;
 }

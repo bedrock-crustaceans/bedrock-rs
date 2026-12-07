@@ -79,7 +79,7 @@
       6  resource languages layers
       2  resource loading_messages layers
       8  resource materials documents
-      8  resource music layers
+      8  resource music_definitions layers
     184  resource particles documents
       0  resource particles rejected
     215  resource render_controllers documents

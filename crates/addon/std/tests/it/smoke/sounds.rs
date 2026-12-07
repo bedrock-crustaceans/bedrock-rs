@@ -19,7 +19,7 @@ use std::sync::Arc;
 
 use bedrock_addon::diagnostic::{Diagnostic, DiagnosticDetail, Phase, Severity};
 use bedrock_addon::document::{Content, Merged, RawLayer};
-use bedrock_addon::families::music::MusicDefinitions;
+use bedrock_addon::families::music_definitions::MusicDefinitions;
 use bedrock_addon::families::sound_bindings::SoundBindings;
 use bedrock_addon::families::sound_definitions_client::SoundDefinitions;
 use bedrock_addon::families::sound_file::{AudioExt, SOUND_FILE_KIND, SoundFiles};
@@ -70,7 +70,7 @@ impl<'a> Sounds<'a> {
         Self {
             definitions: set.resource.sound_definitions_client(),
             bindings: set.resource.sound_bindings(),
-            music: set.resource.music(),
+            music: set.resource.music_definitions(),
             files: set.resource.sound_files(),
             links,
         }
@@ -160,7 +160,7 @@ fn load_install(root: &Path, built_ins: Option<Arc<dyn BuiltIns>>) -> StackSet {
                 collections: CollectionSet::only([
                     Collection::SoundDefinitionsClient,
                     Collection::SoundBindings,
-                    Collection::Music,
+                    Collection::MusicDefinitions,
                     Collection::SoundFiles,
                 ]),
                 ..StackOptions::default()
@@ -435,7 +435,7 @@ fn sample_packs_sounds_load_without_diagnostics() {
                 collections: CollectionSet::only([
                     Collection::SoundDefinitionsClient,
                     Collection::SoundBindings,
-                    Collection::Music,
+                    Collection::MusicDefinitions,
                     Collection::SoundFiles,
                 ]),
                 ..StackOptions::default()

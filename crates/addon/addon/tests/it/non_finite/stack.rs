@@ -517,7 +517,7 @@ mod what_an_accessor_yields_is_written {
         let mut out = Yielded::default();
         let definitions = stack.sound_definitions_client();
         let bindings = stack.sound_bindings();
-        let music = stack.music();
+        let music = stack.music_definitions();
         out.write(
             "sound definitions",
             "sounds/sound_definitions.json",

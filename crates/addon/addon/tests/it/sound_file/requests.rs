@@ -58,7 +58,7 @@ fn load_with(residency: Residency) -> Loaded {
         collections: CollectionSet::only([
             Collection::SoundDefinitionsClient,
             Collection::SoundBindings,
-            Collection::Music,
+            Collection::MusicDefinitions,
             Collection::SoundFiles,
         ]),
         resource: Residency::Transient,

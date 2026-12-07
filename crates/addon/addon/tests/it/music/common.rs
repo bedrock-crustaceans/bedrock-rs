@@ -1,22 +1,23 @@
-//! What the music definitions tests of a stack share: the helpers of the sound tests, a
-//! definition's name looked up in a merged document, and the first definition of the files.
+//! The music pack the stack test opens: the pack the game's loader test writes to disk, read
+//! from the family's fixtures.
 
-#![allow(dead_code, reason = "each test module uses part of the helpers")]
+use bedrock_addon::families::music::{
+    CLIENT_SOUND_DEFINITIONS_PATH, SERVER_SOUND_DEFINITIONS_PATH,
+};
+use bedrock_addon::pack::{OpenOptions, Pack};
+use bedrock_addon::storage::PackPath;
 
-pub use super::sound_packs::*;
-
-use bedrock_addon::document::{Merged, RawLayer};
-use bedrock_addon::families::music::{MusicDefinition, MusicDefinitions};
-
-pub const GAME: &str =
-    r#"{"game": {"event_name": "music.game", "min_delay": 60, "max_delay": 180}}"#;
-
-#[track_caller]
-pub fn music<'a>(
-    sounds: &'a Merged<MusicDefinitions, RawLayer>,
-    name: &str,
-) -> &'a MusicDefinition {
-    sounds
-        .get(name)
-        .unwrap_or_else(|| panic!("{name} in {:#?}", describe(sounds)))
+pub fn user_pack() -> Pack {
+    let root = bedrock_addon_test_support::fixture::of("families/music").join("user_pack");
+    let files = [
+        "manifest.json",
+        CLIENT_SOUND_DEFINITIONS_PATH,
+        SERVER_SOUND_DEFINITIONS_PATH,
+        "sounds/00000000000000000000000000000001.ogg",
+    ]
+    .map(|path| {
+        let bytes = std::fs::read(root.join(path)).unwrap();
+        (PackPath::new(path).unwrap(), bytes::Bytes::from(bytes))
+    });
+    Pack::from_files(files, &OpenOptions::default()).expect("the pack opens")
 }

@@ -31,7 +31,7 @@ rules! {
     mod render_texture needs ["deferred_settings", "texture_file", "texture_set"];
 
     // The effects and the texts.
-    mod music_sound_definitions needs ["music", "sound_definitions_client"];
+    mod music_definitions_sound_definitions needs ["music_definitions", "sound_definitions_client"];
     mod particle needs ["particle"];
     mod particle_block needs ["particle", "block_server"];
     mod particle_render needs ["particle", "material"];
@@ -84,7 +84,7 @@ rules! {
         particle_sound::run,
         sound_definitions_server_sound_definitions::run,
         sound_bindings_sound_definitions::run,
-        music_sound_definitions::run,
+        music_definitions_sound_definitions::run,
         sound_definitions_sound_file::run,
         ui_text::run,
         ui::run;

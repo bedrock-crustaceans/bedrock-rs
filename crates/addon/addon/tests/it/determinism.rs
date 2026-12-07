@@ -822,7 +822,7 @@ const PROOFS: &[(&str, &str, Proof)] = &[
         Proof::Value(r#""ambient.cave": SoundRef { sound: "determinism.click""#),
     ),
     (
-        "Music",
+        "MusicDefinitions",
         "",
         Proof::Value(r#"Id<music definition>("determinism"): MusicDefinition {"#),
     ),

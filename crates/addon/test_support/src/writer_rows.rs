@@ -543,12 +543,12 @@ macro_rules! writer_rows {
                     |k| k == "sounds.json"
                 )],
             ));
-            #[cfg(feature = "music")]
+            #[cfg(feature = "music_definitions")]
             rows.push(Row::of(
-                "Music",
+                "MusicDefinitions",
                 vec![$crate::writer_kind!(
                     "music_definitions",
-                    ba::families::music::MusicDefinitions,
+                    ba::families::music_definitions::MusicDefinitions,
                     Value,
                     Resource,
                     |k| k == "sounds/music_definitions.json"

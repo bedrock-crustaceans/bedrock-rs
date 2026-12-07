@@ -344,14 +344,14 @@ macro_rules! with_families {
                 /// game event plays, merged across the stack as JSON.
                 sound_bindings: Merged<sound_bindings::SoundBindings, RawLayer> = sound_bindings::LOADER, collection = SoundBindings, side = Resource;
             }
-            "music" music = bedrock_addon_family_music {
+            "music_definitions" music_definitions = bedrock_addon_family_music_definitions {
                 /// The music of the resource packs (`sounds/music_definitions.json`): the music of
                 /// each situation, merged across the stack as JSON.
-                music: Merged<music::MusicDefinitions, RawLayer> = music::LOADER, collection = Music, side = Resource;
+                music_definitions: Merged<music_definitions::MusicDefinitions, RawLayer> = music_definitions::LOADER, collection = MusicDefinitions, side = Resource;
             } lookups {
                 /// A music definition of the merged `music_definitions.json`.
                 music_definition, music_definition_names: MusicDefinition = |set| {
-                    let music = set.resource.music();
+                    let music = set.resource.music_definitions();
                     music.value().definitions.keys().filter_map(move |name| Some((name.clone(), music.origin(name)?)))
                 };
             }
@@ -559,7 +559,7 @@ macro_rules! with_families {
                 particle, particle_names: Particle = |set| registered(set.resource.particles());
             }
             "legacy_path_mapping" legacy_path_mapping = bedrock_addon_family_legacy_path_mapping {}
-            "music_pack" music_pack = bedrock_addon_family_music_pack {}
+            "music" music = bedrock_addon_family_music {}
             "persona" persona = bedrock_addon_family_persona {}
             "server_config" server_config = bedrock_addon_family_server_config {}
             "skin" skin = bedrock_addon_family_skin {}

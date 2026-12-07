@@ -54,7 +54,7 @@ mod game_lists;
     feature = "biome_client",
     feature = "sound_definitions_client",
     feature = "sound_bindings",
-    feature = "music",
+    feature = "music_definitions",
     feature = "spawn_groups",
     feature = "spawn_rules",
     feature = "dimension",

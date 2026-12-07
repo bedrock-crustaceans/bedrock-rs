@@ -12,11 +12,11 @@ fn an_empty_name_is_skipped_with_a_warning() {
         MUSIC,
         &[r#"{"": {"event_name": "x"}, "game": {"event_name": "g"}}"#],
     );
-    let sounds = stack.music();
+    let sounds = stack.music_definitions();
     assert_eq!(sounds.definitions.len(), 1);
     expect_one(
         sounds,
-        "music/no_name",
+        "music_definitions/no_name",
         Severity::Warning,
         "Cannot define a music definition with no name.",
     );
@@ -30,7 +30,7 @@ fn an_entry_that_is_no_object_is_skipped_and_noted() {
         MUSIC,
         &[r#"{"format_version": "1.0.0", "game": {"event_name": "g"}}"#],
     );
-    let sounds = stack.music();
+    let sounds = stack.music_definitions();
     assert_eq!(sounds.definitions.len(), 1);
     assert!(sounds.get("format_version").is_none());
     let skipped = found(sounds, "core/invalid_value");
@@ -42,7 +42,7 @@ fn an_entry_that_is_no_object_is_skipped_and_noted() {
 #[test]
 fn a_minimum_above_the_maximum_is_kept_with_a_note() {
     let stack = copies(MUSIC, &[r#"{"game": {"min_delay": 9, "max_delay": 3}}"#]);
-    let sounds = stack.music();
+    let sounds = stack.music_definitions();
     assert_eq!(
         (
             music(sounds, "game").min_delay,
@@ -60,13 +60,15 @@ fn a_minimum_above_the_maximum_is_kept_with_a_note() {
 
 #[test]
 fn equal_bounds_are_fine() {
-    expect_clean(copies(MUSIC, &[r#"{"game": {"min_delay": 3, "max_delay": 3}}"#]).music());
+    expect_clean(
+        copies(MUSIC, &[r#"{"game": {"min_delay": 3, "max_delay": 3}}"#]).music_definitions(),
+    );
 }
 
 #[test]
 fn music_members_of_another_type_are_noted_and_an_unknown_member_is_reported() {
     let stack = copies(MUSIC, &[COERCED]);
-    let sounds = stack.music();
+    let sounds = stack.music_definitions();
     assert_eq!(
         found(sounds, "core/invalid_value").len(),
         3,

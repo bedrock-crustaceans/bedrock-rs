@@ -89,7 +89,7 @@
 //! - `nbt`: the client-network NBT methods (`Block::to_network_nbt`, …).
 //! - one feature per family (`block_server`, `attachable`, …, `script`) and `full` for all of them.
 //!   A link rule between two families runs only with both features on. `server_config` (the
-//!   server's `config/` folder) implies `script`, and `music_pack` (offline music packs)
+//!   server's `config/` folder) implies `script`, and `music` (offline music packs)
 //!   implies `sound_definitions_client` and `sound_definitions_server`.
 //! - `script-syntax`: a full JavaScript syntax check of script files (implies `script`; outside
 //!   `full`).
