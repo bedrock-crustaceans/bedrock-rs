@@ -1354,6 +1354,9 @@ pub struct TimerFlag1 {
     pub on_end: Option<EventTrigger>,
     /// `on_start`: event(s) to run when the goal starts.
     pub on_start: Option<EventTrigger>,
+    /// `trigger_on_end_when_interrupted`: whether the `on_end` events run when another goal interrupts this goal before its duration elapses. Default `true`.
+    #[schema(fallback = true)]
+    pub trigger_on_end_when_interrupted: Option<bool>,
     /// The legacy `condition`s of the goal's triggers, read for the Molang check;
     /// written back from each trigger's `extra`.
     #[doc(hidden)]
@@ -1405,6 +1408,9 @@ pub struct TimerFlag2 {
     pub on_end: Option<EventTrigger>,
     /// `on_start`: event(s) to run when the goal starts.
     pub on_start: Option<EventTrigger>,
+    /// `trigger_on_end_when_interrupted`: whether the `on_end` events run when another goal interrupts this goal before its duration elapses. Default `true`.
+    #[schema(fallback = true)]
+    pub trigger_on_end_when_interrupted: Option<bool>,
     /// The legacy `condition`s of the goal's triggers, read for the Molang check;
     /// written back from each trigger's `extra`.
     #[doc(hidden)]
@@ -1456,6 +1462,9 @@ pub struct TimerFlag3 {
     pub on_end: Option<EventTrigger>,
     /// `on_start`: event(s) to run when the goal starts.
     pub on_start: Option<EventTrigger>,
+    /// `trigger_on_end_when_interrupted`: whether the `on_end` events run when another goal interrupts this goal before its duration elapses. Default `true`.
+    #[schema(fallback = true)]
+    pub trigger_on_end_when_interrupted: Option<bool>,
     /// The legacy `condition`s of the goal's triggers, read for the Molang check;
     /// written back from each trigger's `extra`.
     #[doc(hidden)]

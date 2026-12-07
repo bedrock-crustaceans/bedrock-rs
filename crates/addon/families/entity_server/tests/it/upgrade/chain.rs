@@ -6,6 +6,7 @@ use bedrock_addon_core::document::{Content, JsonDocument};
 use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::Loaded;
 use bedrock_addon_family_entity_server::Entity;
+use bedrock_addon_family_entity_server::component::{EntityComponent, Projectile};
 use bedrock_addon_json::Value;
 
 use crate::common::{codes, cx, doc, fixture, fixtures, json, outcome, stable};
@@ -28,8 +29,16 @@ fn a_1_8_0_document_is_upgraded_to_the_newest_struct() {
 #[test]
 fn a_document_read_as_written_then_upgraded_equals_its_load() {
     let path = bedrock_addon_core::pack_identity::PackPath::new("entities/x.json").unwrap();
-    for version in ["1.12.0", "1.20.0", "1.26.50"] {
-        let text = doc(version, MINIMAL);
+    // The 1.26.60 step is the one that changes a value: a projectile's `impact_damage`.
+    let projectile = r#"{ "description": { "identifier": "demo:x" }, "components": {
+        "minecraft:projectile": { "on_hit": { "impact_damage": {} } } } }"#;
+    for (version, payload) in [
+        ("1.12.0", MINIMAL),
+        ("1.20.0", MINIMAL),
+        ("1.26.50", MINIMAL),
+        ("1.26.60", projectile),
+    ] {
+        let text = doc(version, payload);
         let written = Entity::parse_as_written(&path, text.as_bytes(), &cx()).unwrap();
         assert_eq!(written.parsed_version(), v(version));
         let upgraded = Entity::upgrade(written, &cx()).unwrap();
@@ -199,4 +208,72 @@ fn snapshot(name: &str) -> bedrock_addon_core::diagnostic::Diagnostics {
     let (again, _) = stable(&expected, &cx());
     assert_eq!(again, entity, "{name}: the snapshot does not read back");
     found
+}
+
+/// A projectile's `impact_damage` of a document below 1.26.70 does not scale with the difficulty
+/// (the step to 1.26.70 turns it off), where a 1.26.70 document without the member has it on: in
+/// `components` and in a component group alike.
+#[test]
+fn impact_damage_below_1_26_70_does_not_scale_with_difficulty() {
+    let projectile = r#""minecraft:projectile": {"on_hit": {"impact_damage": {"damage": 2}}}"#;
+    for (version, scales) in [
+        ("1.26.0", false),
+        ("1.26.50", false),
+        ("1.26.60", false),
+        ("1.26.70", true),
+    ] {
+        let text = doc(
+            version,
+            &format!(
+                r#"{{"description": {{"identifier": "demo:x"}}, "components": {{{projectile}}},
+                    "component_groups": {{"demo:g": {{{projectile}}}}}}}"#
+            ),
+        );
+        let (entity, found) = stable(&text, &cx());
+        assert!(
+            !found.iter().any(|f| f.severity >= Severity::Warning),
+            "{version}: {found:#?}"
+        );
+        let scales_in =
+            |components: &bedrock_addon_core::document::ComponentMap<EntityComponent>| {
+                components
+                    .get::<Projectile>()
+                    .and_then(|p| p.on_hit.as_ref())
+                    .and_then(|o| o.impact_damage.as_ref())
+                    .map(|d| d.scale_damage_with_difficulty)
+            };
+        assert_eq!(scales_in(&entity.components), Some(scales), "{version}");
+        assert_eq!(
+            scales_in(&entity.component_groups["demo:g"].components),
+            Some(scales),
+            "{version} in a group"
+        );
+    }
+}
+
+/// The 1.26.50 snow golem's trail (`block_type`, `spawn_filter`) reaches 1.26.70 as the same
+/// block with a `placement_filter`, and the defaults of the new members.
+#[test]
+fn snow_golem_1_26_50_trail_reaches_1_26_70() {
+    let text = crate::common::vanilla("snow_golem_1_26_50.json");
+    let (entity, found) = stable(&text, &cx());
+    assert!(codes(&found, Severity::Warning).is_empty(), "{found:#?}");
+    let written = json(&entity.to_json().unwrap());
+    let trail = written
+        .as_object()
+        .and_then(|d| d.get("minecraft:entity"))
+        .and_then(Value::as_object)
+        .and_then(|p| p.get("components"))
+        .and_then(Value::as_object)
+        .and_then(|c| c.get("minecraft:trail"))
+        .cloned()
+        .expect("the trail");
+    let expected = json(
+        r#"{"block_type": "minecraft:snow_layer",
+            "placement_filter": {"test": "is_temperature_value", "operator": "<", "value": 0.81},
+            "offset": [0, 0, 0], "shape": "corners", "extent": 0, "placement_checks": "block",
+            "place_only_on_block_position_change": false,
+            "placement_conditions": [{"y_offset": 0, "block_types": ["minecraft:air"]}]}"#,
+    );
+    assert_eq!(trail, expected);
 }

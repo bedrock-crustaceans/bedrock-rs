@@ -12,7 +12,7 @@ use indexmap::IndexMap;
 use super::component::EntityComponent;
 
 /// A behaviour-pack entity definition (`entities/*.json`, payload `minecraft:entity`), in the
-/// newest format version (1.26.60).
+/// newest format version (1.26.70).
 ///
 /// Older documents are upgraded to it step by step ([`history`](crate::history)); a document written with
 /// `"format_version": "beta"` is a [`Beta`] instead.
@@ -125,6 +125,11 @@ pub struct Description {
     /// `entity_version`: the upgrade handlers a saved entity runs, by version (format 1.26.20
     /// onward).
     pub entity_version: Option<EntityVersion>,
+    /// `clear_behaviors_on_component_changes`: whether adding or removing components through
+    /// events clears the entity's behaviours. Read from a `"beta"` document only (any other
+    /// refuses the entity for it and behaves as if it were `true`); absent from a beta one the
+    /// game takes `false` ([`Beta::clears_behaviors_on_component_changes`]).
+    pub clear_behaviors_on_component_changes: Option<bool>,
 }
 
 /// `description.properties.<name>`: one entity property.
@@ -430,6 +435,16 @@ impl Deref for Beta {
     }
 }
 
+impl Beta {
+    /// Whether component changes clear the entity's behaviours: the member as written, or the
+    /// game's default for a `"beta"` document, `false`.
+    pub fn clears_behaviors_on_component_changes(&self) -> bool {
+        self.description
+            .clear_behaviors_on_component_changes
+            .unwrap_or(false)
+    }
+}
+
 impl Entity {
     /// The component group named `name`.
     pub fn component_group(&self, name: &str) -> Option<&ComponentGroup> {
@@ -494,6 +509,7 @@ impl Description {
             spawn_category: None,
             property_memory_mapping: None,
             entity_version: None,
+            clear_behaviors_on_component_changes: None,
         }
     }
 }

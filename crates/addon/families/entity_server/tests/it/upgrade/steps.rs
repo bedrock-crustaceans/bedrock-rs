@@ -1290,6 +1290,36 @@ fn upgraded_older_vanilla_files_hold_what_the_1_26_50_files_write() {
     }
 }
 
+/// The step from 1.26.60 turns off `scale_damage_with_difficulty` in every projectile's
+/// `impact_damage`, in `components` and in each component group alike, and gives a projectile
+/// without an `impact_damage` none.
+#[test]
+fn the_step_from_1_26_60_turns_off_scale_damage_with_difficulty() {
+    let before = r#"{"format_version": "1.26.60", "minecraft:entity": {
+        "description": {"identifier": "demo:x"},
+        "components": {"minecraft:projectile": {"on_hit": {"impact_damage": {}}}},
+        "component_groups": {
+            "demo:thrown": {"minecraft:projectile": {"on_hit": {"impact_damage": {}}}},
+            "demo:landed": {"minecraft:projectile": {"on_hit": {"remove_on_hit": {}}}}}}}"#;
+    let (out, found) = run_text::<v1_26_60::Entity>(before, Run::default(), &cx());
+    assert!(found.is_empty(), "{found:#?}");
+    let scales = |section: &[&str]| {
+        let mut path = section.to_vec();
+        path.extend(["minecraft:projectile", "on_hit", "impact_damage"]);
+        let (key, within) = path.split_last().map(|(k, w)| (*k, w))?;
+        member_at(&out, within, key)?
+            .as_object()?
+            .get("scale_damage_with_difficulty")
+            .cloned()
+    };
+    assert_eq!(scales(&["components"]), Some(json("false")));
+    assert_eq!(
+        scales(&["component_groups", "demo:thrown"]),
+        Some(json("false"))
+    );
+    assert_eq!(scales(&["component_groups", "demo:landed"]), None);
+}
+
 /// The 1.26.40 document with the given identifier, `components` and `component_groups`, run
 /// through the steps to the newest version.
 fn run_inserting_step(identifier: &str, components: &str, groups: &str) -> Value {

@@ -86,18 +86,18 @@ fn a_member_written_at_its_default_is_written_back() {
 }
 
 /// A collision box of the newest format is written back as written, an omitted member left
-/// out and a default one kept; one of an older format holds what the 1.26.20 → 1.26.60 step
-/// made of it, every member written (the step keeps no trace of what the file left out).
+/// out and a default one kept; one of an older format holds what the step to 1.26.70 made of it,
+/// every member written (the step keeps no trace of what the file left out).
 #[test]
 fn a_collision_box_member_is_written_back_as_the_newest_format_holds_it() {
     let newest = |components: &str| {
         format!(
-            r#"{{"format_version": "1.26.60", "minecraft:block": {{"description": {{"identifier": "minecraft:x"}}, "components": {{{components}}}}}}}"#
+            r#"{{"format_version": "1.26.70", "minecraft:block": {{"description": {{"identifier": "minecraft:x"}}, "components": {{{components}}}}}}}"#
         )
     };
     for components in [
         r#""minecraft:collision_box": [{}]"#,
-        r#""minecraft:collision_box": [{"origin": [-8, 0, -8], "size": [16, 16, 16]}]"#,
+        r#""minecraft:collision_box": [{"min": [0, 0, 0], "max": [16, 16, 16]}]"#,
     ] {
         let (written, input) = rewritten(&newest(components));
         assert_eq!(written, input);

@@ -40,7 +40,6 @@ pub fn missing_toggles(code: &Code) -> bool {
             | "block_server/multi_block_horizontal_toggle"
             | "block_server/member_needs_creator_features"
             | "block_server/needs_creator_features"
-            | "block_server/collision_min_max_toggle"
     )
 }
 
@@ -76,6 +75,14 @@ pub fn ucf() -> LoadContext {
     );
     cx.molang_version =
         bedrock_addon_core::molang::pack_molang_version(cx.min_engine_version.as_ref());
+    cx
+}
+
+/// The context with the Voxel Shapes experiment on.
+pub fn voxel_shapes() -> LoadContext {
+    let mut cx = context();
+    cx.experiments
+        .insert(bedrock_addon_core::load::Experiment::VoxelShapes);
     cx
 }
 
@@ -359,10 +366,10 @@ pub fn error_texts(d: &Diagnostics) -> Vec<String> {
         .collect()
 }
 
-/// A 1.26.60 block with `components`.
+/// A 1.26.70 block with `components`.
 pub fn newest(components: &str) -> String {
     document(
-        "1.26.60",
+        "1.26.70",
         &format!(
             r#"{{"description": {{"identifier": "demo:x"}}, "components": {{{components}}}}}"#
         ),
@@ -597,12 +604,22 @@ pub fn ruby_lamp() -> Block {
 
 /// A base-game pack for engine 1.26.50, as the game loads its own blocks.
 pub fn vanilla_1_26_50() -> bedrock_addon_core::load::LoadContext {
+    vanilla_pack(1, 26, 50)
+}
+
+/// The base-game pack of the 1.26.70 install: its `min_engine_version` is 1.26.70.
+pub fn vanilla_1_26_70() -> bedrock_addon_core::load::LoadContext {
+    vanilla_pack(1, 26, 70)
+}
+
+/// A base-game behaviour pack whose `min_engine_version` is `major.minor.patch`.
+fn vanilla_pack(major: u16, minor: u16, patch: u16) -> bedrock_addon_core::load::LoadContext {
     let mut cx = bedrock_addon_core::load::LoadContext::for_pack(
         &bedrock_addon_core::load::LoadOptions::default(),
         uuid::Uuid::from_u128(7),
         bedrock_addon_core::pack_identity::PackType::Behavior,
         Some(bedrock_addon_core::version::MinEngineVersion::new(
-            1, 26, 50,
+            major, minor, patch,
         )),
         true,
     );

@@ -122,9 +122,9 @@ impl Family for ItemFamily {
         ..Envelope::DEFAULT
     };
 
-    /// The modern slices (1.26.30, 1.26.50, beta) read through a strict reader registered with
-    /// the strict error mask: a `null` member is rejected, and an unknown member or component
-    /// rejects the item. The legacy slice below 1.26.30 reads through the jsoncpp reader, which
+    /// The modern slices (1.26.30, 1.26.50, 1.26.70, beta) read through a strict reader
+    /// registered with the strict error mask: a `null` member is rejected, and an unknown member
+    /// or component rejects the item. The legacy slice below 1.26.30 reads through the jsoncpp reader, which
     /// takes a `null` as absent, and keeps the lenient reading.
     fn reading(index: StructIndex, _: DocumentSource) -> Reading {
         // A member of a range that the range does not read is told in every slice.
@@ -207,7 +207,7 @@ impl Family for ItemFamily {
                         )),
                 );
             } else if let Some(at) = crate::write::newest_refusal(item, cx.diagnostics.unknown()) {
-                // A member the item holds from an older format that the strict 1.26.50 format
+                // A member the item holds from an older format that the strict 1.26.70 format
                 // does not bind: the newest writer refuses the item there, and the load
                 // says so where it is (an information of the crate's own; the game reads the
                 // older file and says nothing).
@@ -225,10 +225,10 @@ impl Family for ItemFamily {
     }
 }
 
-/// A member the strict 1.26.50 format does not bind, held from an older format (the crate's
+/// A member the strict 1.26.70 format does not bind, held from an older format (the crate's
 /// own text). The newest format refuses a document with such a member, so the item cannot be
 /// written as it is.
-const NOT_IN_THE_NEWEST_FORMAT: &str = "the newest format (1.26.50) does not bind this member and refuses a document with it: the item is written as a 1.26.0 document when that text reads back as the item, else not written";
+const NOT_IN_THE_NEWEST_FORMAT: &str = "the newest format (1.26.70) does not bind this member and refuses a document with it: the item is written as a 1.26.0 document when that text reads back as the item, else not written";
 
 /// 1.26.30: the first modern slice.
 const FIRST_MODERN_SLICE: FormatVersion = known::V1_26_30;
@@ -527,7 +527,7 @@ mod reading_table {
                 below floor: UseFormatVersion
                 empty document: Error
                 1.10.0..=1.26.0 (0..=18): json Absent/ConvertAndTell/ClampAndTell/Warn/reports/lenient/Refuse, mcb Own/ConvertAndTell/ClampAndTell/Warn/reports/lenient/Refuse
-                1.26.30..=1.26.50 (19..=20): json Rejected/ConvertAndTell/ClampAndTell/Error/reports/fatal/Refuse, mcb Own/ConvertAndTell/ClampAndTell/Error/reports/fatal/Refuse
+                1.26.30..=1.26.70 (19..=21): json Rejected/ConvertAndTell/ClampAndTell/Error/reports/fatal/Refuse, mcb Own/ConvertAndTell/ClampAndTell/Error/reports/fatal/Refuse
                 beta: json Rejected/ConvertAndTell/ClampAndTell/Error/reports/fatal/Refuse, mcb Own/ConvertAndTell/ClampAndTell/Error/reports/fatal/Refuse
             "#,
         );

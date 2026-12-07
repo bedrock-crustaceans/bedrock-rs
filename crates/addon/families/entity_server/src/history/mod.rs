@@ -6,8 +6,10 @@
 //! that JSON the way vanilla's fixer and legacy upgrade callbacks do. The step from 1.26.40 reads
 //! the result in the newest struct's shape, where each component is typed: read strictly when
 //! the document's own version already typed it, leniently otherwise. The 1.26.50 struct is that
-//! shape too ([`v1_26_50`]); its step to the newest, [`Entity`] (1.26.60), only converts the keys
-//! 1.26.60 types first, which its read already did.
+//! shape too ([`v1_26_50`]); its step to the next, [`v1_26_60`], only converts the keys 1.26.60
+//! types first, which its read already did. The 1.26.60 struct is that shape as well, and its step
+//! to the newest, [`Entity`] (1.26.70), sets the one default the game moves with it (see
+//! [`v1_26_60`]).
 //!
 //! Every op of a step belongs to one of the game's three sections, named A, B and C in the
 //! step files: A holds the per-type and generic rewrites (skipped when the payload has
@@ -58,6 +60,7 @@ pub mod v1_26_20;
 pub mod v1_26_30;
 pub mod v1_26_40;
 pub mod v1_26_50;
+pub mod v1_26_60;
 pub mod v1_8_0;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Location, Phase, Severity};
@@ -164,8 +167,10 @@ bedrock_addon_core::version_chain! {
         V1_26_40(v1_26_40::Entity),
         /// [1.26.50, 1.26.60).
         V1_26_50(v1_26_50::Entity),
-        /// [1.26.60, the engine version]: the newest struct.
-        V1_26_60(Entity),
+        /// [1.26.60, 1.26.70).
+        V1_26_60(v1_26_60::Entity),
+        /// [1.26.70, the engine version]: the newest struct.
+        V1_26_70(Entity),
     }
     beta = /// `"format_version": "beta"`.
         Beta(Beta);
@@ -448,9 +453,10 @@ impl EntityHistory {
             | EntityHistory::V1_26_20(Legacy(payload))
             | EntityHistory::V1_26_30(Legacy(payload))
             | EntityHistory::V1_26_40(Legacy(payload)) => Some(payload),
-            EntityHistory::V1_26_50(_) | EntityHistory::V1_26_60(_) | EntityHistory::Beta(_) => {
-                None
-            }
+            EntityHistory::V1_26_50(_)
+            | EntityHistory::V1_26_60(_)
+            | EntityHistory::V1_26_70(_)
+            | EntityHistory::Beta(_) => None,
         }
     }
 }
@@ -472,9 +478,9 @@ pub(crate) fn identity(any: &EntityHistory) -> (Identity, bool) {
         return (identity, payload.do_not_upgrade.is_some());
     }
     let entity = match any {
-        EntityHistory::V1_26_50(v1_26_50::Entity(entity)) | EntityHistory::V1_26_60(entity) => {
-            entity
-        }
+        EntityHistory::V1_26_50(v1_26_50::Entity(entity))
+        | EntityHistory::V1_26_60(v1_26_60::Entity(entity))
+        | EntityHistory::V1_26_70(entity) => entity,
         EntityHistory::Beta(beta) => &beta.0,
         _ => return (Identity::default(), false),
     };

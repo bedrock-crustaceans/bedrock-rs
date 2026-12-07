@@ -393,6 +393,14 @@ pub struct ImpactDamage {
     /// default `true`.
     #[schema(default = true)]
     pub set_last_hurt_requires_damage: bool,
+    /// `scale_damage_with_difficulty`: the damage scales with the world's difficulty (1.26.70);
+    /// default `true`. A document below 1.26.70 has it off: the step to 1.26.70 turns it off.
+    #[schema(since_format = "1.26.70", default = true)]
+    pub scale_damage_with_difficulty: bool,
+    /// `death_message_override`: the localization key of the death message when the damage kills
+    /// an entity (1.26.70); absent means the default projectile death message.
+    #[schema(since_format = "1.26.70")]
+    pub death_message_override: Option<String>,
 }
 
 /// How [`ImpactDamage`] randomises its damage by difficulty.

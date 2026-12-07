@@ -1,7 +1,7 @@
 //! Blocks: `Block`, `Permutation`, `StateValues`, `Traits`, `component::*`, `history::*`.
 //!
 //! Custom blocks: `blocks/**/*.json` of a behaviour pack (`minecraft:block`). `Block` is the
-//! newest document (format 1.26.20); older files are upgraded when they load, and `history` has
+//! newest document (format 1.26.70); older files are upgraded when they load, and `history` has
 //! the older shapes.
 //!
 //! How it reads: a payload of 1.26.20 or later, and the payload a legacy document is converted
@@ -35,23 +35,30 @@ mod write;
 #[cfg(feature = "nbt")]
 mod network;
 
-pub use types::{Block, Description, MaterialType, Permutation, VanillaBlockData};
+pub use types::{Beta, Block, Description, MaterialType, Permutation, VanillaBlockData};
 
+use bedrock_addon_core::__private::Sealed;
+use bedrock_addon_core::diagnostic::Diagnostic;
+use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::document::{
-    Contribution, JsonDefinition, JsonDocument, JsonPlaced, NoBeta, Origin, Registry, default_path,
+    Content, Contribution, Definition, Document, JsonContent, JsonDefinition, JsonDocument,
+    JsonPlaced, NoBeta, Origin, Placed, Registry, Rejected, default_path,
 };
 use bedrock_addon_core::id::{BlockId, kind};
 use bedrock_addon_core::load::DocumentSource;
+use bedrock_addon_core::load::Experiment;
 use bedrock_addon_core::load::{self, CollectionLoader, LoadContext, Walk};
+use bedrock_addon_core::pack_identity::PackRef;
 use bedrock_addon_core::pack_identity::{PackPath, PackSide};
 use bedrock_addon_core::read::Read;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{
-    BeyondWidth, ComponentSection, ComponentTable, DocumentRead, Envelope, EnvelopeCheck, Family,
-    InputKind, Loaded, Reading, Scalars, StructIndex, ValidateCx, VersionChain,
+    BETA_VERSION, BeyondWidth, ComponentSection, ComponentTable, DocumentRead, Envelope,
+    EnvelopeCheck, Family, InputKind, Loaded, Reading, Scalars, StructIndex, ValidateCx,
+    VersionChain, VersionStruct, write_envelope,
 };
 use bedrock_addon_json::JsonPath;
-use bedrock_addon_json::{EncodeError, Value};
+use bedrock_addon_json::{EncodeError, UnknownMembers, Value, WriteStyle, Writing, write_text};
 use component::BlockComponent;
 use history::{BlockFamily, BlockHistory};
 use read::{CEREAL, read_file};
@@ -65,7 +72,9 @@ impl Family for BlockFamily {
     const PAYLOAD_KEY: &'static str = "minecraft:block";
     const FLOOR: FormatVersion = FLOOR;
     type Latest = Block;
-    type Beta = NoBeta<kind::Block>;
+    type Beta = Beta;
+    // The experiments the beta schema binds members behind (`read::BETA_FIELDS`).
+    const BETA_EXPERIMENTS: &'static [Experiment] = &[read::BETA_FIELDS[0].experiment];
     type Component = BlockComponent;
     type History = BlockHistory;
     const ENVELOPE: Envelope = Envelope {
@@ -84,10 +93,10 @@ impl Family for BlockFamily {
         ..Envelope::DEFAULT
     };
 
-    // The v1_26_20 and v1_26_60 slices are strict under rule N2: an unknown member or component
-    // of a cereal document rejects it. The legacy slice is the hand-written parser's (the crate's
-    // legacy reader), which takes `null` itself and does not reject unknown members: its findings
-    // stay as they are. A cereal document's scalars are the strict reader's; the legacy component
+    // The v1_26_20, v1_26_60 and v1_26_70 slices are strict under rule N2: an unknown member or
+    // component of a cereal document rejects it. The legacy slice is the hand-written parser's
+    // (the crate's legacy reader), which takes `null` itself and does not reject unknown
+    // members: its findings stay as they are. A cereal document's scalars are the strict reader's; the legacy component
     // parser reads every cereal-registered description with the non-strict schema reader (a bool
     // and a number read as each other, an integer by its low bits, a real by its truncation).
     // Both refuse a number beyond its float's width.
@@ -114,8 +123,9 @@ impl Family for BlockFamily {
     }
 
     fn validate(v: &mut Loaded<Self>, cx: &mut ValidateCx<'_>) {
-        if let Loaded::Stable(block) = v {
-            validate::validate(block, cx);
+        match v {
+            Loaded::Stable(block) => validate::validate(block, cx),
+            Loaded::Beta(beta) => validate::validate(&mut beta.0, cx),
         }
     }
 }
@@ -144,7 +154,8 @@ fn is_cereal(index: StructIndex) -> bool {
         StructIndex::Stable(i) => <BlockHistory as VersionChain<BlockFamily>>::VERSIONS
             .get(i)
             .is_some_and(|version| *version >= CEREAL),
-        StructIndex::Beta => false,
+        // The beta document is the 1.26.70 one with the beta components.
+        StructIndex::Beta => true,
     }
 }
 
@@ -187,6 +198,53 @@ impl JsonDefinition for Block {
     }
 }
 
+// The beta struct keeps its hand impls: its family's `Latest` is `Block`.
+impl Sealed for Beta {}
+
+impl Content for Beta {
+    const NAME: &'static str = "beta block";
+    const SIDES: &'static [PackSide] = &[PackSide::Behavior];
+
+    /// Parses one beta block file (`"format_version": "beta"`); any other version is rejected.
+    fn parse(path: &PackPath, bytes: &[u8], cx: &LoadContext) -> Result<Document<Self>, Rejected> {
+        let origin = Origin::file(PackRef::app_data(), PackSide::Behavior, path.clone());
+        match read_file(origin, bytes, cx) {
+            DocumentRead::Beta(_, beta) => Ok(beta.keep()),
+            DocumentRead::Stable(document) => {
+                let origin = document.origin().clone();
+                let mut diagnostics = document.diagnostics().clone();
+                diagnostics.push(Diagnostic::of(&core_codes::UNSUPPORTED_VERSION));
+                Err(Rejected::new(origin, diagnostics))
+            }
+            DocumentRead::Rejected(_, rejected) => Err(rejected),
+        }
+    }
+
+    fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
+        let document = write_envelope::<BlockFamily>(
+            BETA_VERSION,
+            VersionStruct::write(self)?,
+            &UnknownMembers::default(),
+        );
+        write_text(&document, out, style, Writing::REAL)
+    }
+}
+
+impl JsonContent for Beta {}
+
+impl Definition for Beta {
+    type Kind = kind::Block;
+    type File = Beta;
+    type Beta = NoBeta<kind::Block>;
+}
+
+/// `blocks/<namespace>/<name>.json`.
+impl Placed for Beta {
+    fn default_path(&self) -> PackPath {
+        default_path("blocks", &self.0.description.identifier)
+    }
+}
+
 // ---- the collection ----------------------------------------------------------------------
 
 /// `blocks/**/*.json`, packs bottom-up (the higher pack's definition replaces the lower's).
@@ -217,7 +275,8 @@ mod reading_table {
                 below floor: UseFormatVersion
                 empty document: Error
                 1.16.0..=1.26.0 (0..=13): json Own/NonStrict/Error/Warn/reports/lenient/Refuse, mcb Own/NonStrict/Error/Warn/reports/lenient/Refuse
-                1.26.20..=1.26.60 (14..=15): json Rejected/Strict/Error/Error/reports/fatal/Refuse, mcb Own/Strict/Error/Error/reports/fatal/Refuse
+                1.26.20..=1.26.70 (14..=16): json Rejected/Strict/Error/Error/reports/fatal/Refuse, mcb Own/Strict/Error/Error/reports/fatal/Refuse
+                beta: json Rejected/Strict/Error/Error/reports/fatal/Refuse, mcb Own/Strict/Error/Error/reports/fatal/Refuse
             "#,
         );
     }

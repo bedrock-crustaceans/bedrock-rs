@@ -3,11 +3,11 @@
 
 use bedrock_addon_core::molang::{Molang, MolangSource};
 use bedrock_addon_family_entity_server::component::older::{
-    ApplyKnockbackRulesV1_8_0, PushableByEntityV1_26_20, PushableByEntityV1_26_30,
+    ApplyKnockbackRulesV1_8_0, PushableByEntityV1_26_20, PushableByEntityV1_26_30, TrailV1_26_60,
 };
 use bedrock_addon_family_entity_server::component::{
     ApplyKnockbackRules, ExperienceReward, ExtraKnockbackApproach, KnockbackMode, PushMode,
-    PushableByEntity,
+    PushableByEntity, Trail, TrailPlacementChecks, TrailShape,
 };
 
 use crate::common::component::*;
@@ -152,4 +152,56 @@ fn an_older_enderman_s_light_teleport_chance_is_kept() {
     let teleport = member(&components, "minecraft:teleport");
     assert_eq!(at(&teleport, "light_teleport_chance"), Some(json("0.01")));
     assert_eq!(at(&teleport, "random_teleports"), Some(json("true")));
+}
+
+/// The 1.26.70 trail from each member of the 1.26.60 one: the renamed members, the radius as a
+/// `square`, the replaceable blocks as the one placement condition, forcing as no checks.
+#[test]
+fn trail_1_26_60_converts_to_1_26_70() {
+    let convert = |text: &str| {
+        let (old, d) = older(TrailV1_26_60::read, text);
+        assert!(d.is_empty(), "{text}: {d:?}");
+        write(&Trail::from(old.expect("reads")))
+    };
+    let defaults = json(
+        r#"{"block_type": "air", "offset": [0, 0, 0], "shape": "corners", "extent": 0,
+            "placement_checks": "block", "place_only_on_block_position_change": false,
+            "placement_conditions": [{"y_offset": 0, "block_types": ["minecraft:air"]}]}"#,
+    );
+    let with = |members: &str| {
+        let mut table = defaults.clone();
+        let changed = json(members);
+        for (key, value) in changed.as_object().expect("an object") {
+            table
+                .as_object_mut()
+                .expect("an object")
+                .insert(key.as_str(), value.clone());
+        }
+        table
+    };
+    assert_eq!(convert("{}"), defaults);
+    assert_eq!(
+        convert(r#"{"radius": 4}"#),
+        with(r#"{"shape": "square", "extent": 4}"#)
+    );
+    assert_eq!(
+        convert(r#"{"replaceable_blocks": ["minecraft:grass"]}"#),
+        with(r#"{"placement_conditions": [{"y_offset": 0, "block_types": ["minecraft:grass"]}]}"#)
+    );
+    assert_eq!(
+        convert(r#"{"force_replace_matched_blocks": true}"#),
+        with(r#"{"placement_checks": "none"}"#)
+    );
+    assert_eq!(
+        convert(r#"{"spawn_filter": {"test": "on_ground"}, "spawn_offset": [1, 2, 3]}"#),
+        with(r#"{"placement_filter": {"test": "on_ground"}, "offset": [1, 2, 3]}"#)
+    );
+    let (old, _) = older(TrailV1_26_60::read, r#"{"radius": 0}"#);
+    let square = Trail::from(old.expect("reads"));
+    assert_eq!(
+        square.shape,
+        TrailShape::Square,
+        "radius 0 is a square of one block"
+    );
+    assert_eq!(square.placement_checks, TrailPlacementChecks::Block);
 }

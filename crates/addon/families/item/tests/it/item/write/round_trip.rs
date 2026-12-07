@@ -71,12 +71,12 @@ fn an_older_document_is_written_upgraded() {
     let first = loaded_value(&old);
     let written = first.to_json().unwrap();
     assert!(
-        written.contains("\"format_version\": \"1.26.50\""),
+        written.contains("\"format_version\": \"1.26.70\""),
         "{written}"
     );
     assert!(written.contains("\"textures\""), "{written}");
     let mut second = loaded_value(&written);
-    // the side-car and the legacy reading are not read back at 1.26.50
+    // the side-car and the legacy reading are not read back at 1.26.70
     second.deprecated = first.deprecated.clone();
     second.legacy = first.legacy.clone();
     assert_eq!(first, second);

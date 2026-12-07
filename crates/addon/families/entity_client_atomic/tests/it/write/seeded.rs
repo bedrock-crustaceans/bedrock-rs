@@ -211,8 +211,15 @@ fn every_generated_document_that_loads_round_trips_or_is_refused_with_a_path() {
         assert_eq!(again.value(), document.value(), "{source}\n{written}");
         assert_eq!(again.to_json().unwrap(), written, "{source}");
         // What the first load replaced (a clamped side) is in the text: nothing is found
-        // the second time.
-        silent(again.diagnostics());
+        // the second time, but that no compile check ran over a statement.
+        assert!(
+            again
+                .diagnostics()
+                .iter()
+                .all(|f| f.code.id() == "core/molang_not_checked"),
+            "{}",
+            lines(again.diagnostics()).join("\n")
+        );
         assert_eq!(
             Canon::of_text(&written),
             expected(&source, &mut counts),

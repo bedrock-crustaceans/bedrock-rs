@@ -324,3 +324,73 @@ fn a_bad_property_drops_the_whole_property_group() {
 }
 
 // ---- the entity validation functions ----
+
+/// `clear_behaviors_on_component_changes` is read from a `"beta"` description only: another
+/// document that writes it, even as `null`, is refused with the game's line at the member.
+#[test]
+fn clear_behaviors_on_component_changes_outside_beta_refuses_the_entity() {
+    for member in ["false", "true", "null"] {
+        let text = doc(
+            "1.26.70",
+            &format!(
+                r#"{{"description": {{"identifier": "demo:x", "clear_behaviors_on_component_changes": {member}}}, "components": {{}}}}"#
+            ),
+        );
+        let refused = outcome(&text, &cx());
+        assert!(
+            refused.value.is_none(),
+            "{member}: {:#?}",
+            refused.diagnostics
+        );
+        let told = with_code(&refused.diagnostics, "entity_server/beta_only_field");
+        assert_eq!(told.len(), 1, "{member}: {:#?}", refused.diagnostics);
+        assert_eq!(
+            told[0].code,
+            entity_codes::BETA_ONLY_FIELD.with(["clear_behaviors_on_component_changes"])
+        );
+        assert!(!told[0].kept && told[0].severity == Severity::Error);
+        assert_eq!(
+            told[0].location.json_path.to_string(),
+            "minecraft:entity/description/clear_behaviors_on_component_changes"
+        );
+        assert!(
+            with_code(&refused.diagnostics, "core/unrecognized_field").is_empty(),
+            "{member}: {:#?}",
+            refused.diagnostics
+        );
+    }
+}
+
+/// The name is a member of the description only: among the components, or those of a group, the
+/// game refuses it.
+#[test]
+fn clear_behaviors_on_component_changes_in_a_component_map_is_an_error() {
+    let text = doc(
+        "1.26.70",
+        r#"{"description": {"identifier": "demo:x"},
+            "components": {"clear_behaviors_on_component_changes": true},
+            "component_groups": {"demo:g": {"clear_behaviors_on_component_changes": true}}}"#,
+    );
+    let refused = outcome(&text, &cx());
+    assert!(refused.value.is_none(), "{:#?}", refused.diagnostics);
+    let told = with_code(
+        &refused.diagnostics,
+        "entity_server/description_only_component",
+    );
+    let paths: Vec<_> = told
+        .iter()
+        .map(|f| f.location.json_path.to_string())
+        .collect();
+    assert_eq!(
+        paths,
+        [
+            "minecraft:entity/components/clear_behaviors_on_component_changes",
+            "minecraft:entity/component_groups/demo:g/clear_behaviors_on_component_changes",
+        ]
+    );
+    assert!(
+        with_code(&refused.diagnostics, "core/unrecognized_component").is_empty(),
+        "{:#?}",
+        refused.diagnostics
+    );
+}

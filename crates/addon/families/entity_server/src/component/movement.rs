@@ -10,7 +10,7 @@ use bedrock_addon_core::diagnostic::{Code, Severity};
 use bedrock_addon_core::id::BlockId;
 use bedrock_addon_core::read::Recovery;
 use bedrock_addon_core::schema::Schema;
-use bedrock_addon_core::shared::{Filter, FloatRange};
+use bedrock_addon_core::shared::{Filter, FloatRange, RangeForm};
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_json::JsonPath;
 use bedrock_addon_json::Object;
@@ -19,7 +19,7 @@ use bedrock_addon_shared_shapes::BlockDescriptor;
 
 use super::parse::{ComponentCheck, Typed};
 use super::value::tell_partial_vector;
-use crate::goal::Vec3;
+use crate::goal::{SoundEvent, Vec3};
 
 /// `minecraft:jump.static`: the entity jumps with a fixed power.
 #[doc(alias = "minecraft:jump.static")]
@@ -602,7 +602,8 @@ pub struct Teleport {
     /// `random_teleport_cube`: the area a random teleport lands in; default 32 × 16 × 32.
     #[schema(default = Vec3::new(32.0, 16.0, 32.0))]
     pub random_teleport_cube: Vec3,
-    /// `target_distance`: the farthest it teleports while chasing a target; default 16.
+    /// `target_distance`: how far from its target it must be to start teleporting towards it
+    /// (before 1.26.70: the farthest it teleports while chasing one); default 16.
     #[schema(default = 16.0_f32)]
     pub target_distance: f32,
     /// `target_teleport_chance`: the chance it teleports, 0 to 1; default 1.
@@ -614,6 +615,20 @@ pub struct Teleport {
     /// `dark_teleport_chance`: the chance modifier in darkness; default 0.01.
     #[schema(default = 0.01_f32)]
     pub dark_teleport_chance: f32,
+    /// `on_teleport_sound`: the sound played on a teleport (1.26.70); default `teleport`.
+    #[schema(since_format = "1.26.70", default = SoundEvent::new("teleport"))]
+    pub on_teleport_sound: SoundEvent,
+    /// `target_teleport_distance`: how far it teleports towards its target, a range with each end
+    /// within −32 ..= 32 (1.26.70); default 16 to 16.
+    #[schema(since_format = "1.26.70", default = FloatRange::new(16.0, 16.0, RangeForm::MinMax))]
+    pub target_teleport_distance: FloatRange,
+    /// `target_teleport_offset`: where it lands relative to its target, each axis within
+    /// 0 ..= 32 (1.26.70); default 4, 8, 4.
+    #[schema(since_format = "1.26.70", default = Vec3::new(4.0, 8.0, 4.0))]
+    pub target_teleport_offset: Vec3,
+    /// `can_teleport_into_liquid`: it may land in a liquid (1.26.70); default `false`.
+    #[schema(since_format = "1.26.70", default = false)]
+    pub can_teleport_into_liquid: bool,
 }
 
 impl Typed for Teleport {
@@ -621,6 +636,7 @@ impl Typed for Teleport {
     /// validation before the read refuses one, so nothing is renamed here.
     fn prepare(json: &mut Object, cx: &mut ComponentCheck<'_>) -> bool {
         tell_partial_vector(json, "random_teleport_cube", &JsonPath::new(), cx);
+        tell_partial_vector(json, "target_teleport_offset", &JsonPath::new(), cx);
         false
     }
 
@@ -628,86 +644,157 @@ impl Typed for Teleport {
         if let Some(filter) = &self.projectile_filter {
             cx.extend(filter.check(&JsonPath::new().child("projectile_filter"), cx.unknown()));
         }
+        if !self.on_teleport_sound.is_known() {
+            cx.push(
+                Code::from(&core_codes::UNKNOWN_SOUND),
+                Severity::Info,
+                &JsonPath::new().child("on_teleport_sound"),
+            );
+        }
+        let distance = JsonPath::new().child("target_teleport_distance");
+        let range = &mut self.target_teleport_distance;
+        cx.within(&distance.child("min"), &mut range.min, (-32.0, 32.0), 16.0);
+        cx.within(&distance.child("max"), &mut range.max, (-32.0, 32.0), 16.0);
+        let offset = JsonPath::new().child("target_teleport_offset");
+        let at = &mut self.target_teleport_offset;
+        cx.within(&offset.index(0), &mut at.x, (0.0, 32.0), 4.0);
+        cx.within(&offset.index(1), &mut at.y, (0.0, 32.0), 8.0);
+        cx.within(&offset.index(2), &mut at.z, (0.0, 32.0), 4.0);
     }
 }
 
 /// `minecraft:trail`: the entity leaves a trail of blocks (mob griefing permitting).
-// `trail`: `block_type` defaults to "air", `spawn_offset` to 0 and `radius` to −1 (within
-// −1 ..= 16); the new `replaceable_blocks` (empty: air only) and `force_replace_matched_blocks`
-// are ignored by the legacy reader.
+// `trail` of 1.26.70: every member has a default; a document below it is read through
+// `older::TrailV1_26_60` and converted with `From`.
 #[doc(alias = "minecraft:trail")]
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Trail {
-    /// `spawn_filter`: when the block spawns; absent means always.
-    pub spawn_filter: Option<Filter>,
-    /// `block_type`: the block spawned; default `air`.
+    /// `placement_filter`: when the block is placed; absent means always.
+    pub placement_filter: Option<Filter>,
+    /// `block_type`: the block placed; default `air`.
     #[schema(molang_with = descriptor_tags, default = BlockDescriptor::block(BlockId::parse("air")))]
     pub block_type: BlockDescriptor,
-    /// `spawn_offset`: where the block spawns relative to the entity; default 0, 0, 0.
+    /// `offset`: where the trail is placed relative to the entity; default 0, 0, 0. The game
+    /// checks no range at load and clamps each axis to 16 blocks when it places the block.
     #[schema(default = Vec3::new(0.0, 0.0, 0.0))]
-    pub spawn_offset: Vec3,
-    /// `replaceable_blocks`: the blocks the trail may replace; empty means air only.
-    #[schema(molang_with = descriptor_tags, default)]
-    pub replaceable_blocks: Vec<BlockDescriptor>,
-    /// `radius`: the trail covers a square of `2 × radius + 1` blocks; −1 (the default) is the
-    /// legacy four-corner sampling. −1 to 16.
-    #[schema(default = -1_i32)]
-    pub radius: i32,
-    /// `force_replace_matched_blocks`: replaceable blocks are replaced even where placement
-    /// rules forbid it; default `false`.
+    pub offset: Vec3,
+    /// `placement_conditions`: the blocks the surroundings must be, all of them satisfied, at
+    /// least one; default the air at the placement position.
+    #[schema(default = TrailPlacementCondition::default_conditions())]
+    pub placement_conditions: Vec<TrailPlacementCondition>,
+    /// `shape`: the horizontal placement pattern; default `corners`.
+    #[schema(default = TrailShape::Corners)]
+    pub shape: TrailShape,
+    /// `extent`: the farthest horizontal distance from the center a block is placed at, 0 to 16;
+    /// default 0.
+    #[schema(default = 0_i32)]
+    pub extent: i32,
+    /// `placement_checks`: the checks applied at each placement position; default `block`.
+    #[schema(default = TrailPlacementChecks::Block)]
+    pub placement_checks: TrailPlacementChecks,
+    /// `place_only_on_block_position_change`: blocks are placed only on ticks the bottom of the
+    /// entity moves into another block position or lands; default `false`.
     #[schema(default = false)]
-    pub force_replace_matched_blocks: bool,
+    pub place_only_on_block_position_change: bool,
 }
 
-/// The members 1.26.60 adds to `trail`, which the legacy reader does not read.
-const TRAIL_NEW_MEMBERS: [&str; 3] = [
-    "replaceable_blocks",
-    "radius",
-    "force_replace_matched_blocks",
-];
+/// One entry of [`Trail::placement_conditions`]: the block types at a vertical offset from the
+/// placement position, any one of which satisfies it.
+#[derive(Clone, Debug, PartialEq, Schema)]
+pub struct TrailPlacementCondition {
+    /// `y_offset`: the vertical offset from the placement position, −16 to 16; default 0.
+    #[schema(default = 0_i32)]
+    pub y_offset: i32,
+    /// `block_types`: the alternatives; at least one when written (absent, the game's default is
+    /// none).
+    #[schema(molang_with = descriptor_tags)]
+    pub block_types: Option<Vec<BlockDescriptor>>,
+}
+
+impl TrailPlacementCondition {
+    /// The default of `placement_conditions`: the condition on air at the placement position.
+    pub fn default_conditions() -> Vec<Self> {
+        vec![Self {
+            y_offset: 0,
+            block_types: Some(vec![BlockDescriptor::block(BlockId::parse(
+                "minecraft:air",
+            ))]),
+        }]
+    }
+}
+
+/// The horizontal pattern of a [`Trail`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[repr(u8)]
+#[non_exhaustive]
+pub enum TrailShape {
+    /// Four corner blocks (JSON `corners`).
+    #[default]
+    #[schema(rename = "corners")]
+    Corners,
+    /// A filled square (JSON `square`).
+    #[schema(rename = "square")]
+    Square,
+    /// A filled circular disk (JSON `circle`).
+    #[schema(rename = "circle")]
+    Circle,
+}
+
+/// The checks a [`Trail`] applies at each placement position.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Schema)]
+#[repr(u8)]
+#[non_exhaustive]
+pub enum TrailPlacementChecks {
+    /// No checks (JSON `none`).
+    #[schema(rename = "none")]
+    None,
+    /// The placement conditions (JSON `block`).
+    #[default]
+    #[schema(rename = "block")]
+    Block,
+    /// The standard block placement rules, including clearance from entities that obstruct
+    /// the block (JSON `standard`).
+    #[schema(rename = "standard")]
+    Standard,
+}
 
 impl Typed for Trail {
-    /// Below 1.26.60 the legacy reader ignores the new members: they keep their defaults.
-    /// The game says nothing; the crate tells each with an information, since the write-back
-    /// writes the default where the file has a value.
     fn prepare(json: &mut Object, cx: &mut ComponentCheck<'_>) -> bool {
-        tell_partial_vector(json, "spawn_offset", &JsonPath::new(), cx);
-        if !matches!(cx.mode(), ConvertMode::Lenient) {
-            return false;
-        }
-        let mut changed = false;
-        for member in TRAIL_NEW_MEMBERS {
-            if json.remove(member).is_some() {
-                cx.push(
-                    Code::from(&core_codes::DROPPED_FIELD),
-                    Severity::Info,
-                    &JsonPath::new().child(member),
-                );
-                changed = true;
-            }
-        }
-        changed
+        tell_partial_vector(json, "offset", &JsonPath::new(), cx);
+        false
     }
 
     fn check(&mut self, cx: &mut ComponentCheck<'_>) {
-        if let Some(filter) = &self.spawn_filter {
-            cx.extend(filter.check(&JsonPath::new().child("spawn_filter"), cx.unknown()));
+        if let Some(filter) = &self.placement_filter {
+            cx.extend(filter.check(&JsonPath::new().child("placement_filter"), cx.unknown()));
         }
         cx.extend(
             self.block_type
                 .check(&JsonPath::new().child("block_type"), cx.unknown()),
         );
-        let blocks = JsonPath::new().child("replaceable_blocks");
-        for (i, block) in self.replaceable_blocks.iter().enumerate() {
-            cx.extend(block.check(&blocks.index(i), cx.unknown()));
-        }
-        // The typed reader bounds `radius` to -1 ..= 16.
         cx.within(
-            &JsonPath::new().child("radius"),
-            &mut self.radius,
-            (-1, 16),
-            -1,
+            &JsonPath::new().child("extent"),
+            &mut self.extent,
+            (0, 16),
+            0,
         );
+        let conditions = JsonPath::new().child("placement_conditions");
+        if self.placement_conditions.is_empty() {
+            cx.broken(&conditions);
+        }
+        for (i, condition) in self.placement_conditions.iter_mut().enumerate() {
+            let at = conditions.index(i);
+            cx.within(&at.child("y_offset"), &mut condition.y_offset, (-16, 16), 0);
+            if let Some(blocks) = &condition.block_types {
+                let list = at.child("block_types");
+                if blocks.is_empty() {
+                    cx.broken(&list);
+                }
+                for (j, block) in blocks.iter().enumerate() {
+                    cx.extend(block.check(&list.index(j), cx.unknown()));
+                }
+            }
+        }
     }
 }
 

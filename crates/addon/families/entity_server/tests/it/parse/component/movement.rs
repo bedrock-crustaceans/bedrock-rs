@@ -4,6 +4,7 @@
 //! `annotation.break_door`: their values, defaults and refused input.
 
 use bedrock_addon_core::diagnostic::Severity;
+use bedrock_addon_core::document::Content;
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_family_entity_server::component::{
     BlockMovementSlowdownImmunity, CollisionBox, Flocking, GameEventMovementTracking, GrowsCrop,
@@ -315,6 +316,47 @@ fn teleport_has_no_projectile_filter_by_default() {
     );
 }
 
+/// 1.26.70 adds `on_teleport_sound`, `target_teleport_distance`, `target_teleport_offset` and
+/// `can_teleport_into_liquid`, each read with its default when absent.
+#[test]
+fn teleport_reads_the_1_26_70_members() {
+    assert_members(
+        "1.26.70",
+        "minecraft:teleport",
+        r#"{"on_teleport_sound": "pop", "target_teleport_distance": {"min": 8, "max": 12},
+            "target_teleport_offset": [2, 4, 2], "can_teleport_into_liquid": true}"#,
+        r#"{"on_teleport_sound": "pop", "target_teleport_distance": {"min": 8, "max": 12},
+            "target_teleport_offset": [2, 4, 2], "can_teleport_into_liquid": true}"#,
+    );
+    assert_members(
+        "1.26.70",
+        "minecraft:teleport",
+        "{}",
+        r#"{"on_teleport_sound": "teleport", "target_teleport_distance": {"min": 16, "max": 16},
+            "target_teleport_offset": [4, 8, 4], "can_teleport_into_liquid": false}"#,
+    );
+}
+
+/// `target_teleport_distance` is within -32 ..= 32 at each end, `target_teleport_offset` within
+/// 0 ..= 32 on each axis.
+#[test]
+fn teleport_1_26_70_members_outside_their_bounds_are_refused() {
+    assert_error_at(
+        "1.26.70",
+        "minecraft:teleport",
+        r#"{"target_teleport_distance": {"min": -40, "max": 16}}"#,
+        "target_teleport_distance/min",
+        "core/invalid_value",
+    );
+    assert_error_at(
+        "1.26.70",
+        "minecraft:teleport",
+        r#"{"target_teleport_offset": [4, 33, 4]}"#,
+        "target_teleport_offset/1",
+        "core/invalid_value",
+    );
+}
+
 /// The 1.26.60 legacy reader of teleport binds the `snake_case` names only, and the game knows
 /// none of `randomTeleports` … `darkTeleportChance` but `lightTeleportChance`, which only the 1.2
 /// enderman fixer reads. Below 1.26.60 the component keeps its defaults.
@@ -345,18 +387,21 @@ fn a_camel_case_teleport_spelling_refuses_the_entity_at_1_26_60() {
     );
 }
 
-/// At 1.26.60: `radius` 2 and two replaceable blocks.
+/// A 1.26.60 trail with `radius` 2 and two replaceable blocks is the 1.26.70 `square` of extent 2
+/// whose placement condition names the two blocks.
 #[test]
-fn trail_reads_its_radius_and_replaceable_blocks_at_1_26_60() {
+fn trail_1_26_60_radius_and_replaceable_blocks_read_as_the_1_26_70_shape() {
     assert_members(
         "1.26.60",
         "minecraft:trail",
         &engine("trail.json"),
-        r#"{"radius": 2, "replaceable_blocks": ["minecraft:water", "minecraft:air"]}"#,
+        r#"{"shape": "square", "extent": 2,
+            "placement_conditions": [{"y_offset": 0, "block_types": ["minecraft:water", "minecraft:air"]}]}"#,
     );
 }
 
-/// At 1.26.40 the legacy reader ignores `radius` and `replaceable_blocks` (radius −1, no list).
+/// At 1.26.40 the legacy reader ignores `radius` and `replaceable_blocks`: the trail is the
+/// default `corners` of extent 0 on air.
 #[test]
 fn trail_ignores_its_radius_and_replaceable_blocks_below_1_26_60() {
     let (components, found) = written_components(&wrapped(
@@ -365,29 +410,72 @@ fn trail_ignores_its_radius_and_replaceable_blocks_below_1_26_60() {
         &engine("trail_one_replaceable_block.json"),
     ));
     let trail = member(&components, "minecraft:trail");
-    assert_eq!(at(&trail, "radius"), Some(json("-1")));
-    assert_eq!(at(&trail, "replaceable_blocks"), Some(json("[]")));
+    assert_eq!(at(&trail, "shape"), Some(json(r#""corners""#)));
+    assert_eq!(at(&trail, "extent"), Some(json("0")));
+    assert_eq!(
+        at(&trail, "placement_conditions"),
+        Some(json(
+            r#"[{"y_offset": 0, "block_types": ["minecraft:air"]}]"#
+        ))
+    );
     assert!(quiet(&found), "{found:#?}");
 }
 
 #[test]
 fn trail_reads_its_defaults() {
-    for version in ["1.26.60", "1.26.50"] {
+    for version in ["1.26.70", "1.26.60", "1.26.50"] {
         assert_members(
             version,
             "minecraft:trail",
             &engine("empty.json"),
-            r#"{"block_type": "air", "spawn_offset": [0, 0, 0], "replaceable_blocks": [],
-                "radius": -1, "force_replace_matched_blocks": false}"#,
+            r#"{"block_type": "air", "offset": [0, 0, 0], "shape": "corners", "extent": 0,
+                "placement_checks": "block", "place_only_on_block_position_change": false,
+                "placement_conditions": [{"y_offset": 0, "block_types": ["minecraft:air"]}]}"#,
         );
     }
 }
 
 #[test]
-fn trail_has_no_spawn_filter_by_default() {
+fn trail_has_no_placement_filter_by_default() {
     assert_eq!(
-        at(&written("1.26.60", "minecraft:trail", "{}"), "spawn_filter"),
+        at(
+            &written("1.26.70", "minecraft:trail", "{}"),
+            "placement_filter"
+        ),
         None
+    );
+}
+
+/// The `minecraft:sulfur_cube_cold` group of the vanilla 1.26.70 sulfur cube holds a trail with
+/// every 1.26.70 member.
+#[test]
+fn trail_1_26_70_reads_every_member() {
+    let text = crate::common::vanilla("sulfur_cube_1_26_70.json");
+    let (entity, found) = crate::common::stable(&text, &cx());
+    assert!(quiet(&found), "{found:#?}");
+    let written = json(&entity.to_json().expect("the entity writes"));
+    let trail = at(
+        &written,
+        "minecraft:entity/component_groups/minecraft:sulfur_cube_cold/minecraft:trail",
+    )
+    .expect("the trail is written");
+    assert!(
+        has_members(
+            &trail,
+            &json(
+                r#"{"block_type": "minecraft:frosted_ice", "shape": "circle", "extent": 3,
+                    "offset": [0, -1, 0], "place_only_on_block_position_change": true,
+                    "placement_checks": "standard",
+                    "placement_filter": {"all_of": [{"test": "on_ground"},
+                                                    {"test": "is_riding", "value": false}]},
+                    "placement_conditions": [
+                        {"y_offset": 0, "block_types": [
+                            {"name": "minecraft:water", "states": {"liquid_depth": 0}},
+                            {"name": "minecraft:flowing_water", "states": {"liquid_depth": 0}}]},
+                        {"y_offset": 1, "block_types": ["minecraft:air"]}]}"#
+            )
+        ),
+        "{trail:?}"
     );
 }
 
@@ -407,6 +495,44 @@ fn a_trail_radius_outside_its_bounds_is_refused_at_1_26_60() {
         r#"{"radius": -2}"#,
         "radius",
         "core/invalid_value",
+    );
+}
+
+/// `extent` is within 0 ..= 16 at 1.26.70 and `y_offset` within −16 ..= 16.
+#[test]
+fn trail_1_26_70_members_outside_their_bounds_are_refused() {
+    for (value, tail) in [
+        (r#"{"extent": 17}"#, "extent"),
+        (r#"{"extent": -1}"#, "extent"),
+        (
+            r#"{"placement_conditions": [{"y_offset": 17, "block_types": ["minecraft:air"]}]}"#,
+            "placement_conditions/0/y_offset",
+        ),
+        (
+            r#"{"placement_conditions": [{"y_offset": 0, "block_types": []}]}"#,
+            "placement_conditions/0/block_types",
+        ),
+        (r#"{"placement_conditions": []}"#, "placement_conditions"),
+    ] {
+        assert_error_at(
+            "1.26.70",
+            "minecraft:trail",
+            value,
+            tail,
+            "core/invalid_value",
+        );
+    }
+}
+
+/// The game checks no range of `offset` when it loads a trail (it clamps each axis to 16 blocks
+/// when the trail is placed), so an axis far outside is read and written back as written.
+#[test]
+fn a_trail_offset_beyond_16_blocks_is_read_and_written_as_written() {
+    assert_members(
+        "1.26.70",
+        "minecraft:trail",
+        r#"{"offset": [40, 0, -40]}"#,
+        r#"{"offset": [40, 0, -40]}"#,
     );
 }
 

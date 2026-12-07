@@ -470,3 +470,23 @@ fn a_lone_mob_effect_object_is_refused_at_1_26_50() {
         "{d:?}"
     );
 }
+
+/// The vanilla 1.26.70 egg writes `death_message_override` into its `impact_damage`; with the
+/// members it leaves out, `scale_damage_with_difficulty` is on.
+#[test]
+fn impact_damage_1_26_70_reads_death_message_override() {
+    let text = crate::common::vanilla("egg_1_26_70.json");
+    let (entity, found) = crate::common::stable(&text, &crate::common::cx());
+    assert!(quiet(&found), "{found:#?}");
+    let damage = entity
+        .components
+        .get::<Projectile>()
+        .and_then(|p| p.on_hit.as_ref())
+        .and_then(|o| o.impact_damage.as_ref())
+        .expect("the egg's impact_damage");
+    assert_eq!(
+        damage.death_message_override.as_deref(),
+        Some("death.attack.thrown")
+    );
+    assert!(damage.scale_damage_with_difficulty);
+}

@@ -1,4 +1,4 @@
-//! What the strict 1.26.50 format refuses (an unknown member, `events`, the side-car, an item
+//! What the strict 1.26.70 format refuses (an unknown member, `events`, the side-car, an item
 //! without a registered component): the newest writer writes the item as a 1.26.0 legacy
 //! component document where that text reads back as the item, and otherwise refuses it at the
 //! member; it never drops the member in silence.
@@ -26,7 +26,7 @@ fn an_older_document_s_unknown_members_are_held_at_their_level() {
     }
 }
 
-/// The strict 1.26.50 format refuses each of an older document's unknown members: the newest
+/// The strict 1.26.70 format refuses each of an older document's unknown members: the newest
 /// writer refuses the item at the first of them.
 #[test]
 fn the_newest_writer_refuses_an_older_document_at_its_first_unknown_member() {
@@ -54,7 +54,7 @@ fn the_newest_writer_reads_a_null_member_as_absent_to_find_the_members_it_refuse
     ));
 }
 
-/// An item cannot be written with the side-car it holds: the 1.26.50 format binds no side-car
+/// An item cannot be written with the side-car it holds: the 1.26.70 format binds no side-car
 /// and the 1.26.0 root binds it as a deprecated name the game refuses, so no text reads back
 /// as the item, and the writer refuses it at the side-car.
 #[test]
@@ -98,7 +98,7 @@ fn an_unknown_side_car_member_is_refused_not_dropped() {
         &held.to_json(),
         "minecraft:item/__deprecated_components"
     ));
-    // Alone, the unknown member is also refused: the strict 1.26.50 format does not bind it.
+    // Alone, the unknown member is also refused: the strict 1.26.70 format does not bind it.
     let mut alone = held.map(|_| {
         let mut alone = Item::new(ItemId::parse("demo:x"));
         alone.components.insert(MaxStackSize::new(16));
@@ -334,7 +334,7 @@ fn an_upgraded_item_with_events_is_written_at_1_26_0() {
 
 /// An item whose 1.26.0 text would not read back as itself (a use that starts
 /// `if_first`, which the 1.26.30 step turns into `always`) and that holds `events` has no
-/// text: `NotRepresentable` at the member the 1.26.50 format refuses.
+/// text: `NotRepresentable` at the member the 1.26.70 format refuses.
 #[test]
 fn an_item_without_a_text_that_reads_back_is_not_representable() {
     let mut item = Item::new(ItemId::parse("demo:new"));
@@ -377,7 +377,7 @@ fn the_member_the_newest_format_refuses_is_noted_at_the_load_as_an_information()
         .iter()
         .filter(|f| f.code.id() == "core/invalid_value")
         .filter(|f| f.to_string().ends_with(
-            "the newest format (1.26.50) does not bind this member and refuses a document with it: the item is written as a 1.26.0 document when that text reads back as the item, else not written",
+            "the newest format (1.26.70) does not bind this member and refuses a document with it: the item is written as a 1.26.0 document when that text reads back as the item, else not written",
         ))
         .map(|f| (f.location.json_path.to_string(), f.severity))
         .collect();
@@ -468,7 +468,7 @@ fn a_top_level_category_is_noted_where_its_format_reads_it_in_silence_and_not_wr
     }
 }
 
-/// From 1.20.60 the format tells of a top-level category, and it is kept: the 1.26.50 format
+/// From 1.20.60 the format tells of a top-level category, and it is kept: the 1.26.70 format
 /// refuses the member it does not know, so the newest writer writes the item at 1.26.0 where
 /// that reads back as the item, else refuses it at the member; the as-written writer keeps it.
 #[test]

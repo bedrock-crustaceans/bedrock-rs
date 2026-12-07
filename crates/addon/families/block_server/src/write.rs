@@ -1,7 +1,8 @@
 //! Writing [`Block`]: the payload, and the document with its envelope.
+use super::component::{CollisionBox, JukeboxPlaylistSource};
 use super::history::BlockFamily;
 use super::read::{CEREAL, NEWEST, parse_block};
-use super::{Block, Permutation};
+use super::{Beta, Block, Permutation};
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics};
 use bedrock_addon_core::document::merge_unknown;
 use bedrock_addon_core::read::{Node, Read};
@@ -18,11 +19,25 @@ use bedrock_addon_core::molang;
 use bedrock_addon_core::schema::read_document;
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{
-    Loaded, ParseCx, Reading, VersionStruct, Versioned, write_envelope, write_payload,
+    BETA_VERSION, Loaded, ParseCx, Reading, VersionStruct, Versioned, write_envelope, write_payload,
 };
 
 impl Versioned for Block {
     const VERSION: FormatVersion = NEWEST;
+}
+
+impl Versioned for Beta {
+    const VERSION: FormatVersion = BETA_VERSION;
+}
+
+impl VersionStruct for Beta {
+    fn parse(payload: JsonSlice<'_>, cx: &ParseCx<'_>, d: &mut Diagnostics) -> Option<Self> {
+        parse_block(payload, cx, d).map(Beta)
+    }
+
+    fn write(&self) -> Result<Value, EncodeError> {
+        self.0.write()
+    }
 }
 
 impl VersionStruct for Block {
@@ -66,10 +81,10 @@ impl VersionStruct for Block {
 }
 
 impl Block {
-    /// The payload as a document of `version` writes it: below 1.26.60 each collision box
-    /// written by `min`/`max` is written by `origin`/`size` (the 1.26.20 reading, which the
-    /// 1.26.20 step turns back into the same corners), and a list of one box as the
-    /// one object (both forms are read alike below 1.26.60, the object by every version).
+    /// The payload as a document of `version` writes it. Below 1.26.70, `base_time_to_destroy`
+    /// is `seconds_to_destroy` and each collision box held by `min`/`max` is written by
+    /// `origin`/`size`, which the 1.26.70 step turns back into the same corners. Below 1.26.60,
+    /// a list of one box is written as the one object; the reader takes both forms alike.
     pub(crate) fn write_at(&self, version: FormatVersion) -> Result<Value, EncodeError> {
         let mut payload = self.write()?;
         if version >= NEWEST {
@@ -78,9 +93,12 @@ impl Block {
         let Some(object) = payload.as_object_mut() else {
             return Ok(payload);
         };
+        let mut components = object.get_mut("components");
+        seconds_to_destroy(components.as_deref_mut());
         legacy_boxes(
-            object.get_mut("components"),
+            components,
             &JsonPath::of_keys(["minecraft:block", "components"]),
+            version,
         )?;
         for (index, permutation) in object
             .get_mut("permutations")
@@ -89,20 +107,50 @@ impl Block {
             .flatten()
             .enumerate()
         {
-            let components = permutation
+            let mut components = permutation
                 .as_object_mut()
                 .and_then(|permutation| permutation.get_mut("components"));
+            seconds_to_destroy(components.as_deref_mut());
             let mut at = JsonPath::of_keys(["minecraft:block", "permutations"]);
             at.push_index(index);
             at.push("components");
-            legacy_boxes(components, &at)?;
+            legacy_boxes(components, &at, version)?;
         }
         Ok(payload)
     }
 }
 
-/// A section's written `minecraft:collision_box` as a document below 1.26.60 holds it.
-fn legacy_boxes(components: Option<&mut Value>, at: &JsonPath) -> Result<(), EncodeError> {
+/// A section's written `minecraft:destructible_by_mining` as a document below 1.26.70 holds it:
+/// `base_time_to_destroy` is `seconds_to_destroy`, in the member's place.
+fn seconds_to_destroy(components: Option<&mut Value>) {
+    let Some(mining) = components
+        .and_then(Value::as_object_mut)
+        .and_then(|components| components.get_mut("minecraft:destructible_by_mining"))
+        .and_then(Value::as_object_mut)
+        .filter(|mining| mining.contains_key("base_time_to_destroy"))
+    else {
+        return;
+    };
+    *mining = std::mem::replace(mining, Object::new())
+        .into_iter()
+        .map(|(key, value)| {
+            let key = if key == "base_time_to_destroy" {
+                "seconds_to_destroy".to_owned()
+            } else {
+                key
+            };
+            (key, value)
+        })
+        .collect();
+}
+
+/// A section's written `minecraft:collision_box` as a document of `version` (below 1.26.70)
+/// holds it.
+fn legacy_boxes(
+    components: Option<&mut Value>,
+    at: &JsonPath,
+    version: FormatVersion,
+) -> Result<(), EncodeError> {
     let Some(collision) = components
         .and_then(Value::as_object_mut)
         .and_then(|components| components.get_mut("minecraft:collision_box"))
@@ -144,7 +192,7 @@ fn legacy_boxes(components: Option<&mut Value>, at: &JsonPath) -> Result<(), Enc
         }
         written.push(Value::from(object));
     }
-    *collision = if written.len() == 1 {
+    *collision = if version < known::V1_26_60 && written.len() == 1 {
         written.into_iter().next().unwrap_or(Value::NULL)
     } else {
         written.into()
@@ -181,9 +229,26 @@ impl Permutation {
 
 impl Block {
     /// The `format_version` the block is written with: its own when it is 1.26.20 or newer (a
-    /// 1.26.30 stamp stays 1.26.30), else 1.26.20.
+    /// 1.26.30 stamp stays 1.26.30), else 1.26.20; 1.26.70 when the block holds a member the
+    /// formats below it do not take (a block built in code has the stamp of 1.26.20).
     pub(crate) fn written_version(&self) -> FormatVersion {
-        self.source_format_version.max(CEREAL)
+        let own = self.source_format_version.max(CEREAL);
+        if own < NEWEST && self.holds_newest_member() {
+            NEWEST
+        } else {
+            own
+        }
+    }
+
+    /// Whether a section of the block has a member only the 1.26.70 format takes: a collision
+    /// box that is a shape identifier, or `minecraft:jukebox_playlist_source`.
+    fn holds_newest_member(&self) -> bool {
+        std::iter::once(&self.components)
+            .chain(self.permutations.iter().map(|p| &p.components))
+            .any(|map| {
+                matches!(map.get::<CollisionBox>(), Some(CollisionBox::Shape(_)))
+                    || map.get::<JukeboxPlaylistSource>().is_some()
+            })
     }
 
     /// The whole document: `format_version` and the payload.

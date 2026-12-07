@@ -249,7 +249,7 @@ fn the_full_chain_matches_the_retail_reserialisation() {
 }
 
 #[test]
-fn the_new_1_26_30_items_load_and_upgrade_to_1_26_50() {
+fn the_new_1_26_30_items_load_and_upgrade_to_1_26_70() {
     let Some(retail) = corpus("the new 1.26.30 items", "gdk-retail") else {
         return;
     };
@@ -263,7 +263,7 @@ fn the_new_1_26_30_items_load_and_upgrade_to_1_26_50() {
             "{name}: {:#?}",
             document.diagnostics()
         );
-        // the 1.26.30 struct, then the step to the newest format, 1.26.50
+        // the 1.26.30 struct, then the step to the newest format, 1.26.70
         assert!(document.version().upgraded, "{name}");
         assert_eq!(
             document.version().parsed_as,

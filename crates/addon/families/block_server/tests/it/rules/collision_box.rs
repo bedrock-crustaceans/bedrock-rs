@@ -1,17 +1,27 @@
-//! The constraints of `minecraft:collision_box`: the bounds of one box, the area of all boxes,
-//! how many boxes, and `origin`/`size` beside `min`/`max`.
+//! The constraints of `minecraft:collision_box`: the bounds of one box, the area of all boxes
+//! and how many boxes.
 
 use bedrock_addon_core::diagnostic::Severity;
 
 #[allow(unused_imports)]
 use crate::common::*;
 
+/// A 1.26.60 block with `components`: the version whose boxes are still `origin`/`size`.
+fn at_1_26_60(components: &str) -> String {
+    document(
+        "1.26.60",
+        &format!(
+            r#"{{"description": {{"identifier": "demo:x"}}, "components": {{{components}}}}}"#
+        ),
+    )
+}
+
 /// The one area message is "Invalid box bounds" inserted before the area text.
 #[test]
 fn the_area_text_of_the_boxes_has_the_game_s_prefix() {
     let d = rejected(
-        &newest(r#""minecraft:collision_box": [{"origin": [8, 0, -8], "size": [16, 16, 16]}]"#),
-        &ucf(),
+        &at_1_26_60(r#""minecraft:collision_box": [{"origin": [8, 0, -8], "size": [16, 16, 16]}]"#),
+        &context(),
     );
     let found = errors_at(&d, invalid_value, "components/minecraft:collision_box");
     assert_eq!(found.len(), 1, "{d:#?}");
@@ -21,74 +31,49 @@ fn the_area_text_of_the_boxes_has_the_game_s_prefix() {
     );
 }
 
-/// A box that combines `origin` with `max` is refused at itself, left out of the union, and
-/// the union of the others is still checked.
-#[test]
-fn a_combined_box_is_left_out_of_the_area_of_the_boxes() {
-    let d = rejected(
-        &newest(
-            r#""minecraft:collision_box": [{"origin": [-8, 0, -8], "max": [16, 16, 16]}, {"origin": [8, 0, -8], "size": [16, 16, 16]}]"#,
-        ),
-        &ucf(),
-    );
-    assert_eq!(
-        errors_at(&d, invalid_value, "components/minecraft:collision_box/0").len(),
-        1,
-        "{d:#?}"
-    );
-    assert_eq!(
-        errors_at(&d, invalid_value, "components/minecraft:collision_box").len(),
-        1,
-        "{d:#?}"
-    );
-}
-
-/// A 1.26.60 box may not combine `origin`/`size` with `min`/`max`.
-#[test]
-fn a_box_may_not_combine_origin_and_size_with_min_and_max() {
-    let boxes = |list: &str| newest(&format!(r#""minecraft:collision_box": {list}"#));
-    let d = rejected(
-        &boxes(r#"[{"origin": [-8, 0, -8], "max": [16, 16, 16]}]"#),
-        &ucf(),
-    );
-    let found = errors_at(&d, invalid_value, "components/minecraft:collision_box/0");
-    assert_eq!(found.len(), 1, "{d:#?}");
-    assert_eq!(
-        found[0].code.to_string(),
-        r#""origin"/"size" cannot be combined with "min"/"max""#
-    );
-}
-
-/// A box out of its bounds is refused at its corner or member.
+/// A box out of its bounds is refused at its member: `min`/`max` of a 1.26.70 box,
+/// `origin`/`size` of a 1.26.60 one.
 #[test]
 fn a_box_out_of_its_bounds_is_refused_at_the_member() {
-    let boxes = |list: &str| newest(&format!(r#""minecraft:collision_box": {list}"#));
-    for (list, path) in [
+    let boxes = |version: &str, list: &str| {
+        document(
+            version,
+            &format!(
+                r#"{{"description": {{"identifier": "demo:x"}}, "components": {{"minecraft:collision_box": {list}}}}}"#
+            ),
+        )
+    };
+    for (version, list, path) in [
         (
+            "1.26.70",
             r#"[{"min": [0, 0, 0], "max": [17, 16, 16]}]"#,
             "components/minecraft:collision_box/0/max",
         ),
         (
+            "1.26.70",
             r#"[{"min": [-1, 0, 0], "max": [16, 16, 16]}]"#,
             "components/minecraft:collision_box/0/min",
         ),
         (
+            "1.26.70",
             r#"[{"min": [0, 0, 0], "max": [16, 25, 16]}]"#,
             "components/minecraft:collision_box/0/max",
         ),
         (
+            "1.26.60",
             r#"[{"origin": [-9, 0, -8], "size": [16, 16, 16]}]"#,
             "components/minecraft:collision_box/0/origin",
         ),
         (
+            "1.26.60",
             r#"[{"origin": [-8, 0, -8], "size": [17, 16, 16]}]"#,
             "components/minecraft:collision_box/0/size",
         ),
     ] {
-        let d = rejected(&boxes(list), &ucf());
+        let d = rejected(&boxes(version, list), &context());
         assert!(
             !errors_at(&d, invalid_value, path).is_empty(),
-            "{list}: {d:#?}"
+            "{version} {list}: {d:#?}"
         );
     }
 }
@@ -114,10 +99,17 @@ fn boxes_within_the_constraints_load() {
     for list in [
         format!("[{sixteen}]"),
         r#"[{"min": [0, 0, 0], "max": [16, 24, 16]}]"#.to_owned(),
-        r#"[{"origin": [-8, 0, -8], "size": [16, 24, 16]}]"#.to_owned(),
-        r#"[{"origin": [8, 24, 8], "size": [-16, -24, -16]}]"#.to_owned(),
     ] {
-        let _ = loads(&boxes(&list), &ucf());
+        let _ = loads(&boxes(&list), &context());
+    }
+    for list in [
+        r#"[{"origin": [-8, 0, -8], "size": [16, 24, 16]}]"#,
+        r#"[{"origin": [8, 24, 8], "size": [-16, -24, -16]}]"#,
+    ] {
+        let _ = loads(
+            &at_1_26_60(&format!(r#""minecraft:collision_box": {list}"#)),
+            &context(),
+        );
     }
 }
 
@@ -183,5 +175,68 @@ fn a_1_26_20_collision_box_beyond_its_limit_is_refused_in_the_game_s_words() {
             &context(),
         );
         expect(&d, invalid_value, Severity::Error, text);
+    }
+}
+
+/// A collision shape identifier follows the game's two patterns of `culling_shape`: in a user
+/// pack `minecraft:empty`, `minecraft:unit_cube` or a name outside `minecraft:` that starts and
+/// ends with a lower-case letter or digit; in the base game any `minecraft:` name. Both are held
+/// to 256 characters, and `.` of the pattern does not match a line break.
+#[test]
+fn a_collision_shape_identifier_is_held_to_the_games_patterns() {
+    let shape = |identifier: &str| newest(&format!(r#""minecraft:collision_box": "{identifier}""#));
+    let long = |prefix: &str| format!("{prefix}{}", "a".repeat(256 - prefix.len()));
+    let too_long = |prefix: &str| format!("{prefix}{}", "a".repeat(257 - prefix.len()));
+    let mut base = base_game();
+    base.experiments
+        .insert(bedrock_addon_core::load::Experiment::VoxelShapes);
+    for (cx, rows) in [
+        (
+            voxel_shapes(),
+            vec![
+                ("demo:half_slab".to_owned(), true),
+                ("minecraft:empty".to_owned(), true),
+                ("minecraft:unit_cube".to_owned(), true),
+                ("minecraft:stone".to_owned(), false),
+                ("demo:x_".to_owned(), false),
+                ("-demo:x".to_owned(), false),
+                ("demo:a\\nb".to_owned(), false),
+                ("demo:a\\rb".to_owned(), false),
+                (long("demo:"), true),
+                (too_long("demo:"), false),
+            ],
+        ),
+        (
+            base,
+            vec![
+                ("minecraft:anything".to_owned(), true),
+                ("demo:x".to_owned(), false),
+                ("minecraft:a\\nb".to_owned(), false),
+                (long("minecraft:"), true),
+                (too_long("minecraft:"), false),
+            ],
+        ),
+    ] {
+        for (identifier, accepted) in rows {
+            let text = if cx.is_base_game_pack {
+                document(
+                    "1.26.70",
+                    &format!(
+                        r#"{{"description": {{"identifier": "minecraft:x"}}, "components": {{"minecraft:collision_box": "{identifier}"}}}}"#
+                    ),
+                )
+            } else {
+                shape(&identifier)
+            };
+            let (block, d) = findings(&text, &cx);
+            assert_eq!(block.is_some(), accepted, "{identifier}: {d:#?}");
+            if !accepted {
+                assert_eq!(
+                    errors_at(&d, invalid_value, "components/minecraft:collision_box").len(),
+                    1,
+                    "{identifier}: {d:#?}"
+                );
+            }
+        }
     }
 }

@@ -202,3 +202,20 @@ fn a_custom_component_list_entry_that_is_no_string_is_an_information() {
         document.diagnostics()
     );
 }
+
+/// `srv_ProjectileItemWithoutMinimumCriticalPower_ShootProjectile_ProjectileIsNotCritical`: the
+/// 1.26.70 format leaves an absent `minimum_critical_power` absent (the game reads it as -1),
+/// and the item is written back without it.
+#[test]
+fn a_1_26_70_projectile_without_minimum_critical_power_keeps_it_absent() {
+    let document = loads(&gtest("projectile-1"), &third_party());
+    assert!(!document.version().upgraded);
+    let projectile = document
+        .components
+        .get::<bedrock_addon_family_item::component::Projectile>()
+        .unwrap();
+    assert_eq!(projectile.minimum_critical_power, None);
+    assert_eq!(projectile.projectile_entity.as_str(), "minecraft:snowball");
+    let written = document.to_json().unwrap();
+    assert!(!written.contains("minimum_critical_power"), "{written}");
+}

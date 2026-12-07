@@ -43,6 +43,28 @@ pub static ALIASES_DEPRECATED: CodeDef<0> = CodeDef::new(
 )
 .game("Deprecated field: Aliases.");
 
+/// A description member only a `"beta"` document reads (`clear_behaviors_on_component_changes`),
+/// written in another, even as `null`: the game refuses the entity, the field's name given.
+pub static BETA_ONLY_FIELD: CodeDef<1> = CodeDef::new(
+    "entity_server/beta_only_field",
+    Kind::EngineVersion,
+    Class::Error,
+    "{} is only read from a beta document",
+)
+.game("Field '{}' is only supported with format_version 'beta'.");
+
+/// `clear_behaviors_on_component_changes` among the components or those of a group: it is a
+/// member of the description only, and the game refuses the entity.
+pub static DESCRIPTION_ONLY_COMPONENT: CodeDef<0> = CodeDef::new(
+    "entity_server/description_only_component",
+    Kind::InvalidValue,
+    Class::Error,
+    "clear_behaviors_on_component_changes is a member of the description",
+)
+.game(
+    "clear_behaviors_on_component_changes is only valid in minecraft:entity's description field.",
+);
+
 /// One bad property drops the whole property group; the entity loads.
 pub static ACTOR_PROPERTIES_NOT_LOADED: CodeDef<0> = CodeDef::new(
     "entity_server/actor_properties_not_loaded",
@@ -310,6 +332,8 @@ pub static ALL: &[&CodeMeta] = &[
     ACTOR_ABOVE_ENGINE.meta(),
     FAILED_TO_LOAD.meta(),
     ALIASES_DEPRECATED.meta(),
+    BETA_ONLY_FIELD.meta(),
+    DESCRIPTION_ONLY_COMPONENT.meta(),
     ACTOR_PROPERTIES_NOT_LOADED.meta(),
     ANIMATION_SCRIPT_OBJECT_SIZE.meta(),
     VERSION_NOT_OBJECT.meta(),

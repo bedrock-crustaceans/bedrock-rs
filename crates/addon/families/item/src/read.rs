@@ -346,8 +346,8 @@ pub(crate) fn read_item(
     }
 }
 
-/// Parses a modern format: the struct of `V` (1.26.30, 1.26.50, or the beta struct for a beta
-/// document, whose members are the same).
+/// Parses a modern format: the struct of `V` (1.26.30, 1.26.50, 1.26.70, or the beta struct for a
+/// beta document, whose members are the same).
 pub(crate) fn parse_newest<const V: u32>(
     payload: JsonSlice<'_>,
     cx: &ParseCx<'_>,

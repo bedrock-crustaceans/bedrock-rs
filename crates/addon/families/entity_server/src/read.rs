@@ -21,7 +21,7 @@ use bedrock_addon_core::read::{Elements, Members, Node, Profile, Read};
 use bedrock_addon_core::schema::{FromJson, Schema, read_document};
 use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, FormatVersionInput, known};
 use bedrock_addon_core::versioning::{
-    ConvertMode, Family, Loaded, NullHandling, ParseCx, Reading, load,
+    BETA_VERSION, ConvertMode, Family, Loaded, NullHandling, ParseCx, Reading, load,
 };
 use bedrock_addon_json::parse::{Options, parse_slice};
 use bedrock_addon_json::{JsonPath, Span};
@@ -31,7 +31,7 @@ use indexmap::IndexMap;
 use super::component::EntityComponent;
 use super::game_schema;
 use super::goal;
-use super::versions::{BRAIN_1_26_50, BRAIN_1_26_50_KEYS, LAST_JSON_STRUCT};
+use super::versions::{BETA_ONLY_KEYS, LAST_JSON_STRUCT, UNBOUND_BELOW};
 use super::{
     AnimateEntry, Brain, ComponentGroup, DeprecatedData, Description, Entity, EntityVersion, Event,
     Property, PropertyDefault, PropertyType, Scripts, SpawnCategory, UpgradeEntry, Written,
@@ -84,6 +84,8 @@ struct DescriptionShell {
     spawn_category: Option<Value>,
     property_memory_mapping: Option<Value>,
     entity_version: Option<Value>,
+    // Read from the node, which tells a `null` from an absent member.
+    clear_behaviors_on_component_changes: Option<Value>,
     // Vanilla's own files carry it and vanilla reads nothing from it: kept without a warning.
     is_experimental: Option<Value>,
 }
@@ -118,6 +120,10 @@ pub(crate) struct Reader<'c, 'd> {
     /// `load` with an unknown member told as a warning, made when first asked for: the
     /// context of a component the legacy reader converts or that stays untyped.
     silent: OnceCell<LoadContext>,
+    /// `load` told the format the document is written at ([`LoadContext::document_format`]), made
+    /// when first asked for: the context of a component read apart from its document, whose
+    /// members of a later format (`since_format`) are unknown ones.
+    formatted: OnceCell<LoadContext>,
 }
 
 impl<'c, 'd> Reader<'c, 'd> {
@@ -134,6 +140,7 @@ impl<'c, 'd> Reader<'c, 'd> {
             d,
             spans,
             silent: OnceCell::new(),
+            formatted: OnceCell::new(),
         }
     }
 
@@ -150,8 +157,18 @@ impl<'c, 'd> Reader<'c, 'd> {
     /// informations ([`legacy_reader_is_silent`]).
     fn silent_load(&self) -> &LoadContext {
         self.silent.get_or_init(|| {
-            let mut load = self.load.clone();
+            let mut load = self.formatted_load().clone();
             load.reading = load.reading.with_unknown(Severity::Warning);
+            load
+        })
+    }
+
+    /// The load context a component is read in: `load`, with the format version of the
+    /// document, so that a member a later format adds (`since_format`) is no member of it.
+    fn formatted_load(&self) -> &LoadContext {
+        self.formatted.get_or_init(|| {
+            let mut load = self.load.clone();
+            load.document_format = Some(self.original_version);
             load
         })
     }
@@ -490,6 +507,16 @@ pub(crate) fn read_components(
             continue;
         };
         let path = at.child(key);
+        if key == "clear_behaviors_on_component_changes" {
+            // A member of the description, never of a component map.
+            r.report(
+                Code::from(&codes::DESCRIPTION_ONLY_COMPONENT),
+                Severity::Error,
+                path,
+                Some(span_of(slice)),
+            );
+            continue;
+        }
         let generic = goal::generic_goal(key);
         if r.original_version >= GENERIC_GOALS_SINCE
             && let Some(mut finding) = generic.finding(path.clone())
@@ -537,9 +564,17 @@ pub(crate) fn read_components(
         // A key read below the version that types it is converted by the legacy reader, out
         // of the typed slice: what it tells is the conversion's.
         let typed_key = family.unwrap_or(key.as_str());
-        if BRAIN_1_26_50_KEYS.contains(&typed_key) && r.original_version < BRAIN_1_26_50 {
-            // No slice before 1.26.50 binds them and no legacy reader reads them: an unknown
+        if UNBOUND_BELOW
+            .iter()
+            .any(|&(unbound, since)| unbound == typed_key && r.original_version < since)
+        {
+            // No slice below its version binds it and no legacy reader reads it: an unknown
             // component, refused from 1.21.89.
+            unknown_component(r, path, slice);
+            continue;
+        }
+        if BETA_ONLY_KEYS.contains(&typed_key) && r.original_version < BETA_VERSION {
+            // Bound in the beta slice alone: an unknown component in any other.
             unknown_component(r, path, slice);
             continue;
         }
@@ -695,7 +730,11 @@ impl KeyRead<'_> {
         r: &Reader<'_, '_>,
         found: &mut Diagnostics,
     ) -> Result<Option<EntityComponent>, NoReader> {
-        let load = if self.silent { r.silent_load() } else { r.load };
+        let load = if self.silent {
+            r.silent_load()
+        } else {
+            r.formatted_load()
+        };
         if let Some(parse) = goal::versioned(self.key) {
             return Ok(parse(slice, r.original_version, load, found));
         }
@@ -997,6 +1036,10 @@ fn read_description(r: &mut Reader<'_, '_>, node: &Node<'_>) -> Option<ReadDescr
         }
         category
     });
+    // Read from the node, not the shell: the game counts a `null` as present.
+    let clears = members
+        .get("clear_behaviors_on_component_changes")
+        .and_then(|node| clear_behaviors(r, &at, node.value()));
     Some(ReadDescription {
         description: Description {
             identifier: shell.identifier,
@@ -1009,10 +1052,38 @@ fn read_description(r: &mut Reader<'_, '_>, node: &Node<'_>) -> Option<ReadDescr
             spawn_category,
             property_memory_mapping: shell.property_memory_mapping,
             entity_version: None,
+            clear_behaviors_on_component_changes: clears,
         },
         aliases: shell.aliases,
         entity_version: shell.entity_version,
     })
+}
+
+/// `description.clear_behaviors_on_component_changes`, which only a `"beta"` document reads: in
+/// any other the game logs the field as beta-only (even when it is `null`), and in a beta one a
+/// value that is no bool is told as the game's type line. The game's reader returns false for
+/// either and no definition is registered, so both refuse the entity.
+fn clear_behaviors(r: &mut Reader<'_, '_>, at: &JsonPath, value: &Value) -> Option<bool> {
+    const NAME: &str = "clear_behaviors_on_component_changes";
+    if r.original_version < BETA_VERSION {
+        r.report(
+            codes::BETA_ONLY_FIELD.with([NAME]),
+            Severity::Error,
+            at.child(NAME),
+            None,
+        );
+        return None;
+    }
+    let flag = value.as_bool();
+    if flag.is_none() {
+        r.report(
+            Code::from(&core_codes::INVALID_TYPE),
+            Severity::Error,
+            at.child(NAME),
+            None,
+        );
+    }
+    flag
 }
 
 /// One property. A `default` string of an `enum` property that is one of its `values` is the

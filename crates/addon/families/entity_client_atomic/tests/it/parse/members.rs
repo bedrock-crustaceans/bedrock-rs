@@ -2,7 +2,10 @@
 //! members, types and identifiers that are refused.
 
 use bedrock_addon_core::diagnostic::Severity;
-use bedrock_addon_family_entity_client_atomic::{AabbDimensions, EntityClientAtomic};
+use bedrock_addon_core::molang::{Molang, MolangSource};
+use bedrock_addon_family_entity_client_atomic::{
+    AabbDimensions, AnimateEntry, ConditionalAnimateEntry, EntityClientAtomic,
+};
 use bedrock_addon_shared_visual::{ControllerUse, HasVisuals};
 
 use crate::common::*;
@@ -44,10 +47,17 @@ fn an_empty_text_is_not_loaded_with_a_note() {
     assert_eq!(lines(&d), ["Info core/empty_document  empty document"]);
 }
 
+/// The game parses the text itself before the document reader sees it, and says so.
 #[test]
 fn a_text_that_is_no_json_is_refused() {
     let d = rejected(atomic(r#"{"format_version": "beta", "#, &cx()));
-    assert!(find(&d, "core/document_json", Severity::Error).is_some());
+    expect_prefix(
+        &d,
+        "entity_client_atomic/failed_to_parse_json",
+        Severity::Error,
+        "Failed to parse atomic client entity JSON:\n",
+    );
+    assert!(find(&d, "core/document_json", Severity::Error).is_none());
 }
 
 /// Every member the full fixture holds is read.
@@ -87,7 +97,10 @@ fn every_member_of_the_full_document_is_read() {
     );
     let scripts = d.scripts.as_ref().unwrap();
     assert_eq!(scripts.initialize.as_deref(), Some(&[][..]));
-    assert_eq!(scripts.animate.as_ref().unwrap()[0], "idle");
+    assert_eq!(
+        scripts.animate.as_ref().unwrap()[0],
+        AnimateEntry::Name("idle".to_owned())
+    );
     assert_eq!(
         d.render_controllers.as_ref().unwrap()[0]
             .controller()
@@ -168,19 +181,95 @@ fn a_conditional_render_controller_is_a_wrong_type() {
     assert_eq!(d.len(), 1);
 }
 
+/// `animate` entries in the order written: a name, or an object with a `condition`, a
+/// `blend_weight`, both (the game uses the `blend_weight`) or neither.
 #[test]
-fn a_conditional_animate_entry_is_a_wrong_type() {
-    let d = rejected(atomic(
-        &wisp(r#""scripts": {"animate": [{"idle": "1.0"}]}"#, ""),
+fn mixed_animate_entries_read_in_order() {
+    let document = loaded(atomic(
+        &fixture("wisp_with_conditional_animate.json"),
         &cx(),
     ));
-    expect_at(
-        &d,
-        "core/invalid_type",
-        Severity::Error,
-        &format!("{DESCRIPTION}/scripts/animate/0"),
+    silent(document.diagnostics());
+    let animate = document
+        .description
+        .scripts
+        .as_ref()
+        .and_then(|scripts| scripts.animate.as_deref())
+        .unwrap();
+    let expression = |text: &str| Some(Molang::Expr(MolangSource::string_without_context(text)));
+    let conditional = |name: &str, blend_weight, condition| {
+        AnimateEntry::Conditional(ConditionalAnimateEntry {
+            name: name.to_owned(),
+            blend_weight,
+            condition,
+        })
+    };
+    assert_eq!(
+        animate,
+        [
+            AnimateEntry::Name("default_controller".to_owned()),
+            conditional("idle_controller", None, expression("v.enabled")),
+            conditional("numeric_controller", Some(Molang::Const(0.5)), None),
+            conditional(
+                "both_controller",
+                expression("v.canonical"),
+                expression("v.legacy")
+            ),
+            conditional("unconditional_controller", None, None),
+        ]
     );
-    assert_eq!(d.len(), 1, "{}", lines(&d).join("\n"));
+}
+
+#[test]
+fn a_versioned_blend_weight_keeps_its_version() {
+    let members = r#""animations": {"idle": "animation.wisp.idle"}, "scripts": {"animate": [{"name": "idle", "blend_weight": {"expression": "v.enabled", "version": 1}}]}"#;
+    let document = loaded(atomic(&wisp(members, ""), &cx()));
+    let animate = document.description.scripts.as_ref().unwrap();
+    let Some([AnimateEntry::Conditional(entry)]) = animate.animate.as_deref() else {
+        panic!("{animate:?}");
+    };
+    assert_eq!(
+        entry.blend_weight,
+        Some(Molang::Expr(MolangSource::object("v.enabled", 1)))
+    );
+}
+
+/// The entries the game refuses, each as the one `animate` entry: the 1.26.60 object form, a
+/// missing or empty `name`, and a `blend_weight` that is an array or a bool.
+#[test]
+fn an_invalid_animate_entry_is_refused() {
+    let at = |member: &str| format!("{DESCRIPTION}/scripts/animate/0/{member}");
+    for (entry, code, member) in [
+        (
+            r#"{"idle_controller": "v.enabled"}"#,
+            "core/missing_required_field",
+            "name",
+        ),
+        (
+            r#"{"blend_weight": 1}"#,
+            "core/missing_required_field",
+            "name",
+        ),
+        (
+            r#"{"name": "", "blend_weight": 1}"#,
+            "core/invalid_value",
+            "name",
+        ),
+        (
+            r#"{"name": "idle_controller", "blend_weight": []}"#,
+            "core/invalid_type",
+            "blend_weight",
+        ),
+        (
+            r#"{"name": "idle_controller", "blend_weight": true}"#,
+            "core/invalid_type",
+            "blend_weight",
+        ),
+    ] {
+        let members = format!(r#""scripts": {{"animate": [{entry}]}}"#);
+        let d = rejected(atomic(&wisp(&members, ""), &cx()));
+        expect_at(&d, code, Severity::Error, &at(member));
+    }
 }
 
 /// Each wrong type is reported once, at the member or element that has it.

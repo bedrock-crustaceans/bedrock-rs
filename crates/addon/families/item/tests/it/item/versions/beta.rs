@@ -54,7 +54,7 @@ fn an_mcb_beta_item_outside_a_base_game_pack_and_without_the_beta_apis_is_refuse
         &d,
         "core/beta_format_version",
         "format_version",
-        "Using a beta format_version is only allowed for base packs or when the BetaApis toggle is enabled.",
+        "Using a beta format_version is only allowed for base packs, when the BetaApis toggle is enabled, or when an experiment declared by the beta schema is enabled.",
     );
 }
 

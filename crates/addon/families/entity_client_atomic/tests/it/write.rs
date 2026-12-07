@@ -19,6 +19,7 @@ fn every_document_read_round_trips() {
         clipping_with_one_boundary_member(),
         fixture("wisp_with_the_three_components.json"),
         partial_scripts(),
+        fixture("wisp_with_conditional_animate.json"),
     ] {
         let document = loaded(atomic(&text, &cx()));
         round_trip(&document, |text| atomic(text, &cx()));

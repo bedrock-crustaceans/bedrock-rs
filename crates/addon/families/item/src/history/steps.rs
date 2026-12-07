@@ -19,12 +19,12 @@ use super::document::{ItemDocument, into_component_map, is_name_list};
 use super::{
     v1_16_100, v1_19_83, v1_20_0, v1_20_20, v1_20_30, v1_20_40, v1_20_50, v1_20_60, v1_20_80,
     v1_21_10, v1_21_30, v1_21_40, v1_21_50, v1_21_60, v1_21_80, v1_21_90, v1_21_110, v1_26_0,
-    v1_26_30,
+    v1_26_30, v1_26_50,
 };
 use crate::component::{
-    DestroySpeed, Digger, Durability, DurabilitySensor, Food, Icon, ItemComponent, RepairItem,
-    Repairable, StartUsing, StorageItem, StorageWeightLimit, StorageWeightModifier, SwingSounds,
-    UseModifiers,
+    DestroySpeed, Digger, Durability, DurabilitySensor, Food, Icon, ItemComponent, Projectile,
+    RepairItem, Repairable, StartUsing, StorageItem, StorageWeightLimit, StorageWeightModifier,
+    SwingSounds, UseModifiers,
 };
 use crate::legacy::ItemFormat;
 use crate::{Beta, Item, ItemDescription, codes};
@@ -1307,8 +1307,8 @@ impl Upgrade for v1_26_0::Item {
 /// case: the step writes the canonical, lower-case name. A name already canonical is
 /// moved as it is, so the step is an identity on every vanilla item.
 impl Upgrade for v1_26_30::Item {
-    type Next = Item;
-    fn upgrade(self, cx: &mut UpgradeCx<'_>) -> Item {
+    type Next = v1_26_50::Item;
+    fn upgrade(self, cx: &mut UpgradeCx<'_>) -> v1_26_50::Item {
         let mut components = self.components;
         if let Some(modifiers) = components.get_mut::<UseModifiers>()
             && let Some(name) = modifiers.start_sound.as_mut()
@@ -1342,13 +1342,29 @@ impl Upgrade for v1_26_30::Item {
                 }
             }
         }
-        Item {
+        v1_26_50::Item {
             description: self.description,
             components,
             deprecated: self.deprecated,
             events: self.events,
             legacy: self.legacy,
         }
+    }
+}
+
+/// The step from 1.26.50 to 1.26.70. The newest format reads a `minecraft:projectile` without
+/// `minimum_critical_power` as -1.0 (no critical hits) where 1.26.50 read it as 0.0 (every shot
+/// can be critical), so the step writes the 0.0 out; a member that is written, -1 included, is
+/// kept, and the game tells nothing. A document first written below 1.26.30 gets it too: the
+/// legacy loader's projectile type defaults the member to 0.0 as well. Everything else moves
+/// unchanged.
+impl Upgrade for v1_26_50::Item {
+    type Next = Item;
+    fn upgrade(mut self, _: &mut UpgradeCx<'_>) -> Item {
+        if let Some(projectile) = self.components.get_mut::<Projectile>() {
+            projectile.minimum_critical_power.get_or_insert(0.0);
+        }
+        self.into_format()
     }
 }
 
@@ -1368,7 +1384,7 @@ fn canonical_sound(name: &mut SoundEventName, cx: &mut UpgradeCx<'_>, at: JsonPa
     }
 }
 
-/// The step from 1.26.50 to beta moves every member unchanged; only `allow_off_hand` and
+/// The step from 1.26.70 to beta moves every member unchanged; only `allow_off_hand` and
 /// `record` are re-bound in the beta struct. Never run on a stable document: `"beta"` alone
 /// selects the beta struct.
 impl Upgrade for Item {

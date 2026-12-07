@@ -27,8 +27,8 @@ use super::types::{ModernItem, modern_version};
 use super::{Beta, Item, ItemDeprecatedData, ItemDescription, LegacyItemData};
 use bedrock_addon_core::diagnostic::Diagnostics;
 
-/// 1.26.50: the newest item format.
-const V1_26_50: FormatVersion = known::V1_26_50;
+/// 1.26.70: the newest item format.
+const V1_26_70: FormatVersion = known::V1_26_70;
 
 /// The path of the item object of a document.
 fn item_at() -> JsonPath {
@@ -110,7 +110,7 @@ pub(crate) fn newest_value(
         .iter()
         // (A key the newest format binds a component for is that component or nothing:
         // an older file's `use_modifiers`, told when it was read, is not written raw.)
-        .filter(|key| history::binding(V1_26_50, key).is_none())
+        .filter(|key| history::binding(V1_26_70, key).is_none())
         .filter(|key| !typed.iter().any(|(typed, _)| typed == *key))
         .filter_map(|key| Some((key.clone(), Ok(legacy.shared.get(key)?.clone()))))
         .collect();
@@ -259,7 +259,7 @@ pub(crate) fn item_root_with(
         let told = merge_unknown(&mut root, unknown);
         (root, told)
     } else {
-        let mut root = envelope(V1_26_50, item.write_with_unknown(unknown)?);
+        let mut root = envelope(V1_26_70, item.write_with_unknown(unknown)?);
         let told = merge_unknown(&mut root, unknown);
         let payload = payload_of(&root);
         match refuse_what_the_format_refuses::<Item>(&payload) {
@@ -286,13 +286,13 @@ const V1_26_0: FormatVersion = known::V1_26_0;
 /// 1.10.0: the version the legacy item format is written at.
 const V1_10_0: FormatVersion = FormatVersion::new(1, 10, 0);
 
-/// An item the 1.26.50 format refuses (it holds
+/// An item the 1.26.70 format refuses (it holds
 /// `events`, the side-car or an unknown member, from an older file) is written as a 1.26.0
 /// legacy component document, when that text reads back as the same item: loaded without an
 /// error, the same value but for the legacy reading's raw copies. The newest item does not
 /// carry the version of the file it came from, so the version is the newest one whose reader
 /// takes those members. `None` when the text does not read back so (the caller refuses at the
-/// member the 1.26.50 format refuses): nothing is dropped in silence.
+/// member the 1.26.70 format refuses): nothing is dropped in silence.
 ///
 /// `payload` has the document's unknown members in it already; so has the text, and it reads
 /// back with them where the item has them (`unknown`).
@@ -321,7 +321,7 @@ fn written_at_1_26_0(
     (again == held && same_unknown).then_some((root, told))
 }
 
-/// Where the newest writer refuses `item` for a member the strict 1.26.50 format does not
+/// Where the newest writer refuses `item` for a member the strict 1.26.70 format does not
 /// bind (`refuse_what_the_format_refuses`); `None` when it is written, or written in the legacy
 /// item format.
 pub(crate) fn newest_refusal(
@@ -331,7 +331,7 @@ pub(crate) fn newest_refusal(
     if item.legacy.format == ItemFormat::Legacy || !is_component_based_as_written(item) {
         return None;
     }
-    let mut root = envelope(V1_26_50, item.write_with_unknown(unknown).ok()?);
+    let mut root = envelope(V1_26_70, item.write_with_unknown(unknown).ok()?);
     let _ = merge_unknown(&mut root, unknown);
     let payload = payload_of(&root);
     match refuse_what_the_format_refuses::<Item>(&payload) {

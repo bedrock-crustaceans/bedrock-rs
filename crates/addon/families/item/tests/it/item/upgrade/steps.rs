@@ -727,3 +727,81 @@ fn sound_events_are_written_by_their_canonical_name() {
         assert_eq!(at(&out.payload, path), Some(&Value::from(name)), "{path}");
     }
 }
+
+/// A projectile item whose `minecraft:projectile` is `body`.
+fn projectile_item(body: &str) -> Value {
+    json(&format!(
+        r#"{{"description": {{"identifier": "test:projectile_item"}}, "components": {{"minecraft:projectile": {{{body}}}}}}}"#
+    ))
+}
+
+/// Runs the 1.26.50 -> 1.26.70 step on `input` as a document first written at `original`.
+fn run_projectile_step(input: &Value, original: FormatVersion) -> StepOutput {
+    let checks = Checks {
+        load: allowlisted(),
+        identifier: "test:projectile_item",
+        ..Checks::default()
+    };
+    let run = Run {
+        original_version: Some(original),
+        ..Run::default()
+    };
+    step_output::<history::v1_26_50::Item>(input, run, &checks)
+        .unwrap_or_else(|failure| panic!("the step failed: {failure:#?}"))
+}
+
+/// `srv_LegacyFormatProjectileItemWithoutMinimumCriticalPower_ShootProjectile_
+/// ProjectileIsCritical`: 1.26.50 reads an absent `minimum_critical_power` as 0 (every shot can be
+/// critical), 1.26.70 as -1; the step writes the 0 out so the item keeps its critical hits.
+#[test]
+fn a_1_26_50_projectile_without_minimum_critical_power_is_written_with_0() {
+    let input = projectile_item(r#""projectile_entity": "minecraft:snowball""#);
+    let out = run_projectile_step(&input, FormatVersion::new(1, 26, 50));
+    assert_eq!(
+        at(
+            &out.payload,
+            "components/minecraft:projectile/minimum_critical_power"
+        ),
+        Some(&Value::from(0.0)),
+        "{:?}",
+        out.payload
+    );
+    assert!(out.diagnostics.is_empty(), "{:#?}", out.diagnostics);
+}
+
+#[test]
+fn an_explicit_minimum_critical_power_is_kept_by_the_1_26_70_step() {
+    for written in ["-1", "0.5"] {
+        let input = projectile_item(&format!(
+            r#""minimum_critical_power": {written}, "projectile_entity": "minecraft:snowball""#
+        ));
+        let out = run_projectile_step(&input, FormatVersion::new(1, 26, 50));
+        let expected: f64 = written.parse().unwrap();
+        assert_eq!(
+            at(
+                &out.payload,
+                "components/minecraft:projectile/minimum_critical_power"
+            ),
+            Some(&Value::from(expected)),
+            "{written}"
+        );
+    }
+}
+
+/// A document first written below 1.26.30 is read by the legacy loader, whose projectile type
+/// defaults the member to 0.0, so the game carries an explicit 0.0 into the newest format for it
+/// too: the item keeps its critical hits.
+#[test]
+fn a_legacy_projectile_without_minimum_critical_power_is_written_with_0() {
+    let input = projectile_item(r#""projectile_entity": "minecraft:snowball""#);
+    let out = run_projectile_step(&input, FormatVersion::new(1, 26, 0));
+    assert_eq!(
+        at(
+            &out.payload,
+            "components/minecraft:projectile/minimum_critical_power"
+        ),
+        Some(&Value::from(0.0)),
+        "{:?}",
+        out.payload
+    );
+}

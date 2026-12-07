@@ -70,6 +70,20 @@ pub struct Description {
     pub internal_vanilla_data: Option<VanillaBlockData>,
 }
 
+/// A beta document (`"format_version": "beta"`): the newest document's shape, read with the
+/// beta component set. Loaded from a base-game pack, with the Beta APIs toggle, or with
+/// Upcoming Creator Features, the experiment its schema binds `minecraft:climbable` behind.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Beta(pub Block);
+
+impl std::ops::Deref for Beta {
+    type Target = Block;
+
+    fn deref(&self) -> &Block {
+        &self.0
+    }
+}
+
 /// `description.internal_vanilla_data`: what the engine needs of a base-game block.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct VanillaBlockData {
@@ -82,10 +96,6 @@ pub struct VanillaBlockData {
     /// JSON `translucency`, `0..=1`.
     #[schema(min = 0.0, max = 1.0)]
     pub translucency: Option<f32>,
-    /// JSON `can_dampen_vibrations`.
-    pub can_dampen_vibrations: Option<bool>,
-    /// JSON `can_occlude_vibrations`.
-    pub can_occlude_vibrations: Option<bool>,
     /// JSON `requires_correct_tool_for_drops` (engine 1.26.50).
     pub requires_correct_tool_for_drops: Option<bool>,
 }
@@ -158,8 +168,9 @@ pub enum MaterialType {
 }
 
 impl Block {
-    /// A block with this identifier, no states, no components, no permutations, at the newest
-    /// format version.
+    /// A block with this identifier, no states, no components, no permutations, in the format of
+    /// 1.26.20, the first of the strict ones. It is written at that version, or at 1.26.70 when
+    /// it holds a member only that one takes.
     pub fn new(id: BlockId) -> Block {
         Block {
             description: Description::new(id),

@@ -9,15 +9,15 @@
 
 use super::component::{
     BlockComponent, BlockEntity, BoundingBox, CollisionBoundingBox, CollisionBox, ConnectionRule,
-    CraftingTable, DestructibleByExplosion, DestructibleByMining, DestructionParticles, Friction,
-    Geometry, InstrumentSound, LightDampening, LightEmission, LiquidDetection,
-    MaterialInstanceEntry, MaterialInstances, Movable, MovementType, NeighborChange,
-    NeighborChangeDirection, PlacementFilter, PrecipitationBehavior, PrecipitationInteractions,
-    RandomOffset, RedstoneConsumer, RedstoneProducer, RenderMethod, SelectionBox, Tags, Tick,
-    TintMethod, Transformation, UvLock, Vec3, legacy_constraint,
+    CraftingTable, DestructibleByExplosion, DestructibleByMining, DestructionParticles,
+    EnvironmentAttributeNotification, Friction, Geometry, InstrumentSound, LightDampening,
+    LightEmission, LiquidDetection, MaterialInstanceEntry, MaterialInstances, Movable,
+    MovementType, NeighborChange, NeighborChangeDirection, PlacementFilter, PrecipitationBehavior,
+    PrecipitationInteractions, RandomOffset, RedstoneConsumer, RedstoneProducer, RenderMethod,
+    SelectionBox, Tags, Tick, TintMethod, Transformation, UvLock, Vec3, legacy_constraint,
 };
 use super::history::BlockFamily;
-use super::read::{CEREAL, NEWEST};
+use super::read::CEREAL;
 use super::{Block, StateValues};
 use crate::codes;
 use bedrock_addon_core::diagnostic::CodeDef;
@@ -287,6 +287,7 @@ fn rules(block: &mut Block, cx: &LoadContext, at: &JsonPath, d: &mut Diagnostics
         }
     }
     creator_features(block, cx, &mut report);
+    voxel_shapes(block, cx, &mut report);
     block_entity(block, &mut report);
     neighbor_change(block, &mut report);
     shared_values(block, &mut report);
@@ -874,7 +875,11 @@ fn component_rules(
                 report,
                 "minecraft:destructible_by_mining",
                 constraint_code(&bound),
-                &["seconds_to_destroy"],
+                &[if version >= known::V1_26_70 {
+                    "base_time_to_destroy"
+                } else {
+                    "seconds_to_destroy"
+                }],
             );
         }
         if map.get::<ConnectionRule>().is_some_and(|c| {
@@ -906,6 +911,18 @@ fn component_rules(
                     &[],
                 );
             }
+        }
+        if let Some((member, code)) = map
+            .get::<EnvironmentAttributeNotification>()
+            .and_then(notification_refusal)
+        {
+            let member: Vec<&str> = member.iter().map(String::as_str).collect();
+            drop(
+                report,
+                "minecraft:environment_attribute_notification",
+                code,
+                &member,
+            );
         }
         if map
             .get::<Tags>()
@@ -1011,7 +1028,7 @@ fn component_rules(
                 &[],
             );
         } else if cereal
-            && version < NEWEST
+            && version < known::V1_26_70
             && let Some(mut finding) = legacy_constraint(
                 boxes,
                 false,
@@ -1021,6 +1038,13 @@ fn component_rules(
             finding.phase = Phase::Validate;
             report.d.push(finding);
         }
+    }
+    // A shape identifier is at most 256 bytes and follows the patterns of `culling_shape`: in a
+    // user pack the first, in the base game the second (`^minecraft:.*$`).
+    if let Some(CollisionBox::Shape(shape)) = map.get::<CollisionBox>()
+        && let Some(text) = collision_shape_refusal(shape, cx.is_base_game_pack)
+    {
+        drop(report, "minecraft:collision_box", text, &[]);
     }
     // A legacy document's selection box is tested as a unit-scaled origin and then origin plus
     // size against `[0, 1]` (the x and z shifted by 8). The game logs each failure at the
@@ -1201,9 +1225,54 @@ fn out_of_bounds<T: Schema + Clone>(value: &T) -> Option<Code> {
     found.iter().next().map(|finding| finding.code.clone())
 }
 
+/// The first constraint of `minecraft:environment_attribute_notification` that `notification`
+/// breaks, with the path of the member below the component: `notifications`, `states` (when
+/// given) and `values` hold at least one entry, and `environment_attribute` is a name prefixed
+/// with a namespace. (`state` is held to the same namespace rule for user packs only, and this
+/// component is the base game's.)
+fn notification_refusal(
+    notification: &EnvironmentAttributeNotification,
+) -> Option<(Vec<String>, Code)> {
+    let too_small = || constraint_code(&cereal::array_too_small(1));
+    let at = vec!["notifications".to_owned()];
+    if notification.notifications.is_empty() {
+        return Some((at, too_small()));
+    }
+    for (index, entry) in notification.notifications.iter().enumerate() {
+        let mut entry_at = at.clone();
+        entry_at.push(index.to_string());
+        if !has_namespace(&entry.environment_attribute) {
+            entry_at.push("environment_attribute".to_owned());
+            return Some((
+                entry_at,
+                core_codes::INVALID_VALUE_FORMATTED
+                    .with(["string must be prefixed with a namespace (eg. namespace:value)"]),
+            ));
+        }
+        let Some(states) = &entry.states else {
+            continue;
+        };
+        entry_at.push("states".to_owned());
+        if states.is_empty() {
+            return Some((entry_at, too_small()));
+        }
+        for (state_index, state) in states.iter().enumerate() {
+            if state.values.is_empty() {
+                entry_at.push(state_index.to_string());
+                entry_at.push("values".to_owned());
+                return Some((entry_at, too_small()));
+            }
+        }
+    }
+    None
+}
+
 /// The `culling_shape` regex the game's constraint uses.
 const CULLING_SHAPE_REGEX: &str =
     "^(?:minecraft:empty|minecraft:unit_cube|(?!minecraft:)[a-z0-9].*[a-z0-9])$";
+
+/// The base game's pattern of a collision shape identifier.
+const COLLISION_SHAPE_BASE_REGEX: &str = "^minecraft:.*$";
 
 /// The `culling_layer` regex the game's constraint uses.
 const CULLING_LAYER_REGEX: &str = "^(?:minecraft:culling_layer.undefined|minecraft:culling_layer.leaves|(?!minecraft:)[a-z0-9].*[a-z0-9])$";
@@ -1292,17 +1361,50 @@ fn base_game_members(
     }
 }
 
+/// Whether a byte is matched by ECMAScript's `.`: any but a line break.
+fn dot(byte: u8) -> bool {
+    byte != b'\n' && byte != b'\r'
+}
+
 /// `^(?:minecraft:empty|minecraft:unit_cube|(?!minecraft:)[a-z0-9].*[a-z0-9])$`, the voxel
-/// shape name check.
+/// shape name check, on bytes as the game's `char` regex engine reads it.
 fn culling_shape_ok(shape: &str) -> bool {
     if shape == "minecraft:empty" || shape == "minecraft:unit_cube" {
         return true;
     }
-    let edge = |c: Option<char>| c.is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit());
+    let bytes = shape.as_bytes();
+    let edge = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit();
     !shape.starts_with("minecraft:")
-        && shape.chars().count() >= 2
-        && edge(shape.chars().next())
-        && edge(shape.chars().last())
+        && bytes.len() >= 2
+        && edge(bytes[0])
+        && edge(bytes[bytes.len() - 1])
+        && bytes[1..bytes.len() - 1].iter().all(|b| dot(*b))
+}
+
+/// The longest a collision shape identifier is: the game's identifier constraint, which the
+/// pattern is held to as well.
+const COLLISION_SHAPE_MAX_LEN: usize = 256;
+
+/// The finding of a collision shape identifier that fails the game's constraint (an identifier
+/// of at most 256 bytes that matches the pattern of the pack: in a user pack
+/// [`CULLING_SHAPE_REGEX`], in the base game [`COLLISION_SHAPE_BASE_REGEX`]), if it does.
+fn collision_shape_refusal(shape: &str, base_game_pack: bool) -> Option<Code> {
+    if shape.len() > COLLISION_SHAPE_MAX_LEN {
+        return Some(constraint_code(&cereal::too_many_characters(
+            COLLISION_SHAPE_MAX_LEN,
+        )));
+    }
+    let (ok, regex) = if base_game_pack {
+        (
+            shape
+                .strip_prefix("minecraft:")
+                .is_some_and(|rest| rest.bytes().all(dot)),
+            COLLISION_SHAPE_BASE_REGEX,
+        )
+    } else {
+        (culling_shape_ok(shape), CULLING_SHAPE_REGEX)
+    };
+    (!ok).then(|| constraint_code(&cereal::string_mismatch(regex)))
 }
 
 /// [`CULLING_LAYER_REGEX`], as the game's `char` regex engine reads it: on bytes, with
@@ -1312,7 +1414,6 @@ fn culling_shape_ok(shape: &str) -> bool {
 /// ASCII letter or digit and none between is `\n` or `\r`.
 fn culling_layer_ok(layer: &str) -> bool {
     let bytes = layer.as_bytes();
-    let dot = |b: u8| b != b'\n' && b != b'\r';
     let edge = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit();
     let vanilla = bytes
         .strip_prefix(b"minecraft:culling_layer")
@@ -1456,7 +1557,7 @@ fn random_offset(
         return;
     }
     // The boxes as 1.26.20 reads them (a box of 1.26.60 by its `origin`/`size` reading, the
-    // inverse of the 1.26.20 step; that the 1.26.60 constraint measures the same way is
+    // inverse of the 1.26.70 step; that the 1.26.60 constraint measures the same way is
     // inferred).
     let boxes: Vec<(Vec3, Vec3)> = boxes
         .iter()
@@ -1579,7 +1680,7 @@ fn experimental_components(
             core_codes::TURN_ON_TOGGLE_BEFORE.with([
                 "component".to_string(),
                 "minecraft:vibration_properties".to_string(),
-                NEWEST.to_string(),
+                known::V1_26_60.to_string(),
                 ucf_toggle().to_string(),
             ]),
             severity,
@@ -1590,7 +1691,8 @@ fn experimental_components(
 }
 
 /// The game's Upcoming Creator Features validator, which runs on every document, after its
-/// upgrade, when Upcoming Creator Features are off: each check visits the base components, then each permutation,
+/// upgrade, when Upcoming Creator Features are off: the horizontal multi-block, `entity_storage`
+/// and `jukebox_playlist_source`, each visiting the base components, then each permutation,
 /// and the validator stops at its first error, which fails the
 /// block.
 fn creator_features(block: &Block, cx: &LoadContext, report: &mut Report<'_>) {
@@ -1621,6 +1723,21 @@ fn creator_features(block: &Block, cx: &LoadContext, report: &mut Report<'_>) {
         );
         return;
     }
+    // `block_entity.entity_storage`, in the base (`block_entity` is a rejected key in
+    // permutations). The 1.26.70 build's validator no longer checks `container`,
+    // `enchantment_power_transmitter`, `vibration_properties` or `neighbor_change`.
+    if block
+        .components
+        .get::<BlockEntity>()
+        .is_some_and(BlockEntity::entity_storage)
+    {
+        report.error(
+            codes::MEMBER_NEEDS_CREATOR_FEATURES.with(["entity_storage", "minecraft:block_entity"]),
+            &["components", "minecraft:block_entity", "entity_storage"],
+        );
+        return;
+    }
+    // `jukebox_playlist_source`, in the base and then in each permutation.
     let sections = std::iter::once((None, &block.components)).chain(
         block
             .permutations
@@ -1628,54 +1745,39 @@ fn creator_features(block: &Block, cx: &LoadContext, report: &mut Report<'_>) {
             .enumerate()
             .map(|(i, p)| (Some(i), &p.components)),
     );
-    let sections: Vec<_> = sections.collect();
-    // `block_entity`'s `container` and `entity_storage`, in the base (a rejected key in
-    // permutations).
-    if let Some(entity) = block.components.get::<BlockEntity>() {
-        for (member, set) in [
-            ("container", entity.container.is_some()),
-            ("entity_storage", entity.entity_storage()),
-        ] {
-            if set {
-                report.error(
-                    codes::MEMBER_NEEDS_CREATOR_FEATURES.with([member, "minecraft:block_entity"]),
-                    &["components", "minecraft:block_entity", member],
-                );
-                return;
-            }
-        }
-    }
-    // Each of these components, whatever its value. A document below 1.26.20 has none of them typed (`vibration_properties` is gated there
-    // by its legacy row, `experimental_components`).
-    for name in [
-        "minecraft:enchantment_power_transmitter",
-        "minecraft:vibration_properties",
-        "minecraft:neighbor_change",
-    ] {
-        if version < CEREAL {
-            continue;
-        }
-        for (section, map) in &sections {
-            if has(map, name) {
-                let prefix = section_path(*section);
-                report.error(
-                    codes::NEEDS_CREATOR_FEATURES.with([name]),
-                    &rel(&prefix, &[name]),
-                );
-                return;
-            }
-        }
-    }
     for (section, map) in sections {
-        // `min`/`max` in a box of a document of 1.26.60 or later (an upgraded box is no box of
-        // such a document).
-        if version >= NEWEST
-            && let Some(CollisionBox::Boxes(boxes)) = map.get::<CollisionBox>()
-            && boxes.iter().any(CollisionBoundingBox::has_min_max)
-        {
+        if has(map, "minecraft:jukebox_playlist_source") {
             let prefix = section_path(section);
             report.error(
-                Code::from(&codes::COLLISION_MIN_MAX_TOGGLE),
+                codes::NEEDS_CREATOR_FEATURES.with(["minecraft:jukebox_playlist_source"]),
+                &rel(&prefix, &["minecraft:jukebox_playlist_source"]),
+            );
+            return;
+        }
+    }
+}
+
+/// The game's Voxel Shapes validator, which runs on a document of 1.26.70 or later, after the
+/// Upcoming Creator Features one, when the Voxel Shapes experiment is off: a collision box that
+/// is a shape identifier, in the base or in a permutation, fails the block.
+fn voxel_shapes(block: &Block, cx: &LoadContext, report: &mut Report<'_>) {
+    if cx.experiments.contains(Experiment::VoxelShapes)
+        || block.source_format_version < known::V1_26_70
+    {
+        return;
+    }
+    let sections = std::iter::once((None, &block.components)).chain(
+        block
+            .permutations
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (Some(i), &p.components)),
+    );
+    for (section, map) in sections {
+        if matches!(map.get::<CollisionBox>(), Some(CollisionBox::Shape(_))) {
+            let prefix = section_path(section);
+            report.error(
+                Code::from(&codes::COLLISION_SHAPE_NEEDS_VOXEL_SHAPES),
                 &rel(&prefix, &["minecraft:collision_box"]),
             );
             return;

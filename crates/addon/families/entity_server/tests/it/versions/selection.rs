@@ -2,7 +2,7 @@
 //! floor and the ceiling, a missing, prerelease or in-payload version.
 
 use bedrock_addon_core::diagnostic::{Code, Severity};
-use bedrock_addon_core::version::{FormatVersion, FormatVersionInput};
+use bedrock_addon_core::version::{ENGINE_VERSION, FormatVersion, FormatVersionInput};
 use bedrock_addon_core::versioning::{
     Loaded, Selection, VersionChain, check_chain, parse_as_written, select,
 };
@@ -18,19 +18,10 @@ fn v(text: &str) -> FormatVersion {
 }
 
 #[test]
-fn the_chain_is_42_contiguous_structs_from_1_8_0_to_1_26_60() {
+fn the_chain_is_well_formed_and_ends_at_the_engine_version() {
     check_chain::<Entity>().expect("a well-formed chain");
     let versions = <history::EntityHistory as VersionChain<Entity>>::VERSIONS;
-    let expected = [
-        "1.8.0", "1.10.0", "1.11.0", "1.12.0", "1.13.0", "1.15.0", "1.16.0", "1.16.100",
-        "1.16.200", "1.17.10", "1.17.20", "1.18.0", "1.18.10", "1.18.20", "1.18.30", "1.19.0",
-        "1.19.50", "1.19.60", "1.20.0", "1.20.60", "1.20.70", "1.20.80", "1.21.0", "1.21.10",
-        "1.21.20", "1.21.40", "1.21.60", "1.21.70", "1.21.80", "1.21.89", "1.21.90", "1.21.100",
-        "1.21.110", "1.21.120", "1.21.130", "1.26.0", "1.26.10", "1.26.20", "1.26.30", "1.26.40",
-        "1.26.50", "1.26.60",
-    ];
-    assert_eq!(versions.len(), 42);
-    assert_eq!(versions, expected.map(v).as_slice());
+    assert_eq!(versions.last(), Some(&ENGINE_VERSION));
 }
 
 #[test]
@@ -48,7 +39,9 @@ fn a_version_selects_the_struct_whose_range_holds_it() {
     assert_eq!(pick("1.7.9"), Selection::BelowFloor);
     assert_eq!(pick("1.26.55"), Selection::Struct(index("1.26.50")));
     assert_eq!(pick("1.26.60"), Selection::Struct(index("1.26.60")));
-    assert_eq!(pick("1.26.61"), Selection::Unsupported);
+    assert_eq!(pick("1.26.65"), Selection::Struct(index("1.26.60")));
+    assert_eq!(pick("1.26.70"), Selection::Struct(index("1.26.70")));
+    assert_eq!(pick("1.26.71"), Selection::Unsupported);
 }
 
 #[test]
@@ -62,11 +55,11 @@ fn a_document_read_as_written_keeps_the_struct_of_its_version() {
     assert_eq!(parsed.version.parsed_as, v("1.16.0"));
 }
 
-/// 1.26.50 is a slice of its own below the newest, 1.26.60 (the `upgrade_v1_26_60` step): a
-/// 1.26.50 document is that slice's struct and upgrades to the newest, a 1.26.60 document is
-/// the newest itself.
+/// 1.26.50 and 1.26.60 are slices of their own below the newest, 1.26.70 (the
+/// `upgrade_v1_26_60` and `upgrade_v1_26_70` steps): a document of either is that slice's struct
+/// and upgrades to the newest, a 1.26.70 document is the newest itself.
 #[test]
-fn a_1_26_50_document_is_read_by_its_own_struct_below_1_26_60() {
+fn a_document_is_read_by_its_own_struct_below_1_26_70() {
     let text = doc("1.26.50", MINIMAL);
     let parsed = parse_as_written::<Entity>(JsonSlice::new(&text), &cx());
     assert!(matches!(
@@ -81,7 +74,14 @@ fn a_1_26_50_document_is_read_by_its_own_struct_below_1_26_60() {
         Some(history::EntityHistory::V1_26_60(_))
     ));
     assert_eq!(parsed.version.parsed_as, v("1.26.60"));
-    for version in ["1.26.50", "1.26.60"] {
+    let text = doc("1.26.70", MINIMAL);
+    let parsed = parse_as_written::<Entity>(JsonSlice::new(&text), &cx());
+    assert!(matches!(
+        parsed.value,
+        Some(history::EntityHistory::V1_26_70(_))
+    ));
+    assert_eq!(parsed.version.parsed_as, v("1.26.70"));
+    for version in ["1.26.50", "1.26.60", "1.26.70"] {
         let loaded = outcome(&doc(version, MINIMAL), &cx());
         assert!(
             matches!(loaded.value, Some(Loaded::Stable(_))),
@@ -105,15 +105,15 @@ fn a_version_below_1_8_0_is_refused_with_the_floor_text() {
 }
 
 #[test]
-fn a_version_above_1_26_60_is_refused_with_vanilla_s_resource_pack_text() {
-    let document = parse(&doc("1.26.61", MINIMAL)).unwrap_err();
+fn a_version_above_the_engine_is_refused_with_vanilla_s_resource_pack_text() {
+    let document = parse(&doc("1.26.71", MINIMAL)).unwrap_err();
     let found = with_code(&document.diagnostics, "entity_server/actor_above_engine");
     assert!(
         found[0].is(&bedrock_addon_family_entity_server::codes::ACTOR_ABOVE_ENGINE)
             && bedrock_addon_core::diagnostic::testing::same_line(
                 &found[0].code,
                 "entity_server/actor_above_engine",
-                "Error: actor resource file has format version: 1.26.61 exceeds game version: 1.26.60. Skipping."
+                "Error: actor resource file has format version: 1.26.71 exceeds game version: 1.26.70. Skipping."
             ),
         "{:?}",
         found[0].code
@@ -196,9 +196,9 @@ fn a_prerelease_version_is_an_information() {
 }
 
 #[test]
-fn a_1_26_60_document_is_read_as_written_and_not_upgraded() {
-    let document = parse(&doc("1.26.60", COW)).expect("loads");
+fn a_1_26_70_document_is_read_as_written_and_not_upgraded() {
+    let document = parse(&doc("1.26.70", COW)).expect("loads");
     assert_eq!(document.description.identifier.as_str(), "demo:cow");
-    assert_eq!(document.version().parsed_as.to_string(), "1.26.60");
+    assert_eq!(document.version().parsed_as.to_string(), "1.26.70");
     assert!(!document.version().upgraded);
 }

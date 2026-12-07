@@ -189,6 +189,51 @@ fn execute_event_on_home_block_below_1_26_30_needs_upcoming_creator_features_out
     }
 }
 
+/// `place_feature` (1.26.70) is a response of base-game packs only: elsewhere the name is
+/// unknown, as any other. It requires `feature`.
+#[test]
+fn place_feature_is_a_response_of_a_base_game_pack() {
+    let event = |response: &str| {
+        doc(
+            "1.26.70",
+            &payload_with(
+                "demo:x",
+                &format!(r#""events": {{ "demo:go": {{ {response} }} }}"#),
+            ),
+        )
+    };
+    let place =
+        event(r#""place_feature": { "feature": "minecraft:oak_tree_feature", "target": "self" }"#);
+    let mut base = cx();
+    base.is_base_game_pack = true;
+    let (_, found) = stable(&place, &base);
+    assert!(found.is_empty(), "{found:#?}");
+    let (_, found) = stable(&place, &cx());
+    assert_eq!(codes(&found, Severity::Warning), ["core/child_not_valid"]);
+    assert_eq!(
+        found
+            .iter()
+            .find(|f| f.code.id() == "core/child_not_valid")
+            .map(|f| f.location.json_path.to_string())
+            .as_deref(),
+        Some("minecraft:entity/events/demo:go/place_feature")
+    );
+    // The missing `feature` is the schema reader's required child, told at the response.
+    let (_, found) = stable(&event(r#""place_feature": { "target": "self" }"#), &base);
+    let told: Vec<_> = found
+        .iter()
+        .filter(|f| f.severity >= Severity::Warning)
+        .map(|f| (f.code.clone(), f.location.json_path.to_string()))
+        .collect();
+    assert_eq!(
+        told,
+        [(
+            core_codes::REQUIRED_CHILD.with(["feature"]),
+            "minecraft:entity/events/demo:go/place_feature".to_owned()
+        )]
+    );
+}
+
 #[test]
 fn an_event_filter_with_numbered_subject_is_written_with_names() {
     let text = payload_with(

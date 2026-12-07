@@ -407,6 +407,8 @@ fn node(value: &mut Value, at: &JsonPath, groups: &HashSet<&str>, cx: &mut Valid
                 }
             }
             "unleash" if cx.original_version >= RESPONSES_1_26_30 => {}
+            // Registered for base-game packs only (1.26.70); elsewhere the name is unknown.
+            "place_feature" if cx.load.is_base_game_pack => {}
             // Beside a collection the loader passes the member over without a line (an
             // information of the crate); otherwise no child of the response collection names
             // it: the game logs a line at the error level, the event loses its responses and
@@ -464,6 +466,10 @@ const BEFORE_RESPONSES: [&str; 5] = ["weight", "filters", "trigger", "add", "rem
 /// The members of the response `key` (an object) as its schema validates them, the game's lines
 /// as kept errors. Returns whether the validation failed.
 fn response_schema(key: &str, member: &Value, at: &JsonPath, cx: &mut ValidateCx<'_>) -> bool {
+    // A response the pack's factory does not register has no schema there.
+    if key == "place_feature" && !cx.load.is_base_game_pack {
+        return false;
+    }
     if let Some(response) = game_schema::event_response(key)
         && member.is_object()
     {

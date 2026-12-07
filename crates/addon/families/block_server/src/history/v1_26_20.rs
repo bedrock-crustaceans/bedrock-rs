@@ -1,10 +1,8 @@
-//! Format 1.26.20: the first cereal document (`[1.26.20, 1.26.60)`). Its step is `upgrade_to_v1_26_60`: every
-//! `minecraft:collision_box` box, of the base and of each permutation, becomes `min`/`max`.
+//! Format 1.26.20: the first cereal document (`[1.26.20, 1.26.60)`). Its step is
+//! `upgradeCollisionBoxObjectToArray_1_26_60`: a box written as one object is an array of one.
 
-use crate::component::{CollisionBoundingBox, CollisionBox};
 use crate::read::{CEREAL, parse_document};
 use bedrock_addon_core::diagnostic::Diagnostics;
-use bedrock_addon_core::document::ComponentMap;
 use bedrock_addon_core::molang::MolangFields;
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{ParseCx, Upgrade, UpgradeCx, VersionStruct, Versioned};
@@ -64,30 +62,13 @@ impl VersionStruct for Block {
     }
 }
 
-/// `upgrade_to_v1_26_60`: converts the base's and each permutation's
-/// `minecraft:collision_box`; `true`/`false` stay, each box becomes `min`/`max` (see
-/// [`CollisionBoundingBox::from_origin_size`](crate::component::CollisionBoundingBox::from_origin_size)),
-/// the x axis mirrored. Silent: the game's step logs nothing.
+/// `upgradeCollisionBoxObjectToArray_1_26_60`: a box written as one object is an array of one
+/// (the document holds it so already: `one_box` only says how the 1.26.20 struct writes it back).
+/// The boxes stay `origin`/`size`: the 1.26.70 step turns them into `min`/`max`.
 impl Upgrade for Block {
-    type Next = crate::Block;
+    type Next = super::v1_26_60::Block;
 
     fn upgrade(self, _: &mut UpgradeCx<'_>) -> Self::Next {
-        let mut block = self.block;
-        upgrade_section(&mut block.components);
-        for permutation in &mut block.permutations {
-            upgrade_section(&mut permutation.components);
-        }
-        block
-    }
-}
-
-/// One section's collision box, upgraded.
-fn upgrade_section(map: &mut ComponentMap<crate::component::BlockComponent>) {
-    let Some(CollisionBox::Boxes(boxes)) = map.get_mut::<CollisionBox>() else {
-        return;
-    };
-    for b in boxes.iter_mut() {
-        // (The box's unknown members stay in the document's table at its path.)
-        *b = CollisionBoundingBox::from_origin_size(b.origin(), b.size());
+        super::v1_26_60::Block { block: self.block }
     }
 }

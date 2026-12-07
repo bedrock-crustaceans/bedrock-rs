@@ -82,6 +82,17 @@ fn an_item_event_with_randomize_and_sequence_is_kept_as_written() {
     assert!(written_as_read(&both, &third_party()).contains(r#""randomize""#));
 }
 
+/// An event's `swing` response is kept as written, the `hand` that 1.26.70 gave it included.
+#[test]
+fn an_item_event_swing_response_keeps_its_hand_as_written() {
+    let json = with_events(
+        r#""demo:e": {"sequence": [{"swing": {"hand": "offhand"}}]}"#,
+        "",
+    );
+    let written = written_as_read(&json, &third_party());
+    assert!(written.contains(r#""hand": "offhand""#), "{written}");
+}
+
 /// An event condition that does not compile is kept as written: `events` is no member of the
 /// newest format, whose writer refuses it; the as-written writer keeps it.
 #[cfg(feature = "molang")]

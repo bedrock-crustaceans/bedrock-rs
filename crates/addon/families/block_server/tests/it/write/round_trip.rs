@@ -73,6 +73,22 @@ fn a_vanilla_1_26_50_block_with_instrument_sound_rewrites_byte_stable() {
     assert_eq!(rewritten, written, "write, parse, write is byte-stable");
 }
 
+/// The vanilla 1.26.70 block (the behaviour pack's `blocks/calcite_pillar.block.json`, copied
+/// unchanged) loads with no finding and is written as its input, member order aside.
+#[test]
+fn a_vanilla_1_26_70_block_loads_and_is_written_as_its_input_member_order_aside() {
+    let input = fixture("vanilla_1_26_70/calcite_pillar.block.json");
+    let block = loads(&input, &vanilla_1_26_70());
+    assert!(
+        warnings(block.diagnostics()).is_empty(),
+        "{:#?}",
+        block.diagnostics()
+    );
+    let written = block.to_json().unwrap();
+    let read = |text: &str| bedrock_addon_json::from_str_jsonc(text).unwrap();
+    assert_eq!(sorted(&read(&written)), sorted(&read(&input)), "{written}");
+}
+
 /// The writer is not canonical to the input: it writes struct members in declaration order;
 /// apart from that the written text is the input's JSON value, with no member the file does
 /// not have (`redstone_conductivity`'s `allows_wire_to_step_down` is written only when the
@@ -157,19 +173,64 @@ fn an_upgraded_block_is_written_at_its_own_version_by_origin_and_size() {
     assert_eq!(loads(&written, &base_game()).value(), shelf.value());
 }
 
-/// A 1.26.60 block keeps its own shape, its boxes by `min` and `max`.
+/// A 1.26.70 block keeps its own shape, its boxes by `min` and `max`.
 #[test]
-fn a_1_26_60_block_is_written_with_its_min_max_boxes() {
+fn a_1_26_70_block_is_written_with_its_min_max_boxes() {
     let newest = loads(
         &document(
-            "1.26.60",
+            "1.26.70",
             r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:collision_box": [{"min": [0, 0, 0], "max": [16, 8, 16]}]}}"#,
         ),
-        &ucf(),
+        &context(),
     );
     let written = newest.to_json().expect("a text");
     assert!(written.contains(r#""min""#), "{written}");
-    assert_eq!(loads(&written, &ucf()).value(), newest.value());
+    assert_eq!(loads(&written, &context()).value(), newest.value());
+}
+
+/// A 1.26.60 block is written at its own version by `origin` and `size`, never with `min` and
+/// `max` (which 1.26.60 does not bind).
+#[test]
+fn a_1_26_60_block_is_written_with_its_origin_size_boxes() {
+    let block = loads(
+        &document(
+            "1.26.60",
+            r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:collision_box": [{"origin": [-8, 0, -8], "size": [16, 8, 16]}]}}"#,
+        ),
+        &context(),
+    );
+    let written = block.to_json().expect("a text");
+    assert!(
+        written.contains(r#""format_version": "1.26.60""#),
+        "{written}"
+    );
+    assert!(
+        written.contains(r#""origin""#) && !written.contains(r#""min""#),
+        "{written}"
+    );
+    assert_eq!(loads(&written, &context()).value(), block.value());
+}
+
+/// A block of 1.26.60 and below names the time to mine `seconds_to_destroy`: the member the
+/// 1.26.70 step renames is written back under its own version's name.
+#[test]
+fn a_block_below_1_26_70_is_written_with_seconds_to_destroy() {
+    for version in ["1.26.20", "1.26.60"] {
+        let block = loads(
+            &document(
+                version,
+                r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:destructible_by_mining": {"seconds_to_destroy": 2, "item_specific_speeds": [{"item": "minecraft:stick", "destroy_speed": 1}]}}, "permutations": [{"condition": "1", "components": {"minecraft:destructible_by_mining": {"seconds_to_destroy": 3}}}]}"#,
+            ),
+            &context(),
+        );
+        let written = block.to_json().expect("a text");
+        assert!(
+            written.matches(r#""seconds_to_destroy""#).count() == 2
+                && !written.contains("base_time_to_destroy"),
+            "{version}: {written}"
+        );
+        assert_eq!(loads(&written, &context()).value(), block.value());
+    }
 }
 
 /// A cereal block's `instrument_sound` is written back and reads back the same.
@@ -246,4 +307,30 @@ fn a_negative_zero_is_written_with_its_sign() {
     let written = block.to_json().expect("written");
     loads(&written, &cx);
     assert!(written.matches("-0.0").count() >= 2, "{written}");
+}
+
+/// A block built in code that holds a member only the 1.26.70 format has (a collision box that
+/// is a shape identifier, `minecraft:jukebox_playlist_source`) is written as a document of that
+/// format: the text reads back, in a pack with the experiments the members need, as the same
+/// components.
+#[test]
+fn a_built_block_with_a_1_26_70_member_is_written_where_it_reads_back() {
+    use bedrock_addon_core::document::Content;
+    use bedrock_addon_core::id::BlockId;
+    use bedrock_addon_family_block_server::Block;
+    use bedrock_addon_family_block_server::component::{CollisionBox, JukeboxPlaylistSource};
+    let mut cx = ucf();
+    cx.experiments
+        .insert(bedrock_addon_core::load::Experiment::VoxelShapes);
+    let mut shape = Block::new(BlockId::parse("demo:x".to_owned()));
+    shape
+        .components
+        .insert(CollisionBox::Shape("demo:half_slab".to_owned()));
+    let mut jukebox = Block::new(BlockId::parse("demo:y".to_owned()));
+    jukebox.components.insert(JukeboxPlaylistSource {});
+    for block in [shape, jukebox] {
+        let written = block.to_json().expect("a text");
+        let read = loads(&written, &cx);
+        assert_eq!(read.value().components, block.components, "{written}");
+    }
 }

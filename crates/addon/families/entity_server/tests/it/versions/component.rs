@@ -11,6 +11,7 @@ use bedrock_addon_family_entity_server::component::older::{
 use bedrock_addon_json::JsonSlice;
 
 use crate::common::component::*;
+use crate::common::{cx, outcome};
 
 #[test]
 fn a_floor_knockback_preset_does_not_know_the_1_26_30_members() {
@@ -154,4 +155,68 @@ fn the_template_s_economy_trade_table_is_the_same_at_1_26_50_but_for_its_ranges(
         );
     }
     assert_eq!(legacy_table, typed_table);
+}
+
+/// The members `teleport` gains in 1.26.70 are no members of a document below it.
+#[test]
+fn teleport_members_of_1_26_70_are_unrecognized_below_it() {
+    for member in [
+        "on_teleport_sound",
+        "target_teleport_distance",
+        "target_teleport_offset",
+        "can_teleport_into_liquid",
+    ] {
+        let value = format!(r#"{{"{member}": 1}}"#);
+        assert_error_at(
+            "1.26.60",
+            "minecraft:teleport",
+            &value,
+            &format!("minecraft:teleport/{member}"),
+            "core/unrecognized_field",
+        );
+    }
+}
+
+/// `death_message_override` and `scale_damage_with_difficulty` are members of `impact_damage`
+/// from 1.26.70 only.
+#[test]
+fn impact_damage_members_of_1_26_70_are_unrecognized_below_it() {
+    for member in ["death_message_override", "scale_damage_with_difficulty"] {
+        let value = format!(r#"{{"on_hit": {{"impact_damage": {{"{member}": "x"}}}}}}"#);
+        assert_error_at(
+            "1.26.60",
+            "minecraft:projectile",
+            &value,
+            &format!("minecraft:projectile/on_hit/impact_damage/{member}"),
+            "core/unrecognized_field",
+        );
+    }
+}
+
+/// The trail's 1.26.60 members are renamed or gone in 1.26.70: written there they are unknown
+/// members, and a 1.26.60 trail still reads them.
+#[test]
+fn trail_old_names_at_1_26_70_are_unrecognized() {
+    let value = r#"{"spawn_filter": {"test": "on_ground"}}"#;
+    assert_error_at(
+        "1.26.70",
+        "minecraft:trail",
+        value,
+        "minecraft:trail/spawn_filter",
+        "core/unrecognized_field",
+    );
+    let (_, found) = written_components(&wrapped("1.26.60", "minecraft:trail", value));
+    assert!(quiet(&found), "{found:#?}");
+}
+
+/// The game binds `can_stand_on_brittle_ice` in its 1.26.60 slice alone: in a document below it
+/// the name is an unknown component, which refuses the entity.
+#[test]
+fn can_stand_on_brittle_ice_is_an_unknown_component_below_1_26_60() {
+    let key = "minecraft:can_stand_on_brittle_ice";
+    let refused = outcome(&wrapped("1.26.50", key, "{}"), &cx());
+    assert!(refused.value.is_none(), "{:#?}", refused.diagnostics);
+    assert_error_at("1.26.50", key, "{}", key, "core/unrecognized_component");
+    // At 1.26.60 it is read.
+    written("1.26.60", key, "{}");
 }

@@ -24,7 +24,8 @@ pub enum SelectionBox {
 
 /// `minecraft:destructible_by_mining`: how long the block takes to mine.
 ///
-/// JSON: `false` (cannot be mined), `true`, or `{"seconds_to_destroy", "item_specific_speeds"?}`.
+/// JSON: `false` (cannot be mined), `true`, or `{"base_time_to_destroy", "item_specific_speeds"?}`
+/// (`seconds_to_destroy` below 1.26.70: the 1.26.70 step renames it, the value unchanged).
 #[derive(Clone, Debug, PartialEq, Schema)]
 #[schema(untagged)]
 #[repr(u8)]
@@ -39,7 +40,7 @@ impl DestructibleByMining {
     /// Mined in `seconds` by hand, with no item-specific speeds.
     pub fn seconds(seconds: f32) -> Self {
         DestructibleByMining::Params(MiningParams {
-            seconds_to_destroy: seconds,
+            base_time_to_destroy: seconds,
             item_specific_speeds: Vec::new(),
         })
     }
@@ -48,13 +49,50 @@ impl DestructibleByMining {
 /// The object form of [`DestructibleByMining`].
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct MiningParams {
-    /// Seconds to mine by hand (JSON `seconds_to_destroy`, required, `>= 0`).
+    /// The time to mine by hand (JSON `base_time_to_destroy`, required, `>= 0`; `seconds_to_destroy`
+    /// below 1.26.70, the same value).
     #[schema(min = 0.0)]
-    pub seconds_to_destroy: f32,
+    pub base_time_to_destroy: f32,
     /// Faster or slower mining with particular items (JSON `item_specific_speeds`; from
     /// 1.21.30).
     #[schema(default, omit_empty)]
     pub item_specific_speeds: Vec<ItemSpecificSpeed>,
+}
+
+/// [`DestructibleByMining`] as a document below 1.26.70 writes it: the time is
+/// `seconds_to_destroy`. Read by [`super::parse_destructible_by_mining`], which holds it as the
+/// newest component.
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[schema(untagged)]
+#[repr(u8)]
+pub(super) enum SecondsToDestroy {
+    /// Minable (`true`) at the default speed, or not at all (`false`).
+    Enabled(bool),
+    /// The object form.
+    Params(SecondsToDestroyParams),
+}
+
+/// The object form of [`SecondsToDestroy`].
+#[derive(Clone, Debug, PartialEq, Schema)]
+pub(super) struct SecondsToDestroyParams {
+    /// JSON `seconds_to_destroy`, required, `>= 0`.
+    #[schema(min = 0.0)]
+    seconds_to_destroy: f32,
+    /// JSON `item_specific_speeds`.
+    #[schema(default, omit_empty)]
+    item_specific_speeds: Vec<ItemSpecificSpeed>,
+}
+
+impl From<SecondsToDestroy> for DestructibleByMining {
+    fn from(old: SecondsToDestroy) -> Self {
+        match old {
+            SecondsToDestroy::Enabled(enabled) => DestructibleByMining::Enabled(enabled),
+            SecondsToDestroy::Params(params) => DestructibleByMining::Params(MiningParams {
+                base_time_to_destroy: params.seconds_to_destroy,
+                item_specific_speeds: params.item_specific_speeds,
+            }),
+        }
+    }
 }
 
 /// One entry of `item_specific_speeds`.
@@ -275,6 +313,16 @@ pub struct Leashable {
     /// Where the knot sits (JSON `offset`); `[0, 0.25, 0]` when absent.
     #[schema(fallback = KNOT_OFFSET)]
     pub offset: Option<Vec3>,
+}
+
+/// `minecraft:climbable` (beta document, Upcoming Creator Features): whether entities climb the
+/// block.
+#[derive(Clone, Debug, PartialEq, Schema)]
+pub struct Climbable {
+    /// JSON `can_climb`; required.
+    pub can_climb: bool,
+    /// JSON `can_hold_position_while_sneaking`.
+    pub can_hold_position_while_sneaking: Option<bool>,
 }
 
 /// `minecraft:chest_obstruction`: whether the block stops a chest below it opening.
@@ -524,6 +572,12 @@ pub enum LiquidReaction {
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct FlowerPottable {}
 
+/// `minecraft:jukebox_playlist_source` (1.26.70, Upcoming Creator Features): a jukebox directly
+/// below the block uses the block's own container as a playlist source. An empty object; it
+/// creates no container and has no effect without one.
+#[derive(Clone, Debug, PartialEq, Schema)]
+pub struct JukeboxPlaylistSource {}
+
 /// `minecraft:replaceable`: placing another block replaces this one.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct Replaceable {}
@@ -544,7 +598,7 @@ pub struct BlockEntity {
     pub container: Option<ContainerData>,
 }
 
-/// `block_entity.container`: the slot count and title of the block's container.
+/// `block_entity.container`: the slot count, title and interaction of the block's container.
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct ContainerData {
     /// The number of slots, `1..=54` (JSON `slot_count`, required).
@@ -553,6 +607,10 @@ pub struct ContainerData {
     /// The container's title, a language key or raw text, non-empty, at most 256 characters
     /// (JSON `title`).
     pub title: Option<String>,
+    /// Whether interacting with the block opens the container's UI (JSON
+    /// `show_ui_on_interaction`, 1.26.70 build; `true` when absent). When `false`, normal block
+    /// interaction events can run instead.
+    pub show_ui_on_interaction: Option<bool>,
 }
 
 /// `minecraft:instrument_sound`: the note block instrument above (`up`) and below (`down`) the

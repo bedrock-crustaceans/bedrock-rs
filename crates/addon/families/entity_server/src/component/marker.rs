@@ -1,8 +1,7 @@
 //! The marker components: no members, written `{}`. A member written into one is kept among
 //! the document's unknown members and reported as `UnrecognizedField`.
 //!
-//! There are 49 markers: 23 first typed in 1.21.120, 11 in 1.26.20, 11 in 1.26.40 and 4 in
-//! 1.26.50. The game binds each of them without members.
+//! The game binds each of them without members.
 
 use bedrock_addon_core::schema::Schema;
 
@@ -115,6 +114,11 @@ markers! {
     WantsJockey = "minecraft:wants_jockey";
     /// `minecraft:can_stand_on_powder_snow`: the entity stands on powder snow without sinking.
     CanStandOnPowderSnow = "minecraft:can_stand_on_powder_snow";
+    /// `minecraft:can_stand_on_brittle_ice`: the entity stands on brittle ice without cracking it.
+    CanStandOnBrittleIce = "minecraft:can_stand_on_brittle_ice";
+    /// `minecraft:entity_rotation_always_follows_head`: the entity's rotation follows its head
+    /// after look behaviors run (the beta slice alone binds it).
+    EntityRotationAlwaysFollowsHead = "minecraft:entity_rotation_always_follows_head";
     /// `minecraft:freezing_immune`: freezing does not affect the entity.
     FreezingImmune = "minecraft:freezing_immune";
     /// `minecraft:freezing_vulnerable`: the entity takes more damage from freezing.

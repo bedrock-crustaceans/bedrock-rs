@@ -1,5 +1,5 @@
 {
-  "format_version": "1.26.60",
+  "format_version": "1.26.70",
   "minecraft:entity": {
     "description": {
       "identifier": "minecraft:enderman",
@@ -106,7 +106,18 @@
         "target_distance": 16.0,
         "target_teleport_chance": 0.05,
         "light_teleport_chance": 0.05,
-        "dark_teleport_chance": 0.01
+        "dark_teleport_chance": 0.01,
+        "on_teleport_sound": "teleport",
+        "target_teleport_distance": {
+          "min": 16.0,
+          "max": 16.0
+        },
+        "target_teleport_offset": [
+          4.0,
+          8.0,
+          4.0
+        ],
+        "can_teleport_into_liquid": false
       },
       "minecraft:looked_at": {
         "search_radius": 64.0,

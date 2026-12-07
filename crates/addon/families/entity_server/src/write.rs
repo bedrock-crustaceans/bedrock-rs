@@ -8,10 +8,11 @@ use indexmap::IndexMap;
 use super::component::EntityComponent;
 use super::{AnimateEntry, Description, Entity, Property, PropertyDefault, Scripts};
 
-/// The payload object.
-pub(crate) fn payload(entity: &Entity) -> Result<Value, EncodeError> {
+/// The payload object. `beta` is whether the document is the `"beta"` one: only it binds
+/// `description.clear_behaviors_on_component_changes`, so another is written without it.
+pub(crate) fn payload(entity: &Entity, beta: bool) -> Result<Value, EncodeError> {
     let mut object = Object::new();
-    object.insert("description", description(&entity.description));
+    object.insert("description", description(&entity.description, beta));
     if entity.written.components || !entity.components.is_empty() {
         object.insert("components", entity.components.to_json_with(component)?);
     }
@@ -55,7 +56,7 @@ fn map(members: &IndexMap<String, Value>) -> Value {
 }
 
 /// `description`.
-fn description(description: &Description) -> Value {
+fn description(description: &Description, beta: bool) -> Value {
     let mut object = Object::new();
     object.insert("identifier", description.identifier.as_str());
     if let Some(runtime) = &description.runtime_identifier {
@@ -86,6 +87,9 @@ fn description(description: &Description) -> Value {
     }
     if let Some(category) = description.spawn_category {
         object.insert("spawn_category", category.as_str());
+    }
+    if beta && let Some(clears) = description.clear_behaviors_on_component_changes {
+        object.insert("clear_behaviors_on_component_changes", clears);
     }
     if let Some(mapping) = &description.property_memory_mapping {
         object.insert("property_memory_mapping", mapping.clone());

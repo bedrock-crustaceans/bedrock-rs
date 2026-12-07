@@ -454,7 +454,7 @@ pub const HAND_WRITTEN_LEGACY: [(&str, &str, &str, &str, &str); 2] = [
 
 /// Vectors written as an object that leaves a coordinate out: the version, the component, its
 /// value, the path of the vector in the file and its path in the write-back.
-pub const VECTORS_MISSING_A_COORDINATE: [(&str, &str, &str, &str, &str); 4] = [
+pub const VECTORS_MISSING_A_COORDINATE: [(&str, &str, &str, &str, &str); 6] = [
     (
         "1.26.60",
         "minecraft:rideable",
@@ -481,7 +481,21 @@ pub const VECTORS_MISSING_A_COORDINATE: [(&str, &str, &str, &str, &str); 4] = [
         "minecraft:trail",
         r#"{"spawn_offset": {}}"#,
         "minecraft:trail/spawn_offset",
-        "spawn_offset",
+        "offset",
+    ),
+    (
+        "1.26.70",
+        "minecraft:trail",
+        r#"{"offset": {"y": 1}}"#,
+        "minecraft:trail/offset",
+        "offset",
+    ),
+    (
+        "1.26.70",
+        "minecraft:teleport",
+        r#"{"target_teleport_offset": {"x": 4}}"#,
+        "minecraft:teleport/target_teleport_offset",
+        "target_teleport_offset",
     ),
 ];
 

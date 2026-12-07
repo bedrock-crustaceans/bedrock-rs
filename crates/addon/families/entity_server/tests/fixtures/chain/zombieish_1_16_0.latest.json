@@ -1,5 +1,5 @@
 {
-  "format_version": "1.26.60",
+  "format_version": "1.26.70",
   "minecraft:entity": {
     "description": {
       "identifier": "demo:zombieish",
@@ -153,7 +153,8 @@
             "max_critical_damage": 2147483647,
             "min_critical_damage": 0,
             "power_multiplier": 2.0,
-            "set_last_hurt_requires_damage": true
+            "set_last_hurt_requires_damage": true,
+            "scale_damage_with_difficulty": false
           }
         },
         "particle": "iconcrack",

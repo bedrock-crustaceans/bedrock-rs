@@ -8,6 +8,7 @@ use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::load::LoadOptions;
 use bedrock_addon_family_block_server::component::InstrumentSound;
 use bedrock_addon_family_block_server::component::LightEmission;
+use bedrock_addon_family_block_server::component::VibrationProperties;
 
 #[allow(unused_imports)]
 use crate::common::*;
@@ -302,6 +303,46 @@ fn the_game_s_perf_block_loads_without_a_warning() {
         document.diagnostics()
     );
     assert_eq!(document.value().permutations.len(), 4);
+}
+
+/// The vanilla `red_wool_double_slab` (a 1.26.60 file of the 1.26.70 install) states its
+/// vibration behaviour with the `vibration_properties` component, not with the two members of
+/// `internal_vanilla_data` the 1.26.70 build no longer binds.
+#[test]
+fn a_vanilla_block_with_vibration_properties_loads_without_a_finding() {
+    let input = fixture("vanilla_1_26_50/red_wool_double_slab.block.json");
+    let block = loads(&input, &vanilla_1_26_70());
+    assert!(block.diagnostics().is_empty(), "{:#?}", block.diagnostics());
+    assert_eq!(
+        block.components.get::<VibrationProperties>(),
+        Some(&VibrationProperties {
+            dampen_vibrations: Some(true),
+            occlude_vibrations: Some(true),
+        })
+    );
+}
+
+/// `can_dampen_vibrations` and `can_occlude_vibrations` of `internal_vanilla_data` are unknown
+/// members in the base game's documents: the strict slice refuses the block.
+#[test]
+fn the_vibration_members_of_the_vanilla_data_are_unknown() {
+    let input = fixture("vanilla_1_26_50/red_wool_double_slab.block.json").replace(
+        r#""material":"solid""#,
+        r#""material":"solid","can_dampen_vibrations":true,"can_occlude_vibrations":true"#,
+    );
+    let d = rejected(&input, &vanilla_1_26_70());
+    for member in ["can_dampen_vibrations", "can_occlude_vibrations"] {
+        assert_eq!(
+            errors_at(
+                &d,
+                unrecognized_field,
+                &format!("description/internal_vanilla_data/{member}")
+            )
+            .len(),
+            1,
+            "{member}: {d:#?}"
+        );
+    }
 }
 
 /// The vanilla 1.26.50 `red_concrete_double_slab`, which uses `minecraft:instrument_sound`,

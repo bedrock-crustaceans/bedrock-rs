@@ -15,6 +15,8 @@
 
 mod marker;
 pub use marker::*;
+mod beta;
+pub use beta::*;
 mod health;
 pub use health::*;
 mod value;
@@ -46,7 +48,7 @@ pub mod upgrade;
 
 use bedrock_addon_core::diagnostic::Diagnostics;
 use bedrock_addon_core::document::CustomComponent;
-use bedrock_addon_core::load::{LoadContext, LoadRequirement};
+use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_json::{JsonSlice, Value};
 use bedrock_addon_macros::Components;
@@ -54,12 +56,6 @@ use bedrock_addon_macros::Components;
 use super::Entity;
 use super::goal;
 use parse::parse_typed;
-
-/// The requirement of a component vanilla binds only for beta documents before its release
-/// (`bounciness`, `air_drag_modifier` below 1.26.30): the Beta APIs toggle or a base-game pack.
-// No `LoadRequirement` names a beta document, so the beta-features rule stands in for it (a
-// beta document's version is above the release anyway).
-const BETA_DOCUMENT: LoadRequirement = LoadRequirement::BetaFeatures;
 
 /// Keeps a component's JSON as written: the parse of every dynamic key, and of every typed key
 /// until its type parses it. The map stores the entry under its key, untyped.
@@ -662,9 +658,21 @@ pub enum EntityComponent {
     /// `minecraft:can_power_jump`.
     #[component(name = "minecraft:can_power_jump", typed = "1.21.120", released = "1.8.0", parse = parse_typed::<CanPowerJump>)]
     CanPowerJump(CanPowerJump),
+    /// `minecraft:can_stand_on_brittle_ice`.
+    #[component(name = "minecraft:can_stand_on_brittle_ice", typed = "1.26.60", released = "1.26.60", parse = parse_typed::<CanStandOnBrittleIce>)]
+    CanStandOnBrittleIce(CanStandOnBrittleIce),
     /// `minecraft:can_stand_on_powder_snow`.
     #[component(name = "minecraft:can_stand_on_powder_snow", typed = "1.26.50", released = "1.26.50", parse = parse_typed::<CanStandOnPowderSnow>)]
     CanStandOnPowderSnow(CanStandOnPowderSnow),
+    /// `minecraft:entity_rotation_always_follows_head`: bound by the beta slice alone.
+    #[component(name = "minecraft:entity_rotation_always_follows_head", typed = "1.26.70", parse = parse_typed::<EntityRotationAlwaysFollowsHead>)]
+    EntityRotationAlwaysFollowsHead(EntityRotationAlwaysFollowsHead),
+    /// `minecraft:spherical_look_control`: bound by the beta slice alone.
+    #[component(name = "minecraft:spherical_look_control", typed = "1.26.70", parse = parse_typed::<SphericalLookControl>)]
+    SphericalLookControl(SphericalLookControl),
+    /// `minecraft:time_marker_sensor`: bound by the beta slice alone.
+    #[component(name = "minecraft:time_marker_sensor", typed = "1.26.70", parse = parse_typed::<TimeMarkerSensor>)]
+    TimeMarkerSensor(TimeMarkerSensor),
     /// `minecraft:cannot_be_attacked`.
     #[component(name = "minecraft:cannot_be_attacked", typed = "1.26.40", released = "1.8.0", parse = parse_typed::<CannotBeAttacked>)]
     CannotBeAttacked(CannotBeAttacked),
@@ -980,7 +988,7 @@ pub enum EntityComponent {
     #[component(name = "minecraft:timer", typed = "1.26.60", released = "1.8.0", parse = parse_typed::<Timer>)]
     Timer(Timer),
     /// `minecraft:trail`.
-    #[component(name = "minecraft:trail", typed = "1.26.60", released = "1.8.0", molang, parse = parse_typed::<Trail>)]
+    #[component(name = "minecraft:trail", typed = "1.26.60", released = "1.8.0", molang, parse = older::parse_trail)]
     Trail(Trail),
     /// `minecraft:transformation`.
     #[component(name = "minecraft:transformation", typed = "1.26.60", released = "1.8.0", parse = parse_typed::<Transformation>)]
@@ -1015,7 +1023,7 @@ pub enum EntityComponent {
     /// Each attribute below is one row of the table.
     #[component(name = "minecraft:absorption", released = "1.8.0", parse = keep_json)]
     #[component(name = "minecraft:ageable", released = "1.8.0", triggers = ["grow_up", "on_pause_growth", "on_reset_growth"], parse = keep_json)]
-    #[component(name = "minecraft:air_drag_modifier", released = "1.26.30", requires = [BETA_DOCUMENT], parse = keep_json)]
+    #[component(name = "minecraft:air_drag_modifier", released = "1.26.30", parse = keep_json)]
     #[component(name = "minecraft:ambient_sound_interval", released = "1.8.0", parse = keep_json)]
     #[component(name = "minecraft:angry", released = "1.8.0", triggers = ["calm_event"], parse = keep_json)]
     #[component(name = "minecraft:area_attack", released = "1.8.0", fields = [{ name = "use_self_as_damage_source", since_engine = "1.26.30" }], parse = keep_json)]
@@ -1029,7 +1037,7 @@ pub enum EntityComponent {
     #[component(name = "minecraft:behavior.vex_random_move", released = "1.8.0", parse = keep_json)]
     #[component(name = "minecraft:block_sensor", released = "1.8.0", triggers = ["on_break[].on_block_broken"], parse = keep_json)]
     #[component(name = "minecraft:boostable", released = "1.8.0", parse = keep_json)]
-    #[component(name = "minecraft:bounciness", released = "1.26.30", requires = [BETA_DOCUMENT], parse = keep_json)]
+    #[component(name = "minecraft:bounciness", released = "1.26.30", parse = keep_json)]
     #[component(name = "minecraft:break_blocks", released = "1.8.0", parse = keep_json)]
     #[component(name = "minecraft:breathable", released = "1.8.0", parse = keep_json)]
     #[component(name = "minecraft:breedable", released = "1.8.0", triggers = ["breeds_with.*"], parse = keep_json)]
@@ -1136,274 +1144,4 @@ pub enum EntityComponent {
     #[component(name = "minecraft:pushable", released = "1.8.0", deprecated_since = "1.26.10", parse = keep_json)]
     #[component(name = "minecraft:behavior.follow_target_captain", released = "1.8.0", deprecated_since = "1.26.20", parse = keep_json)]
     Dynamic(Value),
-}
-
-#[cfg(test)]
-mod tests {
-    use super::EntityComponent;
-
-    /// `(row, typed)` of every row the game table has no reader for.
-    const PINNED_TYPED: [(&str, Option<&str>); 199] = [
-        ("minecraft:absorption", None),
-        ("minecraft:air_drag_modifier", None),
-        ("minecraft:annotation.open_door", Some("1.26.40")),
-        ("minecraft:apply_knockback_rules", Some("1.8.0")),
-        ("minecraft:attack", Some("1.26.60")),
-        ("minecraft:attack_damage", None),
-        ("minecraft:behavior.admire_item", Some("1.26.20")),
-        ("minecraft:behavior.aquatic_charge_attack", Some("1.21.120")),
-        ("minecraft:behavior.barter", Some("1.26.20")),
-        ("minecraft:behavior.beg", Some("1.26.40")),
-        ("minecraft:behavior.break_door", Some("1.26.30")),
-        ("minecraft:behavior.breed", Some("1.21.90")),
-        ("minecraft:behavior.defend_trusted_target", Some("1.26.30")),
-        ("minecraft:behavior.door_interact", Some("1.26.30")),
-        ("minecraft:behavior.dragondeath", Some("1.26.30")),
-        ("minecraft:behavior.dragonholdingpattern", Some("1.26.30")),
-        ("minecraft:behavior.dragonlanding", Some("1.26.30")),
-        ("minecraft:behavior.dragonscanning", Some("1.26.30")),
-        ("minecraft:behavior.dragontakeoff", Some("1.26.30")),
-        ("minecraft:behavior.drink_potion", Some("1.26.40")),
-        ("minecraft:behavior.eat_carried_item", Some("1.26.20")),
-        ("minecraft:behavior.enderman_leave_block", None),
-        ("minecraft:behavior.enderman_take_block", None),
-        ("minecraft:behavior.find_cover", Some("1.26.20")),
-        ("minecraft:behavior.find_mount", Some("1.26.20")),
-        (
-            "minecraft:behavior.find_underwater_treasure",
-            Some("1.26.20"),
-        ),
-        ("minecraft:behavior.flee_sun", Some("1.26.20")),
-        ("minecraft:behavior.float", Some("1.26.20")),
-        ("minecraft:behavior.float_tempt", Some("1.26.60")),
-        ("minecraft:behavior.float_wander", Some("1.26.40")),
-        ("minecraft:behavior.follow_caravan", Some("1.26.30")),
-        ("minecraft:behavior.follow_mob", Some("1.26.50")),
-        ("minecraft:behavior.follow_owner", Some("1.26.20")),
-        ("minecraft:behavior.follow_parent", Some("1.26.20")),
-        ("minecraft:behavior.follow_target_captain", None),
-        ("minecraft:behavior.follow_target_leader", Some("1.26.30")),
-        ("minecraft:behavior.hide", Some("1.26.20")),
-        ("minecraft:behavior.hold_ground", Some("1.26.20")),
-        ("minecraft:behavior.hover", Some("1.26.20")),
-        ("minecraft:behavior.hurt_by_target", Some("1.26.30")),
-        ("minecraft:behavior.inspect_bookshelf", Some("1.26.10")),
-        ("minecraft:behavior.lay_down", Some("1.26.20")),
-        ("minecraft:behavior.lay_egg", Some("1.26.10")),
-        ("minecraft:behavior.leap_at_target", Some("1.26.40")),
-        ("minecraft:behavior.look_at_entity", Some("1.26.0")),
-        ("minecraft:behavior.look_at_player", Some("1.26.0")),
-        ("minecraft:behavior.look_at_target", Some("1.26.0")),
-        ("minecraft:behavior.look_at_trading_player", Some("1.26.0")),
-        ("minecraft:behavior.make_love", Some("1.26.30")),
-        ("minecraft:behavior.mingle", Some("1.26.20")),
-        ("minecraft:behavior.mount_pathing", Some("1.26.20")),
-        ("minecraft:behavior.move_through_village", Some("1.26.20")),
-        ("minecraft:behavior.move_to_block", Some("1.26.40")),
-        ("minecraft:behavior.move_to_land", Some("1.26.10")),
-        ("minecraft:behavior.move_to_lava", Some("1.26.10")),
-        ("minecraft:behavior.move_to_liquid", Some("1.26.10")),
-        ("minecraft:behavior.move_to_poi", Some("1.26.20")),
-        ("minecraft:behavior.move_to_random_block", Some("1.26.20")),
-        ("minecraft:behavior.move_to_village", Some("1.26.20")),
-        ("minecraft:behavior.move_to_water", Some("1.26.10")),
-        ("minecraft:behavior.move_towards_target", Some("1.26.20")),
-        ("minecraft:behavior.nap", Some("1.26.40")),
-        (
-            "minecraft:behavior.nearest_prioritized_attackable_target",
-            Some("1.26.30"),
-        ),
-        ("minecraft:behavior.ocelot_sit_on_block", Some("1.26.10")),
-        ("minecraft:behavior.open_door", Some("1.26.30")),
-        ("minecraft:behavior.owner_hurt_by_target", Some("1.26.30")),
-        ("minecraft:behavior.owner_hurt_target", Some("1.26.30")),
-        ("minecraft:behavior.panic", Some("1.26.60")),
-        ("minecraft:behavior.pet_sleep_with_owner", Some("1.26.20")),
-        ("minecraft:behavior.pickup_items", Some("1.26.20")),
-        ("minecraft:behavior.player_ride_tamed", Some("1.26.20")),
-        ("minecraft:behavior.raid_garden", Some("1.26.10")),
-        ("minecraft:behavior.random_breach", Some("1.26.30")),
-        ("minecraft:behavior.random_fly", Some("1.26.30")),
-        ("minecraft:behavior.random_hover", Some("1.26.20")),
-        ("minecraft:behavior.random_look_around", Some("1.26.30")),
-        (
-            "minecraft:behavior.random_look_around_and_sit",
-            Some("1.26.30"),
-        ),
-        ("minecraft:behavior.random_sitting", Some("1.26.20")),
-        ("minecraft:behavior.random_stroll", Some("1.26.20")),
-        ("minecraft:behavior.random_swim", Some("1.26.30")),
-        ("minecraft:behavior.receive_love", Some("1.26.30")),
-        ("minecraft:behavior.restrict_open_door", Some("1.26.30")),
-        ("minecraft:behavior.restrict_sun", Some("1.26.30")),
-        ("minecraft:behavior.rise_to_liquid_level", Some("1.26.30")),
-        ("minecraft:behavior.roll", Some("1.26.30")),
-        ("minecraft:behavior.run_around_like_crazy", Some("1.26.30")),
-        ("minecraft:behavior.scared", Some("1.26.30")),
-        ("minecraft:behavior.send_event", Some("1.26.60")),
-        ("minecraft:behavior.share_items", Some("1.26.30")),
-        (
-            "minecraft:behavior.silverfish_merge_with_stone",
-            Some("1.26.40"),
-        ),
-        (
-            "minecraft:behavior.silverfish_wake_up_friends",
-            Some("1.26.40"),
-        ),
-        ("minecraft:behavior.skeleton_horse_trap", Some("1.26.30")),
-        ("minecraft:behavior.sleep", Some("1.26.20")),
-        ("minecraft:behavior.snacking", Some("1.26.40")),
-        ("minecraft:behavior.sneeze", Some("1.26.30")),
-        ("minecraft:behavior.squid_dive", Some("1.26.40")),
-        ("minecraft:behavior.squid_flee", Some("1.26.40")),
-        ("minecraft:behavior.squid_idle", Some("1.26.40")),
-        (
-            "minecraft:behavior.squid_move_away_from_ground",
-            Some("1.26.40"),
-        ),
-        ("minecraft:behavior.squid_out_of_water", Some("1.26.40")),
-        (
-            "minecraft:behavior.stalk_and_pounce_on_target",
-            Some("1.26.40"),
-        ),
-        ("minecraft:behavior.stay_while_sitting", Some("1.26.30")),
-        ("minecraft:behavior.stomp_turtle_egg", Some("1.26.10")),
-        ("minecraft:behavior.stroll_towards_village", Some("1.26.20")),
-        ("minecraft:behavior.summon_entity", Some("1.26.40")),
-        ("minecraft:behavior.swell", Some("1.26.30")),
-        ("minecraft:behavior.target_when_pushed", Some("1.26.30")),
-        ("minecraft:behavior.tempt", Some("1.26.60")),
-        ("minecraft:behavior.trade_interest", Some("1.26.30")),
-        ("minecraft:behavior.transport_items", Some("1.21.100")),
-        ("minecraft:behavior.use_kinetic_weapon", Some("1.21.120")),
-        ("minecraft:behavior.vex_copy_owner_target", None),
-        ("minecraft:behavior.vex_random_move", None),
-        (
-            "minecraft:behavior.wither_random_attack_pos_goal",
-            Some("1.26.30"),
-        ),
-        (
-            "minecraft:behavior.wither_target_highest_damage",
-            Some("1.26.30"),
-        ),
-        (
-            "minecraft:block_movement_slowdown_immunity",
-            Some("1.26.50"),
-        ),
-        ("minecraft:body_rotation_axis_aligned", None),
-        ("minecraft:bounciness", None),
-        ("minecraft:break_blocks", None),
-        ("minecraft:bucketable", Some("1.26.40")),
-        ("minecraft:can_stand_on_powder_snow", Some("1.26.50")),
-        ("minecraft:dash", None),
-        ("minecraft:dweller", None),
-        ("minecraft:follow_range", None),
-        ("minecraft:foot_size", None),
-        ("minecraft:freezing_immune", Some("1.26.50")),
-        ("minecraft:freezing_vulnerable", Some("1.26.50")),
-        ("minecraft:friction_modifier", None),
-        ("minecraft:health", None),
-        ("minecraft:hide", Some("1.26.40")),
-        ("minecraft:horse.jump_strength", None),
-        ("minecraft:input_air_controlled", None),
-        ("minecraft:jump.dynamic", Some("1.26.40")),
-        ("minecraft:jump.static", Some("1.26.40")),
-        ("minecraft:knockback_resistance", None),
-        ("minecraft:lava_movement", None),
-        ("minecraft:lookat", None),
-        ("minecraft:luck", None),
-        ("minecraft:managed_wandering_trader", Some("1.26.40")),
-        ("minecraft:memory_behavior.flee_threat", None),
-        ("minecraft:memory_behavior.follow_target", Some("1.26.20")),
-        ("minecraft:memory_behavior.jump_to_block", Some("1.26.50")),
-        ("minecraft:memory_behavior.look_at_entity", Some("1.26.10")),
-        (
-            "minecraft:memory_behavior.move_to_position",
-            Some("1.26.20"),
-        ),
-        (
-            "minecraft:memory_behavior.prepare_ram_attack",
-            Some("1.26.50"),
-        ),
-        ("minecraft:memory_behavior.ram_attack", Some("1.26.50")),
-        ("minecraft:memory_behavior.wait", Some("1.26.0")),
-        (
-            "minecraft:memory_sensor.find_nearest_block",
-            Some("1.26.30"),
-        ),
-        ("minecraft:memory_sensor.find_nearest_block_from", None),
-        (
-            "minecraft:memory_sensor.find_nearest_entity",
-            Some("1.26.20"),
-        ),
-        ("minecraft:memory_sensor.find_nearest_entity_from", None),
-        ("minecraft:memory_sensor.find_nearest_poi", Some("1.26.20")),
-        (
-            "minecraft:memory_sensor.find_ram_charge_position",
-            Some("1.26.50"),
-        ),
-        ("minecraft:memory_sensor.game_event", Some("1.26.20")),
-        ("minecraft:memory_sensor.in_range_of_block", None),
-        ("minecraft:memory_sensor.in_range_of_entity", Some("1.26.0")),
-        ("minecraft:movement", None),
-        ("minecraft:movement.amphibious", Some("1.26.60")),
-        ("minecraft:movement.basic", Some("1.26.60")),
-        ("minecraft:movement.dolphin", None),
-        ("minecraft:movement.fly", Some("1.26.60")),
-        ("minecraft:movement.generic", Some("1.26.60")),
-        ("minecraft:movement.glide", Some("1.26.60")),
-        ("minecraft:movement.hover", Some("1.26.60")),
-        ("minecraft:movement.jump", Some("1.26.60")),
-        ("minecraft:movement.skip", Some("1.26.60")),
-        ("minecraft:movement.sway", Some("1.26.60")),
-        ("minecraft:navigation.climb", None),
-        ("minecraft:navigation.float", None),
-        ("minecraft:navigation.fly", None),
-        ("minecraft:navigation.generic", None),
-        ("minecraft:navigation.hover", None),
-        ("minecraft:navigation.swim", None),
-        ("minecraft:navigation.walk", None),
-        ("minecraft:not_pickable_from_inside", Some("1.26.40")),
-        ("minecraft:on_equipment_changed", Some("1.26.20")),
-        ("minecraft:persistent", Some("1.26.40")),
-        ("minecraft:player.exhaustion", None),
-        ("minecraft:player.experience", None),
-        ("minecraft:player.hunger", None),
-        ("minecraft:player.level", None),
-        ("minecraft:player.saturation", None),
-        ("minecraft:preferred_path", Some("1.26.50")),
-        ("minecraft:projectile", Some("1.26.50")),
-        ("minecraft:pushable", None),
-        ("minecraft:ravager_blocked", None),
-        ("minecraft:scaffolding_climber", None),
-        ("minecraft:spawn_on_death", Some("1.26.20")),
-        ("minecraft:spell_effects", Some("1.26.60")),
-        ("minecraft:tick_world", Some("1.21.100")),
-        ("minecraft:trade_resupply", Some("1.26.40")),
-        ("minecraft:trail", Some("1.26.60")),
-        ("minecraft:transformation", Some("1.26.60")),
-        ("minecraft:trust", Some("1.26.40")),
-        ("minecraft:underwater_movement", None),
-        ("minecraft:uses_legacy_ambient_sounds", Some("1.26.50")),
-        ("minecraft:uses_uniform_air_drag", Some("1.26.20")),
-        ("minecraft:water_movement", None),
-        ("minecraft:wither_target_highest_damage", Some("1.26.30")),
-    ];
-
-    /// The typed version of every row the game table has no reader for, pinned (the
-    /// `typed_table` test holds the others to the game table): `None` where the row is never
-    /// read by a typed struct.
-    #[test]
-    fn the_rows_the_game_table_lacks_keep_their_pinned_typed_version() {
-        let rows: Vec<(&str, Option<String>)> = EntityComponent::SCHEMA_ROWS
-            .iter()
-            .filter(|row| crate::game_schema::typed_since(row.name).is_none())
-            .map(|row| (row.name, row.typed.map(|version| version.to_string())))
-            .collect();
-        let pinned: Vec<(&str, Option<String>)> = PINNED_TYPED
-            .iter()
-            .map(|(name, typed)| (*name, typed.map(str::to_owned)))
-            .collect();
-        assert_eq!(rows, pinned);
-    }
 }

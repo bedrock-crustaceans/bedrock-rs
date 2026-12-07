@@ -63,7 +63,7 @@ impl<const V: u32> ModernItem<V> {
     }
 }
 
-/// An item definition (`minecraft:item`), in the newest format version (1.26.50); an item
+/// An item definition (`minecraft:item`), in the newest format version (1.26.70); an item
 /// written in an older format is upgraded to it on load ([`history`](crate::history) has the older structs).
 ///
 /// Two item formats exist. A document is component based only when its `format_version` is
@@ -71,10 +71,10 @@ impl<const V: u32> ModernItem<V> {
 /// component (or a `tag:` key); everything else is the legacy item format of 1.10, read into
 /// [`LegacyItemData::format_item`] with an empty component map ([`ItemFormat::Legacy`](crate::ItemFormat::Legacy)).
 ///
-/// JSON: `{"format_version": "1.26.50", "minecraft:item": {"description": …, "components":
+/// JSON: `{"format_version": "1.26.70", "minecraft:item": {"description": …, "components":
 /// {…}, "__deprecated_components"?: …, "events"?: …}}`.
 #[doc(alias = "item")]
-pub type Item = ModernItem<{ crate::history::pack(1, 26, 50) }>;
+pub type Item = ModernItem<{ crate::history::pack(1, 26, 70) }>;
 
 /// An item's `description`.
 #[derive(Clone, Debug, PartialEq)]
@@ -132,7 +132,7 @@ impl ItemDescription {
 }
 
 /// A beta item definition (`"format_version": "beta"`): [`Item`]'s members. The beta struct
-/// re-binds only two components of the 1.26.50 format:
+/// re-binds only two components of the 1.26.70 format:
 /// `allow_off_hand`, whose `value` defaults to true (false in a stable document), and
 /// `record`, whose `sound_event` takes any sound name (a level sound event's name in a stable
 /// document); the other sound members take any sound name from 1.26.50 already. Reached
@@ -187,7 +187,7 @@ impl Item {
     /// Runs the family's rules as if the item were loaded at the newest format version from a
     /// pack with `cx`: the component gates, the identifier rule and the validators.
     pub fn validate(&self, cx: &LoadContext) -> Diagnostics {
-        let version = known::V1_26_50;
+        let version = known::V1_26_70;
         let at = JsonPath::new().child("minecraft:item");
         let mut d = Diagnostics::default();
         let mut components = IndexMap::new();

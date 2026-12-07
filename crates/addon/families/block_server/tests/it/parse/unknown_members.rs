@@ -7,10 +7,10 @@ use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::document::Content;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::pack_identity::PackPath;
-use bedrock_addon_family_block_server::Block;
 use bedrock_addon_family_block_server::component::ConnectionRule;
 use bedrock_addon_family_block_server::component::MaterialInstanceEntry;
 use bedrock_addon_family_block_server::component::MaterialInstances;
+use bedrock_addon_family_block_server::{Beta, Block};
 use std::fmt::Write as _;
 
 #[allow(unused_imports)]
@@ -32,8 +32,13 @@ fn told(payload: &str) -> String {
         context.beta_apis = version == "beta";
         let path = PackPath::new("blocks/demo/x.json").unwrap();
         let text = format!(r#"{{"format_version": "{version}", "minecraft:block": {payload}}}"#);
-        let (found, loaded) = match Block::parse(&path, text.as_bytes(), &context) {
-            Ok(document) => (document.diagnostics().clone(), true),
+        let read = if version == "beta" {
+            Beta::parse(&path, text.as_bytes(), &context).map(|d| d.diagnostics().clone())
+        } else {
+            Block::parse(&path, text.as_bytes(), &context).map(|d| d.diagnostics().clone())
+        };
+        let (found, loaded) = match read {
+            Ok(diagnostics) => (diagnostics, true),
             Err(rejected) => (rejected.diagnostics, false),
         };
         out.push_str(version);
@@ -68,7 +73,7 @@ fn an_unknown_root_member_is_graded_by_the_version() {
 1.26.60 refused
   Error core/unrecognized_field minecraft:block/made_up
 beta refused
-  Error core/no_parser_for_version format_version
+  Error core/unrecognized_field minecraft:block/made_up
 ",
         "\n{found}"
     );
@@ -90,7 +95,7 @@ fn an_unknown_description_member_is_graded_by_the_version() {
 1.26.60 refused
   Error core/unrecognized_field minecraft:block/description/note
 beta refused
-  Error core/no_parser_for_version format_version
+  Error core/unrecognized_field minecraft:block/description/note
 ",
         "\n{found}"
     );
@@ -107,8 +112,7 @@ fn an_unknown_component_is_graded_by_the_version() {
 1.26.0 loaded
 1.26.20 loaded
 1.26.60 loaded
-beta refused
-  Error core/no_parser_for_version format_version
+beta loaded
 ",
         "\n{found}"
     );
@@ -132,7 +136,7 @@ fn an_unknown_member_of_a_component_is_graded_by_the_version() {
 1.26.60 refused
   Error core/unrecognized_field minecraft:block/components/minecraft:destructible_by_explosion/zz
 beta refused
-  Error core/no_parser_for_version format_version
+  Error core/unrecognized_field minecraft:block/components/minecraft:destructible_by_explosion/zz
 ",
         "\n{found}"
     );
@@ -159,7 +163,7 @@ fn an_unknown_member_of_a_permutation_is_graded_by_the_version() {
 1.26.60 refused
   Error core/unrecognized_field minecraft:block/permutations/0/comment
 beta refused
-  Error core/no_parser_for_version format_version
+  Error core/unrecognized_field minecraft:block/permutations/0/comment
 ",
         "\n{found}"
     );

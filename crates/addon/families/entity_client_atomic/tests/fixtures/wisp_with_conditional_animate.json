@@ -1,0 +1,24 @@
+{
+  "format_version": "beta",
+  "minecraft:atomic_client_entity": {
+    "description": {
+      "identifier": "test:conditional",
+      "animations": {
+        "default_controller": "controller.animation.test.default",
+        "idle_controller": "controller.animation.test.idle",
+        "numeric_controller": "controller.animation.test.numeric",
+        "both_controller": "controller.animation.test.both",
+        "unconditional_controller": "controller.animation.test.unconditional"
+      },
+      "scripts": {
+        "animate": [
+          "default_controller",
+          { "name": "idle_controller", "condition": "v.enabled" },
+          { "name": "numeric_controller", "blend_weight": 0.5 },
+          { "name": "both_controller", "condition": "v.legacy", "blend_weight": "v.canonical" },
+          { "name": "unconditional_controller" }
+        ]
+      }
+    }
+  }
+}

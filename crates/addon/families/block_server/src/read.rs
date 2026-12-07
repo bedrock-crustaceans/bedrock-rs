@@ -9,13 +9,13 @@ use super::component::{
     read_collision_box,
 };
 use super::history::{BlockFamily, BlockHistory};
-use super::{Block, Description, Permutation};
+use super::{Beta, Block, Description, Permutation};
 use bedrock_addon_core::diagnostic::cereal;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics, Severity};
 use bedrock_addon_core::document::{ComponentMap, Document, Origin, Rejected};
 use bedrock_addon_core::id::syntax::split_namespace;
-use bedrock_addon_core::load::LoadContext;
+use bedrock_addon_core::load::{Experiment, LoadContext};
 use bedrock_addon_core::molang::{
     BLOCK_STATE_QUERIES, EmptyRule, Molang, MolangFailure, MolangFieldSpec, MolangFields,
     MolangVersion, MolangVersionSource, MolangVisitor, OpsRule, ReaderKind,
@@ -25,8 +25,9 @@ use bedrock_addon_core::schema::{FromJson, Json, Schema, read_document};
 use bedrock_addon_core::version::FormatVersionInput;
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{
-    ConvertMode, DocumentRead, Family, Identity, KeyGate, Loaded, ParseCx, Parsed, Scalars, finish,
-    parse_as_written, read_component_map_by, read_payload_with,
+    BETA_VERSION, ConvertMode, DocumentRead, ExperimentalField, Family, Identity, KeyGate, Loaded,
+    OpenBeta, ParseCx, Parsed, Scalars, check_experimental_fields, finish, parse_as_written,
+    read_component_map_by, read_payload_with,
 };
 use bedrock_addon_json::JsonPath;
 use bedrock_addon_json::Prepared;
@@ -35,7 +36,7 @@ use bedrock_addon_json::{JsonSlice, Value};
 /// The first version vanilla reads with the cereal document.
 pub(crate) const CEREAL: FormatVersion = known::V1_26_20;
 /// The newest document's version.
-pub(crate) const NEWEST: FormatVersion = known::V1_26_60;
+pub(crate) const NEWEST: FormatVersion = known::V1_26_70;
 /// The version from which a legacy permutation condition that fails is an error.
 pub(crate) const CONDITION_STRICT: FormatVersion = FormatVersion::new(1, 19, 70);
 
@@ -151,12 +152,49 @@ pub(crate) const REJECTED_IN_PERMUTATIONS: [&str; 6] = [
 /// The components no legacy description exists for: the legacy reader of a document below
 /// 1.26.20 leaves them to the document's schema, which has no child for them: the block is
 /// refused, and the crate keeps them as the unknown components they are.
-const NOT_IN_LEGACY: [&str; 4] = [
+const NOT_IN_LEGACY: [&str; 7] = [
     "minecraft:block_entity",
+    "minecraft:climbable",
     "minecraft:enchantment_power_transmitter",
+    "minecraft:environment_attribute_notification",
     "minecraft:instrument_sound",
+    "minecraft:jukebox_playlist_source",
     "minecraft:neighbor_change",
 ];
+
+/// The components the 1.26.70 document binds and the 1.26.60 and 1.26.20 ones do not.
+const NOT_BEFORE_1_26_70: [&str; 1] = ["minecraft:jukebox_playlist_source"];
+
+/// A component only the beta document binds, and how it binds it.
+struct BetaOnly {
+    name: &'static str,
+    /// Bound for base-game packs alone: elsewhere no member of the schema.
+    base_game_pack_only: bool,
+    /// Refused in a permutation's `components`.
+    not_in_permutation: bool,
+}
+
+/// The components only the beta document binds.
+const BETA_ONLY: [BetaOnly; 2] = [
+    BetaOnly {
+        name: "minecraft:climbable",
+        base_game_pack_only: false,
+        not_in_permutation: false,
+    },
+    BetaOnly {
+        name: "minecraft:environment_attribute_notification",
+        base_game_pack_only: true,
+        not_in_permutation: true,
+    },
+];
+
+/// The members of the beta document bound behind an experiment, refused while it is off:
+/// `minecraft:climbable` behind Upcoming Creator Features. The one place the experiments
+/// are stated; [`BlockFamily::BETA_EXPERIMENTS`] is made from it.
+pub(crate) const BETA_FIELDS: [ExperimentalField; 1] = [ExperimentalField {
+    name: "minecraft:climbable",
+    experiment: Experiment::UpcomingCreatorFeatures,
+}];
 
 /// A key of another namespace than `minecraft` is a custom component.
 pub(crate) fn is_custom(key: &str) -> bool {
@@ -190,15 +228,22 @@ fn permutation_section(node: &Node<'_>, read: &mut Read<'_>) -> Option<Section> 
 fn section(node: &Node<'_>, read: &mut Read<'_>, permutation: bool) -> Option<Section> {
     let version = read.known_format()?;
     let cereal = version >= CEREAL;
+    let load = read.load_context();
     let map =
         read_component_map_by::<BlockFamily>(node, read, ConvertMode::Strict, is_custom, |key| {
             let refused = REJECTED_IN_BASE.contains(&key)
                 || (permutation && REJECTED_IN_PERMUTATIONS.contains(&key));
+            let beta_only = BETA_ONLY.iter().find(|component| component.name == key);
             if cereal && refused {
                 // The cereal document refuses these keys: an error that fails the block.
                 KeyGate::Refuse(Diagnostic::error(cereal::key_not_allowed(key)))
             } else if !cereal && NOT_IN_LEGACY.contains(&key) {
                 KeyGate::Unread(Diagnostic::of(codes::CHILD_NOT_VALID.with([key])))
+            } else if cereal && version < known::V1_26_70 && NOT_BEFORE_1_26_70.contains(&key) {
+                // A component of a later slice is an unknown one in this one.
+                KeyGate::Unread(Diagnostic::of(&core_codes::UNRECOGNIZED_COMPONENT))
+            } else if let Some(component) = beta_only {
+                beta_gate(component, version, permutation, load)
             } else {
                 KeyGate::Read
             }
@@ -224,6 +269,45 @@ fn section(node: &Node<'_>, read: &mut Read<'_>, permutation: bool) -> Option<Se
         newest_members(&mut map, at, version, unknown, found);
     }
     Some(Section { map, one_box })
+}
+
+/// The gate of a component only the beta document binds: an unknown component in a stable
+/// document, and in the beta one outside the packs it is bound for; in a permutation that
+/// refuses it, a key that is not allowed; while the experiment it is bound behind is off, the
+/// game's disabled-field error. Each refusal fails the block.
+fn beta_gate(
+    component: &BetaOnly,
+    version: FormatVersion,
+    permutation: bool,
+    load: Option<&LoadContext>,
+) -> KeyGate {
+    let base_game = load.is_some_and(|cx| cx.is_base_game_pack);
+    if version < BETA_VERSION || (component.base_game_pack_only && !base_game) {
+        return KeyGate::Unread(Diagnostic::of(&core_codes::UNRECOGNIZED_COMPONENT));
+    }
+    if permutation && component.not_in_permutation {
+        return KeyGate::Refuse(Diagnostic::error(cereal::key_not_allowed(component.name)));
+    }
+    // A read without a load context has no experiment on.
+    let detached;
+    let cx = if let Some(cx) = load {
+        cx
+    } else {
+        detached = LoadContext::detached();
+        &detached
+    };
+    let mut found = Diagnostics::default();
+    let admitted = check_experimental_fields(
+        &BETA_FIELDS,
+        |name| name == component.name,
+        &JsonPath::new(),
+        cx,
+        &mut found,
+    );
+    match found.iter().next() {
+        Some(finding) if !admitted => KeyGate::Refuse(Diagnostic::error(finding.code.clone())),
+        _ => KeyGate::Read,
+    }
 }
 
 /// The finding of a member of ours that no cereal document takes (`deprecated`,
@@ -397,7 +481,7 @@ fn newest_members(
     unknown: Severity,
     d: &mut Diagnostics,
 ) {
-    if !(CEREAL..NEWEST).contains(&version) {
+    if !(CEREAL..known::V1_26_60).contains(&version) {
         return;
     }
     let Some(entity) = map.get_mut::<BlockEntity>() else {
@@ -488,6 +572,12 @@ pub(crate) fn condition_spec(version: FormatVersion) -> &'static MolangFieldSpec
     }
 }
 
+impl MolangFields for Beta {
+    fn visit_molang(&mut self, visitor: &mut MolangVisitor<'_>) {
+        self.0.visit_molang(visitor);
+    }
+}
+
 impl MolangFields for Block {
     fn visit_molang(&mut self, visitor: &mut MolangVisitor<'_>) {
         visitor.nested("components", &mut self.components);
@@ -543,7 +633,10 @@ pub(crate) fn upgrade_document(
 /// The identifier of a parsed document, as written.
 fn identifier_of(value: &BlockHistory) -> String {
     match value {
-        BlockHistory::V1_26_60(block) => block.description.identifier.as_str().to_owned(),
+        BlockHistory::V1_26_70(block) | BlockHistory::Beta(Beta(block)) => {
+            block.description.identifier.as_str().to_owned()
+        }
+        BlockHistory::V1_26_60(b) => b.block.description.identifier.as_str().to_owned(),
         BlockHistory::V1_26_20(b) => b.block.description.identifier.as_str().to_owned(),
         BlockHistory::V1_16_0(b) => legacy_identifier(&b.0.description),
         BlockHistory::V1_16_100(b) => legacy_identifier(&b.0.description),
@@ -607,6 +700,10 @@ pub(crate) fn read_file(
         Some(Loaded::Stable(block)) => {
             DocumentRead::Stable(Document::new(block, origin, outcome.version, diagnostics))
         }
-        _ => DocumentRead::Rejected(identifier, Rejected::new(origin, diagnostics)),
+        Some(Loaded::Beta(beta)) => DocumentRead::Beta(
+            identifier,
+            OpenBeta::new(Document::new(beta, origin, outcome.version, diagnostics)),
+        ),
+        None => DocumentRead::Rejected(identifier, Rejected::new(origin, diagnostics)),
     }
 }

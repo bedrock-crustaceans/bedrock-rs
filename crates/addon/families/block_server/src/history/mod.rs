@@ -3,10 +3,11 @@
 //!
 //! The chain is `v1_16_0 → v1_16_100 → v1_18_0 → v1_19_10 → v1_19_20 → v1_19_30 → v1_19_40 →
 //! v1_19_80 → v1_20_10 → v1_20_60 → v1_21_30 → v1_21_60 → v1_21_90 → v1_26_0 → v1_26_20 →
-//! v1_26_60`; each `vX_Y_Z::Block` parses `[X.Y.Z, next)` and its step is that version's fixer
-//! (below 1.26.20 the struct is `Legacy<BlockPayload, X, Y, Z>` and the step
-//! `LegacyStep<X, Y, Z>` on [`BlockPayload`]). The 1.26.20 document (`v1_26_20`) is the first cereal one; a document
-//! from 1.26.60 up to the engine version parses as [`super::Block`] and runs no step.
+//! v1_26_60 → v1_26_70`; each `vX_Y_Z::Block` parses `[X.Y.Z, next)` and its step is that
+//! version's fixer (below 1.26.20 the struct is `Legacy<BlockPayload, X, Y, Z>` and the step
+//! `LegacyStep<X, Y, Z>` on [`BlockPayload`]). The 1.26.20 document (`v1_26_20`) is the first
+//! cereal one; a document from 1.26.70 up to the engine version parses as [`super::Block`] and
+//! runs no step.
 //! Below 1.16.0 a document is not loaded. Blocks have no struct for an unreleased format.
 
 mod legacy;
@@ -27,12 +28,13 @@ pub mod v1_21_60;
 pub mod v1_21_90;
 pub mod v1_26_0;
 pub mod v1_26_20;
+pub mod v1_26_60;
 
 pub use legacy::{BlockPayload, LegacyPermutation};
 
 pub(crate) use legacy::to_object;
 
-use super::Block;
+use super::{Beta, Block};
 use bedrock_addon_core::document::{Document, Rejected};
 use bedrock_addon_core::load::LoadContext;
 
@@ -76,9 +78,13 @@ bedrock_addon_core::version_chain! {
         V1_26_0(v1_26_0::Block),
         /// Format 1.26.20: the first cereal document.
         V1_26_20(v1_26_20::Block),
-        /// Format 1.26.60 and later: the newest document.
-        V1_26_60(Block),
+        /// Format 1.26.60: collision boxes still by `origin`/`size`.
+        V1_26_60(v1_26_60::Block),
+        /// Format 1.26.70 and later: the newest document.
+        V1_26_70(Block),
     }
+    beta = /// `"format_version": "beta"`.
+        Beta(Beta);
 }
 
 /// Runs the remaining upgrade steps of a document [`Block::parse_as_written`](bedrock_addon_core::document::JsonDocument::parse_as_written) gave: the same

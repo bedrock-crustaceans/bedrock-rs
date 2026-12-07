@@ -185,7 +185,7 @@ impl VersionStruct for Entity {
     }
 
     fn write(&self) -> Result<Value, EncodeError> {
-        write::payload(self)
+        write::payload(self, false)
     }
 }
 
@@ -199,7 +199,7 @@ impl VersionStruct for Beta {
     }
 
     fn write(&self) -> Result<Value, EncodeError> {
-        write::payload(&self.0)
+        write::payload(&self.0, true)
     }
 }
 
@@ -379,7 +379,7 @@ impl Content for Beta {
     fn write_json(&self, out: &mut Vec<u8>, style: WriteStyle) -> Result<(), EncodeError> {
         let document = write_envelope::<Entity>(
             BETA_VERSION,
-            write::payload(&self.0)?,
+            write::payload(&self.0, true)?,
             &bedrock_addon_json::UnknownMembers::default(),
         );
         write_text(&document, out, style, Writing::REAL)
@@ -426,7 +426,7 @@ mod reading_table {
                 below floor: UseFormatVersion
                 empty document: Error
                 1.8.0..=1.21.80 (0..=28): json Absent/Strict/Error/Warn/reports/lenient/Refuse, mcb Own/Strict/Error/Warn/reports/lenient/Refuse
-                1.21.89..=1.26.60 (29..=41): json Absent/Strict/Error/Error/reports/lenient/Refuse, mcb Own/Strict/Error/Error/reports/lenient/Refuse
+                1.21.89..=1.26.70 (29..=42): json Absent/Strict/Error/Error/reports/lenient/Refuse, mcb Own/Strict/Error/Error/reports/lenient/Refuse
                 beta: json Absent/Strict/Error/Error/reports/lenient/Refuse, mcb Own/Strict/Error/Error/reports/lenient/Refuse
             ",
         );

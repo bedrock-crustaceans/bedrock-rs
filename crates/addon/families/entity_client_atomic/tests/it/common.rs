@@ -317,9 +317,12 @@ pub fn description_of(text: &str) -> bedrock_addon_json::Value {
         .clone()
 }
 
-/// A `scripts` with `animate` alone.
+/// A `scripts` with `animate` alone, naming the one animation.
 pub fn partial_scripts() -> String {
-    wisp(r#""scripts": {"animate": ["idle"]}"#, "")
+    wisp(
+        r#""animations": {"idle": "animation.wisp.idle"}, "scripts": {"animate": ["idle"]}"#,
+        "",
+    )
 }
 
 /// A box of 1 by 2 under the 1.26.60 key.

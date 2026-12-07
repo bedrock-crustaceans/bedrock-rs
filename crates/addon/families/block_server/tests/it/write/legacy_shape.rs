@@ -50,6 +50,22 @@ fn legacy_events_and_components_are_written_in_their_legacy_shape() {
     assert_eq!(again.value(), block.value());
 }
 
+/// A legacy event's `swing` response is kept as written, the `hand` that 1.26.70 gave it
+/// included.
+#[test]
+fn a_legacy_swing_response_keeps_its_hand_when_written() {
+    let text = document(
+        "1.19.40",
+        r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:on_interact": {"event": "e"}}, "events": {"e": {"swing": {"hand": "offhand"}}}}"#,
+    );
+    let block = loads(&text, &allow_listed());
+    let written = block.to_json().expect("the block writes");
+    assert!(
+        flat(&written).contains(r#""swing": { "hand": "offhand" }"#),
+        "{written}"
+    );
+}
+
 /// A 1.21.60 block's v1 `minecraft:custom_components` list is written back as the list, at
 /// 1.21.60, never as `ordered_v1_custom_components`.
 #[test]

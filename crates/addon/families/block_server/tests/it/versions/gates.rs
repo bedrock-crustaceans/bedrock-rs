@@ -244,19 +244,21 @@ fn instrument_sound_needs_no_toggle_in_a_1_26_20_document() {
     );
 }
 
-/// `min`/`max` in a document of 1.26.60 or later need Upcoming Creator Features.
+/// `min`/`max` of a 1.26.70 box need no toggle: the 1.26.70 validator no longer checks them.
 #[test]
-fn min_and_max_from_1_26_60_need_upcoming_creator_features() {
+fn min_and_max_at_1_26_70_need_no_toggle() {
     let min_max_box = document(
-        "1.26.60",
+        "1.26.70",
         r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:collision_box": [{"min": [0, 0, 0], "max": [16, 8, 16]}]}}"#,
     );
-    let d = rejected(&min_max_box, &context());
+    let block = loads(&min_max_box, &context());
     assert!(
-        d.iter().any(|f| f.severity == Severity::Error
-            && f.code.to_string()
-                == r#"Upcoming Creator Features experiment is required to use "min"/"max" in "minecraft:collision_box" from version 1.26.60 and after"#),
-        "{d:#?}"
+        block
+            .diagnostics()
+            .iter()
+            .all(|f| !missing_toggles(&f.code)),
+        "{:#?}",
+        block.diagnostics()
     );
 }
 
@@ -367,79 +369,140 @@ fn the_legacy_multi_block_trait_gate_names_1_26_40() {
     let _ = loads(&trait_block("1.26.20"), &context());
 }
 
-/// Each component of 1.26.60 behind Upcoming Creator Features is gated at its own path, in the
-/// base and in a permutation.
+/// The 1.26.70 build's Upcoming Creator Features validator no longer checks
+/// `block_entity.container`, `enchantment_power_transmitter`, `vibration_properties` or
+/// `neighbor_change`; it runs on every document, so 1.26.60 and 1.26.70 ones load without the
+/// toggle, in the base and, where the component may be there, in a permutation.
 #[test]
-fn each_component_of_1_26_60_behind_the_toggle_is_gated_at_its_path() {
-    for (key, value) in [
-        ("minecraft:enchantment_power_transmitter", "true"),
-        ("minecraft:vibration_properties", "{}"),
-        ("minecraft:neighbor_change", "{}"),
+fn the_components_the_1_26_70_validator_released_need_no_toggle() {
+    for (key, value, in_permutation) in [
+        (
+            "minecraft:block_entity",
+            r#"{"container": {"slot_count": 9}}"#,
+            false,
+        ),
+        ("minecraft:enchantment_power_transmitter", "true", true),
+        ("minecraft:vibration_properties", "{}", true),
+        ("minecraft:neighbor_change", "{}", true),
     ] {
-        let d = rejected(&newest(&format!(r#""{key}": {value}"#)), &context());
-        assert_eq!(
-            errors_at(&d, missing_toggles, &format!("components/{key}")).len(),
-            1,
-            "{key}: {d:#?}"
-        );
-        let permutation = document(
-            "1.26.60",
-            &format!(
-                r#"{{"description": {{"identifier": "demo:x"}}, "components": {{}}, "permutations": [{{"condition": "1", "components": {{"{key}": {value}}}}}]}}"#
-            ),
-        );
-        let d = rejected(&permutation, &context());
-        assert_eq!(
-            errors_at(
-                &d,
-                missing_toggles,
-                &format!("permutations/0/components/{key}")
-            )
-            .len(),
-            1,
-            "{key}: {d:#?}"
-        );
+        for version in ["1.26.60", "1.26.70"] {
+            let base = document(
+                version,
+                &format!(
+                    r#"{{"description": {{"identifier": "demo:x"}}, "components": {{"{key}": {value}}}}}"#
+                ),
+            );
+            let block = loads(&base, &context());
+            assert!(
+                block
+                    .diagnostics()
+                    .iter()
+                    .all(|f| !missing_toggles(&f.code)),
+                "{version} {key}: {:#?}",
+                block.diagnostics()
+            );
+            if in_permutation {
+                let permutation = document(
+                    version,
+                    &format!(
+                        r#"{{"description": {{"identifier": "demo:x"}}, "components": {{}}, "permutations": [{{"condition": "1", "components": {{"{key}": {value}}}}}]}}"#
+                    ),
+                );
+                let _ = loads(&permutation, &context());
+            }
+        }
     }
 }
 
-/// `min`/`max` boxes in a permutation need the toggle there too, told at the permutation's
-/// component.
+/// `jukebox_playlist_source` is a 1.26.70 component and needs Upcoming Creator Features, in the
+/// base and in a permutation, told at the component.
 #[test]
-fn min_and_max_in_a_permutation_need_upcoming_creator_features() {
-    let min_max = document(
-        "1.26.60",
-        r#"{"description": {"identifier": "demo:x"}, "components": {}, "permutations": [{"condition": "1", "components": {"minecraft:collision_box": [{"min": [0, 0, 0], "max": [16, 8, 16]}]}}]}"#,
-    );
-    let d = rejected(&min_max, &context());
+fn jukebox_playlist_source_needs_creator_features() {
+    let base = newest(r#""minecraft:jukebox_playlist_source": {}"#);
+    let d = rejected(&base, &context());
     assert_eq!(
         errors_at(
             &d,
             missing_toggles,
-            "permutations/0/components/minecraft:collision_box"
+            "components/minecraft:jukebox_playlist_source"
         )
         .len(),
         1,
         "{d:#?}"
     );
-}
-
-/// The validator stops at its first failure: one toggle finding, whichever gates are passed.
-#[test]
-fn the_toggle_validator_reports_its_first_failure_alone() {
-    let two = newest(
-        r#""minecraft:enchantment_power_transmitter": true, "minecraft:neighbor_change": {}"#,
+    let permutation = document(
+        "1.26.70",
+        r#"{"description": {"identifier": "demo:x"}, "components": {}, "permutations": [{"condition": "1", "components": {"minecraft:jukebox_playlist_source": {}}}]}"#,
     );
-    let d = rejected(&two, &context());
+    let d = rejected(&permutation, &context());
     assert_eq!(
-        d.iter().filter(|f| missing_toggles(&f.code)).count(),
+        errors_at(
+            &d,
+            missing_toggles,
+            "permutations/0/components/minecraft:jukebox_playlist_source"
+        )
+        .len(),
         1,
         "{d:#?}"
     );
-    let horizontal = document(
-        "1.26.40",
-        r#"{"description": {"identifier": "demo:x", "traits": {"minecraft:multi_block": {"enabled_states": ["minecraft:multi_block_part"], "direction": "west"}}}, "components": {"minecraft:movable": {"movement_type": "popped"}, "minecraft:enchantment_power_transmitter": true}}"#,
+    let _ = loads(&permutation, &ucf());
+}
+
+/// A voxel shape identifier in a collision box needs the Voxel Shapes experiment, in the base
+/// and in a permutation, told at the component.
+#[test]
+fn a_collision_shape_needs_the_voxel_shapes_experiment() {
+    let base = newest(r#""minecraft:collision_box": "demo:half_slab""#);
+    let permutation = document(
+        "1.26.70",
+        r#"{"description": {"identifier": "demo:x"}, "components": {}, "permutations": [{"condition": "1", "components": {"minecraft:collision_box": "demo:half_slab"}}]}"#,
     );
-    let d = rejected(&horizontal, &context());
+    let needs = |c: &Code| c.id() == "block_server/collision_shape_needs_voxel_shapes";
+    for (text, path) in [
+        (&base, "components/minecraft:collision_box"),
+        (
+            &permutation,
+            "permutations/0/components/minecraft:collision_box",
+        ),
+    ] {
+        let d = rejected(text, &ucf());
+        assert_eq!(errors_at(&d, needs, path).len(), 1, "{path}: {d:#?}");
+        let _ = loads(text, &voxel_shapes());
+    }
+}
+
+/// A document below 1.26.70 has no such component: it is an unknown one, even with the experiment.
+#[test]
+fn jukebox_playlist_source_below_1_26_70_is_unknown() {
+    for version in ["1.26.20", "1.26.60", "1.21.0"] {
+        let text = document(
+            version,
+            r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:jukebox_playlist_source": {}}}"#,
+        );
+        let d = rejected(&text, &ucf());
+        assert_eq!(
+            errors_at(
+                &d,
+                unrecognized_component,
+                "components/minecraft:jukebox_playlist_source"
+            )
+            .len(),
+            1,
+            "{version}: {d:#?}"
+        );
+    }
+}
+
+/// The validator stops at its first failure: with `entity_storage` and the jukebox component both
+/// behind the toggle, one finding is told, at `entity_storage`, which is checked first. (The
+/// horizontal multi-block check, the validator's very first, applies below 1.26.50 where neither
+/// member exists, so it is never met with another; it has its own test above.)
+#[test]
+fn the_toggle_validator_tells_entity_storage_before_the_jukebox_component() {
+    let two = newest(
+        r#""minecraft:jukebox_playlist_source": {}, "minecraft:block_entity": {"entity_storage": true}"#,
+    );
+    let d = rejected(&two, &context());
     let toggles: Vec<_> = d.iter().filter(|f| missing_toggles(&f.code)).collect();
     assert_eq!(toggles.len(), 1, "{d:#?}");
     assert!(
@@ -447,35 +510,28 @@ fn the_toggle_validator_reports_its_first_failure_alone() {
             .location
             .json_path
             .to_string()
-            .ends_with("direction")
+            .ends_with("entity_storage"),
+        "{d:#?}"
     );
 }
 
-/// `container` and `entity_storage` of a block entity need Upcoming Creator Features, each
-/// told at its member.
+/// `entity_storage` of a block entity still needs Upcoming Creator Features, told at its member.
 #[test]
-fn container_and_entity_storage_need_upcoming_creator_features() {
-    for (member, value) in [
-        ("container", r#"{"slot_count": 9}"#),
-        ("entity_storage", "true"),
-    ] {
-        let d = rejected(
-            &newest(&format!(
-                r#""minecraft:block_entity": {{"{member}": {value}}}"#
-            )),
-            &context(),
-        );
-        assert_eq!(
-            errors_at(
-                &d,
-                missing_toggles,
-                &format!("components/minecraft:block_entity/{member}")
-            )
-            .len(),
-            1,
-            "{member}"
-        );
-    }
+fn block_entity_storage_still_needs_creator_features() {
+    let d = rejected(
+        &newest(r#""minecraft:block_entity": {"entity_storage": true}"#),
+        &context(),
+    );
+    assert_eq!(
+        errors_at(
+            &d,
+            missing_toggles,
+            "components/minecraft:block_entity/entity_storage"
+        )
+        .len(),
+        1,
+        "{d:#?}"
+    );
 }
 
 /// A legacy (below 1.26.20) horizontal
@@ -635,19 +691,20 @@ fn the_horizontal_multi_block_gate_stops_at_1_26_50() {
     let _ = loads(&with("1.26.50", horizontal), &context());
 }
 
-/// Without the experiment the component, whatever its value, needs Upcoming Creator Features.
+/// The component is released: the game's tests of it load without the experiment.
 #[test]
-fn enchantment_power_transmitter_needs_upcoming_creator_features() {
+fn enchantment_power_transmitter_needs_no_toggle() {
     for n in [1, 2] {
         let text = game_test_document(&format!("power_transmitter-{n}"));
-        {
-            let d = rejected(&text, &context());
-            assert!(
-                error_texts(&d).iter().any(|t| t
-                    == "To use 'minecraft:enchantment_power_transmitter', experimental creator features are required"),
-                "{n}: {d:#?}"
-            );
-        }
+        let block = loads(&text, &context());
+        assert!(
+            block
+                .diagnostics()
+                .iter()
+                .all(|f| !missing_toggles(&f.code)),
+            "{n}: {:#?}",
+            block.diagnostics()
+        );
     }
 }
 

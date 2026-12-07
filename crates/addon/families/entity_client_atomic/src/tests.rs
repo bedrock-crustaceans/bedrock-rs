@@ -142,8 +142,8 @@ clipping.reveal_boundary.margin 1e39 => loaded {"format_version": "beta","minecr
 clipping.reveal_boundary.margin 18446744073709551616 => loaded {"format_version": "beta","minecraft:atomic_client_entity": {"description": {"identifier": "demo:wisp"},"components": {"minecraft:companion_block_clipping": {"reveal_boundary": {"margin": 1.8446744e19}}}}} []
 clipping.reveal_boundary.margin [] => rejected [core/invalid_type Error minecraft:atomic_client_entity/components/minecraft:companion_block_clipping/reveal_boundary/margin 190+2]
 clipping.reveal_boundary.margin {} => rejected [core/invalid_type Error minecraft:atomic_client_entity/components/minecraft:companion_block_clipping/reveal_boundary/margin 190+2]
-scripts.initialize[0] "x" => loaded {"format_version": "beta","minecraft:atomic_client_entity": {"description": {"identifier": "demo:wisp","scripts": {"initialize": ["x"]}}}} []
-scripts.initialize[0] "5" => loaded {"format_version": "beta","minecraft:atomic_client_entity": {"description": {"identifier": "demo:wisp","scripts": {"initialize": ["5"]}}}} []
+scripts.initialize[0] "x" => loaded {"format_version": "beta","minecraft:atomic_client_entity": {"description": {"identifier": "demo:wisp","scripts": {"initialize": ["x"]}}}} [core/molang_not_checked Info minecraft:atomic_client_entity -]
+scripts.initialize[0] "5" => loaded {"format_version": "beta","minecraft:atomic_client_entity": {"description": {"identifier": "demo:wisp","scripts": {"initialize": ["5"]}}}} [core/molang_not_checked Info minecraft:atomic_client_entity -]
 scripts.initialize[0] 5 => rejected [core/invalid_type Error minecraft:atomic_client_entity/description/scripts/initialize/0 132+1]
 scripts.initialize[0] 0.5 => rejected [core/invalid_type Error minecraft:atomic_client_entity/description/scripts/initialize/0 132+3]
 scripts.initialize[0] -1 => rejected [core/invalid_type Error minecraft:atomic_client_entity/description/scripts/initialize/0 132+2]
@@ -179,13 +179,14 @@ const NULL_STRUCTS_EXPECTED: &str = r"rejected [core/invalid_type Error minecraf
 rejected [core/invalid_type Error minecraft:atomic_client_entity/components/minecraft:companion_block_clipping/reveal_boundary 179+4]
 ";
 
-/// The family compiles no Molang: its render controllers are plain names (the object form is
-/// refused on read) and its scripts plain strings, so the walk of even a hand-built entity
-/// with a condition visits nothing.
+/// The statements of `initialize` and `pre_animation` are the Molang fields of the family. The
+/// render controllers are names (the object form is refused on read, so the walk of even a
+/// hand-built condition visits nothing) and an `animate` entry's two expressions compile only
+/// in the client entity the game converts it into.
 #[test]
-fn the_molang_walk_visits_no_field() {
+fn the_molang_walk_visits_the_scripts_alone() {
     use bedrock_addon_core::id::EntityClientAtomicId;
-    use bedrock_addon_core::molang::{Molang, MolangFieldSpec, visit_fields_under};
+    use bedrock_addon_core::molang::{Molang, MolangFieldSpec, MolangSource, visit_fields_under};
     use bedrock_addon_json::JsonPath;
     use bedrock_addon_shared_visual::ControllerUse;
 
@@ -194,9 +195,15 @@ fn the_molang_walk_visits_no_field() {
     condition.insert("controller.render.wisp".to_owned(), Molang::Const(1.0));
     entity.description.render_controllers = Some(vec![ControllerUse::Conditional(condition)]);
     entity.description.scripts = Some(super::AtomicScripts {
-        initialize: Some(vec!["v.x = 1;".to_owned()]),
+        initialize: Some(vec![MolangSource::string_without_context("v.x = 1;")]),
         pre_animation: None,
-        animate: None,
+        animate: Some(vec![super::AnimateEntry::Conditional(
+            super::ConditionalAnimateEntry {
+                name: "idle".to_owned(),
+                blend_weight: Some(Molang::Const(0.5)),
+                condition: Some(Molang::Expr(MolangSource::string_without_context("v.on"))),
+            },
+        )]),
     });
     let mut seen = Vec::new();
     visit_fields_under(
@@ -205,5 +212,5 @@ fn the_molang_walk_visits_no_field() {
         &MolangFieldSpec::DEFAULT,
         |field| seen.push(field.path.to_string()),
     );
-    assert!(seen.is_empty(), "{seen:?}");
+    assert_eq!(seen, ["description/scripts/initialize/0"]);
 }

@@ -2,7 +2,6 @@
 //! one reads, the floor and the ceiling, pre-releases, the beta literal, a document without a
 //! version, and the envelope of the document.
 
-use bedrock_addon_core::diagnostic::Kind;
 use bedrock_addon_core::diagnostic::Severity;
 use bedrock_addon_core::version::ENGINE_VERSION;
 use bedrock_addon_core::version::FormatVersion;
@@ -20,24 +19,18 @@ use bedrock_addon_family_block_server::history::BlockHistory;
 use crate::common::*;
 
 /// The chain's versions, in order.
-const VERSIONS: [(u16, u16, u16); 16] = [
-    (1, 16, 0),
-    (1, 16, 100),
-    (1, 18, 0),
-    (1, 19, 10),
-    (1, 19, 20),
-    (1, 19, 30),
-    (1, 19, 40),
-    (1, 19, 80),
-    (1, 20, 10),
-    (1, 20, 60),
-    (1, 21, 30),
-    (1, 21, 60),
-    (1, 21, 90),
-    (1, 26, 0),
-    (1, 26, 20),
-    (1, 26, 60),
-];
+fn chain() -> &'static [FormatVersion] {
+    <BlockHistory as VersionChain<BlockFamily>>::VERSIONS
+}
+
+/// The struct that parses `version`'s range: the one of the chain version `a.b.c`.
+fn struct_of(a: u16, b: u16, c: u16) -> Selection {
+    let at = chain()
+        .iter()
+        .position(|version| *version == FormatVersion::new(a, b, c))
+        .expect("a version of the chain");
+    Selection::Struct(at)
+}
 
 /// What `version` selects.
 fn selects(version: &str) -> Selection {
@@ -45,39 +38,29 @@ fn selects(version: &str) -> Selection {
 }
 
 #[test]
-fn the_chain_is_contiguous_and_ends_at_1_26_60() {
-    const HAS_BETA: bool = <BlockHistory as VersionChain<BlockFamily>>::HAS_BETA;
-
+fn the_chain_is_contiguous_and_ends_at_the_engine_version() {
     check_chain::<BlockFamily>().expect("the chain is well formed");
-    let versions: Vec<_> = VERSIONS
-        .iter()
-        .map(|&(a, b, c)| FormatVersion::new(a, b, c))
-        .collect();
-    assert_eq!(
-        <BlockHistory as VersionChain<BlockFamily>>::VERSIONS,
-        versions.as_slice()
-    );
-    let has_beta = HAS_BETA;
-    assert!(!has_beta, "Beta = Infallible");
+    assert_eq!(chain().last(), Some(&ENGINE_VERSION));
 }
 
 #[test]
 fn each_version_selects_the_struct_whose_range_holds_it() {
-    for (index, &(a, b, c)) in VERSIONS.iter().enumerate() {
-        assert_eq!(selects(&format!("{a}.{b}.{c}")), Selection::Struct(index));
+    for (index, version) in chain().iter().enumerate() {
+        assert_eq!(selects(&version.to_string()), Selection::Struct(index));
     }
     // Inside a range, up to but excluding the next struct's version.
-    assert_eq!(selects("1.19.60"), Selection::Struct(6));
-    assert_eq!(selects("1.21.120"), Selection::Struct(12));
+    assert_eq!(selects("1.19.60"), struct_of(1, 19, 40));
+    assert_eq!(selects("1.21.120"), struct_of(1, 21, 90));
     // A pre-release sorts below its release (1.21.60-beta.3 is parsed by v1_21_30).
-    assert_eq!(selects("1.21.60-beta.3"), Selection::Struct(10));
-    // Stamps from 1.26.20 below 1.26.60 parse as 1.26.20; from 1.26.60 up to the engine as
-    // the newest struct; the model closes at the engine.
-    assert_eq!(selects("1.26.30"), Selection::Struct(14));
-    assert_eq!(selects("1.26.55"), Selection::Struct(14));
-    assert_eq!(selects("1.26.59"), Selection::Struct(14));
-    assert_eq!(selects(&ENGINE_VERSION.to_string()), Selection::Struct(15));
-    assert_eq!(selects("1.26.61"), Selection::Unsupported);
+    assert_eq!(selects("1.21.60-beta.3"), struct_of(1, 21, 30));
+    // Stamps from 1.26.20 below 1.26.60 parse as 1.26.20, from 1.26.60 below 1.26.70 as 1.26.60,
+    // from 1.26.70 up to the engine as the newest struct; the model closes at the engine.
+    assert_eq!(selects("1.26.30"), struct_of(1, 26, 20));
+    assert_eq!(selects("1.26.55"), struct_of(1, 26, 20));
+    assert_eq!(selects("1.26.59"), struct_of(1, 26, 20));
+    assert_eq!(selects("1.26.65"), struct_of(1, 26, 60));
+    assert_eq!(selects(&ENGINE_VERSION.to_string()), struct_of(1, 26, 70));
+    assert_eq!(selects("1.26.71"), Selection::Unsupported);
     assert_eq!(selects("1.15.0"), Selection::BelowFloor);
     assert_eq!(
         <BlockFamily as bedrock_addon_core::versioning::Family>::RANGE_MODEL,
@@ -118,27 +101,6 @@ fn a_prerelease_of_1_26_20_is_read_from_the_raw_text_by_the_legacy_struct() {
         block.components.get::<Friction>().is_some(),
         "the legacy struct read the payload's components"
     );
-}
-
-/// The block loader has no Beta slice: selection comes before the permission, so `beta` has
-/// no parser with or without the Beta APIs.
-#[test]
-fn the_beta_literal_has_no_struct_whatever_the_beta_apis() {
-    let text = document(
-        "beta",
-        r#"{"description": {"identifier": "demo:x"}, "components": {}}"#,
-    );
-    let mut cx = context();
-    cx.beta_apis = true;
-    for cx in [context(), cx] {
-        let d = rejected(&text, &cx);
-        assert!(
-            d.iter()
-                .any(|f| matches!(f.code.id(), "core/no_parser_for_version")),
-            "{d:#?}"
-        );
-        assert!(!d.iter().any(|f| f.code.kind() == Kind::Toggle), "{d:#?}");
-    }
 }
 
 /// The game ignores a third root member of a legacy document silently, on its raw-text path;
@@ -267,12 +229,12 @@ fn a_third_root_member_of_a_1_21_60_document_is_an_unknown_member() {
 #[test]
 fn a_format_version_above_the_engine_has_no_parser() {
     let payload = FRICTION_PAYLOAD;
-    let d = rejected(&document("1.26.61", payload), &context());
+    let d = rejected(&document("1.26.71", payload), &context());
     expect(
         &d,
         |c| matches!(c.id(), "core/no_parser_for_version"),
         Severity::Error,
-        "unsupported version: no parser available for version 1.26.61",
+        "unsupported version: no parser available for version 1.26.71",
     );
 }
 

@@ -8,7 +8,7 @@
 use bedrock_addon_core::version::{FormatVersion, known};
 
 /// The newest format version: the newest struct of the history chain (`Versioned::VERSION`).
-pub(crate) const VERSION: FormatVersion = known::V1_26_60;
+pub(crate) const VERSION: FormatVersion = known::V1_26_70;
 
 /// The newest format version a goal's typed read has rules for: what a strict goal parse
 /// without a document version reads as.
@@ -29,10 +29,28 @@ pub(crate) const LAST_JSON_STRUCT: FormatVersion = known::V1_26_40;
 /// (with no reader before it).
 pub(crate) const BRAIN_1_26_50: FormatVersion = known::V1_26_50;
 
-/// The Brain keys first bound in the 1.26.50 slice ([`BRAIN_1_26_50`]).
-pub(crate) const BRAIN_1_26_50_KEYS: [&str; 4] = [
-    "minecraft:memory_behavior.jump_to_block",
-    "minecraft:memory_behavior.prepare_ram_attack",
-    "minecraft:memory_behavior.ram_attack",
-    "minecraft:memory_sensor.find_ram_charge_position",
+/// The components no slice below a version binds and no legacy reader reads, each with the
+/// first version that binds it: an unknown component in a document below it.
+pub(crate) const UNBOUND_BELOW: [(&str, FormatVersion); 7] = [
+    ("minecraft:air_drag_modifier", known::V1_26_30),
+    ("minecraft:bounciness", known::V1_26_30),
+    ("minecraft:can_stand_on_brittle_ice", known::V1_26_60),
+    ("minecraft:memory_behavior.jump_to_block", BRAIN_1_26_50),
+    (
+        "minecraft:memory_behavior.prepare_ram_attack",
+        BRAIN_1_26_50,
+    ),
+    ("minecraft:memory_behavior.ram_attack", BRAIN_1_26_50),
+    (
+        "minecraft:memory_sensor.find_ram_charge_position",
+        BRAIN_1_26_50,
+    ),
+];
+
+/// The components only the beta slice binds (1.26.70's `Beta::ActorDefinitions`): no stable
+/// document has them.
+pub(crate) const BETA_ONLY_KEYS: [&str; 3] = [
+    "minecraft:entity_rotation_always_follows_head",
+    "minecraft:spherical_look_control",
+    "minecraft:time_marker_sensor",
 ];

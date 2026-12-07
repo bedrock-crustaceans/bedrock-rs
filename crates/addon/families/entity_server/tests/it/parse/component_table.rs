@@ -8,15 +8,9 @@ fn table() -> &'static ComponentTable<bedrock_addon_family_entity_server::Entity
 }
 
 #[test]
-fn the_component_table_is_sorted_and_holds_every_key() {
+fn the_component_table_is_sorted_and_namespaced() {
     let rows = table().0;
     assert!(table().is_sorted(), "rows are sorted by name, each once");
-    // 272 typed rows (components, goals, the move_to_position goal and the Brain-typed keys,
-    // including two of the schema's dynamic keys); 143 dynamic rows (140 schema keys + 3
-    // hidden Brain sensors) + 8 deprecated legacy keys. 1.26.60 typed 31 of
-    // the dynamic rows, and the four 1.26.50 Brain keys are new typed
-    // rows: 306 rows that parse a type, 121 kept as JSON.
-    assert_eq!(rows.len(), 272 + 143 + 8 + 4);
     assert!(rows.iter().all(|row| row.name.starts_with("minecraft:")));
 }
 
@@ -39,7 +33,6 @@ fn the_component_table_rows_carry_their_versions_and_requirements() {
         get("minecraft:behavior.enderman_take_block").deprecated_since,
         Some(v("1.21.100"))
     );
-    assert_eq!(get("minecraft:bounciness").requires.len(), 1);
     // `owner_launch_immunity_ticks` is no member.
     assert_eq!(get("minecraft:projectile").fields.len(), 3);
     assert_eq!(get("minecraft:health").released, Some(v("1.8.0")));

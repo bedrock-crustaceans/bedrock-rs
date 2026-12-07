@@ -10,7 +10,6 @@ use super::super::common::*;
 #[test]
 fn a_1_26_50_start_sound_takes_any_sound_name() {
     let document = loads(&gtest("use_modifiers-1"), &third_party());
-    assert!(!document.version().upgraded);
     let modifiers = document.components.get::<UseModifiers>().unwrap();
     assert_eq!(
         modifiers.start_sound.as_ref().unwrap().as_str(),

@@ -1,4 +1,4 @@
-//! Format 1.26.50: the struct and the step to 1.26.60, the newest.
+//! Format 1.26.50: the struct and the step to 1.26.60.
 //!
 //! The struct is the newest struct's shape read at 1.26.50: every component that 1.26.50 types
 //! is read strictly, and the 31 keys vanilla first types at 1.26.60 (27 components, 4 goals) are
@@ -30,16 +30,16 @@ impl VersionStruct for Entity {
     }
 
     fn write(&self) -> Result<Value, EncodeError> {
-        write::payload(&self.0)
+        write::payload(&self.0, false)
     }
 }
 
 /// 1.26.50 → 1.26.60: the 31 first-typed conversions, done by the read of the struct (the
 /// components the document's version does not type yet are read leniently).
 impl Upgrade for Entity {
-    type Next = crate::Entity;
+    type Next = super::v1_26_60::Entity;
 
     fn upgrade(self, _: &mut UpgradeCx<'_>) -> Self::Next {
-        self.0
+        super::v1_26_60::Entity(self.0)
     }
 }

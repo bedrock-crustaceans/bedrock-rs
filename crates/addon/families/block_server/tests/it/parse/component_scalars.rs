@@ -1,5 +1,5 @@
 //! The plain members of the typed components, read in a legacy document (the non-strict
-//! reader), a 1.26.20 one and a 1.26.60 one (the strict reader) from every JSON type at their
+//! reader), a 1.26.20 one and a 1.26.70 one (the strict reader) from every JSON type at their
 //! scalar places. Each line pins what the load says (code, severity, path, span) and, when the
 //! block loads, the component written back. The members were strict wrappers and the scalar
 //! shorthands were checked by hand; this table is what they read, and the scalar
@@ -111,6 +111,9 @@ const VALUES: &[(&str, &[&str])] = &[
             "true",
             "5",
             "\"true\"",
+            r#"{"base_time_to_destroy": 1}"#,
+            r#"{"base_time_to_destroy": true}"#,
+            r#"{"base_time_to_destroy": -1}"#,
             r#"{"seconds_to_destroy": 1}"#,
             r#"{"seconds_to_destroy": true}"#,
             r#"{"seconds_to_destroy": "1"}"#,
@@ -323,7 +326,7 @@ fn line(version: &str, key: &str, value: &str, cx: &LoadContext) -> String {
 fn the_components_read_every_scalar_as_pinned() {
     let cx = ungated();
     let mut table = String::new();
-    for version in ["1.21.60", "1.26.20", "1.26.60"] {
+    for version in ["1.21.60", "1.26.20", "1.26.70"] {
         for (key, values) in VALUES {
             for value in *values {
                 table.push_str(&line(version, key, value, &cx));

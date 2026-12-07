@@ -9,8 +9,10 @@
 //! members: a number beyond `f32` there is a type error.
 
 use bedrock_addon_core::diagnostic::codes as core_codes;
-use bedrock_addon_core::diagnostic::{Diagnostic, Diagnostics};
-use bedrock_addon_core::read::Profile;
+use bedrock_addon_core::diagnostic::{Code, Diagnostic, Diagnostics};
+use bedrock_addon_core::molang::{Molang, MolangSource};
+use bedrock_addon_core::read::{Node, Profile, Read};
+use bedrock_addon_core::schema::{FromJson, read_each};
 use bedrock_addon_core::version::FormatVersion;
 use bedrock_addon_core::versioning::{
     BETA_VERSION, ParseCx, VersionStruct, Versioned, read_payload_with, write_payload,
@@ -57,6 +59,37 @@ impl VersionStruct for EntityClientAtomic {
     fn write(&self) -> Result<Value, EncodeError> {
         write_payload(self)
     }
+}
+
+/// `name` of an `animate` entry (`read_with`): a string that is not empty.
+pub(super) fn name(node: &Node<'_>, read: &mut Read<'_>) -> Option<String> {
+    let name = String::from_json(node, read)?;
+    if name.is_empty() {
+        // `StringConstraint::rejectEmpty`.
+        read.refuse(node, Code::from(&core_codes::INVALID_VALUE));
+        return None;
+    }
+    Some(name)
+}
+
+/// `initialize` and `pre_animation` (`read_with`): a list of strings, each a statement of its
+/// own. The object form of an expression is no string here.
+pub(super) fn statements(node: &Node<'_>, read: &mut Read<'_>) -> Option<Vec<MolangSource>> {
+    read_each(node, read, |element, read| {
+        let text = String::from_json(element, read)?;
+        Some(MolangSource::string_without_context(text))
+    })
+}
+
+/// `blend_weight` and `condition` of an `animate` entry (`read_with`): the game's expression
+/// node, a string, a number or the versioned object. A bool, an array and `null` are a wrong
+/// type, where the Molang leaf of the other families takes a bool.
+pub(super) fn expression(node: &Node<'_>, read: &mut Read<'_>) -> Option<Molang> {
+    if node.value().is_bool() {
+        read.wrong_type(node);
+        return None;
+    }
+    Molang::from_json(node, read)
 }
 
 /// Every float the entity writes that has a minimum of 0, with its members below the payload.

@@ -148,25 +148,50 @@ fn two_versions_of_one_component_keep_the_newer() {
     assert!(!keys.contains(&"minecraft:lookat".to_owned()), "{keys:?}");
 }
 
-/// The table's `requires`: `bounciness` before its 1.26.30 release needs the Beta APIs toggle,
-/// and with it nothing is told.
+/// The game binds `bounciness` and `air_drag_modifier` in its 1.26.30 slice onward: in a document
+/// below it they are unknown components whatever is turned on, the Beta APIs and a base-game pack
+/// included.
 #[test]
-fn bounciness_before_its_release_needs_the_beta_apis_toggle() {
-    let text = with_components("1.26.20", r#""minecraft:bounciness": {}"#);
-    let gated = outcome(&text, &cx());
-    assert_eq!(
-        with_code(&gated.diagnostics, "core/turn_on_toggle_before").len(),
-        1,
-        "{:#?}",
-        gated.diagnostics
-    );
+fn bounciness_and_air_drag_modifier_are_unknown_components_below_1_26_30() {
     let mut beta = cx();
     beta.beta_apis = true;
-    let (_, found) = stable(&text, &beta);
-    assert!(
-        found.iter().all(|f| f.code.kind() != Kind::Toggle),
-        "{found:#?}"
-    );
+    let mut base_game = cx();
+    base_game.is_base_game_pack = true;
+    for key in ["minecraft:bounciness", "minecraft:air_drag_modifier"] {
+        let text = with_components("1.26.20", &format!(r#""{key}": {{}}"#));
+        for (name, load) in [
+            ("default", cx()),
+            ("beta APIs", beta.clone()),
+            ("base game", base_game.clone()),
+        ] {
+            let refused = outcome(&text, &load);
+            assert!(
+                refused.value.is_none(),
+                "{key} {name}: {:#?}",
+                refused.diagnostics
+            );
+            let unknown = with_code(&refused.diagnostics, "core/unrecognized_component");
+            assert_eq!(unknown.len(), 1, "{key} {name}: {:#?}", refused.diagnostics);
+            assert_eq!(
+                unknown[0].location.json_path.to_string(),
+                format!("minecraft:entity/components/{key}")
+            );
+            assert!(
+                refused
+                    .diagnostics
+                    .iter()
+                    .all(|f| f.code.kind() != Kind::Toggle),
+                "{key} {name}: {:#?}",
+                refused.diagnostics
+            );
+        }
+        // From 1.26.30 the game binds it.
+        let (_, found) = stable(
+            &with_components("1.26.30", &format!(r#""{key}": {{}}"#)),
+            &cx(),
+        );
+        assert!(found.is_empty(), "{key}: {found:#?}");
+    }
 }
 
 /// From its deprecation `behavior.enderman_take_block` is no component of the schema: an error

@@ -1,5 +1,5 @@
-//! `minecraft:collision_box` of the 1.26.60 document: `true` / `false` or up to 16
-//! boxes, each by `origin`/`size` (the 1.26.20 reading) or by `min`/`max`.
+//! `minecraft:collision_box`: `true` / `false` or up to 16 boxes, each by `origin`/`size` (below
+//! 1.26.70) or by `min`/`max` (from 1.26.70).
 
 use crate::codes;
 use bedrock_addon_core::diagnostic::codes as core_codes;
@@ -15,9 +15,10 @@ use bedrock_addon_json::JsonPath;
 
 /// `minecraft:collision_box`: what entities collide with.
 ///
-/// JSON: `true` / `false`, or an array of at most 16 boxes. A 1.26.20 document may write one
+/// JSON: `true` / `false`, an array of at most 16 boxes, or (from 1.26.70) a voxel shape's
+/// identifier. A 1.26.20 document may write one
 /// box as an object; the 1.26.20 → 1.26.60 step makes it an array of one, and a document of
-/// 1.26.60 or later may not: the 1.26.60 component is a `bool` or an array of boxes, with no
+/// 1.26.60 or later may not: the component is a `bool` or an array of boxes, with no
 /// single-object alternative.
 #[derive(Clone, Debug, PartialEq, Schema)]
 #[schema(untagged)]
@@ -27,14 +28,39 @@ pub enum CollisionBox {
     Enabled(bool),
     /// The boxes.
     Boxes(Vec<CollisionBoundingBox>),
+    /// A voxel shape by its identifier (1.26.70, the Voxel Shapes experiment): `minecraft:empty`,
+    /// `minecraft:unit_cube` or a shape of a pack.
+    Shape(String),
+}
+
+/// [`CollisionBox`] as a document below 1.26.70 holds it: a `bool` or an array of boxes, with no
+/// shape identifier. Read by [`super::parse_collision_box`].
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[schema(untagged)]
+#[repr(u8)]
+pub(super) enum BoxesOrBool {
+    /// The full block (`true`) or none (`false`).
+    Enabled(bool),
+    /// The boxes.
+    Boxes(Vec<CollisionBoundingBox>),
+}
+
+impl From<BoxesOrBool> for CollisionBox {
+    fn from(old: BoxesOrBool) -> Self {
+        match old {
+            BoxesOrBool::Enabled(enabled) => CollisionBox::Enabled(enabled),
+            BoxesOrBool::Boxes(boxes) => CollisionBox::Boxes(boxes),
+        }
+    }
 }
 
 impl CollisionBox {
-    /// The boxes it describes: none for `false`, the full block for `true`.
+    /// The boxes it describes: none for `false`, the full block for `true`, and none for a shape
+    /// (which only resolves where the shape's file is read).
     pub fn boxes(&self) -> Vec<CollisionBoundingBox> {
         match self {
             CollisionBox::Enabled(true) => vec![CollisionBoundingBox::default()],
-            CollisionBox::Enabled(false) => Vec::new(),
+            CollisionBox::Enabled(false) | CollisionBox::Shape(_) => Vec::new(),
             CollisionBox::Boxes(boxes) => boxes.clone(),
         }
     }
@@ -42,10 +68,11 @@ impl CollisionBox {
 
 /// One box of `minecraft:collision_box` in sixteenths of a block.
 ///
-/// JSON: `{"origin", "size"}` (relative to the block's bottom centre, as 1.26.20 reads a box)
-/// or `{"min", "max"}` (from the block's bottom-left corner, 1.26.60); every member optional,
-/// and the two pairs exclusive. With neither pair the box is the full block. A box of a
-/// document below 1.26.60 is converted to `min`/`max` by the upgrade
+/// JSON: `{"origin", "size"}` (relative to the block's bottom centre, as a document below
+/// 1.26.70 reads a box) or `{"min", "max"}` (from the block's bottom-left corner, 1.26.70);
+/// every member optional, and the two pairs exclusive: a document reads the pair of its own
+/// version and holds the other as unknown members. With neither pair the box is the full
+/// block. A box of a document below 1.26.70 is converted to `min`/`max` by the upgrade
 /// ([`CollisionBoundingBox::from_origin_size`]).
 #[derive(Clone, Debug, PartialEq, Schema)]
 pub struct CollisionBoundingBox {
@@ -57,9 +84,9 @@ pub struct CollisionBoundingBox {
     /// absent, as 1.26.20 reads it.
     #[schema(fallback = FULL_SIZE)]
     pub size: Option<Vec3>,
-    /// The minimum corner (JSON `min`, 1.26.60); x and z in `0..=16`, y in `0..=24`.
+    /// The minimum corner (JSON `min`, 1.26.70); x and z in `0..=16`, y in `0..=24`.
     pub min: Option<Vec3>,
-    /// The maximum corner (JSON `max`, 1.26.60); x and z in `0..=16`, y in `0..=24`.
+    /// The maximum corner (JSON `max`, 1.26.70); x and z in `0..=16`, y in `0..=24`.
     pub max: Option<Vec3>,
 }
 
@@ -69,7 +96,7 @@ impl CollisionBoundingBox {
         self.min.is_some() || self.max.is_some()
     }
 
-    /// The box `origin`/`size` names as the 1.26.20 → 1.26.60 step gives it.
+    /// The box `origin`/`size` names as the 1.26.60 → 1.26.70 step gives it.
     /// `a = origin + (8, 0, 8)`, `b = a + size`, `lo`/`hi` their componentwise minimum and
     /// maximum, `min = (16 − hi.x, lo.y, lo.z)`, `max = (16 − lo.x, hi.y, hi.z)`: the x axis
     /// is mirrored. Only `min` and `max` are set.
@@ -112,9 +139,11 @@ impl CollisionBoundingBox {
     }
 }
 
-/// The version of the 1.26.60 document, from which `min`/`max` are bound and the one-box
-/// object is not.
+/// The version of the 1.26.60 document, from which the one-box object is no alternative.
 const V1_26_60: FormatVersion = known::V1_26_60;
+/// The version of the 1.26.70 document, from which a box is `min`/`max` and no longer
+/// `origin`/`size`.
+const V1_26_70: FormatVersion = known::V1_26_70;
 /// The first version vanilla reads with the cereal document.
 const V1_26_20: FormatVersion = known::V1_26_20;
 /// The most boxes the game's constraint allows; the 1.26.20 constraint allows the same number.
@@ -124,14 +153,16 @@ const MAX_BOXES: usize = 16;
 /// (`raw`, at `at`), and whether it is one box written as an object:
 ///
 /// - below 1.26.60 (the 1.26.20 struct, and the conversion of a legacy document): `min` and
-///   `max` are no members of the 1.26.20 box (an `UnrecognizedField` each, which the strict
+///   `max` are no members of the box (an `UnrecognizedField` each, which the strict
 ///   slice makes an error; the value is kept with the box's unknown members); in a cereal
 ///   document the 1.26.20 constraint holds: at most 16 boxes, each member in its range, each
 ///   box inside `(0, 0, 0)`–`(16, 24, 16)` with the 1.26.20 text, an error that fails the
 ///   block (the game refuses to load a block whose collision description overflows these limits);
 /// - from 1.26.60: the object is no alternative of the component (`InvalidType`, an error;
 ///   the component's schema is a variant of a bool or a vector of boxes, so an object matches
-///   neither), and the 1.26.60 constraint holds.
+///   neither). A box binds `origin`/`size` alone below 1.26.70 and `min`/`max` alone from it:
+///   the pair of the other version is an unknown member, an error, and the constraint of the
+///   version holds on the pair it reads.
 pub(crate) fn read_collision_box(
     map: &mut ComponentMap<BlockComponent>,
     one: bool,
@@ -150,23 +181,31 @@ pub(crate) fn read_collision_box(
         }
         path
     };
-    if version >= V1_26_60 {
-        if one {
-            d.push(Diagnostic::of(&core_codes::INVALID_TYPE).at(at.clone()));
-            return false;
-        }
-        newest_constraint(boxes, at, d);
+    if version >= V1_26_60 && one {
+        d.push(Diagnostic::of(&core_codes::INVALID_TYPE).at(at.clone()));
         return false;
     }
+    // The pair the version does not bind.
+    let unbound = if version >= V1_26_70 {
+        ["origin", "size"]
+    } else {
+        ["min", "max"]
+    };
     for (index, b) in boxes.iter_mut().enumerate() {
-        for (name, slot) in [("min", &mut b.min), ("max", &mut b.max)] {
+        for name in unbound {
+            let slot = match name {
+                "origin" => &mut b.origin,
+                "size" => &mut b.size,
+                "min" => &mut b.min,
+                _ => &mut b.max,
+            };
             if let Some(value) = slot.take() {
                 let mut path = box_at(index);
                 path.push(name);
-                // `min` and `max` are unknown members of this box, at `unknown` (the strict
-                // slice's error, which refuses the block). Below 1.26.20 the game's description
-                // binds `origin` and `size` alone and says nothing of an unknown member, so the
-                // crate reports it as an information.
+                // An unknown member of this box, at `unknown` (the strict slice's error, which
+                // refuses the block). Below 1.26.20 the game's description binds origin and size
+                // alone and says nothing of an unknown member, so the crate reports it as an
+                // information.
                 let severity = if version >= V1_26_20 {
                     unknown
                 } else {
@@ -183,6 +222,10 @@ pub(crate) fn read_collision_box(
                 d.unknown_mut().put(&box_at(index), name, json);
             }
         }
+    }
+    if version >= V1_26_60 {
+        newest_constraint(boxes, at, version, d);
+        return false;
     }
     if version >= V1_26_20
         && let Some(finding) = legacy_constraint(boxes, one, at)
@@ -218,39 +261,48 @@ pub(crate) fn legacy_constraint(
     Some(Diagnostic::of(limit.with(["(0, 0, 0)", "(16, 24, 16)"])).at(at.clone()))
 }
 
-/// The 1.26.60 constraint: at most 16 boxes; each member in its
-/// range; `origin`/`size` not with `min`/`max`; the union of the other boxes inside
-/// `MIN_BOUNDS`–`MAX_BOUNDS`. Each break is an error.
-fn newest_constraint(boxes: &[CollisionBoundingBox], at: &JsonPath, d: &mut Diagnostics) {
+/// A member of a box a version binds: its name, how to read it and its range per axis.
+type Member = (
+    &'static str,
+    fn(&CollisionBoundingBox) -> Option<Vec3>,
+    [(f32, f32); 3],
+);
+
+/// The constraint of 1.26.60 and later: at most 16 boxes; each member of the pair the version
+/// binds in its range; the union of the boxes inside `MIN_BOUNDS`–`MAX_BOUNDS`. Each break is an
+/// error.
+fn newest_constraint(
+    boxes: &[CollisionBoundingBox],
+    at: &JsonPath,
+    version: FormatVersion,
+    d: &mut Diagnostics,
+) {
     if boxes.len() > MAX_BOXES {
         d.push(Diagnostic::of(&core_codes::INVALID_VALUE).at(at.clone()));
         return;
     }
-    // The union of the boxes that are no combined `origin`/`size` + `min`/`max` box: the
-    // game logs a combined box and goes on without it.
-    let mut union = Vec::with_capacity(boxes.len());
+    let members: [Member; 2] = if version >= V1_26_70 {
+        [
+            ("min", |b| b.min, MIN_MAX_RANGES),
+            ("max", |b| b.max, MIN_MAX_RANGES),
+        ]
+    } else {
+        [
+            ("origin", |b| b.origin, ORIGIN_RANGES),
+            ("size", |b| b.size, SIZE_RANGES),
+        ]
+    };
     for (index, b) in boxes.iter().enumerate() {
-        let path = at.index(index);
-        for (name, value, ranges) in [
-            ("origin", b.origin, ORIGIN_RANGES),
-            ("size", b.size, SIZE_RANGES),
-            ("min", b.min, MIN_MAX_RANGES),
-            ("max", b.max, MIN_MAX_RANGES),
-        ] {
-            if !in_ranges(value, ranges) {
-                let member = path.child(name);
+        for (name, value, ranges) in members {
+            if !in_ranges(value(b), ranges) {
+                let member = at.index(index).child(name);
                 d.push(Diagnostic::of(&core_codes::INVALID_VALUE).at(member));
             }
         }
-        if (b.origin.is_some() || b.size.is_some()) && b.has_min_max() {
-            d.push(Diagnostic::of(&codes::BOX_FORMS_MIXED).at(path));
-            continue;
-        }
-        union.push(b.corners());
     }
     // The union must lie within the bounds; the game's one message is "Invalid box bounds"
     // inserted at the start of the area text.
-    if !union.iter().all(|corners| within(*corners)) {
+    if !boxes.iter().all(|b| within(b.corners())) {
         d.push(
             Diagnostic::of(
                 codes::BOX_BOUNDS.with(["(0, 0, 0)".to_owned(), "(16, 24, 16)".to_owned()]),

@@ -1,5 +1,5 @@
-//! The constraints of an atomic client entity's numbers: every side and companion float is
-//! at least zero.
+//! The constraints of an atomic client entity: every side and companion float is at least zero,
+//! and every `animate` entry names an animation of `animations`.
 
 use bedrock_addon_core::diagnostic::Severity;
 
@@ -92,4 +92,45 @@ fn the_companion_floats_are_at_least_zero() {
             &format!("{clipping}/{at}"),
         );
     }
+}
+
+/// An `animate` entry is an alias, not an expression: a name that is no key of `animations` fails
+/// the file, whatever the text.
+#[test]
+fn an_animate_name_missing_from_animations_rejects_the_entity() {
+    let members = r#""scripts": {"animate": ["v.foo = 1;"]}"#;
+    let d = rejected(atomic(&wisp(members, ""), &cx()));
+    expect_at(
+        &d,
+        "entity_client_atomic/animation_alias_missing",
+        Severity::Error,
+        &format!("{DESCRIPTION}/scripts/animate/0"),
+    );
+    expect_at(
+        &d,
+        "entity_client_atomic/contains_invalid_molang",
+        Severity::Error,
+        DESCRIPTION,
+    );
+}
+
+/// The object form of an entry names its animation by its `name`.
+#[test]
+fn every_animate_name_in_animations_loads() {
+    let members = r#""animations": {"default_controller": "controller.animation.test.default", "conditional_controller": "controller.animation.test.conditional"}, "scripts": {"animate": ["default_controller", {"name": "conditional_controller", "condition": "v.enabled"}]}"#;
+    let document = loaded(atomic(&wisp(members, ""), &cx()));
+    silent(document.diagnostics());
+}
+
+/// An object entry whose `name` is no key of `animations` fails the file, as a string entry does.
+#[test]
+fn an_object_animate_entry_naming_a_missing_animation_rejects_the_entity() {
+    let members = r#""animations": {"default_controller": "controller.animation.test.default"}, "scripts": {"animate": ["default_controller", {"name": "conditional_controller", "condition": "v.enabled"}]}"#;
+    let d = rejected(atomic(&wisp(members, ""), &cx()));
+    expect_at(
+        &d,
+        "entity_client_atomic/animation_alias_missing",
+        Severity::Error,
+        &format!("{DESCRIPTION}/scripts/animate/1"),
+    );
 }

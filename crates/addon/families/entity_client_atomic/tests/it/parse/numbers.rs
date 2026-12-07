@@ -136,7 +136,19 @@ fn clamped_sides_whose_text_occurs_earlier_are_found_at_their_members() {
         let document = loaded(atomic(&text, &cx()));
         clamp_warning_is_at(document.diagnostics(), HEIGHT_AT, height, token.len());
         clamp_warning_is_at(document.diagnostics(), WIDTH_AT, width, token.len());
-        assert_eq!(document.diagnostics().len(), 2);
+        // The script is not compiled without the check, which the load tells once.
+        let told = |code: &'static str| {
+            document
+                .diagnostics()
+                .iter()
+                .filter(move |f| f.code.id() == code)
+                .count()
+        };
+        assert_eq!(told("core/invalid_value"), 2);
+        assert_eq!(
+            document.diagnostics().len(),
+            2 + told("core/molang_not_checked")
+        );
         assert_eq!(
             document.aabb_dimensions(),
             Some(&AabbDimensions::new(f32::MAX, f32::MAX))

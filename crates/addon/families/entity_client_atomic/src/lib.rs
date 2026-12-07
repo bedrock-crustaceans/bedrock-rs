@@ -5,6 +5,7 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 pub mod codes;
+mod molang;
 mod read;
 #[cfg(test)]
 mod tests;
@@ -12,7 +13,7 @@ mod tests;
 use bedrock_addon_core::__private::Sealed;
 use bedrock_addon_core::diagnostic::codes as core_codes;
 use bedrock_addon_core::diagnostic::{
-    Code, Diagnostic, DiagnosticDetail, Diagnostics, Severity, builders,
+    Code, Diagnostic, DiagnosticDetail, Diagnostics, Phase, Severity, builders,
 };
 use bedrock_addon_core::document::{
     CombineRule, Content, Contribution, Definition, Document, JsonContent, NoBeta, Notice, Origin,
@@ -25,15 +26,17 @@ use bedrock_addon_core::id::{
 };
 use bedrock_addon_core::load::DocumentSource;
 use bedrock_addon_core::load::{CollectionLoader, LoadContext, StackCx, Walk, WalkFile};
+use bedrock_addon_core::molang::{Molang, MolangSource};
 use bedrock_addon_core::pack_identity::{PackPath, PackRef, PackSide};
 use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::{
     BETA_VERSION, BetaPermission, Envelope, Family, InputKind, Loaded, MissingVersion,
-    NoComponents, NoStable, Reading, StructIndex, load, write_envelope,
+    NoComponents, NoStable, Reading, StructIndex, ValidateCx, load, write_envelope,
 };
 use bedrock_addon_json::UnknownMembers;
 use bedrock_addon_json::Writing;
+use bedrock_addon_json::parse::{Options, parse};
 use bedrock_addon_json::{
     EncodeError, JsonSlice, PrepareError, Prepared, WriteStyle, last_wins, write_text,
 };
@@ -107,30 +110,74 @@ fn no_conditions(
 ) {
 }
 
-/// `scripts` of an atomic client entity: three lists of plain strings. The Molang statements
-/// are kept as text; nothing compiles them when the document loads.
+/// `scripts` of an atomic client entity: the Molang statements run once and before the
+/// animations, and the animations to play. Each statement is a string, compiled when the
+/// document loads (see [`molang`]).
 #[derive(Clone, Debug, PartialEq, Schema)]
+#[schema(molang = molang::SCRIPT)]
 pub struct AtomicScripts {
     /// `initialize`: Molang statements run once.
-    pub initialize: Option<Vec<String>>,
+    #[schema(read_with = read::statements)]
+    pub initialize: Option<Vec<MolangSource>>,
     /// `pre_animation`: Molang statements run before the animations.
-    pub pre_animation: Option<Vec<String>>,
-    /// `animate`: the animations to play, by their `animations` short name; names only.
-    pub animate: Option<Vec<String>>,
+    #[schema(read_with = read::statements)]
+    pub pre_animation: Option<Vec<MolangSource>>,
+    /// `animate`: the animations to play, each a name or a [`ConditionalAnimateEntry`].
+    pub animate: Option<Vec<AnimateEntry>>,
 }
 
-/// `components` of an atomic client entity. The engine knows three components; any other key
-/// is an error (the behaviour-pack entity's `minecraft:collision_box` among them).
+/// An entry of `scripts.animate`: the short name of an animation in `animations`, or an object
+/// that names it and may weight or condition it. The `{ name: condition }` object of a client
+/// entity is no entry here.
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[schema(untagged)]
+pub enum AnimateEntry {
+    /// An animation played always, by its `animations` short name.
+    Name(String),
+    /// An animation played under a `blend_weight` or a `condition`.
+    Conditional(ConditionalAnimateEntry),
+}
+
+/// `{"name", "blend_weight", "condition"}`: an animation of `animations` with the Molang that
+/// weights or conditions it. The game uses the `blend_weight` when both are written. Neither is
+/// compiled when the document loads.
+#[derive(Clone, Debug, PartialEq, Schema)]
+#[schema(molang_with = no_molang)]
+pub struct ConditionalAnimateEntry {
+    /// `name`: a short name of `animations`; not empty.
+    #[schema(read_with = read::name)]
+    pub name: String,
+    /// `blend_weight`: a number, a string or `{"expression", "version"}`; no bool.
+    #[schema(read_with = read::expression)]
+    pub blend_weight: Option<Molang>,
+    /// `condition`: as `blend_weight`.
+    #[schema(read_with = read::expression)]
+    pub condition: Option<Molang>,
+}
+
+/// The Molang walk of an entry (`molang_with`): its two expressions run through the converted
+/// client entity, not when the atomic one loads, so nothing is visited.
+fn no_molang(
+    _: &mut ConditionalAnimateEntry,
+    _: &mut bedrock_addon_core::molang::MolangVisitor<'_>,
+) {
+}
+
+/// `components` of an atomic client entity. The engine knows three components, of which only
+/// the box does anything from 1.26.70; any other key is an error (the behaviour-pack entity's
+/// `minecraft:collision_box` among them).
 #[derive(Clone, Debug, PartialEq, Schema)]
 #[schema(unknown = "component")]
 pub struct Components {
     /// `minecraft:aabb_dimensions`.
     #[schema(rename = "minecraft:aabb_dimensions")]
     pub aabb_dimensions: Option<AabbDimensions>,
-    /// `minecraft:companion_block_avoidance`.
+    /// `minecraft:companion_block_avoidance`: read, without effect from 1.26.70 (the game
+    /// registers no runtime component for it and logs nothing).
     #[schema(rename = "minecraft:companion_block_avoidance")]
     pub companion_block_avoidance: Option<CompanionBlockAvoidance>,
-    /// `minecraft:companion_block_clipping`.
+    /// `minecraft:companion_block_clipping`: read, without effect from 1.26.70 (as
+    /// [`companion_block_avoidance`](Self::companion_block_avoidance)).
     #[schema(rename = "minecraft:companion_block_clipping")]
     pub companion_block_clipping: Option<CompanionBlockClipping>,
 }
@@ -359,6 +406,21 @@ bedrock_addon_core::version_chain! {
         Beta(EntityClientAtomic);
 }
 
+/// Whether the compile check rejected a statement of the scripts.
+#[cfg(feature = "molang")]
+fn script_rejected(cx: &ValidateCx<'_>) -> bool {
+    use bedrock_addon_core::molang::MolangOutcome;
+    cx.molang_failures
+        .iter()
+        .any(|failure| matches!(failure.outcome, MolangOutcome::Failed(_)))
+}
+
+/// Without the compile check no statement is rejected.
+#[cfg(not(feature = "molang"))]
+fn script_rejected(_: &ValidateCx<'_>) -> bool {
+    false
+}
+
 impl Family for AtomicFamily {
     const NAME: &'static str = "atomic_client_entity";
     const PAYLOAD_KEY: &'static str = PAYLOAD;
@@ -385,6 +447,50 @@ impl Family for AtomicFamily {
     };
     // An empty file is skipped silently.
     const EMPTY_DOCUMENT: Severity = Severity::Info;
+
+    /// The game's checks on a loaded definition: every `animate` name is a key of `animations`,
+    /// and with the compile check on, no script was rejected. Either fails the file with the
+    /// entity's own line.
+    fn validate(loaded: &mut Loaded<Self>, cx: &mut ValidateCx<'_>) {
+        let Loaded::Beta(entity) = loaded else { return };
+        let description_at = cx.at.child("description");
+        let mut invalid = script_rejected(cx);
+        let description = &entity.description;
+        let animate = description
+            .scripts
+            .iter()
+            .flat_map(|scripts| scripts.animate.iter().flatten());
+        for (index, entry) in animate.enumerate() {
+            let name = match entry {
+                AnimateEntry::Name(name) => name,
+                AnimateEntry::Conditional(entry) => &entry.name,
+            };
+            let named = description
+                .animations
+                .as_ref()
+                .is_some_and(|animations| animations.contains_key(name));
+            if !named {
+                invalid = true;
+                let at = description_at
+                    .child("scripts")
+                    .child("animate")
+                    .index(index);
+                cx.diagnostics.push(
+                    Diagnostic::of(codes::ANIMATION_ALIAS_MISSING.with([name.as_str()]))
+                        .at(at)
+                        .phase(Phase::Validate),
+                );
+            }
+        }
+        if invalid {
+            let identifier = description.identifier.as_str();
+            cx.diagnostics.push(
+                Diagnostic::of(codes::CONTAINS_INVALID_MOLANG.with([identifier]))
+                    .at(description_at)
+                    .phase(Phase::Validate),
+            );
+        }
+    }
 
     /// The document-input profile, its scalars read strictly: a member takes its own JSON type
     /// alone, and a number beyond its float is a type error (the floats with a minimum are
@@ -463,6 +569,21 @@ fn place(found: Diagnostics, origin: &Origin) -> Diagnostics {
     placed.located(origin)
 }
 
+/// The game's own parse of the text, which comes before the document reader: a file `Json::Reader`
+/// refuses is dropped with its messages. An empty text is skipped silently.
+fn not_json(text: &str) -> Option<Diagnostic> {
+    if text.is_empty() {
+        return None;
+    }
+    let cleaned = last_wins(text);
+    let fault = parse(&cleaned, Options::default()).err()?;
+    let message = fault.kind.to_string();
+    Some(
+        Diagnostic::of(codes::FAILED_TO_PARSE_JSON.with([message.as_str()]))
+            .detail(DiagnosticDetail::Syntax(message)),
+    )
+}
+
 /// The envelope's member-count rule for a root without `format_version`: a root that holds
 /// only the payload fails "exactly two members" before the missing version is looked at.
 fn member_count(text: &str) -> Option<Diagnostic> {
@@ -507,6 +628,9 @@ fn parse_file(
         }
     };
     let text = prepared.as_str();
+    if let Some(found) = not_json(text) {
+        return (None, Err(reject(found)));
+    }
     if let Some(found) = member_count(text) {
         return (None, Err(reject(found)));
     }

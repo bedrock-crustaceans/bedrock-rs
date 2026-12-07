@@ -11,10 +11,12 @@ use bedrock_addon_family_block_server::component::ChestObstruction;
 use bedrock_addon_family_block_server::component::CollisionBox;
 use bedrock_addon_family_block_server::component::ConnectionRule;
 use bedrock_addon_family_block_server::component::CraftingTable;
+use bedrock_addon_family_block_server::component::DestructibleByMining;
 use bedrock_addon_family_block_server::component::Direction;
 use bedrock_addon_family_block_server::component::EnchantmentPowerTransmitter;
 use bedrock_addon_family_block_server::component::EntityFallOn;
 use bedrock_addon_family_block_server::component::Flammable;
+use bedrock_addon_family_block_server::component::JukeboxPlaylistSource;
 use bedrock_addon_family_block_server::component::Leashable;
 use bedrock_addon_family_block_server::component::LiquidDetection;
 use bedrock_addon_family_block_server::component::NeighborChange;
@@ -31,6 +33,75 @@ use bedrock_addon_family_block_server::component::VibrationProperties;
 
 #[allow(unused_imports)]
 use crate::common::*;
+
+/// A 1.26.70 `destructible_by_mining` reads `base_time_to_destroy` and the item-specific speeds
+/// beside it.
+#[test]
+fn destructible_by_mining_reads_base_time_to_destroy_at_1_26_70() {
+    let block = loads(
+        &newest(
+            r#""minecraft:destructible_by_mining": {"base_time_to_destroy": 0.75, "item_specific_speeds": [{"item": "minecraft:diamond_pickaxe", "destroy_speed": 2}]}"#,
+        ),
+        &context(),
+    );
+    let Some(DestructibleByMining::Params(mining)) = block.components.get::<DestructibleByMining>()
+    else {
+        panic!("{:#?}", block.components.get::<DestructibleByMining>());
+    };
+    assert_eq!(mining.base_time_to_destroy.to_bits(), 0.75_f32.to_bits());
+    assert_eq!(mining.item_specific_speeds.len(), 1);
+}
+
+/// `show_ui_on_interaction` of a block entity's container is read in every cereal document,
+/// and written back as the document has it.
+#[test]
+fn container_show_ui_on_interaction_reads() {
+    for version in ["1.26.20", "1.26.70"] {
+        let text = document(
+            version,
+            r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:block_entity": {"container": {"slot_count": 9, "show_ui_on_interaction": false}}}}"#,
+        );
+        let block = loads(&text, &ucf());
+        let shown = block
+            .components
+            .get::<BlockEntity>()
+            .and_then(|entity| entity.container.as_ref())
+            .and_then(|container| container.show_ui_on_interaction);
+        assert_eq!(shown, Some(false), "{version}");
+        let written = block.to_json().expect("a text");
+        assert!(
+            written.contains(r#""show_ui_on_interaction": false"#),
+            "{version}: {written}"
+        );
+    }
+}
+
+/// `title` of a container is read in a 1.26.60 document (its container type is the 1.26.20 one).
+#[test]
+fn container_title_reads_at_1_26_60() {
+    let text = document(
+        "1.26.60",
+        r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:block_entity": {"container": {"slot_count": 9, "title": "demo.title"}}}}"#,
+    );
+    let block = loads(&text, &context());
+    assert!(warnings(block.diagnostics()).is_empty());
+    let container = block
+        .components
+        .get::<BlockEntity>()
+        .and_then(|entity| entity.container.as_ref())
+        .expect("the container");
+    assert_eq!(container.title.as_deref(), Some("demo.title"));
+}
+
+/// `minecraft:jukebox_playlist_source` is an empty object.
+#[test]
+fn jukebox_playlist_source_reads_at_1_26_70() {
+    let block = loads(
+        &newest(r#""minecraft:jukebox_playlist_source": {}"#),
+        &ucf(),
+    );
+    assert!(block.components.get::<JukeboxPlaylistSource>().is_some());
+}
 
 /// `power_transmitter-1..3`: with the experiment all three load; `true` and `false` are the
 /// component's value.
@@ -284,7 +355,7 @@ fn an_absent_member_reads_as_its_default_through_the_accessor() {
             .dynamic_properties()
     );
 
-    // The 1.26.20 → 1.26.60 step gives the omitted box its corners, the full block.
+    // The 1.26.70 step gives the omitted box its corners, the full block.
     let Some(CollisionBox::Boxes(collision)) = components.get::<CollisionBox>() else {
         panic!("the list form");
     };

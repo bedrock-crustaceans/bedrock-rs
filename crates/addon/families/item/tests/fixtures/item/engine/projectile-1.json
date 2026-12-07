@@ -1,0 +1,1 @@
+{"format_version":"1.26.70","minecraft:item":{"description":{"identifier":"test:projectile_item"},"components":{"minecraft:projectile":{"projectile_entity":"minecraft:snowball"}}}}

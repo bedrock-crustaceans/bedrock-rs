@@ -947,7 +947,7 @@ fn a_1_16_0_document_upgrades_to_the_components_it_stands_for() {
     );
     let c = &block.components;
     assert!(
-        matches!(c.get::<DestructibleByMining>(), Some(DestructibleByMining::Params(p)) if p.seconds_to_destroy.total_cmp(&4.0).is_eq())
+        matches!(c.get::<DestructibleByMining>(), Some(DestructibleByMining::Params(p)) if p.base_time_to_destroy.total_cmp(&4.0).is_eq())
     );
     assert!((c.get::<Friction>().unwrap().0 - 0.4).abs() < 1e-6);
     assert_eq!(c.get::<LightEmission>(), Some(&LightEmission(15)));
@@ -993,10 +993,10 @@ fn a_1_26_20_box_is_upgraded_to_an_array_of_min_and_max() {
     assert!(block.version().upgraded);
 }
 
-/// Every `vanilla_1.26.50` block runs the 1.26.20 → 1.26.60 step: `shelf_mushroom_block` in the
-/// base and in its permutations.
+/// Every `vanilla_1.26.50` block runs the 1.26.60 → 1.26.70 step, which turns its boxes into
+/// `min`/`max`: `shelf_mushroom_block` in the base and in its permutations.
 #[test]
-fn the_vanilla_1_26_50_blocks_are_upgraded_by_the_1_26_60_step() {
+fn the_vanilla_1_26_50_blocks_are_upgraded_by_the_1_26_70_step() {
     let shelf = loads(
         &fixture("vanilla_1_26_50/shelf_mushroom_block.json"),
         &base_game(),
@@ -1019,9 +1019,39 @@ fn the_vanilla_1_26_50_blocks_are_upgraded_by_the_1_26_60_step() {
     }
 }
 
-/// `red_shrub`'s `false` passes through the step.
+/// The 1.26.70 step renames `seconds_to_destroy` to `base_time_to_destroy`, copying the value,
+/// and turns the `origin`/`size` boxes into `min`/`max`, in the base and in a permutation.
 #[test]
-fn a_collision_box_of_false_passes_through_the_1_26_60_step() {
+fn a_1_26_60_block_upgrades_to_1_26_70() {
+    let block = loads(
+        &document(
+            "1.26.60",
+            r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:destructible_by_mining": {"seconds_to_destroy": 2.0}, "minecraft:collision_box": [{"origin": [-8, 0, -8], "size": [16, 16, 16]}]}, "permutations": [{"condition": "1", "components": {"minecraft:destructible_by_mining": {"seconds_to_destroy": 3.5, "item_specific_speeds": [{"item": "minecraft:stick", "destroy_speed": 1}]}}}]}"#,
+        ),
+        &context(),
+    );
+    assert!(
+        warnings(block.diagnostics()).is_empty(),
+        "{:#?}",
+        block.diagnostics()
+    );
+    assert!(block.version().upgraded);
+    let newest = sorted(&newest_shape(&block));
+    assert!(
+        newest.contains(r#""minecraft:destructible_by_mining":{"base_time_to_destroy":2"#)
+            && newest.contains(r#""base_time_to_destroy":3.5"#)
+            && !newest.contains("seconds_to_destroy"),
+        "{newest}"
+    );
+    assert_eq!(
+        collision(&block),
+        CollisionBox::Boxes(vec![min_max([0.0, 0.0, 0.0], [16.0, 16.0, 16.0])])
+    );
+}
+
+/// `red_shrub`'s `false` passes through the 1.26.70 step.
+#[test]
+fn a_collision_box_of_false_passes_through_the_1_26_70_step() {
     let shrub = loads(
         &fixture("vanilla_1_26_50/red_shrub.block.json"),
         &base_game(),

@@ -472,3 +472,24 @@ fn a_legacy_look_time_string_is_read_as_parse_range_reads_it() {
     );
     has(&found, &format!("core/value_rewritten Info {at}"));
 }
+
+/// The legacy reader (a document below 1.26.0) of the timer goals binds
+/// `trigger_on_end_when_interrupted`: the member is read, not dropped as an unknown child, and
+/// written back as read.
+#[test]
+fn a_legacy_timer_flag_reads_trigger_on_end_when_interrupted() {
+    let text = doc(
+        "1.21.0",
+        r#"{"description": {"identifier": "demo:x"}, "components": {"minecraft:behavior.timer_flag_2":
+            {"priority": 0, "duration_range": [1, 2], "trigger_on_end_when_interrupted": false}}}"#,
+    );
+    let (components, found) = crate::common::component::written_components(&text);
+    assert!(crate::common::component::quiet(&found), "{found:#?}");
+    assert_eq!(
+        crate::common::component::at(
+            &components,
+            "minecraft:behavior.timer_flag_2/trigger_on_end_when_interrupted"
+        ),
+        Some(crate::common::json("false"))
+    );
+}

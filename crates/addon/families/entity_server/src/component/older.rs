@@ -7,23 +7,34 @@
 //! - [`PushableByEntityV1_26_20`]: `pushable_by_entity` in 1.26.20, without members.
 //! - [`PushableByEntityV1_26_30`]: `pushable_by_entity` in 1.26.30, whose presets lack
 //!   `require_collision_overlap`.
+//! - [`TrailV1_26_60`]: `trail` until 1.26.70, which reshapes its members. The document read
+//!   reads the trail of every older document with it ([`parse_trail`], the component's row).
 //!
 //! A member a newer version added is unknown to the older shape: written in an older document,
 //! it is kept among the document's unknown members and reported as `UnrecognizedField`.
 
-use bedrock_addon_core::diagnostic::Diagnostics;
+use bedrock_addon_core::diagnostic::codes as core_codes;
+use bedrock_addon_core::diagnostic::{Code, Diagnostics, Severity};
+use bedrock_addon_core::id::BlockId;
 use bedrock_addon_core::load::LoadContext;
 use bedrock_addon_core::schema::Schema;
 use bedrock_addon_core::shared::Filter;
+use bedrock_addon_core::version::{FormatVersion, known};
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_json::JsonPath;
 use bedrock_addon_json::JsonSlice;
+use bedrock_addon_json::Object;
+use bedrock_addon_shared_shapes::BlockDescriptor;
 
-use super::parse::{ComponentCheck, Typed, read};
+use super::EntityComponent;
+use super::movement::{Trail, TrailPlacementChecks, TrailPlacementCondition, TrailShape};
+use super::parse::{ComponentCheck, Typed, parse_typed, read};
 use super::push::{
     ApplyKnockbackRules, ExtraKnockbackApproach, KnockbackMode, KnockbackPreset, PushMode,
     PushPreset, PushableByEntity,
 };
+use super::value::{descriptor_tags, tell_partial_vector};
+use crate::goal::Vec3;
 
 /// `minecraft:apply_knockback_rules` from 1.8.0 to 1.26.20.
 #[doc(alias = "minecraft:apply_knockback_rules")]
@@ -248,4 +259,154 @@ impl From<PushableByEntityV1_26_30> for PushableByEntity {
             use_default_with_overlap_check,
         }
     }
+}
+
+/// `minecraft:trail` until 1.26.70.
+// `trail`: `block_type` defaults to "air", `spawn_offset` to 0 and `radius` to −1 (within
+// −1 ..= 16); the `replaceable_blocks` (empty: air only) and `force_replace_matched_blocks` of
+// 1.26.60 are ignored by the legacy reader.
+#[doc(alias = "minecraft:trail")]
+#[derive(Clone, Debug, PartialEq, Schema)]
+pub struct TrailV1_26_60 {
+    /// `spawn_filter`: when the block spawns; absent means always.
+    pub spawn_filter: Option<Filter>,
+    /// `block_type`: the block spawned; default `air`.
+    #[schema(molang_with = descriptor_tags, default = BlockDescriptor::block(BlockId::parse("air")))]
+    pub block_type: BlockDescriptor,
+    /// `spawn_offset`: where the block spawns relative to the entity; default 0, 0, 0.
+    #[schema(default = Vec3::new(0.0, 0.0, 0.0))]
+    pub spawn_offset: Vec3,
+    /// `replaceable_blocks`: the blocks the trail may replace; empty means air only.
+    #[schema(molang_with = descriptor_tags, default)]
+    pub replaceable_blocks: Vec<BlockDescriptor>,
+    /// `radius`: the trail covers a square of `2 × radius + 1` blocks; −1 (the default) is the
+    /// legacy four-corner sampling. −1 to 16.
+    #[schema(default = -1_i32)]
+    pub radius: i32,
+    /// `force_replace_matched_blocks`: replaceable blocks are replaced even where placement
+    /// rules forbid it; default `false`.
+    #[schema(default = false)]
+    pub force_replace_matched_blocks: bool,
+}
+
+/// The members 1.26.60 adds to `trail`, which the legacy reader does not read.
+const TRAIL_NEW_MEMBERS: [&str; 3] = [
+    "replaceable_blocks",
+    "radius",
+    "force_replace_matched_blocks",
+];
+
+impl TrailV1_26_60 {
+    /// Reads the component from its slice in `mode`; findings relative to the component.
+    #[doc(hidden)]
+    pub fn read(
+        slice: JsonSlice<'_>,
+        mode: ConvertMode,
+        cx: &LoadContext,
+        d: &mut Diagnostics,
+    ) -> Option<Self> {
+        read::<Self>(slice, mode, cx, d)
+    }
+}
+
+impl Typed for TrailV1_26_60 {
+    /// Below 1.26.60 the legacy reader ignores the new members: they keep their defaults.
+    /// The game says nothing; the crate tells each with an information, since the write-back
+    /// writes the default where the file has a value.
+    fn prepare(json: &mut Object, cx: &mut ComponentCheck<'_>) -> bool {
+        tell_partial_vector(json, "spawn_offset", &JsonPath::new(), cx);
+        if !matches!(cx.mode(), ConvertMode::Lenient) {
+            return false;
+        }
+        let mut changed = false;
+        for member in TRAIL_NEW_MEMBERS {
+            if json.remove(member).is_some() {
+                cx.push(
+                    Code::from(&core_codes::DROPPED_FIELD),
+                    Severity::Info,
+                    &JsonPath::new().child(member),
+                );
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    fn check(&mut self, cx: &mut ComponentCheck<'_>) {
+        if let Some(filter) = &self.spawn_filter {
+            cx.extend(filter.check(&JsonPath::new().child("spawn_filter"), cx.unknown()));
+        }
+        cx.extend(
+            self.block_type
+                .check(&JsonPath::new().child("block_type"), cx.unknown()),
+        );
+        let blocks = JsonPath::new().child("replaceable_blocks");
+        for (i, block) in self.replaceable_blocks.iter().enumerate() {
+            cx.extend(block.check(&blocks.index(i), cx.unknown()));
+        }
+        // The typed reader bounds `radius` to -1 ..= 16.
+        cx.within(
+            &JsonPath::new().child("radius"),
+            &mut self.radius,
+            (-1, 16),
+            -1,
+        );
+    }
+}
+
+/// The 1.26.70 upgrade (`TrailComponentDefinition::upgrade`): the members are renamed
+/// (`spawn_filter` to `placement_filter`, `spawn_offset` to `offset`); the replaceable blocks
+/// become the one placement condition at the placement position (air where there are none); a
+/// `radius` other than −1 becomes a `square` of that extent; forcing the replacement turns
+/// the placement checks off.
+impl From<TrailV1_26_60> for Trail {
+    fn from(old: TrailV1_26_60) -> Self {
+        let (shape, extent) = if old.radius == -1 {
+            (TrailShape::Corners, 0)
+        } else {
+            (TrailShape::Square, old.radius)
+        };
+        let mut conditions = TrailPlacementCondition::default_conditions();
+        if !old.replaceable_blocks.is_empty()
+            && let Some(first) = conditions.first_mut()
+        {
+            first.block_types = Some(old.replaceable_blocks);
+        }
+        Self {
+            placement_filter: old.spawn_filter,
+            block_type: old.block_type,
+            offset: old.spawn_offset,
+            placement_conditions: conditions,
+            shape,
+            extent,
+            placement_checks: if old.force_replace_matched_blocks {
+                TrailPlacementChecks::None
+            } else {
+                TrailPlacementChecks::Block
+            },
+            place_only_on_block_position_change: false,
+        }
+    }
+}
+
+/// The first format version whose trail is the 1.26.70 shape.
+const TRAIL_RESHAPED: FormatVersion = known::V1_26_70;
+
+/// The row's read of a `trail`: of a document written at 1.26.70 or later (or of none, as the
+/// type alone) as it is, below it in the older shape converted to it. `mode` is the row's own:
+/// strict from 1.26.60, the lenient conversion below.
+pub(crate) fn parse_trail(
+    slice: JsonSlice<'_>,
+    mode: ConvertMode,
+    cx: &LoadContext,
+    d: &mut Diagnostics,
+) -> Option<EntityComponent> {
+    if cx
+        .document_format
+        .is_none_or(|format| format >= TRAIL_RESHAPED)
+    {
+        return parse_typed::<Trail>(slice, mode, cx, d);
+    }
+    let old = read::<TrailV1_26_60>(slice, mode, cx, d)?;
+    Some(Trail::from(old).into())
 }

@@ -491,7 +491,7 @@ pub(crate) fn read_converted<T: FromJson>(
         read = read.negative_zero_as_integer();
     }
     if let Some(cx) = cx {
-        read = read.load(cx);
+        read = read.load(cx).format(cx.document_format);
     }
     let node = if as_written {
         Node::parsed(parsed, JsonPath::new())

@@ -47,6 +47,7 @@ const FIRST_TYPED: &[(&str, Version)] = &[
     ("can_fly", (1, 21, 120)),
     ("can_join_raid", (1, 26, 20)),
     ("can_power_jump", (1, 21, 120)),
+    ("can_stand_on_brittle_ice", (1, 26, 60)),
     ("can_stand_on_powder_snow", (1, 26, 50)),
     ("cannot_be_attacked", (1, 26, 40)),
     ("collision_box", (1, 26, 50)),

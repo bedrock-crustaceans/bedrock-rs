@@ -98,7 +98,7 @@ pub fn has(d: &Diagnostics, pred: impl Fn(&Code) -> bool) -> bool {
 }
 
 /// Whether the newest writer refused the item at `path` (`minecraft:item/…`): a member the
-/// strict 1.26.50 format does not bind.
+/// strict 1.26.70 format does not bind.
 #[track_caller]
 pub fn refused_at(written: &Result<String, bedrock_addon_json::EncodeError>, path: &str) -> bool {
     matches!(
@@ -121,7 +121,7 @@ pub fn written_as_read(json: &str, cx: &LoadContext) -> String {
 }
 
 /// The payload the newest struct holds of `item` (`VersionStruct::write`), as JSON text: what
-/// the newest writer writes, without its refusal of the members the strict 1.26.50 format does
+/// the newest writer writes, without its refusal of the members the strict 1.26.70 format does
 /// not bind; for the tests of what a step carries.
 pub fn newest_payload(item: &bedrock_addon_core::document::Document<Item>) -> String {
     let unknown = item.unknown();
@@ -149,7 +149,7 @@ pub fn newest_payload(item: &bedrock_addon_core::document::Document<Item>) -> St
     String::from_utf8(out).expect("UTF-8")
 }
 
-/// The newest writer's text when it wrote the item as a 1.26.0 legacy component document: the item holds a member the strict 1.26.50 format refuses, and that
+/// The newest writer's text when it wrote the item as a 1.26.0 legacy component document: the item holds a member the strict 1.26.70 format refuses, and that
 /// text reads back as the same item.
 #[track_caller]
 pub fn written_at_1_26_0(written: &Result<String, bedrock_addon_json::EncodeError>) -> String {
@@ -255,7 +255,7 @@ pub fn told_document(version: &str, components: &str, cx: &LoadContext) -> Docum
 }
 
 /// The newest writer's text of `document`; where it refuses the item (a member the strict
-/// 1.26.50 format does not bind), `REFUSED at <place>:` and the payload the newest struct
+/// 1.26.70 format does not bind), `REFUSED at <place>:` and the payload the newest struct
 /// holds (what the steps carried).
 pub fn written_or_refused(document: &Document<Item>) -> String {
     match document.to_json() {

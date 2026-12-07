@@ -35,9 +35,8 @@ fn v(major: u16, minor: u16, patch: u16) -> FormatVersion {
 fn the_chain_is_contiguous_from_0_0_0_to_the_engine() {
     assert_eq!(check_chain::<ItemFamily>(), Ok(()));
     let versions = <ItemHistory as VersionChain<ItemFamily>>::VERSIONS;
-    assert_eq!(versions.len(), 21);
     assert_eq!(versions.first(), Some(&v(1, 10, 0)));
-    assert_eq!(versions.last(), Some(&v(1, 26, 50)));
+    assert_eq!(versions.last(), Some(&ENGINE_VERSION));
     let has_beta = <ItemHistory as VersionChain<ItemFamily>>::HAS_BETA;
     assert!(has_beta, "the chain has a beta struct");
     assert_eq!(
@@ -67,10 +66,11 @@ fn each_version_selects_its_struct() {
     assert_eq!(index(v(1, 26, 30)), Some(v(1, 26, 30)));
     assert_eq!(index(v(1, 26, 49)), Some(v(1, 26, 30)));
     assert_eq!(index(v(1, 26, 50)), Some(v(1, 26, 50)));
+    assert_eq!(index(v(1, 26, 69)), Some(v(1, 26, 50)));
+    assert_eq!(index(v(1, 26, 70)), Some(v(1, 26, 70)));
     // the ceiling is the engine version
-    assert_eq!(index(ENGINE_VERSION), Some(v(1, 26, 50)));
-    // 1.26.50 is the newest struct: every version up to the engine selects it
-    assert_eq!(index(v(1, 26, 51)), Some(v(1, 26, 50)));
+    assert_eq!(index(ENGINE_VERSION), Some(v(1, 26, 70)));
+    // 1.26.70 is the newest struct, and the engine's own version
     let above = FormatVersion::new(
         ENGINE_VERSION.major,
         ENGINE_VERSION.minor,

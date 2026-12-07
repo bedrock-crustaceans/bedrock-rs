@@ -3,7 +3,7 @@
 //! `v1_10_0` is the legacy item format (and every document that is not component based);
 //! `v1_16_100` … `v1_26_0` are the component formats, each an instance of
 //! [`ItemDocument`](crate::history::ItemDocument); `v1_26_30` is the first modern format
-//! (its sound members bind level sound events); the newest format, 1.26.50, is
+//! (its sound members bind level sound events); the newest format, 1.26.70, is
 //! [`crate::Item`]. [`ItemHistory`] is the struct a file's
 //! `format_version` selected, from `Item::parse_as_written`.
 
@@ -37,6 +37,7 @@ use crate::Item;
 
 pub mod v1_10_0;
 pub mod v1_26_30;
+pub mod v1_26_50;
 
 /// 1.16.100 (and 1.17.0–1.19.82): the dynamic map of every registered component, with the
 /// pre-1.18 `food`, `durability` and `repairable` shapes.
@@ -199,8 +200,10 @@ bedrock_addon_core::version_chain! {
         V1_26_0(v1_26_0::Item),
         /// The 1.26.30 format.
         V1_26_30(v1_26_30::Item),
-        /// The newest format, 1.26.50.
-        V1_26_50(crate::Item),
+        /// The 1.26.50 format.
+        V1_26_50(v1_26_50::Item),
+        /// The newest format, 1.26.70.
+        V1_26_70(crate::Item),
     }
     beta = /// A beta document.
     Beta(crate::Beta);
@@ -274,6 +277,7 @@ impl ItemHistory {
             ItemHistory::V1_26_0(v) => &v.description.identifier,
             ItemHistory::V1_26_30(v) => v.description.identifier.as_str(),
             ItemHistory::V1_26_50(v) => v.description.identifier.as_str(),
+            ItemHistory::V1_26_70(v) => v.description.identifier.as_str(),
             ItemHistory::Beta(v) => v.description.identifier.as_str(),
         }
     }

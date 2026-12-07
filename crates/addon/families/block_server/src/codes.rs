@@ -353,15 +353,6 @@ pub static BOX_LIMIT_EACH: CodeDef<2> = CodeDef::new(
     "The total of each \"origin\" + \"size\" pair, must be inside the following limit: {} and {}",
 );
 
-/// A collision box with both forms.
-pub static BOX_FORMS_MIXED: CodeDef<0> = CodeDef::new(
-    "block_server/box_forms_mixed",
-    Kind::InvalidValue,
-    Class::Error,
-    "origin/size beside min/max",
-)
-.game("\"origin\"/\"size\" cannot be combined with \"min\"/\"max\"");
-
 /// The union of the boxes outside the limit: takes the two corners. The missing space is
 /// vanilla's.
 pub static BOX_BOUNDS: CodeDef<2> = CodeDef::new(
@@ -570,14 +561,14 @@ pub static NEEDS_CREATOR_FEATURES: CodeDef<1> = CodeDef::new(
 )
 .game("To use '{}', experimental creator features are required");
 
-/// A collision box's `min`/`max` from 1.26.60, without the experiment.
-pub static COLLISION_MIN_MAX_TOGGLE: CodeDef<0> = CodeDef::new(
-    "block_server/collision_min_max_toggle",
+/// A collision box's voxel shape identifier, without the Voxel Shapes experiment.
+pub static COLLISION_SHAPE_NEEDS_VOXEL_SHAPES: CodeDef<0> = CodeDef::new(
+    "block_server/collision_shape_needs_voxel_shapes",
     Kind::Toggle,
     Class::Error,
-    "min/max in a collision box needs Upcoming Creator Features",
+    "a voxel shape identifier in a collision box needs the Voxel Shapes experiment",
 )
-.game("Upcoming Creator Features experiment is required to use \"min\"/\"max\" in \"minecraft:collision_box\" from version 1.26.60 and after");
+.game("Voxel Shapes experiment is required to use voxel shape identifiers in \"minecraft:collision_box\" from version 1.26.70 and after");
 
 /// A block entity's `container` beside `minecraft:crafting_table`.
 pub static CONTAINER_AND_CRAFTING_TABLE: CodeDef<0> = CodeDef::new(
@@ -824,7 +815,6 @@ pub static ALL: &[&CodeMeta] = &[
     CORNER_STATES.meta(),
     BOX_LIMIT_ONE.meta(),
     BOX_LIMIT_EACH.meta(),
-    BOX_FORMS_MIXED.meta(),
     BOX_BOUNDS.meta(),
     SELECTION_ORIGIN.meta(),
     SELECTION_EXTENT.meta(),
@@ -847,7 +837,7 @@ pub static ALL: &[&CodeMeta] = &[
     MULTI_BLOCK_HORIZONTAL_TOGGLE.meta(),
     MEMBER_NEEDS_CREATOR_FEATURES.meta(),
     NEEDS_CREATOR_FEATURES.meta(),
-    COLLISION_MIN_MAX_TOGGLE.meta(),
+    COLLISION_SHAPE_NEEDS_VOXEL_SHAPES.meta(),
     CONTAINER_AND_CRAFTING_TABLE.meta(),
     NEIGHBOR_ALL_ALONE.meta(),
     PERMUTATION_ONLY_COMPONENT.meta(),

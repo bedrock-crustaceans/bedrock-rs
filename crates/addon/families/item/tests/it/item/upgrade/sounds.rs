@@ -17,7 +17,7 @@ fn a_legacy_start_sound_upgrades_to_the_same_sound() {
     assert!(document.version().upgraded);
     let modifiers = document.components.get::<UseModifiers>().unwrap();
     assert_eq!(modifiers.start_sound.as_ref().unwrap().as_str(), "hurt");
-    assert_eq!(written_version(document.value()), "1.26.50");
+    assert_eq!(written_version(document.value()), "1.26.70");
 }
 
 /// `SwingSoundsItemComponentServerTests` -2 (1.21.130, the enum): the sounds upgrade to the
@@ -35,7 +35,7 @@ fn swing_sounds_upgrade_to_the_same_names() {
     .map(|name| name.as_ref().unwrap().as_str())
     .collect();
     assert_eq!(names, ["undefined", "fly", "jump"]);
-    assert_eq!(written_version(custom.value()), "1.26.50");
+    assert_eq!(written_version(custom.value()), "1.26.70");
 }
 
 /// `SwingSoundsItemComponentServerTests` -1 (1.21.130): the one sound of the default item
@@ -74,7 +74,7 @@ fn the_vanilla_1_26_30_apple_loads_as_1_26_30_without_a_finding() {
     assert_eq!(document.version().parsed_as, FormatVersion::new(1, 26, 30));
 }
 
-/// The apple runs the step as an identity: the item written at 1.26.50 reads back as the same
+/// The apple runs the step as an identity: the item written at 1.26.70 reads back as the same
 /// item, with no finding.
 #[test]
 fn the_vanilla_1_26_30_apple_runs_the_step_unchanged() {
@@ -93,7 +93,7 @@ fn the_vanilla_1_26_30_apple_runs_the_step_unchanged() {
         value_of(document.value()),
         "{written}"
     );
-    assert_eq!(written_version(document.value()), "1.26.50");
+    assert_eq!(written_version(document.value()), "1.26.70");
 }
 
 /// The vanilla spears (1.21.100) name their sounds by level sound event; the step
@@ -123,5 +123,5 @@ fn the_vanilla_spear_carries_its_sound_names_into_1_26_50() {
         swing.attack_hit.as_ref().unwrap().as_str(),
         "item.diamond_spear.attack_hit"
     );
-    assert_eq!(written_version(document.value()), "1.26.50");
+    assert_eq!(written_version(document.value()), "1.26.70");
 }

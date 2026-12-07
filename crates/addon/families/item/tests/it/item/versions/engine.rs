@@ -62,11 +62,11 @@ fn a_member_above_the_engine_version_is_told_once_as_an_information() {
     assert_eq!(told[0].severity, Severity::Info, "{told:#?}");
 }
 
-/// A JSON item above `CurrentGameSemVersion` (1.26.60) is refused by `validateParsedVersion`
+/// A JSON item above `CurrentGameSemVersion` (1.26.70) is refused by `validateParsedVersion`
 /// with its version text, at `format_version`.
 #[test]
 fn a_json_item_above_the_engine_is_refused_with_the_json_path_s_text() {
-    let text = item("1.26.61", "demo:x", r#""minecraft:icon": "x""#);
+    let text = item("1.26.71", "demo:x", r#""minecraft:icon": "x""#);
     let refused = rejects(&text, &third_party());
     assert_eq!(
         error_texts(&refused),
@@ -78,11 +78,11 @@ fn a_json_item_above_the_engine_is_refused_with_the_json_path_s_text() {
 /// An MCB item above the engine is refused by slice selection, with its own text.
 #[test]
 fn an_mcb_item_above_the_engine_is_refused_with_the_slice_selection_s_text() {
-    let text = item("1.26.61", "demo:x", r#""minecraft:icon": "x""#);
+    let text = item("1.26.71", "demo:x", r#""minecraft:icon": "x""#);
     let mut mcb = third_party();
     mcb.source = bedrock_addon_core::load::DocumentSource::Mcb;
     assert_eq!(
         error_texts(&rejects(&text, &mcb)),
-        ["unsupported version: no parser available for version 1.26.61"]
+        ["unsupported version: no parser available for version 1.26.71"]
     );
 }

@@ -91,7 +91,7 @@ fn is_experimental_holding_a_number_is_written_back_as_read() {
 fn a_new_entity_writes_the_newest_format_version_first() {
     let text = Entity::new(EntityId::parse("demo:wolf")).to_json().unwrap();
     assert!(
-        text.starts_with("{\n  \"format_version\": \"1.26.60\""),
+        text.starts_with("{\n  \"format_version\": \"1.26.70\""),
         "{text}"
     );
 }
@@ -100,4 +100,23 @@ fn a_new_entity_writes_the_newest_format_version_first() {
 fn a_new_entity_reads_back_equal_after_a_write() {
     let entity = Entity::new(EntityId::parse("demo:wolf"));
     assert_eq!(reparse(&entity), entity);
+}
+
+/// Only a `"beta"` document reads `clear_behaviors_on_component_changes`, and any other refuses
+/// the entity for it: a stable entity built with the member is written without it.
+#[test]
+fn a_stable_entity_is_written_without_clear_behaviors_on_component_changes() {
+    let mut entity = Entity::new(EntityId::parse("demo:wolf"));
+    entity.description.clear_behaviors_on_component_changes = Some(false);
+    let text = entity.to_json().unwrap();
+    assert!(
+        !text.contains("clear_behaviors_on_component_changes"),
+        "{text}"
+    );
+    assert_eq!(
+        reparse(&entity)
+            .description
+            .clear_behaviors_on_component_changes,
+        None
+    );
 }

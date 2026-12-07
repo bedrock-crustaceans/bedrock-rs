@@ -4,11 +4,11 @@
 use nbtx::{Compound, Value as Nbt, ValueList};
 
 use super::Block;
-use super::component::BlockComponent;
+use super::component::{BlockComponent, DestructibleByMining, ItemSpecificSpeed, MiningParams};
 use bedrock_addon_core::document::{ComponentMap, ComponentRef};
 use bedrock_addon_core::molang::{Molang, MolangSource, MolangVersion, RawVersion};
 use bedrock_addon_json::Value;
-use bedrock_addon_shared_shapes::StateValue;
+use bedrock_addon_shared_shapes::{ItemDescriptor, StateValue};
 
 impl Block {
     /// The block as the client network NBT (11): `{components, menu_category {category, group,
@@ -17,12 +17,14 @@ impl Block {
     ///
     /// Components are sent by name with their JSON as NBT (objects as compounds, integers as
     /// `Int`, reals as `Float`, booleans as `Byte`; a component that is not an object is sent as
-    /// `{"value": …}`); custom components are sent with their parameters; unknown components are
-    /// not sent. A state's values are a `String`, `Int` or `Byte` list. `molangVersion` is the
-    /// version of the first permutation condition that has one, else 13.
+    /// `{"value": …}`; `minecraft:destructible_by_mining` is sent as the game builds it: `value`
+    /// and `item_specific_speeds`); custom components are sent with their parameters; unknown
+    /// components are not sent. A state's values are a `String`, `Int` or `Byte` list.
+    /// `molangVersion` is the version of the first permutation condition that has one, else 13.
     pub fn to_network_nbt(&self) -> Nbt {
         let mut root = Compound::default();
-        root.insert("components".into(), components(&self.components));
+        let molang = self.molang_version();
+        root.insert("components".into(), components(&self.components, molang));
         let mut menu = Compound::default();
         let category = self
             .description
@@ -56,7 +58,10 @@ impl Block {
                     "condition".into(),
                     Nbt::String(condition_text(&permutation.condition).into()),
                 );
-                entry.insert("components".into(), components(&permutation.components));
+                entry.insert(
+                    "components".into(),
+                    components(&permutation.components, molang),
+                );
                 entry
             })
             .collect();
@@ -116,11 +121,20 @@ fn condition_text(condition: &Molang) -> String {
     }
 }
 
-/// A component map as a compound; unknown entries are left out.
-fn components(map: &ComponentMap<BlockComponent>) -> Nbt {
+/// A component map as a compound; unknown entries are left out. `molang` is the version a tag
+/// query is sent with when its expression carries none.
+fn components(map: &ComponentMap<BlockComponent>, molang: RawVersion) -> Nbt {
     let mut compound = Compound::default();
     for entry in map.iter() {
         let (name, json) = match entry {
+            ComponentRef::Typed {
+                name,
+                value: BlockComponent::DestructibleByMining(DestructibleByMining::Params(mining)),
+                ..
+            } => {
+                compound.insert(name.into(), mining_nbt(mining, molang));
+                continue;
+            }
             ComponentRef::Typed { name, value, .. } => {
                 match bedrock_addon_core::schema::write_value(value) {
                     Ok(json) => (name.to_owned(), json),
@@ -142,8 +156,57 @@ fn components(map: &ComponentMap<BlockComponent>) -> Nbt {
     Nbt::Compound(compound)
 }
 
-/// JSON as NBT (a real number narrowed to `Float`, as the client reads it): objects as compounds, arrays as lists (of one tag), integers as `Int` (`Long`
-/// beyond 32 bits), reals as `Float`, booleans as `Byte`, `null` as an empty compound.
+/// `minecraft:destructible_by_mining` as the game sends it: the time to mine by hand as the
+/// float `value`, and, when the component lists any, `item_specific_speeds` as a list of
+/// `{item, destroy_speed}` holding the item as the game saves its descriptor. An entry whose
+/// descriptor is not valid is left out, as the game leaves it.
+fn mining_nbt(mining: &MiningParams, molang: RawVersion) -> Nbt {
+    let mut compound = Compound::default();
+    compound.insert("value".into(), Nbt::Float(mining.base_time_to_destroy));
+    if !mining.item_specific_speeds.is_empty() {
+        let speeds: Vec<Compound> = mining
+            .item_specific_speeds
+            .iter()
+            .filter_map(|speed| item_speed(speed, molang))
+            .collect();
+        compound.insert(
+            "item_specific_speeds".into(),
+            Nbt::List(ValueList::Compound(speeds)),
+        );
+    }
+    Nbt::Compound(compound)
+}
+
+/// One `item_specific_speeds` entry, or `None` for a descriptor the game does not accept.
+/// A name is saved as `{Name, Aux}` (the aux value is 0), a tag query as `{Tags, MolangVersion}`
+/// and an item tag as `{ItemTag}`.
+fn item_speed(speed: &ItemSpecificSpeed, molang: RawVersion) -> Option<Compound> {
+    let mut item = Compound::default();
+    match &speed.item {
+        ItemDescriptor::Item { id, .. } => {
+            item.insert("Name".into(), Nbt::String(id.as_str().into()));
+            item.insert("Aux".into(), Nbt::Short(0));
+        }
+        ItemDescriptor::Tags { tags, .. } => {
+            item.insert("Tags".into(), Nbt::String(tags.as_str().into()));
+            let version = tags.raw_version().unwrap_or(molang);
+            let version = i16::try_from(i32::from(version.0)).unwrap_or(i16::MAX);
+            item.insert("MolangVersion".into(), Nbt::Short(version));
+        }
+        ItemDescriptor::ItemTag { item_tag, .. } => {
+            item.insert("ItemTag".into(), Nbt::String(item_tag.as_str().into()));
+        }
+        _ => return None,
+    }
+    let mut entry = Compound::default();
+    entry.insert("item".into(), Nbt::Compound(item));
+    entry.insert("destroy_speed".into(), Nbt::Float(speed.destroy_speed));
+    Some(entry)
+}
+
+/// JSON as NBT (a real number narrowed to `Float`, as the client reads it): objects as
+/// compounds, arrays as lists (of one tag), integers as `Int` (`Long` beyond 32 bits), reals as
+/// `Float`, booleans as `Byte`, `null` as an empty compound.
 #[allow(
     clippy::cast_possible_truncation,
     reason = "component reals are `f32` in vanilla"

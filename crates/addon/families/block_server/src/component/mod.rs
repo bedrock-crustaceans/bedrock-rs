@@ -8,28 +8,34 @@
 
 mod collision;
 mod deprecated;
+mod environment;
 mod physics;
 mod redstone;
 mod types;
 mod visual;
 
 use bedrock_addon_macros::Components;
+use collision::BoxesOrBool;
 pub use collision::{CollisionBoundingBox, CollisionBox};
 pub(crate) use collision::{legacy_constraint, read_collision_box};
 pub use deprecated::{
     Breathing, DeprecatedBaseTrigger, DeprecatedComponents, DeprecatedDefinitionEvent,
     DeprecatedQueuedTicking, DeprecatedRandomTicking,
 };
+pub use environment::{
+    AttributeNotification, EnvironmentAttributeNotification, StateMapping, StateValueMapping,
+};
 pub use physics::{
-    AcceptsConnections, BlockEntity, ChestObstruction, ConnectionId, ConnectionRule, ContainerData,
-    CraftingTable, DestructibleByExplosion, DestructibleByMining, DetectionRule, DisplayName,
-    EnchantmentPowerTransmitter, EntityFallOn, ExplosionParams, Flammable, FlammableParams,
-    FlowerPottable, Friction, InstrumentSound, ItemSpecificSpeed, LavaFlammable, Leashable,
-    LightDampening, LightEmission, LiquidDetection, LiquidReaction, LiquidType, Loot, MiningParams,
-    Movable, MovementType, NeighborChange, NeighborChangeDirection, NoteBlockInstrument,
-    ObstructionRule, OffsetAxis, PlacementCondition, PlacementFace, PlacementFilter,
-    PrecipitationBehavior, PrecipitationInteractions, RandomOffset, Replaceable, SelectionBox,
-    Sound, Sticky, Support, SupportShape, Tags, Tick, VibrationProperties,
+    AcceptsConnections, BlockEntity, ChestObstruction, Climbable, ConnectionId, ConnectionRule,
+    ContainerData, CraftingTable, DestructibleByExplosion, DestructibleByMining, DetectionRule,
+    DisplayName, EnchantmentPowerTransmitter, EntityFallOn, ExplosionParams, Flammable,
+    FlammableParams, FlowerPottable, Friction, InstrumentSound, ItemSpecificSpeed,
+    JukeboxPlaylistSource, LavaFlammable, Leashable, LightDampening, LightEmission,
+    LiquidDetection, LiquidReaction, LiquidType, Loot, MiningParams, Movable, MovementType,
+    NeighborChange, NeighborChangeDirection, NoteBlockInstrument, ObstructionRule, OffsetAxis,
+    PlacementCondition, PlacementFace, PlacementFilter, PrecipitationBehavior,
+    PrecipitationInteractions, RandomOffset, Replaceable, SelectionBox, Sound, Sticky, Support,
+    SupportShape, Tags, Tick, VibrationProperties,
 };
 pub use redstone::{RedstoneConductivity, RedstoneConsumer, RedstoneProducer};
 pub use types::{
@@ -49,6 +55,7 @@ use bedrock_addon_core::molang::{
     BLOCK_STATE_QUERIES, EmptyRule, MolangFieldSpec, MolangVersion, MolangVersionSource, OpsRule,
     ReaderKind,
 };
+use bedrock_addon_core::version::known;
 use bedrock_addon_core::versioning::{ConvertMode, NullHandling, read_component_with};
 use bedrock_addon_json::JsonPathSegment;
 use bedrock_addon_json::{JsonSlice, Value};
@@ -109,14 +116,18 @@ const UCF: LoadRequirement = LoadRequirement::Experiment(Experiment::UpcomingCre
 #[component(family = BlockFamily, custom = Custom, unknown = Unknown)]
 #[non_exhaustive]
 pub enum BlockComponent {
-    /// `minecraft:block_entity`. No member of a legacy document; its `container` and
-    /// `entity_storage` are behind Upcoming Creator Features by the validator of 1.26.60: the
-    /// family gates them itself.
+    /// `minecraft:block_entity`. No member of a legacy document; its `entity_storage` is behind
+    /// Upcoming Creator Features by the validator of 1.26.70 (the container is released): the
+    /// family gates it itself.
     #[component(name = "minecraft:block_entity", fields = [{ name = "", since_engine = "1.26.30" }], parse = typed::<BlockEntity>)]
     BlockEntity(BlockEntity),
     /// `minecraft:chest_obstruction`.
     #[component(name = "minecraft:chest_obstruction", released = "1.26.20", requires = [UCF], parse = typed::<ChestObstruction>)]
     ChestObstruction(ChestObstruction),
+    /// `minecraft:climbable`: only the beta document binds it, behind Upcoming Creator Features
+    /// (the family gates it itself).
+    #[component(name = "minecraft:climbable", parse = typed::<Climbable>)]
+    Climbable(Climbable),
     /// `minecraft:collision_box`.
     #[component(name = "minecraft:collision_box", shorthand = scalar, released = "1.19.50", requires = [LCF], parse = parse_collision_box)]
     CollisionBox(CollisionBox),
@@ -130,7 +141,7 @@ pub enum BlockComponent {
     #[component(name = "minecraft:destructible_by_explosion", shorthand = scalar, parse = typed::<DestructibleByExplosion>)]
     DestructibleByExplosion(DestructibleByExplosion),
     /// `minecraft:destructible_by_mining`.
-    #[component(name = "minecraft:destructible_by_mining", shorthand = scalar, molang, parse = typed::<DestructibleByMining>)]
+    #[component(name = "minecraft:destructible_by_mining", shorthand = scalar, molang, parse = parse_destructible_by_mining)]
     DestructibleByMining(DestructibleByMining),
     /// `minecraft:destruction_particles` (format 1.21.70, checked by the family).
     #[component(name = "minecraft:destruction_particles", parse = typed::<DestructionParticles>)]
@@ -141,13 +152,17 @@ pub enum BlockComponent {
     /// `minecraft:embedded_visual`.
     #[component(name = "minecraft:embedded_visual", released = "1.21.120", requires = [UCF], molang, parse = read_instances::<EmbeddedVisual, true>)]
     EmbeddedVisual(EmbeddedVisual),
-    /// `minecraft:enchantment_power_transmitter` (1.26.60). Behind Upcoming Creator Features
-    /// by the validator of 1.26.60, and no member of a legacy document: the family gates it itself.
+    /// `minecraft:enchantment_power_transmitter` (1.26.60). Released from Upcoming Creator
+    /// Features by the validator of 1.26.70, and no member of a legacy document.
     #[component(name = "minecraft:enchantment_power_transmitter", parse = typed::<EnchantmentPowerTransmitter>)]
     EnchantmentPowerTransmitter(EnchantmentPowerTransmitter),
     /// `minecraft:entity_fall_on`.
     #[component(name = "minecraft:entity_fall_on", parse = typed::<EntityFallOn>)]
     EntityFallOn(EntityFallOn),
+    /// `minecraft:environment_attribute_notification`: only the beta document binds it, for
+    /// base-game packs and the base components (the family gates it itself).
+    #[component(name = "minecraft:environment_attribute_notification", parse = typed::<EnvironmentAttributeNotification>)]
+    EnvironmentAttributeNotification(EnvironmentAttributeNotification),
     /// `minecraft:flammable`.
     #[component(name = "minecraft:flammable", shorthand = scalar, fields = [{ name = "lava_flammable", since_engine = "1.26.30" }], parse = typed::<Flammable>)]
     Flammable(Flammable),
@@ -166,6 +181,11 @@ pub enum BlockComponent {
     /// `minecraft:item_visual`.
     #[component(name = "minecraft:item_visual", released = "1.21.50", requires = [UCF], molang, parse = read_instances::<ItemVisual, true>)]
     ItemVisual(ItemVisual),
+    /// `minecraft:jukebox_playlist_source` (1.26.70). Behind Upcoming Creator Features by the
+    /// validator of 1.26.70, in the base and in a permutation: the family gates it itself, and
+    /// reads it only from a document of 1.26.70.
+    #[component(name = "minecraft:jukebox_playlist_source", parse = typed::<JukeboxPlaylistSource>)]
+    JukeboxPlaylistSource(JukeboxPlaylistSource),
     /// `minecraft:leashable`.
     #[component(name = "minecraft:leashable", released = "1.26.0", requires = [UCF], parse = typed::<Leashable>)]
     Leashable(Leashable),
@@ -190,8 +210,8 @@ pub enum BlockComponent {
     /// `minecraft:movable`.
     #[component(name = "minecraft:movable", released = "1.21.100", requires = [UCF], parse = typed::<Movable>)]
     Movable(Movable),
-    /// `minecraft:neighbor_change` (1.26.60). Behind Upcoming Creator Features by the
-    /// validator of 1.26.60, and no member of a legacy document: the family gates it itself.
+    /// `minecraft:neighbor_change` (1.26.60). Released from Upcoming Creator Features by the
+    /// validator of 1.26.70, and no member of a legacy document.
     #[component(name = "minecraft:neighbor_change", parse = typed::<NeighborChange>)]
     NeighborChange(NeighborChange),
     /// `minecraft:placement_filter`.
@@ -234,9 +254,9 @@ pub enum BlockComponent {
     /// `minecraft:transformation`.
     #[component(name = "minecraft:transformation", released = "1.19.80", requires = [LCF], parse = typed::<Transformation>)]
     Transformation(Transformation),
-    /// `minecraft:vibration_properties` (1.26.60). Behind Upcoming Creator Features, by the
-    /// validator of 1.26.60 and below 1.26.20 by its legacy row (released 1.26.60): the
-    /// family gates it itself.
+    /// `minecraft:vibration_properties` (1.26.60). Released from Upcoming Creator Features by
+    /// the validator of 1.26.70; below 1.26.20 its legacy row (released 1.26.60) gates it, which
+    /// the family does itself.
     #[component(name = "minecraft:vibration_properties", parse = typed::<VibrationProperties>)]
     VibrationProperties(VibrationProperties),
     /// A custom component (`ns:name`) with its parameters.
@@ -245,9 +265,10 @@ pub enum BlockComponent {
     Unknown(Value),
 }
 
-/// `minecraft:collision_box`: `true` / `false`, an array of boxes, or one box as an object,
-/// which only a document below 1.26.60 may write (the 1.26.20 alternative; its reader says
-/// whether the document's version has it and keeps it as an array of one).
+/// `minecraft:collision_box`: `true` / `false`, an array of boxes, a shape identifier (from
+/// 1.26.70) or one box as an object, which only a document below 1.26.60 may write (the
+/// 1.26.20 alternative; its reader says whether the document's version has it and keeps it as
+/// an array of one).
 fn parse_collision_box(
     slice: JsonSlice<'_>,
     mode: ConvertMode,
@@ -256,8 +277,45 @@ fn parse_collision_box(
 ) -> Option<BlockComponent> {
     if slice.text.trim_start().starts_with('{') {
         typed::<OneCollisionBox>(slice, mode, cx, d)
+    } else if cx
+        .document_format
+        .is_some_and(|version| version < known::V1_26_70)
+    {
+        // No shape identifier below 1.26.70.
+        typed::<BoxesOrBool>(slice, mode, cx, d)
     } else {
         typed::<CollisionBox>(slice, mode, cx, d)
+    }
+}
+
+/// `minecraft:destructible_by_mining`: the time to mine is `base_time_to_destroy` from 1.26.70 and
+/// `seconds_to_destroy` below it (the 1.26.70 step moves the value across, so the component
+/// holds it as the newest member either way).
+fn parse_destructible_by_mining(
+    slice: JsonSlice<'_>,
+    mode: ConvertMode,
+    cx: &LoadContext,
+    d: &mut Diagnostics,
+) -> Option<BlockComponent> {
+    if cx
+        .document_format
+        .is_some_and(|version| version < known::V1_26_70)
+    {
+        typed::<physics::SecondsToDestroy>(slice, mode, cx, d)
+    } else {
+        typed::<DestructibleByMining>(slice, mode, cx, d)
+    }
+}
+
+impl From<BoxesOrBool> for BlockComponent {
+    fn from(old: BoxesOrBool) -> Self {
+        BlockComponent::CollisionBox(old.into())
+    }
+}
+
+impl From<physics::SecondsToDestroy> for BlockComponent {
+    fn from(old: physics::SecondsToDestroy) -> Self {
+        BlockComponent::DestructibleByMining(old.into())
     }
 }
 
@@ -380,7 +438,7 @@ mod tests {
     #[test]
     fn the_untagged_payloads_walk_their_object_forms_molang_under_the_blocks_specs() {
         let mut mining: DestructibleByMining = from_json(
-            r#"{"seconds_to_destroy": 1, "item_specific_speeds": [
+            r#"{"base_time_to_destroy": 1, "item_specific_speeds": [
                 {"item": "minecraft:stick", "destroy_speed": 1},
                 {"item": {"tags": "q.any_tag('a')"}, "destroy_speed": 2}]}"#,
         );

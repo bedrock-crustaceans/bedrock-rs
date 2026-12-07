@@ -5,6 +5,7 @@ mod descriptor;
 mod memory;
 
 use bedrock_addon_core::diagnostic::Severity;
+use bedrock_addon_core::document::Content;
 use bedrock_addon_core::versioning::ConvertMode;
 use bedrock_addon_family_entity_server::goal::{self, FloatTempt, Panic, SendEvent, Tempt};
 
@@ -685,4 +686,73 @@ fn game_event_sensor_reads_its_event_type() {
     assert!(d.is_empty(), "{d:?}");
     let entries = g.expect("kept").sensor_entries.expect("entries");
     assert_eq!(entries[0].event_type, Some(goal::GameEventType::Instrument));
+}
+
+/// The three timer goals read `trigger_on_end_when_interrupted` (default `true`, from 1.26.0 on,
+/// no experiment) and write it back as read.
+#[test]
+fn timer_flags_read_trigger_on_end_when_interrupted() {
+    for key in [
+        "minecraft:behavior.timer_flag_1",
+        "minecraft:behavior.timer_flag_2",
+        "minecraft:behavior.timer_flag_3",
+    ] {
+        let goal = |member: &str| {
+            format!(
+                r#""{key}": {{"priority": 0, "duration_range": {{"min": 5.0, "max": 20.0}},
+                    "on_end": {{"event": "minecraft:start_peeking"}}{member}}}"#
+            )
+        };
+        let load = |member: &str| {
+            let outcome = entity_with_components("1.26.10", &goal(member), &cx());
+            assert!(
+                codes(&outcome.diagnostics, Severity::Error).is_empty(),
+                "{key}: {:#?}",
+                outcome.diagnostics
+            );
+            let Some(bedrock_addon_core::versioning::Loaded::Stable(entity)) = outcome.value else {
+                panic!("{key} is refused: {:#?}", outcome.diagnostics);
+            };
+            crate::common::json(&entity.to_json().expect("the entity writes"))
+        };
+        let member_of = |written: &bedrock_addon_json::Value| {
+            written
+                .as_object()
+                .and_then(|o| o.get("minecraft:entity"))
+                .and_then(bedrock_addon_json::Value::as_object)
+                .and_then(|e| e.get("components"))
+                .and_then(bedrock_addon_json::Value::as_object)
+                .and_then(|c| c.get(key))
+                .and_then(bedrock_addon_json::Value::as_object)
+                .and_then(|g| g.get("trigger_on_end_when_interrupted"))
+                .cloned()
+        };
+        assert_eq!(
+            member_of(&load(r#", "trigger_on_end_when_interrupted": false"#)),
+            Some(crate::common::json("false")),
+            "{key}"
+        );
+        assert_eq!(
+            member_of(&load("")),
+            None,
+            "{key} leaves an absent member absent"
+        );
+    }
+}
+
+/// Absent, `trigger_on_end_when_interrupted` is `true`: an interrupted goal fires `on_end`, as
+/// before the member existed.
+#[test]
+fn timer_flag_without_trigger_on_end_when_interrupted_defaults_to_true() {
+    let (timer, d) = at_version::<goal::TimerFlag1>(
+        "minecraft:behavior.timer_flag_1",
+        r#"{"priority": 0}"#,
+        (1, 26, 10),
+    );
+    assert!(d.is_empty(), "{d:#?}");
+    assert!(
+        timer
+            .expect("a timer_flag_1")
+            .trigger_on_end_when_interrupted()
+    );
 }

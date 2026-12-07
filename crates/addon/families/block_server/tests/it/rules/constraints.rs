@@ -85,7 +85,7 @@ fn a_cereal_constraint_refuses_the_block_at_the_member() {
     let tags64 = at_most(64, &|i| format!("\"t{i}\""));
     let bones64 = at_most(64, &|i| format!("\"b{i}\": true"));
     let instances64 = at_most(64, &|i| format!("\"i{i}\": {{\"texture\": \"x\"}}"));
-    let half = r#""minecraft:collision_box": [{"origin": [0, 0, -8], "size": [8, 16, 16]}], "#;
+    let half = r#""minecraft:collision_box": [{"min": [0, 0, 0], "max": [8, 16, 16]}], "#;
     let cases: Vec<(String, &str, String)> = vec![
         (r#""minecraft:friction": 0.95"#.into(), "components/minecraft:friction", r#""minecraft:friction": 0.9"#.into()),
         (r#""minecraft:friction": -0.1"#.into(), "components/minecraft:friction", r#""minecraft:friction": 0"#.into()),
@@ -95,7 +95,7 @@ fn a_cereal_constraint_refuses_the_block_at_the_member() {
         (r#""minecraft:redstone_consumer": {"min_power": 16}"#.into(), "components/minecraft:redstone_consumer/min_power", r#""minecraft:redstone_consumer": {"min_power": 15}"#.into()),
         (r#""minecraft:transformation": {"rotation": [0, 45, 0]}"#.into(), "components/minecraft:transformation/rotation", r#""minecraft:transformation": {"rotation": [0, 90, 0]}"#.into()),
         (r#""minecraft:destructible_by_explosion": {"explosion_resistance": -1}"#.into(), "components/minecraft:destructible_by_explosion/explosion_resistance", r#""minecraft:destructible_by_explosion": {"explosion_resistance": 0}"#.into()),
-        (r#""minecraft:destructible_by_mining": {"seconds_to_destroy": -1}"#.into(), "components/minecraft:destructible_by_mining/seconds_to_destroy", r#""minecraft:destructible_by_mining": {"seconds_to_destroy": 0}"#.into()),
+        (r#""minecraft:destructible_by_mining": {"base_time_to_destroy": -1}"#.into(), "components/minecraft:destructible_by_mining/base_time_to_destroy", r#""minecraft:destructible_by_mining": {"base_time_to_destroy": 0}"#.into()),
         (r#""minecraft:connection_rule": {"enabled_directions": ["north", "north"]}"#.into(), "components/minecraft:connection_rule/enabled_directions", r#""minecraft:connection_rule": {"enabled_directions": ["north", "south"]}"#.into()),
         (r#""minecraft:instrument_sound": {}"#.into(), "components/minecraft:instrument_sound", r#""minecraft:instrument_sound": {"up": "note.bit"}"#.into()),
         (r#""minecraft:instrument_sound": {"left": "note.bit"}"#.into(), "components/minecraft:instrument_sound", r#""minecraft:instrument_sound": {"down": "note.bit"}"#.into()),
@@ -125,6 +125,31 @@ fn a_cereal_constraint_refuses_the_block_at_the_member() {
             "{bad}: {d:#?}"
         );
         let _ = loads(&newest(&good), &ucf());
+    }
+}
+
+/// The member the 1.26.70 document binds is `base_time_to_destroy`, the 1.26.60 one
+/// `seconds_to_destroy`: the other is no member of it, and the one it binds is missing, which
+/// refuses the block.
+#[test]
+fn the_time_to_mine_is_named_by_the_version() {
+    for (version, written, missing) in [
+        ("1.26.70", "seconds_to_destroy", "base_time_to_destroy"),
+        ("1.26.60", "base_time_to_destroy", "seconds_to_destroy"),
+    ] {
+        let text = document(
+            version,
+            &format!(
+                r#"{{"description": {{"identifier": "demo:x"}}, "components": {{"minecraft:destructible_by_mining": {{"{written}": 1}}}}}}"#
+            ),
+        );
+        let d = rejected(&text, &context());
+        let at = format!("components/minecraft:destructible_by_mining/{missing}");
+        assert_eq!(
+            errors_at(&d, |c| matches!(c.id(), "core/missing_required_field"), &at).len(),
+            1,
+            "{version}: {d:#?}"
+        );
     }
 }
 
@@ -160,7 +185,7 @@ fn the_cereal_constraints_carry_the_game_texts() {
         (r#""minecraft:redstone_consumer": {"min_power": 16}"#.into(), "components/minecraft:redstone_consumer/min_power", "the input must be a number <= 15".into()),
         // A lower bound.
         (r#""minecraft:destructible_by_explosion": {"explosion_resistance": -1}"#.into(), "components/minecraft:destructible_by_explosion/explosion_resistance", "the input must be a number >= 0".into()),
-        (r#""minecraft:destructible_by_mining": {"seconds_to_destroy": -0.5}"#.into(), "components/minecraft:destructible_by_mining/seconds_to_destroy", "the input must be a number >= 0".into()),
+        (r#""minecraft:destructible_by_mining": {"base_time_to_destroy": -0.5}"#.into(), "components/minecraft:destructible_by_mining/base_time_to_destroy", "the input must be a number >= 0".into()),
         // A step (`multipleOf`).
         (r#""minecraft:transformation": {"rotation": [0, 45, 0]}"#.into(), "components/minecraft:transformation/rotation", "45 is not multiple of 90".into()),
         // No duplicates.
@@ -766,6 +791,25 @@ fn a_container_out_of_its_ranges_is_refused_at_the_member() {
             1
         );
     }
+}
+
+/// `show_ui_on_interaction` is a bool.
+#[test]
+fn container_show_ui_on_interaction_must_be_a_bool() {
+    let d = rejected(
+        &container(r#"{"slot_count": 9, "show_ui_on_interaction": {}}"#),
+        &ucf(),
+    );
+    assert_eq!(
+        errors_at(
+            &d,
+            invalid_type,
+            "components/minecraft:block_entity/container/show_ui_on_interaction"
+        )
+        .len(),
+        1,
+        "{d:#?}"
+    );
 }
 
 #[test]

@@ -11,6 +11,9 @@ workspace = true
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
+[features]
+molang = ["bedrock_addon_core/molang"]
+
 [dependencies]
 bedrock_addon_core = { path = "../../core" }
 bedrock_addon_json = { path = "../../json" }
@@ -19,6 +22,4 @@ indexmap = { workspace = true }
 
 [dev-dependencies]
 bedrock_addon_test_support = { path = "../../test_support" }
-# The test of the scripts turns the Molang compile check on, to show it compiles none of them.
-bedrock_addon_core = { path = "../../core", features = ["molang"] }
 uuid = { workspace = true }
