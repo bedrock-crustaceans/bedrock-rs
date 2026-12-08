@@ -9425,7 +9425,7 @@ impl ProtoVersionEnums for V2168 {
     type EasingType = bedrock_network_version_v662::enums::EasingType;
     type EditorWorldType = bedrock_network_version_v662::enums::EditorWorldType;
     type EducationEditionOffer = crate::enums::EducationEditionOffer;
-    type EnchantType = bedrock_network_version_v662::enums::EnchantType;
+    type EnchantType = bedrock_network_version_v898::enums::EnchantType;
     type GamePublishSetting = bedrock_network_version_v662::enums::GamePublishSetting;
     type GameType = bedrock_network_version_v662::enums::GameType;
     type GeneratorType = bedrock_network_version_v662::enums::GeneratorType;

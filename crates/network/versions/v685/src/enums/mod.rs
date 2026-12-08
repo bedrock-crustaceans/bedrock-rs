@@ -6,6 +6,7 @@ macro_rules! export {
 }
 
 export!(particle_type);
+export!(enchant_type);
 export!(level_sound_event_type);
 export!(actor_data_ids);
 export!(level_event);

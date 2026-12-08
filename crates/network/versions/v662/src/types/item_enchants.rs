@@ -6,7 +6,9 @@ pub struct ItemEnchants<V: ProtoVersion> {
     #[endianness(le)]
     pub slot: i32,
 
-    pub enchants_for_given_activation: Vec<ItemEnchant<V>>,
+    pub equip_enchantments: Vec<ItemEnchant<V>>,
+    pub held_enchantments: Vec<ItemEnchant<V>>,
+    pub self_enchantments: Vec<ItemEnchant<V>>,
 }
 
 #[derive(ProtoCodec, Clone, Debug)]

@@ -410,6 +410,7 @@ versions![
         enums: [
             + CodeBuilderCodeStatus: CodeBuilderCodeStatus,
             % ActorDataIDs: ActorDataIDs,
+            % EnchantType: EnchantType,
             % LevelEvent: LevelEvent,
             % LevelSoundEventType: LevelSoundEventType,
             % ParticleType: ParticleType,
@@ -697,6 +698,7 @@ versions![
             % ActorEvent: ActorEvent,
             % CommandOriginType: CommandOriginType,
             % CommandOutputType: CommandOutputType,
+            % EnchantType: EnchantType,
             % LevelSoundEventType: LevelSoundEventType,
             % TextPacketType: TextPacketType,
         ] in v898::enums,
