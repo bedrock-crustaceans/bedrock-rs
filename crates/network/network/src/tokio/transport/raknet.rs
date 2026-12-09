@@ -50,11 +50,7 @@ impl RakNetConnection {
     /// Returns a [`TransportLayerError`] when the session fails, or the datagram is empty or does
     /// not start with the game packet header.
     pub async fn recv(&mut self) -> Result<Vec<u8>, TransportLayerError> {
-        let datagram = self
-            .session
-            .recv::<Vec<u8>>()
-            .await
-            .map_err(RakNetError::from)?;
+        let datagram = self.session.recv().await.map_err(RakNetError::from)?;
 
         match RakNetGamePacket::unwrap(&datagram) {
             Ok(batch) => Ok(batch.to_vec()),

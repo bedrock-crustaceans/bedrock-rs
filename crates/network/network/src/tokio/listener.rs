@@ -180,7 +180,8 @@ impl ListenerBuilder {
             conf.guid = guid;
             conf.max_connections = max_connections;
             conf.protocols = Box::new([rak_version]);
-            conf.message = motd.into();
+            conf.message = Box::<[u8]>::from(motd).into();
+            conf.cookies = true;
         }))
     }
 }
