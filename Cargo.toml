@@ -69,14 +69,14 @@ nbtx = { git = "https://github.com/bedrock-crustaceans/nbtx" }
 uuid = { version = "1.29", features = ["v4", "serde"] }
 p384 = "0.14"
 sha2 = "0.11"
-rsa = { version = "0.10.0-rc.19", default-features = false, features = ["std", "sha2"] }
+rsa = { version = "0.10.0", default-features = false, features = ["std"] }
 rand = "0.10"
 strum = "0.28"
 strum_macros = "0.28"
 reqwest = "0.13"
 # bedrock_addon family (crates/addon/core, addon/macros, addon/addon, addon/std)
 # A git dependency until the crate is published.
-molang = { git = "https://github.com/bedrock-crustaceans/molang", default-features = false }
+molang = { version = "1.0.0", default-features = false }
 semver = "1.0" # the engine versions of `molang::version::EngineVersion`
 indexmap = "2.14"
 bstr = "1.14"
@@ -87,7 +87,7 @@ aes = "0.9"
 cfb8 = "0.9"
 ctr = "0.10"
 rayon = "1.12"
-oxc_parser = "0.153" # held: the stack weights of families/script/src/bundle/bound.rs are measured on it
+oxc_parser = "0.162.0" # held: the stack weights of families/script/src/bundle/bound.rs are measured on it
 brarchive = "0.5"
 md-5 = "0.11" # the package is md-5, the library md5
 

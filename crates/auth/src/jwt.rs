@@ -2,7 +2,7 @@ use base64::Engine;
 use base64::alphabet::{STANDARD, URL_SAFE};
 use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
 use p384::ecdsa::signature::{Signer, Verifier};
-use rsa::{BoxedUint, RsaPublicKey};
+use rsa::{BoxedUint, PublicKey};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
@@ -268,7 +268,7 @@ impl Jwk {
         if self.kty != "RSA" {
             return Err(JwtError::InvalidJwk);
         }
-        let key = RsaPublicKey::new(
+        let key = PublicKey::new(
             BoxedUint::from_be_slice_vartime(&BASE64URL.decode(n)?),
             BoxedUint::from_be_slice_vartime(&BASE64URL.decode(e)?),
         )

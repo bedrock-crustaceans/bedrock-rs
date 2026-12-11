@@ -7,7 +7,7 @@ use p384::elliptic_curve::sec1::ToSec1Point;
 use p384::pkcs8::EncodePublicKey;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
-use rsa::RsaPrivateKey;
+use rsa::PrivateKey;
 use rsa::traits::PublicKeyParts;
 use serde_json::{Value, json};
 use std::sync::OnceLock;
@@ -69,7 +69,7 @@ impl TestKey {
     }
 }
 
-pub struct TestRsaKey(RsaPrivateKey);
+pub struct TestRsaKey(PrivateKey);
 
 impl TestRsaKey {
     pub const SIGNING_KID: &str = "current";
@@ -78,7 +78,7 @@ impl TestRsaKey {
         static KEY: OnceLock<TestRsaKey> = OnceLock::new();
         KEY.get_or_init(|| {
             let mut rng = StdRng::seed_from_u64(7);
-            Self(RsaPrivateKey::new(&mut rng, 1024).expect("RSA key generates"))
+            Self(PrivateKey::new(&mut rng, 1024).expect("RSA key generates"))
         })
     }
 

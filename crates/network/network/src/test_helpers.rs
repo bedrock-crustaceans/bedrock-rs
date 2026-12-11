@@ -10,7 +10,7 @@ use bedrock_network_protocol::v662::packets::PlayStatusPacket;
 use p384::SecretKey;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
-use rsa::RsaPrivateKey;
+use rsa::PrivateKey;
 use rsa::signature::{SignatureEncoding, Signer};
 use rsa::traits::PublicKeyParts;
 use serde_json::json;
@@ -36,10 +36,10 @@ pub(crate) fn self_signed_request_bytes() -> Vec<u8> {
 
 const ISSUER: &str = "https://authorization.franchise.minecraft-services.net";
 
-fn oidc_key() -> &'static RsaPrivateKey {
-    static KEY: OnceLock<RsaPrivateKey> = OnceLock::new();
+fn oidc_key() -> &'static PrivateKey {
+    static KEY: OnceLock<PrivateKey> = OnceLock::new();
     KEY.get_or_init(|| {
-        RsaPrivateKey::new(&mut StdRng::seed_from_u64(7), 1024).expect("RSA key generates")
+        PrivateKey::new(&mut StdRng::seed_from_u64(7), 1024).expect("RSA key generates")
     })
 }
 
