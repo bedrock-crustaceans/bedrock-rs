@@ -16,7 +16,6 @@ default = ["tokio"]
 tokio = ["dep:tokio", "dep:raknet-tokio", "dep:futures-util"]
 nethernet = ["dep:nethernet"]
 nethernet-tokio = ["tokio", "nethernet", "dep:nethernet-tokio", "dep:bytes"]
-v2193 = ["bedrock_network_protocol/v2193"]
 
 [dependencies]
 bedrock_network_protocol = { path = "../protocol" }
@@ -36,11 +35,12 @@ sha2.workspace = true
 aes.workspace = true
 ctr.workspace = true
 
-nethernet = { git = "https://github.com/bedrock-crustaceans/nethernet", branch = "main", optional = true }
-nethernet-tokio = { git = "https://github.com/bedrock-crustaceans/nethernet", branch = "main", optional = true }
+nethernet = { version = "0.1.1", optional = true }
+nethernet-tokio = { version = "0.1.1", optional = true }
+raknet-tokio = { version = "0.1.1", optional = true }
+
 futures-util = { version = "0.3", default-features = false, features = ["alloc"], optional = true }
 bytes = { workspace = true, optional = true }
-raknet-tokio = { git = "https://github.com/bedrock-crustaceans/raknet.git", optional = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }
