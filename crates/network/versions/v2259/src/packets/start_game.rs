@@ -54,5 +54,5 @@ pub struct ServerJoinInformation<V: ProtoVersion> {
 
 #[derive(ProtoCodec, Clone, Debug)]
 pub struct ManagedChatJoinInfo {
-    pub enabled: Option<bool>,
+    pub enabled: bool,
 }
