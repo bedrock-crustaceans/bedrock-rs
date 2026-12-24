@@ -26,7 +26,7 @@ fn decode_chunk(db: &Database, position: ChunkPosition, dimension: Dimension) ->
     let records = ChunkRecords::read(db, position, dimension)
         .expect("read chunk records")
         .expect("chunk present");
-    Chunk::decode(records, db).expect("chunk decodes")
+    Chunk::read(records, db).expect("chunk decodes")
 }
 
 /// The first chunk of `db` whose `digp` digest names at least one actor, decoded, and its
@@ -118,7 +118,7 @@ fn removal_does_not_sweep_up_pre_existing_unrelated_orphans() {
 fn a_dangling_digest_entry_is_dropped_from_an_unmodified_encode() {
     let (_tmp, db) = support::fixture_named("v1_18_30").open();
     let dangling = chunk_with_a_dangling_digest_entry(&db);
-    let chunk = Chunk::decode(dangling.records, &db).unwrap();
+    let chunk = Chunk::read(dangling.records, &db).unwrap();
     assert_eq!(chunk.actors().dangling, vec![dangling.fake_key]);
     assert_eq!(chunk.actors().digest_keys(), dangling.real_entries);
 
@@ -137,7 +137,7 @@ fn a_dangling_digest_entry_is_dropped_from_an_unmodified_encode() {
 fn a_dangling_digest_entry_is_listed_for_deletion_on_an_unmodified_encode() {
     let (_tmp, db) = support::fixture_named("v1_18_30").open();
     let dangling = chunk_with_a_dangling_digest_entry(&db);
-    let chunk = Chunk::decode(dangling.records, &db).unwrap();
+    let chunk = Chunk::read(dangling.records, &db).unwrap();
 
     let writes = chunk.encode_actor_writes().unwrap();
     assert_eq!(writes.deletions, vec![dangling.fake_key]);
@@ -212,7 +212,7 @@ fn for_each_digest_bearing_chunk(
             let records = groups.remove(&(*position, *dimension)).unwrap_or_else(|| {
                 panic!("{fixture_name}: {position:?}/{dimension:?} missing from read_many")
             });
-            let chunk = Chunk::decode(records, &db).unwrap_or_else(|e| {
+            let chunk = Chunk::read(records, &db).unwrap_or_else(|e| {
                 panic!("{fixture_name}: {position:?}/{dimension:?}: decode failed: {e}")
             });
             check(fixture_name, *position, *dimension, digest_bytes, &chunk);

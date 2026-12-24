@@ -11,6 +11,7 @@ pub mod checksums;
 pub mod chunk;
 pub mod chunk_version;
 pub mod color;
+#[cfg(feature = "blocking")]
 pub mod db;
 pub mod error;
 pub mod finalized_state;
@@ -19,10 +20,12 @@ pub mod greedy;
 pub mod hardcoded_spawn_areas;
 pub mod height_map;
 pub mod height_range;
+#[cfg(feature = "blocking")]
 pub mod iter;
 pub mod key;
 pub mod lazy;
 pub mod legacy_terrain;
+#[cfg(feature = "blocking")]
 pub mod level;
 pub mod level_chunk;
 pub mod local_player;

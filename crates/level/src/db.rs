@@ -1,28 +1,12 @@
-use std::{marker::PhantomData, num::NonZeroU8, ops::Deref, sync::Arc, time::Duration};
+use std::{marker::PhantomData, ops::Deref, path::Path};
 
-use leveldb::{
-    Compressor, CompressorList, DB, DBIterator, Options, Status, StatusCode,
-    compressor::SnappyCompressor,
+use leveldb_tokio::{
+    Cursor, Db, Options, WriteOptions,
+    compressor::{RawDeflateCompressor, ZlibCompressor},
 };
-use miniz_oxide::{
-    deflate::{compress_to_vec, compress_to_vec_zlib},
-    inflate::{decompress_to_vec, decompress_to_vec_zlib},
-};
-
-pub use leveldb::CompactionMode;
+use tokio::runtime::{Builder, Runtime};
 
 use crate::{error::Result, iter::Keys};
-
-/// On-disk block compression identifiers used by the world format.
-///
-/// Uncompressed blocks are stored under id 0, which the database always provides. Snappy is
-/// id 1: the game does not emit it, but standard `LevelDB` and third-party tooling do, so such
-/// tables must still decode. `zlib` (with header) is id 2 and raw deflate (no zlib header or
-/// trailer) is id 4.
-/// Blocks are written with raw deflate; the game selects the smaller of the raw and
-/// compressed payloads and falls back to id 0 when the raw payload wins.
-const COMPRESSOR_ZLIB: NonZeroU8 = NonZeroU8::new(2).unwrap();
-const COMPRESSOR_RAW_DEFLATE: NonZeroU8 = NonZeroU8::new(4).unwrap();
 
 /// Tables are written with a 32 KiB block size. Every read decompresses a whole block, so
 /// larger blocks make point lookups of single chunk records much slower.
@@ -31,10 +15,6 @@ const BLOCK_SIZE: usize = 32 * 1024;
 /// How a [`Database`] is opened.
 #[derive(Debug, Clone, Copy)]
 pub struct OpenOptions {
-    /// Where compaction runs. [`CompactionMode::Background`] starts a dedicated compaction thread,
-    /// [`CompactionMode::Inline`] compacts on whichever thread is writing and [`CompactionMode::Manual`]
-    /// only compacts when [`Database::compact`] is called.
-    pub compaction_mode: CompactionMode,
     /// Deflate level from 0 (store) to 10 (slowest). Level 1 writes about three times faster than
     /// level 6 for roughly 7% more disk space.
     pub compression_level: u8,
@@ -43,59 +23,20 @@ pub struct OpenOptions {
 impl Default for OpenOptions {
     fn default() -> Self {
         Self {
-            compaction_mode: CompactionMode::Background,
             compression_level: 1,
         }
     }
 }
 
-/// `zlib`-framed deflate, matching id 2.
-struct ZlibCompressor(u8);
-
-impl Compressor for ZlibCompressor {
-    fn encode(&self, block: &[u8]) -> leveldb::Result<Vec<u8>> {
-        Ok(compress_to_vec_zlib(block, self.0))
-    }
-
-    fn decode(&self, block: &[u8]) -> leveldb::Result<Vec<u8>> {
-        decompress_to_vec_zlib(block).map_err(|err| Status {
-            code: StatusCode::CompressionError,
-            err: err.to_string(),
-        })
-    }
-}
-
-/// Raw deflate without a `zlib` header or trailer, matching id 4.
-struct RawDeflateCompressor(u8);
-
-impl Compressor for RawDeflateCompressor {
-    fn encode(&self, block: &[u8]) -> leveldb::Result<Vec<u8>> {
-        Ok(compress_to_vec(block, self.0))
-    }
-
-    fn decode(&self, block: &[u8]) -> leveldb::Result<Vec<u8>> {
-        decompress_to_vec(block).map_err(|err| Status {
-            code: StatusCode::CompressionError,
-            err: err.to_string(),
-        })
-    }
-}
-
+/// The game writes raw deflate blocks and reads zlib ones too. Snappy and uncompressed blocks,
+/// which other tools write, are always readable.
 fn options(open: OpenOptions) -> Options {
     let level = open.compression_level.min(10);
-    let mut list = CompressorList::new();
-    list.set(SnappyCompressor);
-    list.set_with_id(COMPRESSOR_ZLIB, ZlibCompressor(level));
-    list.set_with_id(COMPRESSOR_RAW_DEFLATE, RawDeflateCompressor(level));
-
-    Options {
-        compressor_list: Arc::new(list),
-        compressor: Some(COMPRESSOR_RAW_DEFLATE),
-        block_size: BLOCK_SIZE,
-        create_if_missing: true,
-        compaction_mode: open.compaction_mode,
-        ..Default::default()
-    }
+    Options::default()
+        .create_if_missing(true)
+        .block_size(BLOCK_SIZE)
+        .register_compressor(ZlibCompressor::new(level))
+        .compressor(RawDeflateCompressor::new(level))
 }
 
 /// An owned copy of a value read out of the database.
@@ -131,7 +72,7 @@ impl From<Buffer<'_>> for Vec<u8> {
 /// A group of inserts and removals applied together by [`Database::write`]. Writing a chunk's
 /// records as one batch is much cheaper than inserting them one at a time.
 #[derive(Default)]
-pub struct WriteBatch(leveldb::WriteBatch);
+pub struct WriteBatch(leveldb_tokio::WriteBatch);
 
 impl WriteBatch {
     pub fn new() -> Self {
@@ -150,17 +91,24 @@ impl WriteBatch {
 
     /// The amount of queued operations.
     pub fn len(&self) -> usize {
-        self.0.count() as usize
+        self.0.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.len() == 0
+        self.0.is_empty()
     }
 }
 
-/// A `LevelDB` database.
+/// A `LevelDB` database, used with blocking calls.
+///
+/// It runs on a tokio runtime of its own, so it needs none from the caller. A call blocks its
+/// thread until the answer is there, which holds up other tasks if that thread runs an async
+/// runtime. Compaction runs in the background.
+///
+/// Dropping it closes the database like [`close`](Self::close), but ignores an error.
 pub struct Database {
-    db: DB,
+    db: Db,
+    runtime: Option<Runtime>,
 }
 
 impl Database {
@@ -169,9 +117,9 @@ impl Database {
     ///
     /// # Errors
     ///
-    /// Returns an error if the database cannot be opened, for example when the path does not
-    /// exist or another process holds its lock.
-    pub fn open<P: AsRef<str>>(path: P) -> Result<Self> {
+    /// Returns an error if the database cannot be opened, for example when another process
+    /// holds its lock.
+    pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         Self::open_with(path, OpenOptions::default())
     }
 
@@ -180,33 +128,52 @@ impl Database {
     /// # Errors
     ///
     /// Returns an error under the same conditions as [`open`](Self::open).
-    pub fn open_with<P: AsRef<str>>(path: P, options: OpenOptions) -> Result<Self> {
-        let db = DB::open(path.as_ref(), self::options(options))?;
-        Ok(Self { db })
+    pub fn open_with(path: impl AsRef<Path>, options: OpenOptions) -> Result<Self> {
+        Self::open_raw(path.as_ref(), self::options(options))
     }
 
-    /// Runs any compaction the database needs, on the calling thread unless the database was opened
-    /// with [`CompactionMode::Background`]. Databases opened with [`CompactionMode::Manual`] should
-    /// call this periodically, since reads slow down as uncompacted tables pile up.
+    fn open_raw(path: &Path, options: Options) -> Result<Self> {
+        let runtime = Builder::new_multi_thread()
+            .worker_threads(1)
+            .thread_name("bedrock-level")
+            .enable_time()
+            .build()?;
+        let opened = {
+            let _context = runtime.enter();
+            pollster::block_on(Db::open(path, options))
+        };
+        match opened {
+            Ok(db) => Ok(Self {
+                db,
+                runtime: Some(runtime),
+            }),
+            Err(err) => {
+                runtime.shutdown_background();
+                Err(err.into())
+            }
+        }
+    }
+
+    /// Writes everything still in memory to a table and closes the database, releasing its lock.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the last writes cannot be stored in a table. They are still in the log
+    /// and are read back from it when the database is opened again.
+    pub fn close(self) -> Result<()> {
+        pollster::block_on(self.db.close())?;
+        Ok(())
+    }
+
+    /// Compacts the whole database and returns once that is done. The database compacts by itself
+    /// as it is written to, so this is only needed to make a finished world as small as possible.
     ///
     /// # Errors
     ///
     /// Returns an error if the compaction fails.
     pub fn compact(&self) -> Result<()> {
-        self.db.maybe_compact()?;
+        pollster::block_on(self.db.compact_all())?;
         Ok(())
-    }
-
-    /// Compacts on the calling thread for roughly `budget` and returns whether more is pending, so
-    /// the backlog can be drained a little at a time instead of blocking until
-    /// [`compact`](Self::compact) finishes. A compaction that outlives the budget is paused and
-    /// resumed by the next call. With [`CompactionMode::Background`] it only wakes the compaction thread.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the compaction fails.
-    pub fn compact_step(&self, budget: Duration) -> Result<bool> {
-        Ok(self.db.compact_step(budget)?)
     }
 
     /// Applies every write in `batch` atomically, as a single write to the log.
@@ -215,7 +182,7 @@ impl Database {
     ///
     /// Returns an error if the write to the log fails.
     pub fn write(&self, batch: WriteBatch) -> Result<()> {
-        self.db.write(batch.0, false)?;
+        pollster::block_on(self.db.write(batch.0))?;
         Ok(())
     }
 
@@ -227,17 +194,13 @@ impl Database {
     ///
     /// Returns an error if the write to the log or the flush fails.
     pub fn write_sync(&self, batch: WriteBatch) -> Result<()> {
-        self.db.write(batch.0, true)?;
+        pollster::block_on(self.db.write_with(batch.0, WriteOptions::synced()))?;
         Ok(())
     }
 
-    /// Creates a forward iterator over the underlying database handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the database cannot create an iterator.
-    pub(crate) fn new_iter(&self) -> Result<DBIterator> {
-        Ok(self.db.new_iter()?)
+    /// Creates a cursor over the entries present now.
+    pub(crate) fn cursor(&self) -> Result<Cursor> {
+        Ok(pollster::block_on(self.db.cursor())?)
     }
 
     /// Creates an iterator over all the keys in this database.
@@ -258,12 +221,24 @@ impl Database {
     where
         K: AsRef<[u8]>,
     {
-        let mut buf = Vec::new();
-        if self.db.get_into(key.as_ref(), &mut buf)? {
-            Ok(Some(Buffer::new(buf)))
-        } else {
-            Ok(None)
-        }
+        Ok(pollster::block_on(self.db.get(key))?.map(Buffer::new))
+    }
+
+    /// Retrieves many keys at once, in the order given. Faster than calling [`get`](Self::get)
+    /// for each.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if reading any of them fails. A missing key is `None`.
+    pub fn get_many<K>(&self, keys: impl IntoIterator<Item = K>) -> Result<Vec<Option<Buffer<'_>>>>
+    where
+        K: AsRef<[u8]>,
+    {
+        let values = pollster::block_on(self.db.get_many(keys))?;
+        Ok(values
+            .into_iter()
+            .map(|value| value.map(Buffer::new))
+            .collect())
     }
 
     /// Inserts a key-value pair into the database.
@@ -276,7 +251,7 @@ impl Database {
         K: AsRef<[u8]>,
         V: AsRef<[u8]>,
     {
-        self.db.put(key.as_ref(), value.as_ref())?;
+        pollster::block_on(self.db.put(key, value))?;
         Ok(())
     }
 
@@ -289,8 +264,17 @@ impl Database {
     where
         K: AsRef<[u8]>,
     {
-        self.db.delete(key.as_ref())?;
+        pollster::block_on(self.db.delete(key))?;
         Ok(())
+    }
+}
+
+impl Drop for Database {
+    fn drop(&mut self) {
+        let _ = pollster::block_on(self.db.close());
+        if let Some(runtime) = self.runtime.take() {
+            runtime.shutdown_background();
+        }
     }
 }
 
@@ -298,7 +282,7 @@ impl Database {
 mod tests {
     use super::*;
     use crate::error::Error;
-    use leveldb::CompressorId;
+    use leveldb_tokio::compressor::SnappyCompressor;
 
     /// A value that shrinks well past the builder's keep-compressed threshold, so its block is
     /// stamped with the write compressor's id rather than falling back to id 0.
@@ -333,24 +317,18 @@ mod tests {
         v
     }
 
-    /// Writes `entries` into a fresh table stamped with `write_compressor`, forcing a flush so the
-    /// data leaves the memtable and the block compressor actually runs.
-    fn write_table(
-        path: &str,
-        write_compressor: Option<NonZeroU8>,
-        entries: &[(Vec<u8>, Vec<u8>)],
-    ) {
-        let mut opt = options(OpenOptions::default());
-        opt.compressor = write_compressor;
-        let db = DB::open(path, opt).unwrap();
+    /// Writes `entries` into a fresh table; closing the database flushes them, so the block
+    /// compressor actually runs.
+    fn write_table(path: &Path, options: Options, entries: &[(Vec<u8>, Vec<u8>)]) {
+        let db = Database::open_raw(path, options).unwrap();
         for (key, value) in entries {
-            db.put(key, value).unwrap();
+            db.insert(key, value).unwrap();
         }
-        db.flush().unwrap();
+        db.close().unwrap();
     }
 
     /// Reads every entry back through the standard Bedrock options and asserts byte-identity.
-    fn assert_reads_back(path: &str, entries: &[(Vec<u8>, Vec<u8>)]) {
+    fn assert_reads_back(path: &Path, entries: &[(Vec<u8>, Vec<u8>)]) {
         let db = Database::open(path).unwrap();
         for (key, value) in entries {
             let got = db.get(key).unwrap().expect("value present");
@@ -364,61 +342,58 @@ mod tests {
             .collect()
     }
 
-    fn roundtrip_with_write_compressor(write_compressor: Option<NonZeroU8>) {
+    fn roundtrip_with(options: Options) {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("db");
-        let path = path.to_str().unwrap();
         let entries = compressible_entries();
-        write_table(path, write_compressor, &entries);
-        assert_reads_back(path, &entries);
+        write_table(&path, options, &entries);
+        assert_reads_back(&path, &entries);
     }
 
     #[test]
     fn reads_back_raw_deflate_tables() {
-        roundtrip_with_write_compressor(Some(COMPRESSOR_RAW_DEFLATE));
+        roundtrip_with(options(OpenOptions::default()));
     }
 
     #[test]
     fn reads_back_zlib_tables() {
-        roundtrip_with_write_compressor(Some(COMPRESSOR_ZLIB));
+        roundtrip_with(options(OpenOptions::default()).compressor(ZlibCompressor::new(1)));
     }
 
     #[test]
     fn reads_back_snappy_tables() {
-        roundtrip_with_write_compressor(Some(SnappyCompressor::ID));
+        roundtrip_with(options(OpenOptions::default()).compressor(SnappyCompressor));
     }
 
     #[test]
     fn reads_back_uncompressed_tables() {
-        roundtrip_with_write_compressor(None);
+        roundtrip_with(options(OpenOptions::default()).no_compression());
     }
 
     #[test]
     fn reads_back_incompressible_values_stored_uncompressed() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("db");
-        let path = path.to_str().unwrap();
         let entries: Vec<_> = (0u64..64)
             .map(|i| (format!("key{i:03}").into_bytes(), incompressible_value(i)))
             .collect();
-        write_table(path, Some(COMPRESSOR_RAW_DEFLATE), &entries);
-        assert_reads_back(path, &entries);
+        write_table(&path, options(OpenOptions::default()), &entries);
+        assert_reads_back(&path, &entries);
     }
 
     #[test]
     fn corrupt_block_surfaces_error() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("db");
-        let path = path.to_str().unwrap();
         // A handful of small entries produce a single table with one data block, so the corruption
         // below lands in that block while the trailing index and footer stay intact and the read
         // still resolves the block handle.
         let entries: Vec<_> = (0u8..8)
             .map(|i| (vec![b'k', i], compressible_value(i)))
             .collect();
-        write_table(path, Some(COMPRESSOR_RAW_DEFLATE), &entries);
+        write_table(&path, options(OpenOptions::default()), &entries);
 
-        let table = std::fs::read_dir(path)
+        let table = std::fs::read_dir(&path)
             .unwrap()
             .filter_map(|e| e.ok().map(|e| e.path()))
             .find(|p| p.extension().is_some_and(|ext| ext == "ldb"))
@@ -431,7 +406,7 @@ mod tests {
         }
         std::fs::write(&table, &bytes).unwrap();
 
-        let db = Database::open(path).unwrap();
+        let db = Database::open(&path).unwrap();
         assert!(matches!(db.get(&entries[0].0), Err(Error::LevelDbError(_))));
     }
 }

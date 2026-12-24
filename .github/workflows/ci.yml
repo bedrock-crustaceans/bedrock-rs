@@ -100,7 +100,9 @@ jobs:
             packages: -p bedrock_auth
           - name: level
             key: level
-            packages: -p bedrock_level -p bedrock_vanilla_data
+            # The integration tests open worlds, which the default build cannot; a step after the
+            # tests runs that build.
+            packages: -p bedrock_level -p bedrock_vanilla_data --features bedrock_level/blocking
           - name: general
             key: general
             packages: -p bedrock -p bedrock_shared
@@ -131,6 +133,10 @@ jobs:
         run: |
           just test -p bedrock_form --no-default-features --features facet
           just test -p bedrock_form --all-features
+      - name: Level without a database
+        if: matrix.group.key == 'level'
+        shell: bash
+        run: just test -p bedrock_level
       # The generated per-version block-palette tables are off by default; their tests run here.
       - name: Vanilla data with the generated palettes
         if: matrix.group.key == 'level'

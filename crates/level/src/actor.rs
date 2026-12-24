@@ -98,7 +98,8 @@ use std::collections::HashSet;
 use std::io::Cursor;
 
 use crate::chunk::ChunkRecords;
-use crate::db::Database;
+#[cfg(feature = "blocking")]
+use crate::db::{Database, WriteBatch};
 use crate::error::{Error, Result};
 use crate::key::KeyVariant;
 use crate::map_data;
@@ -512,19 +513,50 @@ impl ChunkActors {
     ///
     /// Returns an error if the `digp` value is malformed, if a database read
     /// fails, or if an `actorprefix` or `0x32` value does not decode as NBT.
+    #[cfg(feature = "blocking")]
     pub fn read(records: &ChunkRecords, db: &Database) -> Result<Self> {
+        let keys = Self::storage_keys(records)?;
+        let values = db.get_many(keys.iter().map(actorprefix_key_bytes))?;
+        Self::decode(records, values)
+    }
+
+    /// The storage keys this chunk's `digp` digest names, in digest order. The value of each is
+    /// under [`actorprefix_key_bytes`]; look them up and pass them to [`Self::decode`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the `digp` value is malformed.
+    pub fn storage_keys(records: &ChunkRecords) -> Result<Vec<ActorStorageKey>> {
+        records
+            .get(KeyVariant::ActorDigest)
+            .map_or(Ok(Vec::new()), decode_actor_digest)
+    }
+
+    /// Decodes a chunk's actors from its records and the `actorprefix` values of its
+    /// [`storage_keys`](Self::storage_keys), one per key in the same order. `None` stands for a
+    /// record that does not exist, which is reported through [`Self::dangling`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the `digp` value is malformed, if there are fewer values than storage
+    /// keys, or if an `actorprefix` or `0x32` value does not decode as NBT.
+    pub fn decode<V: AsRef<[u8]>>(
+        records: &ChunkRecords,
+        values: impl IntoIterator<Item = Option<V>>,
+    ) -> Result<Self> {
         let mut out = Self::default();
 
-        if let Some(digest_bytes) = records.get(KeyVariant::ActorDigest) {
-            for storage_key in decode_actor_digest(digest_bytes)? {
-                let key_bytes = actorprefix_key_bytes(&storage_key);
-                match db.get(&key_bytes)? {
-                    Some(buf) => {
-                        let value = decode_actor_record(&buf)?;
-                        out.resolved.push(ActorRecord { storage_key, value });
-                    }
-                    None => out.dangling.push(storage_key),
+        let mut values = values.into_iter();
+        for storage_key in Self::storage_keys(records)? {
+            let value = values.next().ok_or(Error::Invalid(
+                "fewer actor values than the digest has storage keys",
+            ))?;
+            match value {
+                Some(bytes) => {
+                    let value = decode_actor_record(bytes.as_ref())?;
+                    out.resolved.push(ActorRecord { storage_key, value });
                 }
+                None => out.dangling.push(storage_key),
             }
         }
 
@@ -757,16 +789,17 @@ impl ActorWriteSet {
     ///
     /// # Errors
     ///
-    /// Returns an error if a database write or delete fails. Operations applied
-    /// before the failure stay applied.
+    /// Returns an error if the database write fails, in which case nothing is applied.
+    #[cfg(feature = "blocking")]
     pub fn apply(&self, db: &Database) -> Result<()> {
+        let mut batch = WriteBatch::new();
         for (storage_key, bytes) in &self.upserts {
-            db.insert(actorprefix_key_bytes(storage_key), bytes.as_slice())?;
+            batch.insert(actorprefix_key_bytes(storage_key), bytes);
         }
         for storage_key in &self.deletions {
-            db.remove(actorprefix_key_bytes(storage_key))?;
+            batch.remove(actorprefix_key_bytes(storage_key));
         }
-        Ok(())
+        db.write(batch)
     }
 }
 
@@ -834,6 +867,7 @@ impl ActorSession {
     /// The low word [`Self::new`] seeds a fresh allocator with -- see the
     /// struct docs' "Start value" section for the corpus evidence behind `1`
     /// rather than `0`.
+    #[cfg(feature = "blocking")]
     const FIRST_LOW: u32 = 1;
 
     /// Builds an allocator bound to `session`, its low-word counter starting
@@ -844,6 +878,7 @@ impl ActorSession {
     /// reservation before handing it back -- a public constructor would let
     /// a caller build an `ActorSession` over an unreserved or already-used
     /// session, defeating the collision safety this type exists to provide.
+    #[cfg(feature = "blocking")]
     pub(crate) fn new(session: i32) -> Self {
         Self {
             session,
@@ -880,6 +915,41 @@ impl ActorSession {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::key::Key;
+    use crate::types::ChunkPosition;
+    use bedrock_shared::world::dimension::Dimension;
+
+    #[test]
+    fn actors_decode_from_the_values_of_their_storage_keys() {
+        let (stored, missing) = ([1u8; 8], [2u8; 8]);
+        let mut records = ChunkRecords::new(ChunkPosition(0, 0), Dimension::Overworld);
+        records.insert(
+            Key {
+                chunk: ChunkPosition(0, 0),
+                dimension: Dimension::Overworld,
+                data: KeyVariant::ActorDigest,
+            },
+            [stored, missing].concat(),
+        );
+        let actor = nbtx::Value::Compound(nbtx::Compound::from_iter([(
+            "UniqueID".into(),
+            nbtx::Value::Long(7),
+        )]));
+        let bytes = nbtx::to_le_bytes(&actor).unwrap();
+
+        assert_eq!(
+            ChunkActors::storage_keys(&records).unwrap(),
+            [stored, missing]
+        );
+        let actors = ChunkActors::decode(&records, [Some(&bytes), None]).unwrap();
+        assert_eq!(actors.resolved.len(), 1);
+        assert_eq!(actors.resolved[0].value, actor);
+        assert_eq!(actors.dangling, [missing]);
+        assert!(matches!(
+            ChunkActors::decode(&records, [Some(&bytes)]),
+            Err(Error::Invalid(_))
+        ));
+    }
 
     #[test]
     fn actorprefix_key_round_trips_through_parse() {

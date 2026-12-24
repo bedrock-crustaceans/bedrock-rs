@@ -289,7 +289,7 @@ pub fn round_trip_through_fresh_db(
     let read_back = ChunkRecords::read(&db, position, dimension)
         .expect("read back")
         .expect("round-tripped chunk is missing entirely");
-    Chunk::decode(read_back, &db).expect("decode round-tripped chunk")
+    Chunk::read(read_back, &db).expect("decode round-tripped chunk")
 }
 
 /// Parses `tests/fixtures/index.json`. Panics on any parse failure -- the

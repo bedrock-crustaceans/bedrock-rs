@@ -85,11 +85,14 @@
 
 use std::io::Cursor;
 
+#[cfg(feature = "blocking")]
 use bedrock_shared::world::dimension::Dimension;
 
+#[cfg(feature = "blocking")]
 use crate::db::Database;
 use crate::error::{Error, Result};
 use crate::map_data::{RetainedNbt, bool_byte, byte, field, float, int, list, long};
+#[cfg(feature = "blocking")]
 use crate::raw_keys;
 
 /// Decodes one uncompressed little-endian NBT compound with no trailing
@@ -197,6 +200,7 @@ macro_rules! flat_record {
             "Returns an error if the database read fails or the stored value does not [`",
             stringify!($decode), "`]."
         )]
+        #[cfg(feature = "blocking")]
         pub fn $read(db: &Database) -> Result<Option<$name>> {
             match db.get($key.as_bytes())? {
                 Some(bytes) => Ok(Some($decode(&bytes)?)),
@@ -215,6 +219,7 @@ macro_rules! flat_record {
             "Returns an error if `record` does not [`", stringify!($encode),
             "`] or the database write fails."
         )]
+        #[cfg(feature = "blocking")]
         pub fn $write(db: &Database, record: &$name) -> Result<()> {
             db.insert($key.as_bytes(), $encode(record)?)
         }
@@ -570,6 +575,7 @@ impl DimensionRecord {
 ///
 /// Returns an error if the database read fails or the stored value does not
 /// [`decode_dimension_record`].
+#[cfg(feature = "blocking")]
 pub fn read_dimension_record(
     db: &Database,
     dimension: Dimension,
@@ -593,6 +599,7 @@ pub fn read_dimension_record(
 /// Returns [`Error::Invalid`] if `dimension` has no fixed key name, or an
 /// error if `record` does not [`encode_dimension_record`] or the database
 /// write fails.
+#[cfg(feature = "blocking")]
 pub fn write_dimension_record(
     db: &Database,
     dimension: Dimension,
@@ -869,6 +876,7 @@ mod tests {
         assert!(matches!(decode_mob_events(&bytes), Err(Error::Invalid(_))));
     }
 
+    #[cfg(feature = "blocking")]
     #[test]
     fn write_dimension_record_rejects_dimension_with_no_key_name() {
         let bytes = nbtx::to_le_bytes(&overworld_sample()).unwrap();

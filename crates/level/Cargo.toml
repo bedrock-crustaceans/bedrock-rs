@@ -13,19 +13,24 @@ rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
 deny-unknown-fields = []
+# Opens worlds from disk with blocking calls, on a tokio runtime of its own. Without it the crate
+# only encodes and decodes keys and values.
+blocking = ["dep:leveldb-tokio", "dep:pollster", "dep:tokio"]
 default = ["deny-unknown-fields"]
 
 [[bench]]
 name = "subchunk"
 harness = false
+required-features = ["blocking"]
 
 [[bench]]
 name = "unpack"
 harness = false
 
 [dependencies]
-leveldb = { git = "https://github.com/bedrock-crustaceans/leveldb" }
-miniz_oxide = { version = "0.9" }
+leveldb-tokio = { git = "https://github.com/bedrock-crustaceans/leveldb", branch = "main", features = ["zlib"], optional = true }
+pollster = { version = "0.4", optional = true }
+tokio = { workspace = true, features = ["rt-multi-thread", "time"], optional = true }
 
 bedrock_shared = { path = "../shared" }
 nbtx.workspace = true
@@ -44,11 +49,16 @@ rustc-hash = "2.1"
 nohash-hasher = "0.2"
 paste.workspace = true
 
+[[test]]
+name = "it"
+required-features = ["blocking"]
+
 [dev-dependencies]
 tar.workspace = true
 flate2.workspace = true
 tempfile.workspace = true
 criterion.workspace = true
 proptest.workspace = true
+tokio = { workspace = true, features = ["rt"] }
 # Parses the test-fixture index (`tests/fixtures/index.json`).
 bedrock_addon_json = { path = "../addon/json" }

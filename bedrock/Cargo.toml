@@ -41,6 +41,7 @@ network-tokio = ["network", "bedrock_network/tokio"]
 network-nethernet = ["network", "bedrock_network/nethernet"]
 network-nethernet-tokio = ["network-nethernet", "network-tokio", "bedrock_network/nethernet-tokio"]
 level = ["dep:bedrock_level"]
+level-blocking = ["level", "bedrock_level/blocking"]
 full = [
     "auth-ureq",
     "auth-reqwest",
@@ -49,7 +50,7 @@ full = [
     "protocol-packet-meta",
     "protocol-packet-trace",
     "network-nethernet-tokio",
-    "level",
+    "level-blocking",
     "form-serde",
     "form-facet",
     "addon-std",

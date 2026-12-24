@@ -29,12 +29,17 @@
 //! written, or otherwise touched by [`ChunkRecords`] itself.
 
 use std::collections::{HashMap, HashSet};
+#[cfg(feature = "blocking")]
 use std::io::Cursor;
 
 use bedrock_shared::world::dimension::Dimension;
 
-use crate::db::Database;
+#[cfg(feature = "blocking")]
+use crate::db::{Database, WriteBatch};
+#[cfg(feature = "blocking")]
 use crate::error::Result;
+#[cfg(feature = "blocking")]
+use crate::iter::Keys;
 use crate::key::{Key, KeyVariant};
 use crate::types::ChunkPosition;
 
@@ -109,6 +114,16 @@ impl ChunkRecords {
     /// Whether a record for `variant` is present in this group.
     pub fn contains(&self, variant: KeyVariant) -> bool {
         self.records.contains_key(&variant)
+    }
+
+    /// The keys of the records [`take`](Self::take)n out and not [`insert`](Self::insert)ed back,
+    /// which have to be deleted when this group is stored.
+    pub fn removed(&self) -> impl Iterator<Item = Key> + '_ {
+        self.removed.iter().map(|&variant| Key {
+            chunk: self.position,
+            dimension: self.dimension,
+            data: variant,
+        })
     }
 
     /// Borrows the raw bytes stored for `variant`, if present.
@@ -188,38 +203,30 @@ impl ChunkRecords {
     ///
     /// # Errors
     ///
-    /// Returns an error if a key cannot be serialized or a database write or
-    /// delete fails. Records written before the failure stay written.
+    /// Returns an error if a key cannot be serialized or the database write fails, in which case
+    /// nothing is written.
+    #[cfg(feature = "blocking")]
     pub fn write(&self, db: &Database) -> Result<()> {
+        let mut batch = WriteBatch::new();
         let mut key_buf = Vec::new();
         for (key, bytes) in self {
             key_buf.clear();
             key.serialize(&mut key_buf)?;
-            db.insert(&key_buf, bytes)?;
+            batch.insert(&key_buf, bytes);
         }
-        for &variant in &self.removed {
+        for key in self.removed() {
             key_buf.clear();
-            let key = Key {
-                chunk: self.position,
-                dimension: self.dimension,
-                data: variant,
-            };
             key.serialize(&mut key_buf)?;
-            db.remove(&key_buf)?;
+            batch.remove(&key_buf);
         }
-        Ok(())
+        db.write(batch)
     }
 
     /// Reads one chunk position's record group from `db`.
     ///
-    /// `db` exposes no key-prefix iteration, only a full linear scan (see
-    /// [`Database::keys`]), so this necessarily visits every key in the
-    /// database to find the ones belonging to `position`/`dimension` --
-    /// O(keys in the world), not O(records in the chunk). Calling this in a
-    /// loop over many chunks repeats that full scan every time; use
-    /// [`read_many`](Self::read_many) or [`read_all`](Self::read_all)
-    /// instead, which do the scan once no matter how many chunks are
-    /// requested.
+    /// Seeks to the chunk's own keys and looks up its `digp`, which is stored apart, so it costs the same however large the world is. For many
+    /// chunks at once, [`read_many`](Self::read_many) and [`read_all`](Self::read_all) do it in
+    /// one pass over the database.
     ///
     /// Returns `Ok(None)` if no record for this position/dimension exists at
     /// all -- an absent chunk is an ordinary outcome, not an error. The
@@ -229,14 +236,43 @@ impl ChunkRecords {
     ///
     /// # Errors
     ///
-    /// Returns an error if the database cannot create a key iterator.
+    /// Returns an error if the database cannot be read.
+    #[cfg(feature = "blocking")]
     pub fn read(
         db: &Database,
         position: ChunkPosition,
         dimension: Dimension,
     ) -> Result<Option<Self>> {
-        let mut groups = Self::read_many(db, [(position, dimension)])?;
-        Ok(groups.remove(&(position, dimension)))
+        let mut prefix = [0; 8];
+        prefix[..4].copy_from_slice(&position.0.to_le_bytes());
+        prefix[4..].copy_from_slice(&position.1.to_le_bytes());
+
+        let mut records = Self::new(position, dimension);
+        let digest = Key {
+            chunk: position,
+            dimension,
+            data: KeyVariant::ActorDigest,
+        };
+        let mut digest_key = Vec::new();
+        digest.serialize(&mut digest_key)?;
+        if let Some(value) = db.get(&digest_key)? {
+            records.records.insert(digest.data, value.into());
+        }
+
+        let mut keys = Keys::short(db)?;
+        keys.seek(&prefix);
+        while let Some((key_bytes, value)) = keys.next_ref() {
+            if !key_bytes.starts_with(&prefix) {
+                break;
+            }
+            if let Some(key) = chunk_key(key_bytes)
+                && (key.chunk, key.dimension) == (position, dimension)
+            {
+                records.records.insert(key.data, value.to_vec());
+            }
+        }
+        keys.status()?;
+        Ok((!records.is_empty()).then_some(records))
     }
 
     /// Reads the record groups for every `(position, dimension)` pair in
@@ -250,7 +286,8 @@ impl ChunkRecords {
     ///
     /// # Errors
     ///
-    /// Returns an error if the database cannot create a key iterator.
+    /// Returns an error if the database cannot be read.
+    #[cfg(feature = "blocking")]
     pub fn read_many<I>(
         db: &Database,
         wanted: I,
@@ -275,7 +312,8 @@ impl ChunkRecords {
     ///
     /// # Errors
     ///
-    /// Returns an error if the database cannot create a key iterator.
+    /// Returns an error if the database cannot be read.
+    #[cfg(feature = "blocking")]
     pub fn read_all(db: &Database) -> Result<HashMap<(ChunkPosition, Dimension), Self>> {
         Self::scan(db, |_| true)
     }
@@ -297,6 +335,7 @@ impl ChunkRecords {
     /// its `Key` carries a fixed placeholder position rather than real
     /// coordinates, so treating it as chunk-scoped would silently attach it
     /// to whatever chunk happens to sit at that placeholder.
+    #[cfg(feature = "blocking")]
     fn scan(
         db: &Database,
         mut accept: impl FnMut((ChunkPosition, Dimension)) -> bool,
@@ -304,16 +343,10 @@ impl ChunkRecords {
         let mut groups: HashMap<(ChunkPosition, Dimension), Self> = HashMap::new();
         let mut keys = db.keys()?;
 
-        for kv in &mut keys {
-            let key_bytes = kv.key();
-            let mut cursor = Cursor::new(key_bytes.as_ref());
-            let Ok(key) = Key::deserialize(&mut cursor) else {
+        while let Some((key_bytes, value)) = keys.next_ref() {
+            let Some(key) = chunk_key(key_bytes) else {
                 continue;
             };
-
-            if !key.data.is_chunk_scoped() {
-                continue;
-            }
 
             let id = (key.chunk, key.dimension);
             if !accept(id) {
@@ -324,11 +357,18 @@ impl ChunkRecords {
                 .entry(id)
                 .or_insert_with(|| Self::new(key.chunk, key.dimension))
                 .records
-                .insert(key.data, kv.value().into());
+                .insert(key.data, value.to_vec());
         }
+        keys.status()?;
 
         Ok(groups)
     }
+}
+
+#[cfg(feature = "blocking")]
+fn chunk_key(bytes: &[u8]) -> Option<Key> {
+    let key = Key::deserialize(&mut Cursor::new(bytes)).ok()?;
+    key.data.is_chunk_scoped().then_some(key)
 }
 
 /// Iterator over a [`ChunkRecords`]' records, yielding the on-disk [`Key`]

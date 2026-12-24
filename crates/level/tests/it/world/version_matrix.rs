@@ -233,11 +233,11 @@ fn run_fixture(fixture: &support::Fixture) -> FixtureSummary {
                 .map(|(key, bytes)| (key.data, bytes.to_vec()))
                 .collect();
 
-            let chunk = match Chunk::decode(original.clone(), &db) {
+            let chunk = match Chunk::read(original.clone(), &db) {
                 Ok(chunk) => chunk,
                 Err(e) => {
                     summary.decode_errors.push(format!(
-                        "{}: {position:?}/{dimension:?}: Chunk::decode failed: {e}",
+                        "{}: {position:?}/{dimension:?}: Chunk::read failed: {e}",
                         fixture.name
                     ));
                     continue;
@@ -314,7 +314,7 @@ fn run_fixture(fixture: &support::Fixture) -> FixtureSummary {
                     bytes.to_vec(),
                 );
             }
-            match Chunk::decode(round_tripped_records, &db) {
+            match Chunk::read(round_tripped_records, &db) {
                 Ok(re_decoded) => {
                     let problems = chunks_semantically_equal(&chunk, &re_decoded);
                     if problems.is_empty() {

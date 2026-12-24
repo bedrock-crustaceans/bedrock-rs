@@ -52,6 +52,7 @@ use std::io::Cursor;
 
 use facet::Facet;
 
+#[cfg(feature = "blocking")]
 use crate::db::Database;
 use crate::error::{Error, Result};
 
@@ -115,6 +116,7 @@ pub fn encode(table: &BiomeIdsTable) -> Result<Vec<u8>> {
 ///
 /// Returns an error if reading from `db` fails or if the stored value does
 /// not [`decode`].
+#[cfg(feature = "blocking")]
 pub fn read(db: &Database) -> Result<Option<BiomeIdsTable>> {
     match db.get(KEY)? {
         Some(bytes) => Ok(Some(decode(&bytes)?)),

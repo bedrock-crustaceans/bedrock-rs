@@ -68,8 +68,11 @@ use std::io::Cursor;
 
 use bedrock_shared::world::dimension::Dimension;
 
+#[cfg(feature = "blocking")]
 use crate::db::Database;
 use crate::error::{Error, Result};
+#[cfg(feature = "blocking")]
+use crate::raw_keys;
 
 /// The ASCII prefix on a `map_<id>` key.
 pub const KEY_PREFIX: &[u8] = b"map_";
@@ -417,25 +420,16 @@ pub fn encode(record: &MapRecord) -> Result<Vec<u8>> {
     record.inner.encode()
 }
 
-/// Every map id present in `db`, found by a full-database key scan --
-/// nothing in the format indexes map ids the way `PositionTrackDB-LastId`
-/// indexes lodestone tracking entries (see
-/// [`crate::position_track`]), so there is no cheaper way to enumerate
-/// them. Order matches the database's own iteration order, not numeric or
-/// insertion order.
+/// Every map id present in `db`. Order matches the database's own iteration
+/// order, not numeric or insertion order.
 ///
 /// # Errors
 ///
-/// Returns an error if the database cannot create a key iterator.
+/// Returns an error if the database cannot be read.
+#[cfg(feature = "blocking")]
 pub fn ids(db: &Database) -> Result<Vec<i64>> {
-    let mut out = Vec::new();
-    let mut keys = db.keys()?;
-    for kv in &mut keys {
-        if let Some(id) = id_from_key(&kv.key()) {
-            out.push(id);
-        }
-    }
-    Ok(out)
+    let keys = raw_keys::keys_with_prefix(db, KEY_PREFIX)?;
+    Ok(keys.iter().filter_map(|key| id_from_key(key)).collect())
 }
 
 #[cfg(test)]

@@ -177,7 +177,8 @@ Run them under the default features, `--no-default-features --features facet` an
 `--all-features`, as CI does: each build gates different code.
 
 **`level`**: LevelDB keys (`key.rs`), sub-chunks, biomes, player and settings NBT. The LevelDB
-backend itself is `db.rs` and `iter.rs`, pure Rust on top of `rusty-leveldb`;
+backend itself is `db.rs`, `iter.rs` and `level.rs`, blocking calls over `leveldb-tokio` behind the
+`blocking` feature; without it the crate only encodes and decodes. The integration tests need it.
 `Database::keys()` is fallible (`Result<Keys<'_>>`). Oracle: real worlds, the 1.26 seed world
 `tests/fixtures/level.tar.gz` and the older ones beside it (listed in `index.json`); the helpers in
 `tests/it/common` unpack one into a temp dir. Every reader has a writer; a test is

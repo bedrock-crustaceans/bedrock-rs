@@ -33,10 +33,9 @@ use crate::upgrade::EARLIEST_BLOCK_STATE_VERSION;
 ///
 /// # The position index, and its memory trade
 ///
-/// [`Database`] has no prefix iteration -- only a full linear scan (see
-/// [`Database::keys`]) -- so knowing which chunk positions exist at all
-/// would otherwise cost a full scan on every call that needs it
-/// ([`Level::chunk_positions`], [`Level::dimensions`], bulk iteration).
+/// Nothing in the format lists the chunks of a world, so knowing which
+/// chunk positions exist at all takes a full scan, which would otherwise
+/// be repeated on every call that needs it ([`Level::chunk_positions`], [`Level::dimensions`], bulk iteration).
 /// [`Level::open`] instead scans once, up front, and keeps only each
 /// chunk's `(dimension, position)` pair: a `ChunkPosition` is two `i32`s, so
 /// the index costs roughly 8 bytes per chunk (plus hash-map/vec overhead),
@@ -117,7 +116,7 @@ impl Level {
     ///
     /// # Errors
     ///
-    /// Returns an error if `path` is not valid UTF-8, if the database fails to
+    /// Returns an error if the database fails to
     /// open or its key scan fails, if `level.dat` cannot be read or decoded, or if
     /// a present metadata dictionary record does not decode -- all fatal, unlike a
     /// missing chunk, which [`Level::chunk`] reports as `Ok(None)`.
@@ -129,7 +128,7 @@ impl Level {
     /// directory, exactly as for [`Level::open`].
     ///
     /// Distinct from [`Level::open`] per C-CUSTOM-TYPE, matching the public
-    /// API design's rationale: the underlying `rusty-leveldb` handle is
+    /// API design's rationale: the underlying database handle is
     /// opened read-write either way, and there is no other write-side setup
     /// to skip, so the two constructors still do identical work *opening*
     /// the level. What now differs is every write path: only a handle from
@@ -145,11 +144,7 @@ impl Level {
     }
 
     fn open_impl(path: &Path, read_only: bool) -> Result<Self> {
-        let db_path = path.join("db");
-        let db_path = db_path
-            .to_str()
-            .ok_or(Error::Invalid("world path is not valid UTF-8"))?;
-        let db = Database::open(db_path)?;
+        let db = Database::open(path.join("db"))?;
 
         let level_dat_bytes = std::fs::read(path.join("level.dat"))?;
         let settings = LevelSettings::read(level_dat_bytes.as_slice())?;
@@ -343,7 +338,7 @@ impl Level {
     pub fn chunk(&self, dimension: Dimension, position: ChunkPosition) -> Result<Option<Chunk>> {
         match ChunkRecords::read(&self.db, position, dimension)? {
             Some(records) => {
-                let mut chunk = Chunk::decode(records, &self.db)?;
+                let mut chunk = Chunk::read(records, &self.db)?;
                 self.upgrade_content(&mut chunk);
                 Ok(Some(chunk))
             }
@@ -429,12 +424,11 @@ impl Level {
     /// When `dimension`/`position` match `chunk`'s own (the common case: a
     /// chunk read from this level, edited, and written back), this reuses
     /// `chunk`'s own preserved-record bookkeeping to delete any record it
-    /// no longer has, at no extra scan cost. Writing to a *different*
+    /// no longer has, at no extra read. Writing to a *different*
     /// position or dimension than the chunk's own has no such history to
-    /// consult, so it costs one extra full scan ([`ChunkRecords::read`]) to
-    /// find and clear whatever the target position already holds that the
-    /// new content does not cover -- unavoidable given the backend's
-    /// scan-only access (see [`Database::keys`]).
+    /// consult, so it costs one extra read ([`ChunkRecords::read`]) to find and
+    /// clear whatever the target position already holds that the new content
+    /// does not cover.
     ///
     /// **The two writes below are not transactional.**
     /// [`ActorWriteSet::apply`](crate::actor::ActorWriteSet::apply) and
@@ -808,9 +802,8 @@ fn scan_chunk_positions(db: &Database) -> Result<HashMap<Dimension, Vec<ChunkPos
     let mut seen: HashSet<(Dimension, ChunkPosition)> = HashSet::new();
 
     let mut keys = db.keys()?;
-    for kv in &mut keys {
-        let key_bytes = kv.key();
-        let mut cursor = Cursor::new(key_bytes.as_ref());
+    while let Some((key_bytes, _)) = keys.next_ref() {
+        let mut cursor = Cursor::new(key_bytes);
         let Ok(key) = Key::deserialize(&mut cursor) else {
             continue;
         };
@@ -821,6 +814,7 @@ fn scan_chunk_positions(db: &Database) -> Result<HashMap<Dimension, Vec<ChunkPos
             positions.entry(key.dimension).or_default().push(key.chunk);
         }
     }
+    keys.status()?;
 
     Ok(positions)
 }
@@ -884,7 +878,7 @@ impl Iterator for Chunks<'_> {
     fn next(&mut self) -> Option<Self::Item> {
         let ((position, dimension), records) = self.inner.next()?;
         Some(
-            Chunk::decode(records, &self.level.db)
+            Chunk::read(records, &self.level.db)
                 .map(|mut chunk| {
                     self.level.upgrade_content(&mut chunk);
                     (position, chunk)

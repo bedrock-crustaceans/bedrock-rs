@@ -24,8 +24,11 @@ use std::io::Read;
 
 use facet::Facet;
 
+#[cfg(feature = "blocking")]
 use crate::db::Database;
 use crate::error::Result;
+#[cfg(feature = "blocking")]
+use crate::raw_keys;
 use crate::settings::Abilities;
 
 /// ASCII prefix on a `player_<client-id>` key: a remote player's
@@ -256,27 +259,21 @@ pub fn parse_player_client_key(key: &[u8]) -> Option<&[u8]> {
     key.strip_prefix(PLAYER_CLIENT_PREFIX)
 }
 
-/// Enumerates every remote player's client id by scanning `db` for
-/// `player_<id>` keys. The backend offers no prefix seek (see
-/// [`crate::iter::Keys`]), so this walks the whole database once; that is
-/// fine for how rarely this is called, but it is not a hot-path
-/// operation. Returns the raw id bytes (the part of the key after
-/// [`PLAYER_CLIENT_PREFIX`]), in whatever order the underlying scan visits
-/// them.
+/// Every remote player's client id, from the `player_<id>` keys in `db`.
+/// Returns the raw id bytes (the part of the key after
+/// [`PLAYER_CLIENT_PREFIX`]), in the database's own iteration order.
 ///
 /// # Errors
 ///
-/// Returns an error if the database cannot create a key iterator.
+/// Returns an error if the database cannot be read.
+#[cfg(feature = "blocking")]
 pub fn remote_player_client_ids(db: &Database) -> Result<Vec<Vec<u8>>> {
-    let mut keys = db.keys()?;
-    let mut ids = Vec::new();
-    for kv in &mut keys {
-        let key = kv.key();
-        if let Some(id) = parse_player_client_key(&key) {
-            ids.push(id.to_vec());
-        }
-    }
-    Ok(ids)
+    let keys = raw_keys::keys_with_prefix(db, PLAYER_CLIENT_PREFIX)?;
+    Ok(keys
+        .iter()
+        .filter_map(|key| parse_player_client_key(key))
+        .map(<[u8]>::to_vec)
+        .collect())
 }
 
 /// Reads one remote player's full data via the client/server two-hop:
@@ -299,6 +296,7 @@ pub fn remote_player_client_ids(db: &Database) -> Result<Vec<Vec<u8>>> {
 ///
 /// Returns an error if either database read fails, or if either record is
 /// present but does not decode as its NBT type.
+#[cfg(feature = "blocking")]
 pub fn read_remote_player(db: &Database, client_id: &[u8]) -> Result<Option<PlayerData>> {
     let mut key = PLAYER_CLIENT_PREFIX.to_vec();
     key.extend_from_slice(client_id);
@@ -369,11 +367,13 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "blocking")]
     const REMOTE_CLIENT_ID: &[u8] = b"11111111-2222-3333-4444-555555555555";
 
     /// A real (temp) database holding a `player_<id>` record whose `ServerId` names a
     /// `player_server_<...>` record holding a minimal but complete [`PlayerData`]
     /// compound. The directory is returned so it outlives the database handle.
+    #[cfg(feature = "blocking")]
     fn database_with_a_remote_player() -> (tempfile::TempDir, Database) {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("db");
@@ -399,6 +399,7 @@ mod tests {
         (dir, db)
     }
 
+    #[cfg(feature = "blocking")]
     #[test]
     fn read_remote_player_resolves_the_two_hop() {
         let (_dir, db) = database_with_a_remote_player();
@@ -408,6 +409,7 @@ mod tests {
         assert!(found.is_some());
     }
 
+    #[cfg(feature = "blocking")]
     #[test]
     fn remote_player_client_ids_lists_the_client_id_of_a_remote_player() {
         let (_dir, db) = database_with_a_remote_player();
@@ -417,6 +419,7 @@ mod tests {
         assert_eq!(ids, vec![REMOTE_CLIENT_ID.to_vec()]);
     }
 
+    #[cfg(feature = "blocking")]
     #[test]
     fn read_remote_player_returns_none_for_an_unknown_client_id() {
         let dir = tempfile::tempdir().unwrap();
@@ -427,6 +430,7 @@ mod tests {
 
     /// A `player_<id>` record whose `ServerId` names a `player_server_`
     /// record that does not exist is a dangling reference, not an error.
+    #[cfg(feature = "blocking")]
     #[test]
     fn read_remote_player_returns_none_for_a_dangling_server_id() {
         let dir = tempfile::tempdir().unwrap();
@@ -457,6 +461,7 @@ mod tests {
         clippy::too_many_lines,
         reason = "one line per required PlayerData field"
     )]
+    #[cfg(feature = "blocking")]
     fn minimal_player_data_bytes() -> Vec<u8> {
         nbtx::to_le_bytes(&Value::Compound(Compound::from_iter([
             ("InventoryVersion".into(), Value::String("1.0.0".into())),

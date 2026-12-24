@@ -606,7 +606,7 @@ fn put_chunk_at_another_position_leaves_the_source_chunk_in_place() {
 }
 
 /// Renames `v1_18_superflat`'s world through `Level::set_name` on an `open_rw` handle, saves it,
-/// and closes the handle (`rusty-leveldb` holds an exclusive lock on `db/` for as long as any
+/// and closes the handle (the database holds an exclusive lock on `db/` for as long as any
 /// handle on it is alive, so a test that reopens the world needs the first handle gone).
 fn rename_and_save(new_name: &str) -> (tempfile::TempDir, PathBuf) {
     let (tmp, world_path) = unpack_world("v1_18_superflat");

@@ -23,7 +23,7 @@ cargo build --workspace
 `raknet-tokio` is an unpinned git dependency, and `Cargo.lock` is not committed. A fresh clone
 resolves its `main` branch; an old local lock can lag behind the code. If `bedrock_network` stops
 compiling against the RakNet API, run `cargo update -p raknet-tokio`. `bedrock_level`'s
-`rusty-leveldb` dependency is a git dependency too, but pinned to a `rev`.
+`leveldb-tokio` dependency works the same way.
 
 ## Where things live
 

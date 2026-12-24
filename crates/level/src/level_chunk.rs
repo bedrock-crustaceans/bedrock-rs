@@ -53,6 +53,7 @@ use crate::actor::{
 use crate::biome::{Biomes3d, COLUMNS};
 use crate::chunk::ChunkRecords;
 use crate::chunk_version::{DecodeVersion, FormatProfile, TerrainLocation, fragment_count_for};
+#[cfg(feature = "blocking")]
 use crate::db::Database;
 use crate::error::{Error, Result};
 use crate::height_map::HeightMap;
@@ -458,10 +459,21 @@ impl Chunk {
         }
     }
 
-    /// Decodes one chunk from its raw record group. `db` is consulted only
-    /// to resolve `actorprefix` records a `digp` digest names (see
-    /// [`ChunkActors::read`]) -- everything else comes from `records`
-    /// alone.
+    /// Decodes one chunk from its raw record group, reading its actors from `db` with
+    /// [`ChunkActors::read`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the actors cannot be read, or under the same conditions as
+    /// [`decode`](Self::decode).
+    #[cfg(feature = "blocking")]
+    pub fn read(records: ChunkRecords, db: &Database) -> Result<Self> {
+        let actors = ChunkActors::read(&records, db)?;
+        Self::decode(records, actors)
+    }
+
+    /// Decodes one chunk from its raw record group and its `actors`, which come from
+    /// [`ChunkActors::decode`].
     ///
     /// The terrain and biome records this crate models are taken out of
     /// `records` as they are decoded; everything else -- including the
@@ -471,16 +483,14 @@ impl Chunk {
     ///
     /// # Errors
     ///
-    /// Returns an error if the `digp` digest is malformed, if an actor record it names
-    /// cannot be read from `db` or is not valid NBT, if the legacy `0x32` entity record is
-    /// not valid NBT, or if a terrain (`0x30`/`0x2f`) or biome (`0x2b`/`0x2d`) record fails
+    /// Returns an error if the `digp` digest is malformed, or if a terrain (`0x30`/`0x2f`) or biome (`0x2b`/`0x2d`) record fails
     /// to decode.
     ///
     /// # Panics
     ///
     /// Does not panic: the `unreachable!` and `expect` in the subchunk loop guard keys
     /// that were filtered to subchunk records and observed present a line earlier.
-    pub fn decode(mut records: ChunkRecords, db: &Database) -> Result<Self> {
+    pub fn decode(mut records: ChunkRecords, actors: ChunkActors) -> Result<Self> {
         let position = records.position();
         let dimension = records.dimension();
 
@@ -494,8 +504,7 @@ impl Chunk {
         let format = source_version.format_profile();
         let chunk_version = source_version.chunk_version();
 
-        let actors = ChunkActors::read(&records, db)?;
-        // Independent of `actors` deliberately: `ChunkActors::read` already
+        // Independent of `actors` deliberately: `ChunkActors::decode` already
         // drops a dangling entry out of `resolved`, but the GC diff in
         // `encode_actor_writes` needs the digest exactly as it was written,
         // dangling entries included, to know which keys the *old* digest

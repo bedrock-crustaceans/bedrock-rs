@@ -64,8 +64,11 @@ use std::io::Cursor;
 
 use bedrock_shared::world::dimension::Dimension;
 
+#[cfg(feature = "blocking")]
 use crate::db::Database;
 use crate::error::{Error, Result};
+#[cfg(feature = "blocking")]
+use crate::iter::Keys;
 use crate::map_data::RetainedNbt;
 
 pub use crate::key::{AUTONOMOUS_ENTITIES, VILLAGES};
@@ -234,6 +237,7 @@ pub fn encode(record: &RawCompound) -> Result<Vec<u8>> {
 ///
 /// Returns an error if the database read fails or the stored value does not
 /// [`decode`].
+#[cfg(feature = "blocking")]
 pub fn read(db: &Database, key: &[u8]) -> Result<Option<RawCompound>> {
     let Some(bytes) = db.get(key)? else {
         return Ok(None);
@@ -247,28 +251,30 @@ pub fn read(db: &Database, key: &[u8]) -> Result<Option<RawCompound>> {
 ///
 /// Returns an error if `record` does not [`encode`] or the database write
 /// fails.
+#[cfg(feature = "blocking")]
 pub fn write(db: &Database, key: &[u8], record: &RawCompound) -> Result<()> {
     db.insert(key, encode(record)?)
 }
 
-/// Every key in `db` carrying `prefix`, found by a full-database key scan
-/// -- nothing in the format indexes `structuretemplate_*`/`tickingarea_*`
-/// names the way `PositionTrackDB-LastId` indexes lodestone tracking
-/// entries (see [`crate::position_track`]), so there is no cheaper way to
-/// enumerate them. Order matches the database's own iteration order.
+/// Every key in `db` carrying `prefix`, in the database's own iteration
+/// order. Seeks to the first one, so it costs nothing for the rest of the
+/// world.
 ///
 /// # Errors
 ///
-/// Returns an error if the database cannot create a key iterator.
+/// Returns an error if the database cannot be read.
+#[cfg(feature = "blocking")]
 pub fn keys_with_prefix(db: &Database, prefix: &[u8]) -> Result<Vec<Vec<u8>>> {
     let mut out = Vec::new();
-    let mut keys = db.keys()?;
-    for kv in &mut keys {
-        let k = kv.key();
-        if k.starts_with(prefix) {
-            out.push(k.to_vec());
+    let mut keys = Keys::short(db)?;
+    keys.seek(prefix);
+    while let Some((key, _)) = keys.next_ref() {
+        if !key.starts_with(prefix) {
+            break;
         }
+        out.push(key.to_vec());
     }
+    keys.status()?;
     Ok(out)
 }
 
@@ -280,6 +286,7 @@ pub fn keys_with_prefix(db: &Database, prefix: &[u8]) -> Result<Vec<Vec<u8>>> {
 /// # Errors
 ///
 /// Returns an error under the same conditions as [`keys_with_prefix`].
+#[cfg(feature = "blocking")]
 pub fn structure_template_keys(db: &Database) -> Result<Vec<Vec<u8>>> {
     keys_with_prefix(db, STRUCTURE_TEMPLATE_PREFIX.as_bytes())
 }
@@ -289,6 +296,7 @@ pub fn structure_template_keys(db: &Database) -> Result<Vec<Vec<u8>>> {
 /// # Errors
 ///
 /// Returns an error under the same conditions as [`keys_with_prefix`].
+#[cfg(feature = "blocking")]
 pub fn ticking_area_keys(db: &Database) -> Result<Vec<Vec<u8>>> {
     keys_with_prefix(db, TICKING_AREA_PREFIX.as_bytes())
 }
@@ -298,6 +306,7 @@ pub fn ticking_area_keys(db: &Database) -> Result<Vec<Vec<u8>>> {
 /// # Errors
 ///
 /// Returns an error under the same conditions as [`keys_with_prefix`].
+#[cfg(feature = "blocking")]
 pub fn village_keys(db: &Database) -> Result<Vec<Vec<u8>>> {
     keys_with_prefix(db, VILLAGE_PREFIX.as_bytes())
 }

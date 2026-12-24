@@ -46,6 +46,7 @@ use std::io::Cursor;
 
 use facet::Facet;
 
+#[cfg(feature = "blocking")]
 use crate::db::Database;
 use crate::error::{Error, Result};
 
@@ -231,6 +232,7 @@ pub fn encode_last_id(last_id: &LastId) -> Result<Vec<u8>> {
 ///
 /// Returns an error if the database read fails or the stored value does not
 /// [`decode_last_id`].
+#[cfg(feature = "blocking")]
 pub fn read_last_id(db: &Database) -> Result<Option<LastId>> {
     match db.get(LAST_ID_KEY)? {
         Some(bytes) => Ok(Some(decode_last_id(&bytes)?)),
@@ -244,6 +246,7 @@ pub fn read_last_id(db: &Database) -> Result<Option<LastId>> {
 ///
 /// Returns an error if the database read fails or the stored value does not
 /// [`decode_entry`].
+#[cfg(feature = "blocking")]
 pub fn read_entry(db: &Database, id: u32) -> Result<Option<Entry>> {
     match db.get(key(id))? {
         Some(bytes) => Ok(Some(decode_entry(&bytes)?)),
@@ -272,6 +275,7 @@ pub fn read_entry(db: &Database, id: u32) -> Result<Option<Entry>> {
 /// Returns an error if a database read fails or the [`LAST_ID_KEY`] value
 /// does not [`decode_last_id`]. A malformed entry is reported in its own
 /// item instead.
+#[cfg(feature = "blocking")]
 pub fn read_all(db: &Database) -> Result<Vec<(u32, Result<Entry>)>> {
     let Some(last_id) = read_last_id(db)?.and_then(|l| l.last_id()) else {
         return Ok(Vec::new());
@@ -399,6 +403,7 @@ mod tests {
     /// A malformed entry in the middle of the `1..=last_id` range must not discard the
     /// entries already collected or abort the rest of the range -- it surfaces as that
     /// one item's `Err`, and every other id still resolves.
+    #[cfg(feature = "blocking")]
     #[test]
     fn read_all_yields_a_per_item_result_and_does_not_discard_other_entries() {
         let dir = tempfile::tempdir().unwrap();

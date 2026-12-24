@@ -31,9 +31,10 @@ impl<T> From<PoisonError<T>> for Error {
     }
 }
 
-impl From<leveldb::Status> for Error {
-    fn from(err: leveldb::Status) -> Error {
-        Error::LevelDbError(err.err)
+#[cfg(feature = "blocking")]
+impl From<leveldb_tokio::Error> for Error {
+    fn from(err: leveldb_tokio::Error) -> Error {
+        Error::LevelDbError(err.to_string())
     }
 }
 

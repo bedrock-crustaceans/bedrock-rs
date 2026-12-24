@@ -32,6 +32,7 @@ use std::io::Cursor;
 
 use facet::Facet;
 
+#[cfg(feature = "blocking")]
 use crate::db::Database;
 use crate::error::{Error, Result};
 
@@ -116,6 +117,7 @@ pub fn encode(portals: &Portals) -> Result<Vec<u8>> {
 ///
 /// Returns an error if reading from `db` fails or if the stored value does
 /// not [`decode`].
+#[cfg(feature = "blocking")]
 pub fn read(db: &Database) -> Result<Option<Portals>> {
     match db.get(KEY)? {
         Some(bytes) => Ok(Some(decode(&bytes)?)),

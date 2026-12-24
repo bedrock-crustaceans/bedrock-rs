@@ -103,7 +103,6 @@ fn era_fixtures() -> [Fixture; 3] {
 struct SampledFixture {
     name: String,
     _tmp: tempfile::TempDir,
-    db: Database,
     reference: HashMap<(ChunkPosition, Dimension), HashMap<KeyVariant, Vec<u8>>>,
     sample: Vec<(ChunkPosition, Dimension)>,
     groups: HashMap<(ChunkPosition, Dimension), ChunkRecords>,
@@ -141,7 +140,6 @@ fn sampled_fixture(fixture: &Fixture) -> SampledFixture {
     SampledFixture {
         name: fixture.name.clone(),
         _tmp: tmp,
-        db,
         reference,
         sample,
         groups,
@@ -197,26 +195,31 @@ fn read_many_groups_match_an_independent_scan_across_eras() {
     }
 }
 
-/// `ChunkRecords::read` (the single-chunk convenience) is built on the same scan as
-/// `read_many`. Each call is its own full database scan, so it is checked once per fixture,
-/// against the chunk sampled first, rather than once per sampled chunk.
+/// `read` seeks to one chunk's keys while `read_all` scans everything. They must agree on every
+/// chunk of every world, actor digests included, since a record `read` misses is lost to whoever
+/// edits the chunk.
 #[test]
-fn read_returns_the_group_read_many_builds_for_the_same_chunk() {
-    for fixture in era_fixtures() {
-        let sampled = sampled_fixture(&fixture);
-        let (first_pos, first_dim) = sampled.sample[0];
-        let single = ChunkRecords::read(&sampled.db, first_pos, first_dim)
-            .unwrap_or_else(|e| panic!("{}: read failed: {e}", sampled.name))
-            .unwrap_or_else(|| {
-                panic!(
-                    "{}: {first_pos:?}/{first_dim:?} present in the scan but read() returned None",
-                    sampled.name
-                )
-            });
-        assert_eq!(single.position(), first_pos);
-        assert_eq!(single.dimension(), first_dim);
-        assert_eq!(single.len(), sampled.groups[&(first_pos, first_dim)].len());
+fn read_returns_the_group_a_full_scan_builds_for_every_chunk() {
+    let mut digests = 0;
+    for (name, _tmp, db) in support::open_all_worlds() {
+        for ((position, dimension), scanned) in ChunkRecords::read_all(&db).unwrap() {
+            let single = ChunkRecords::read(&db, position, dimension)
+                .unwrap()
+                .unwrap_or_else(|| panic!("{name}: {position:?}/{dimension:?} is missing"));
+            let records = |group: &ChunkRecords| -> HashMap<KeyVariant, Vec<u8>> {
+                group
+                    .iter()
+                    .map(|(key, bytes)| (key.data, bytes.to_vec()))
+                    .collect()
+            };
+            assert!(
+                records(&single) == records(&scanned),
+                "{name}: {position:?}/{dimension:?} differs"
+            );
+            digests += usize::from(scanned.contains(KeyVariant::ActorDigest));
+        }
     }
+    assert!(digests > 0, "no fixture has an actor digest");
 }
 
 /// Every sampled group written into a fresh database scans back record for record, byte for

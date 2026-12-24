@@ -129,8 +129,8 @@ fn upgraded_and_fresh_chunks() -> (Vec<Chunk>, Vec<Chunk>) {
         records
             .into_iter()
             .map(|(id, records)| {
-                Chunk::decode(records, db)
-                    .unwrap_or_else(|e| panic!("{id:?}: Chunk::decode failed: {e}"))
+                Chunk::read(records, db)
+                    .unwrap_or_else(|e| panic!("{id:?}: Chunk::read failed: {e}"))
             })
             .collect::<Vec<_>>()
     };

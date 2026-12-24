@@ -114,7 +114,7 @@ fn decoded_chunk_with_block_entities() -> (tempfile::TempDir, Chunk, Vec<u8>) {
     let records = ChunkRecords::read(&db, key.chunk, key.dimension)
         .unwrap()
         .unwrap();
-    let chunk = Chunk::decode(records, &db).unwrap();
+    let chunk = Chunk::read(records, &db).unwrap();
     (tmp, chunk, bytes)
 }
 
