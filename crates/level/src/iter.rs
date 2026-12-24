@@ -1,18 +1,25 @@
 use std::marker::PhantomData;
 
 use leveldb_tokio::{
-    Cursor, Error,
-    leveldb::cursor::{Move, Pager, Plan},
+    Cursor, Error, Pending,
+    leveldb::{
+        cursor::{IterReply, Move, Pager, Plan},
+        engine::IterStep,
+    },
 };
 
 use crate::{
-    db::{Buffer, Database},
+    db::{Buffer, Database, block_on},
     error::Result,
 };
 
 /// Each page is a round trip to the database thread, so a scan of a whole world wants large ones.
 const PAGE_ENTRIES: usize = 4096;
 const PAGE_BYTES: usize = 256 * 1024;
+const NEXT_PAGE: IterStep = IterStep::Next {
+    max_entries: PAGE_ENTRIES,
+    max_bytes: PAGE_BYTES,
+};
 
 /// A key-value tuple returned by the [`Keys`] iterator.
 pub struct KvRef<'k, 'db> {
@@ -42,6 +49,9 @@ impl KvRef<'_, '_> {
 pub struct Keys<'db> {
     cursor: Cursor,
     pager: Pager,
+    /// Whether to ask for the next page while the current one is being read.
+    reads_ahead: bool,
+    ahead: Option<Pending<IterReply>>,
     error: Option<Error>,
     /// Set by [`seek`](Keys::seek): the iterator already stands on the record the next call returns.
     sought: bool,
@@ -56,19 +66,21 @@ impl<'db> Keys<'db> {
     ///
     /// Returns an error if the database cannot create an iterator.
     pub fn new(db: &'db Database) -> Result<Self> {
-        Self::with_pager(db, Pager::with_page(PAGE_ENTRIES, PAGE_BYTES))
+        Self::with_pager(db, Pager::with_page(PAGE_ENTRIES, PAGE_BYTES), true)
     }
 
     /// Creates an iterator with small pages, for reading a few records after a
     /// [`seek`](Keys::seek).
     pub(crate) fn short(db: &'db Database) -> Result<Self> {
-        Self::with_pager(db, Pager::new())
+        Self::with_pager(db, Pager::new(), false)
     }
 
-    fn with_pager(db: &'db Database, pager: Pager) -> Result<Self> {
+    fn with_pager(db: &'db Database, pager: Pager, reads_ahead: bool) -> Result<Self> {
         Ok(Self {
             cursor: db.cursor()?,
             pager,
+            reads_ahead,
+            ahead: None,
             error: None,
             sought: false,
             _marker: PhantomData,
@@ -130,7 +142,14 @@ impl<'db> Keys<'db> {
                 Plan::Ready(found) => return found,
                 Plan::Send(step) => step,
             };
-            let reply = pollster::block_on(self.cursor.step(step));
+            let pending = match (self.ahead.take(), step) {
+                (Some(ahead), IterStep::Next { .. }) => ahead,
+                (_, step) => self.cursor.step(step),
+            };
+            let reply = block_on(pending);
+            if self.reads_ahead && matches!(&reply, Ok(IterReply::Page(page)) if !page.exhausted) {
+                self.ahead = Some(self.cursor.step(NEXT_PAGE));
+            }
             plan = match self.pager.accept(reply) {
                 Ok(plan) => plan,
                 Err(err) => {

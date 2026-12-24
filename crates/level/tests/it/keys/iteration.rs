@@ -111,3 +111,25 @@ fn seek_starts_at_the_first_key_not_before_it() {
     assert!(keys.next_ref().is_none());
     assert!((&mut keys).next().is_none());
 }
+
+/// A scan asks for its next page before it needs it; a seek must not return that page.
+#[test]
+fn seeking_in_the_middle_of_a_long_scan_continues_from_the_new_key() {
+    let tmp = tempfile::tempdir().unwrap();
+    let db = Database::open(tmp.path().join("db")).unwrap();
+    let keys_from = |first: u32| (first..20_000).map(|i| i.to_be_bytes().to_vec());
+    for key in keys_from(0) {
+        db.insert(key, [7u8; 100]).unwrap();
+    }
+
+    let mut keys = db.keys().unwrap();
+    for expected in keys_from(0).take(5_000) {
+        assert_eq!(keys.next_ref().unwrap().0, expected);
+    }
+    keys.seek(&100u32.to_be_bytes());
+    for expected in keys_from(100) {
+        assert_eq!(keys.next_ref().unwrap().0, expected);
+    }
+    assert!(keys.next_ref().is_none());
+    assert!(keys.status().is_ok());
+}

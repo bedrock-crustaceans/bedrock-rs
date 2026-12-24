@@ -1,4 +1,11 @@
-use std::{marker::PhantomData, ops::Deref, path::Path};
+use std::{
+    hint::spin_loop,
+    marker::PhantomData,
+    ops::Deref,
+    path::Path,
+    pin::pin,
+    task::{Context, Poll, Waker},
+};
 
 use leveldb_tokio::{
     Cursor, Db, Options, WriteOptions,
@@ -28,6 +35,25 @@ impl Default for OpenOptions {
     }
 }
 
+/// How often to poll for an answer before putting the thread to sleep. Most answers take a few
+/// microseconds, less than it takes to sleep and wake up again.
+const SPINS: usize = 1000;
+
+pub(crate) fn block_on<F: Future>(future: F) -> F::Output {
+    let mut future = pin!(future);
+    let mut context = Context::from_waker(Waker::noop());
+    for _ in 0..SPINS {
+        if let Poll::Ready(output) = future.as_mut().poll(&mut context) {
+            return output;
+        }
+        spin_loop();
+    }
+    pollster::block_on(future)
+}
+
+/// Blocks are read and decoded on the database's own thread. The caller waits for them either way,
+/// and handing each block to other threads costs more than it saves.
+///
 /// The game writes raw deflate blocks and reads zlib ones too. Snappy and uncompressed blocks,
 /// which other tools write, are always readable.
 fn options(open: OpenOptions) -> Options {
@@ -35,6 +61,8 @@ fn options(open: OpenOptions) -> Options {
     Options::default()
         .create_if_missing(true)
         .block_size(BLOCK_SIZE)
+        .inline_reads(true)
+        .inline_decode_limit(usize::MAX)
         .register_compressor(ZlibCompressor::new(level))
         .compressor(RawDeflateCompressor::new(level))
 }
@@ -140,7 +168,7 @@ impl Database {
             .build()?;
         let opened = {
             let _context = runtime.enter();
-            pollster::block_on(Db::open(path, options))
+            block_on(Db::open(path, options))
         };
         match opened {
             Ok(db) => Ok(Self {
@@ -161,7 +189,7 @@ impl Database {
     /// Returns an error if the last writes cannot be stored in a table. They are still in the log
     /// and are read back from it when the database is opened again.
     pub fn close(self) -> Result<()> {
-        pollster::block_on(self.db.close())?;
+        block_on(self.db.close())?;
         Ok(())
     }
 
@@ -172,7 +200,7 @@ impl Database {
     ///
     /// Returns an error if the compaction fails.
     pub fn compact(&self) -> Result<()> {
-        pollster::block_on(self.db.compact_all())?;
+        block_on(self.db.compact_all())?;
         Ok(())
     }
 
@@ -182,7 +210,7 @@ impl Database {
     ///
     /// Returns an error if the write to the log fails.
     pub fn write(&self, batch: WriteBatch) -> Result<()> {
-        pollster::block_on(self.db.write(batch.0))?;
+        block_on(self.db.write(batch.0))?;
         Ok(())
     }
 
@@ -194,13 +222,13 @@ impl Database {
     ///
     /// Returns an error if the write to the log or the flush fails.
     pub fn write_sync(&self, batch: WriteBatch) -> Result<()> {
-        pollster::block_on(self.db.write_with(batch.0, WriteOptions::synced()))?;
+        block_on(self.db.write_with(batch.0, WriteOptions::synced()))?;
         Ok(())
     }
 
     /// Creates a cursor over the entries present now.
     pub(crate) fn cursor(&self) -> Result<Cursor> {
-        Ok(pollster::block_on(self.db.cursor())?)
+        Ok(block_on(self.db.cursor())?)
     }
 
     /// Creates an iterator over all the keys in this database.
@@ -221,7 +249,7 @@ impl Database {
     where
         K: AsRef<[u8]>,
     {
-        Ok(pollster::block_on(self.db.get(key))?.map(Buffer::new))
+        Ok(block_on(self.db.get(key))?.map(Buffer::new))
     }
 
     /// Retrieves many keys at once, in the order given. Faster than calling [`get`](Self::get)
@@ -234,7 +262,7 @@ impl Database {
     where
         K: AsRef<[u8]>,
     {
-        let values = pollster::block_on(self.db.get_many(keys))?;
+        let values = block_on(self.db.get_many(keys))?;
         Ok(values
             .into_iter()
             .map(|value| value.map(Buffer::new))
@@ -251,7 +279,7 @@ impl Database {
         K: AsRef<[u8]>,
         V: AsRef<[u8]>,
     {
-        pollster::block_on(self.db.put(key, value))?;
+        block_on(self.db.put(key, value))?;
         Ok(())
     }
 
@@ -264,14 +292,14 @@ impl Database {
     where
         K: AsRef<[u8]>,
     {
-        pollster::block_on(self.db.delete(key))?;
+        block_on(self.db.delete(key))?;
         Ok(())
     }
 }
 
 impl Drop for Database {
     fn drop(&mut self) {
-        let _ = pollster::block_on(self.db.close());
+        let _ = block_on(self.db.close());
         if let Some(runtime) = self.runtime.take() {
             runtime.shutdown_background();
         }
