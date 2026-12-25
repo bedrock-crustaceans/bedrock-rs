@@ -27,6 +27,7 @@ pub enum AnimatePacketAction {
 
 #[derive(Clone, Debug)]
 pub enum SwingSource {
+    None,
     Build,
     Mine,
     Interact,
@@ -42,6 +43,7 @@ impl TryFrom<String> for SwingSource {
 
     fn try_from(value: String) -> Result<Self, Self::Error> {
         match value.as_ref() {
+            "none" => Ok(SwingSource::None),
             "build" => Ok(SwingSource::Build),
             "mine" => Ok(SwingSource::Mine),
             "interact" => Ok(SwingSource::Interact),
@@ -61,6 +63,7 @@ impl TryFrom<String> for SwingSource {
 impl From<SwingSource> for String {
     fn from(source: SwingSource) -> Self {
         match source {
+            SwingSource::None => "none",
             SwingSource::Build => "build",
             SwingSource::Mine => "mine",
             SwingSource::Interact => "interact",
